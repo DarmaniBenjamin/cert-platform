@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
+import { findLab } from "@/lib/netsim/labs";
+import { labFlag } from "@/lib/netsim/flag";
+
+type RouteParams = {
+  params: Promise<{ labId: string }>;
+};
+
+export async function POST(request: Request, { params }: RouteParams) {
+  const { labId } = await params;
+  const spec = findLab(labId);
+  if (!spec) return NextResponse.json({ error: "Lab not found." }, { status: 404 });
+
+  const raw = await request.text();
+  if (raw.length > 2_000_000) return NextResponse.json({ error: "Submission too large." }, { status: 413 });
+
+  let snapshot: LabSnapshot;
+  try {
+    snapshot = JSON.parse(raw).snapshot;
+    if (!snapshot || typeof snapshot !== "object") throw new Error("missing snapshot");
+  } catch {
+    return NextResponse.json({ error: "Invalid submission." }, { status: 400 });
+  }
+
+  let progress: boolean[];
+  try {
+    progress = Lab.fromSnapshot(spec, snapshot).progress();
+  } catch {
+    return NextResponse.json({ error: "Could not grade this submission." }, { status: 400 });
+  }
+
+  const completed = progress.every(Boolean);
+  return NextResponse.json({
+    completed,
+    progress,
+    flag: completed ? labFlag(spec) : null,
+  });
+}

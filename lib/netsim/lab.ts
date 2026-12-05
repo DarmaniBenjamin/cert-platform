@@ -1,7 +1,8 @@
-import type { Device, Link, ModelId, Topology } from "./types";
+import type { Device, IosConfig, Link, ModelId, PcConfig, Topology } from "./types";
 import { MODELS } from "./catalog";
 import { iosBoot, iosComplete, iosCtrlZ, iosHelp, iosPrompt, iosSubmit } from "./ios/engine";
 import { LABS, type LabSpec } from "./labs";
+import { sandbox } from "./checks";
 import { recomputeDtp, shortName } from "./net";
 import { PC_PROMPT, pcSubmit } from "./pc";
 import { clone } from "./util";
@@ -54,13 +55,15 @@ function pcDevice(id: string, hostname: string, ip: string, mask: string, gatewa
   };
 }
 
+export type LabSnapshot = Record<string, { cfg?: IosConfig; startup?: IosConfig | null; pc?: PcConfig; dhcpBindings?: undefined }>;
+
 export class Lab implements Topology {
   spec: LabSpec;
   devices: Record<string, Device>;
   links: Link[];
   order: string[];
 
-  constructor(spec: LabSpec = LABS[0], now = performance.now()) {
+  constructor(spec: LabSpec = LABS[0], now = typeof performance === "undefined" ? 0 : performance.now()) {
     this.spec = spec;
     const devices = spec.devices.map((item, index) =>
       item.model === "pc"
@@ -129,6 +132,46 @@ export class Lab implements Topology {
   hostname(id: string) {
     const dev = this.devices[id];
     return dev.ios?.cfg.hostname ?? dev.pc!.hostname;
+  }
+
+  /** Which tasks are currently complete (graded on a private copy of the lab). */
+  progress(): boolean[] {
+    const copy = sandbox(this);
+    return this.spec.tasks.map((task) => {
+      try {
+        return task.check(copy);
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  /** Device state the server needs to re-grade the lab. */
+  snapshot(): LabSnapshot {
+    return Object.fromEntries(
+      this.order.map((id) => {
+        const dev = this.devices[id];
+        return [id, dev.ios ? { cfg: dev.ios.cfg, startup: dev.ios.startup } : { pc: dev.pc, dhcpBindings: undefined }];
+      })
+    );
+  }
+
+  /** Rebuild a lab from a submitted snapshot (used by the server to verify completion). */
+  static fromSnapshot(spec: LabSpec, snapshot: LabSnapshot) {
+    const lab = new Lab(spec, 0);
+    for (const id of lab.order) {
+      const dev = lab.devices[id];
+      const item = snapshot[id];
+      if (!item) continue;
+      if (dev.ios && item.cfg && Array.isArray(item.cfg.ifaces)) {
+        dev.ios.cfg = item.cfg;
+        dev.ios.startup = item.startup ?? null;
+      } else if (dev.pc && item.pc) {
+        dev.pc = { ...dev.pc, ip: String(item.pc.ip ?? ""), mask: String(item.pc.mask ?? ""), gateway: String(item.pc.gateway ?? ""), dhcp: !!item.pc.dhcp };
+      }
+    }
+    recomputeDtp(lab);
+    return lab;
   }
 
   /** Configured hostname, or the lab's name for the device while it still has the factory name. */
