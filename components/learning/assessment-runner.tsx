@@ -216,8 +216,44 @@ export function AssessmentRunner({
         </section>
       ) : (
         <section className="mt-10 space-y-5">
+          <div className="rounded-2xl border border-border bg-surface p-5">
+            <p className="text-sm font-semibold">Question navigator</p>
+            <p className="mt-1 text-xs text-muted">
+              Select a number to jump to that question.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {assessment.questions.map((question, index) => {
+                const answered = Boolean(answers[question.id]);
+
+                return (
+                  <button
+                    key={question.id}
+                    type="button"
+                    onClick={() => {
+                      document
+                        .getElementById(`assessment-question-${question.id}`)
+                        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                    aria-label={`Go to question ${index + 1}${answered ? ", answered" : ", unanswered"}`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg border text-xs font-semibold transition ${
+                      answered
+                        ? "border-emerald-500 bg-emerald-500/10 text-emerald-600"
+                        : "border-border text-muted hover:border-emerald-500/50"
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {assessment.questions.map((question, index) => (
-            <article key={question.id} className="rounded-2xl border border-border bg-surface p-6">
+            <article
+              key={question.id}
+              id={`assessment-question-${question.id}`}
+              className="scroll-mt-24 rounded-2xl border border-border bg-surface p-6"
+            >
               <p className="text-xs font-semibold text-muted">QUESTION {index + 1} OF {assessment.questions.length}</p>
               <h2 className="mt-3 text-base font-semibold leading-7">{question.text}</h2>
               <div className="mt-5 space-y-3">
