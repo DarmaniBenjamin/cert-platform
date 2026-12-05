@@ -83,11 +83,9 @@ export function NetworkingTerminal() {
 
   function onPaste(event: ClipboardEvent<HTMLInputElement>) {
     const pasted = event.clipboardData.getData("text");
-    if (!pasted.includes("
-")) return;
+    if (!pasted.includes("\n") && !pasted.includes("\r")) return;
     event.preventDefault();
-    const batch = pasted.split(/\r?
-/).map(line => line.trim()).filter(Boolean);
+    const batch = pasted.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     let nextDevices = devices;
     let nextHistory = [...history];
     let nextCommands = [...commands];
