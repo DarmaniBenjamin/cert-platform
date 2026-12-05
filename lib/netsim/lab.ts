@@ -39,13 +39,13 @@ function iosDevice(id: string, label: string, model: ModelId, seed: number, now:
   };
 }
 
-function pcDevice(id: string, hostname: string, ip: string, mask: string, gateway: string, seed: number, now: number): Device {
+function pcDevice(id: string, hostname: string, ip: string, mask: string, gateway: string, seed: number, now: number, dhcp = false): Device {
   const mac = `0060.2f${(0x80 + seed).toString(16)}.4a${(0xb0 + seed).toString(16)}`;
   return {
     id,
     label: hostname,
     kind: "pc",
-    pc: { hostname, ip, mask, gateway, dns: "", mac, ifaceName: "FastEthernet0" },
+    pc: { hostname, ip, mask, gateway, dns: "", mac, ifaceName: "FastEthernet0", dhcp },
     arp: {},
     macTable: [],
     screen: ["Microsoft Windows [Version 10.0.19045.4529]", "(c) Microsoft Corporation. All rights reserved.", ""],
@@ -64,7 +64,7 @@ export class Lab implements Topology {
     this.spec = spec;
     const devices = spec.devices.map((item, index) =>
       item.model === "pc"
-        ? pcDevice(item.id, item.label, item.ip, item.mask, item.gateway, index + 1, now)
+        ? pcDevice(item.id, item.label, item.ip, item.mask, item.gateway, index + 1, now, item.dhcp)
         : iosDevice(item.id, item.label, item.model, index + 1, now)
     );
     this.devices = Object.fromEntries(devices.map((dev) => [dev.id, dev]));

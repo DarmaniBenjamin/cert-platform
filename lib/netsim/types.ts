@@ -12,7 +12,8 @@ export type IosMode =
   | "config-if-range"
   | "config-line"
   | "config-vlan"
-  | "config-router";
+  | "config-router"
+  | "config-dhcp";
 
 export type SwitchportMode = "access" | "trunk" | "dynamic auto" | "dynamic desirable";
 
@@ -29,7 +30,7 @@ export interface Switchport {
 
 export interface Iface {
   name: string;
-  kind: "ethernet" | "svi" | "loopback";
+  kind: "ethernet" | "svi" | "loopback" | "subif";
   mac: string;
   hardware: string;
   bandwidth: number; // Kbit/sec
@@ -41,6 +42,20 @@ export interface Iface {
   duplex: "auto" | "full" | "half";
   speed: "auto" | "10" | "100" | "1000";
   switchport?: Switchport;
+  /** Subinterfaces: parent physical interface and 802.1Q VLAN. */
+  parent?: string;
+  dot1q?: number;
+  dot1qNative?: boolean;
+  helpers?: string[];
+}
+
+export interface DhcpPool {
+  name: string;
+  network?: string;
+  mask?: string;
+  gateway?: string;
+  dns?: string;
+  domain?: string;
 }
 
 export interface LineConfig {
@@ -83,6 +98,8 @@ export interface IosConfig {
   vlans: { id: number; name: string }[];
   defaultGateway?: string;
   ospf: OspfProcess[];
+  dhcpPools: DhcpPool[];
+  dhcpExcluded: [string, string][];
   sshVersion?: 1 | 2;
   rsaBits?: number;
   ipRouting: boolean;
@@ -100,6 +117,7 @@ export interface IosSession {
   lineSel: "con" | "vty";
   vlanSel: number;
   ospfSel: number;
+  dhcpSel?: string;
   history: string[];
 }
 
@@ -123,6 +141,8 @@ export interface PcConfig {
   dns: string;
   mac: string;
   ifaceName: string;
+  dhcp?: boolean;
+  dhcpServer?: string;
 }
 
 export interface MacEntry {
@@ -139,6 +159,7 @@ export interface Device {
   pc?: PcConfig;
   arp: Record<string, string>;
   macTable: MacEntry[];
+  dhcpBindings?: { ip: string; mac: string; pool: string }[];
   screen: string[];
   pending: Pending | null;
   bootedAt: number;

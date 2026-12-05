@@ -60,6 +60,8 @@ function baseConfig(hostname: string, ifaces: Iface[], vlans: IosConfig["vlans"]
     routes: [],
     vlans: vlans.map((vlan) => ({ ...vlan })),
     ospf: [],
+    dhcpPools: [],
+    dhcpExcluded: [],
     ipRouting,
   };
 }

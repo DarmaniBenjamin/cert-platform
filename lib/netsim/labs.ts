@@ -2,7 +2,7 @@ import type { ModelId } from "./types";
 
 export type LabDeviceSpec =
   | { id: string; label: string; model: ModelId }
-  | { id: string; label: string; model: "pc"; ip: string; mask: string; gateway: string };
+  | { id: string; label: string; model: "pc"; ip: string; mask: string; gateway: string; dhcp?: boolean };
 
 export interface LabSpec {
   id: string;
@@ -135,6 +135,32 @@ export const LABS: LabSpec[] = [
     start: "dsw1",
   },
 ];
+
+LABS.splice(2, 0, {
+  id: "roas-dhcp",
+  title: "Router-on-a-stick with DHCP",
+  level: "CCNA",
+  summary: "R1 routes VLAN 10 and 20 over one 802.1Q trunk and hands out addresses with DHCP.",
+  objectives: [
+    "On S1 create VLAN 10 and 20, put Fa0/1 in VLAN 10 and Fa0/2 in VLAN 20, trunk Gi0/1.",
+    "On R1 bring up Gi0/0 and create Gi0/0.10 and Gi0/0.20 with encapsulation dot1Q.",
+    "Address the subinterfaces 192.168.10.1/24 and 192.168.20.1/24.",
+    "Exclude .1-.9 in both subnets and create DHCP pools VLAN10 and VLAN20 with default routers.",
+    "Run ipconfig /renew on both PCs, then ping PC2 from PC1. Check show ip dhcp binding.",
+  ],
+  devices: [
+    { id: "pc1", label: "PC1", model: "pc", ip: "", mask: "", gateway: "", dhcp: true },
+    { id: "pc2", label: "PC2", model: "pc", ip: "", mask: "", gateway: "", dhcp: true },
+    { id: "r1", label: "R1", model: "2911" },
+    { id: "s1", label: "S1", model: "2960" },
+  ],
+  links: [
+    ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+    ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+    ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+  ],
+  start: "s1",
+});
 
 export function findLab(id: string) {
   return LABS.find((lab) => lab.id === id) ?? LABS[0];

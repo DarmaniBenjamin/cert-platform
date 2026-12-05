@@ -1,5 +1,5 @@
 import type { Device, Topology } from "./types";
-import { findIface, peerOf, physUp, ping } from "./net";
+import { dhcpLease, findIface, peerOf, physUp, ping } from "./net";
 import { isIp, maskToPrefix } from "./util";
 
 export const PC_PROMPT = "C:\\>";
@@ -63,7 +63,7 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
     out.push(
       "   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-V",
       `   Physical Address. . . . . . . . . : ${dashedMac(pc.mac)}`,
-      `   DHCP Enabled. . . . . . . . . . . : ${pc.ip.startsWith("169.254.") ? "Yes" : "No"}`,
+      `   DHCP Enabled. . . . . . . . . . . : ${pc.dhcp ? "Yes" : "No"}`,
       "   Autoconfiguration Enabled . . . . : Yes"
     );
   }
@@ -71,6 +71,10 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
   const preferred = all ? "(Preferred)" : "";
   out.push(`   Link-local IPv6 Address . . . . . : ${linkLocal(pc.mac)}${preferred}`);
 
+  if (!pc.ip) {
+    out.push(`   Default Gateway . . . . . . . . . : `);
+    return out;
+  }
   if (pc.ip.startsWith("169.254.")) {
     out.push(`   Autoconfiguration IPv4 Address. . : ${pc.ip}${preferred}`);
   } else {
@@ -82,6 +86,7 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
   );
 
   if (all) {
+    if (pc.dhcpServer) out.push(`   DHCP Server . . . . . . . . . . . : ${pc.dhcpServer}`);
     out.push(
       `   DNS Servers . . . . . . . . . . . : ${pc.dns || "fec0:0:0:ffff::1%1"}`,
       "   NetBIOS over Tcpip. . . . . . . . : Enabled"
@@ -222,7 +227,7 @@ function arp(dev: Device, args: string[]) {
   ];
 }
 
-function netsh(dev: Device, line: string) {
+function netsh(t: Topology, dev: Device, line: string) {
   const pc = dev.pc!;
   const match = line.match(
     /^netsh\s+interface\s+ip(?:v4)?\s+set\s+address\s+(?:name=)?(?:"([^"]+)"|(\S+))\s+(?:source=)?(static|dhcp)(?:\s+(?:address=)?(\S+))?(?:\s+(?:mask=)?(\S+))?(?:\s+(?:gateway=)?(\S+))?\s*$/i
@@ -232,7 +237,7 @@ function netsh(dev: Device, line: string) {
     return [
       "",
       'Configuration for interface "Ethernet"',
-      `    DHCP enabled:                         ${pc.ip.startsWith("169.254.") ? "Yes" : "No"}`,
+      `    DHCP enabled:                         ${pc.dhcp ? "Yes" : "No"}`,
       `    IP Address:                           ${pc.ip || "0.0.0.0"}`,
       `    Subnet Prefix:                        ${pc.ip ? `${pc.ip.split(".").slice(0, 3).join(".")}.0/${maskToPrefix(pc.mask) ?? 0} (mask ${pc.mask})` : "none"}`,
       ...(pc.gateway ? [`    Default Gateway:                      ${pc.gateway}`, "    Gateway Metric:                       0"] : []),
@@ -246,10 +251,7 @@ function netsh(dev: Device, line: string) {
   if (name.toLowerCase() !== "ethernet") return ["The filename, directory name, or volume label syntax is incorrect."];
 
   if (match[3].toLowerCase() === "dhcp") {
-    const [, , e, f] = pc.mac.replace(/\./g, "").match(/.{2}/g)!.map((part) => parseInt(part, 16));
-    pc.ip = `169.254.${e}.${f || 1}`;
-    pc.mask = "255.255.0.0";
-    pc.gateway = "";
+    applyLease(t, dev);
     return [];
   }
 
@@ -261,7 +263,56 @@ function netsh(dev: Device, line: string) {
   pc.ip = ip;
   pc.mask = mask;
   pc.gateway = gateway ?? "";
+  pc.dhcp = false;
+  pc.dhcpServer = undefined;
   return [];
+}
+
+function applyLease(t: Topology, dev: Device) {
+  const pc = dev.pc!;
+  pc.dhcp = true;
+  const lease = mediaConnected(t, dev) ? dhcpLease(t, dev) : null;
+  if (!lease) {
+    const [, , , , e, f] = pc.mac.replace(/\./g, "").match(/.{2}/g)!.map((part) => parseInt(part, 16));
+    pc.ip = `169.254.${e}.${f || 1}`;
+    pc.mask = "255.255.0.0";
+    pc.gateway = "";
+    pc.dhcpServer = undefined;
+    return false;
+  }
+  pc.ip = lease.ip;
+  pc.mask = lease.mask;
+  pc.gateway = lease.gateway;
+  pc.dns = lease.dns;
+  pc.dhcpServer = lease.server;
+  return true;
+}
+
+function renew(t: Topology, dev: Device) {
+  if (!mediaConnected(t, dev)) {
+    return ["", "Windows IP Configuration", "", "No operation can be performed on Ethernet while it has its media disconnected."];
+  }
+  if (!applyLease(t, dev)) {
+    return [
+      "",
+      "Windows IP Configuration",
+      "",
+      "An error occurred while renewing interface Ethernet : unable to contact your DHCP server. Request has timed out.",
+    ];
+  }
+  return ipconfig(t, dev, false);
+}
+
+function release(t: Topology, dev: Device) {
+  const pc = dev.pc!;
+  if (!pc.dhcp) {
+    return ["", "Windows IP Configuration", "", "The operation failed as no adapter is in the state permissible for", "this operation."];
+  }
+  pc.ip = "";
+  pc.mask = "";
+  pc.gateway = "";
+  pc.dhcpServer = undefined;
+  return ipconfig(t, dev, false);
 }
 
 export function pcSubmit(t: Topology, dev: Device, line: string) {
@@ -278,15 +329,8 @@ export function pcSubmit(t: Topology, dev: Device, line: string) {
       const flag = (args[0] ?? "").toLowerCase();
       if (!flag) out = ipconfig(t, dev, false);
       else if (flag === "/all") out = ipconfig(t, dev, true);
-      else if (flag === "/release" || flag === "/renew") {
-        out = [
-          "",
-          "Windows IP Configuration",
-          "",
-          "The operation failed as no adapter is in the state permissible for",
-          "this operation.",
-        ];
-      } else out = ["", "Error: unrecognized or incomplete command line.", "", "USAGE:", "    ipconfig [/all | /release | /renew]"];
+      else if (flag === "/renew") out = renew(t, dev);
+      else if (flag === "/release") out = release(t, dev); else out = ["", "Error: unrecognized or incomplete command line.", "", "USAGE:", "    ipconfig [/all | /release | /renew]"];
       break;
     }
     case "ping":
@@ -310,7 +354,7 @@ export function pcSubmit(t: Topology, dev: Device, line: string) {
       ];
       break;
     case "netsh":
-      out = netsh(dev, trimmed);
+      out = netsh(t, dev, trimmed);
       break;
     case "ver":
       out = ["", "Microsoft Windows [Version 10.0.19045.4529]"];

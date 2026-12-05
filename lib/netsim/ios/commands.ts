@@ -342,6 +342,13 @@ const showNode: Node = k("show", "Show running system information", {
           run: showIpInterface,
           children: [k("brief", "Brief summary of IP status and configuration", { run: (c) => c.out.push(...showIpIntBrief(c.t, c.dev)) })],
         }),
+        k("dhcp", "Show items in the DHCP database", {
+          only: "routing",
+          children: [
+            k("binding", "DHCP address bindings", { run: showDhcpBinding }),
+            k("pool", "DHCP pools information", { run: showDhcpPool }),
+          ],
+        }),
         k("ospf", "OSPF information", {
           only: "routing",
           children: [
@@ -381,6 +388,18 @@ const execRoots: Node[] = [
     priv: true,
     children: [
       k("arp-cache", "Clear the entire ARP cache", { run: (c) => { c.dev.arp = {}; } }),
+      k("ip", "IP", {
+        only: "routing",
+        children: [
+          k("dhcp", "Delete items from the DHCP database", {
+            children: [
+              k("binding", "DHCP address bindings", {
+                children: [p(WORD, "Clear all automatic bindings", { run: (c) => { c.dev.dhcpBindings = []; } })],
+              }),
+            ],
+          }),
+        ],
+      }),
       k("mac", "MAC forwarding table", {
         only: "switch",
         children: [
@@ -648,6 +667,23 @@ function enterInterface(c: Ctx) {
   const name = c.args[0];
   c.s.mode = "config-if";
   c.s.ifSel = [name];
+  if (!findIface(c.dev, name) && name.includes(".")) {
+    const parent = findIface(c.dev, name.slice(0, name.lastIndexOf(".")))!;
+    c.cfg.ifaces.push({
+      name,
+      kind: "subif",
+      parent: parent.name,
+      mac: parent.mac,
+      hardware: parent.hardware,
+      bandwidth: parent.bandwidth,
+      shutdown: false,
+      method: "unset",
+      duplex: "auto",
+      speed: "auto",
+    });
+    c.cfg.ifaces.sort(ifaceOrder);
+    return;
+  }
   if (!findIface(c.dev, name)) {
     const vlan = name.startsWith("Vlan");
     changeState(c, () => {
@@ -670,6 +706,8 @@ function enterInterface(c: Ctx) {
 function ifaceOrder(a: Iface, b: Iface) {
   const rank = (ifc: Iface) =>
     ifc.name.startsWith("Fast") ? 0 : ifc.name.startsWith("Gigabit") ? 1 : ifc.kind === "loopback" ? 2 : 3;
+  if (a.parent === b.name) return 1;
+  if (b.parent === a.name) return -1;
   const numbers = (name: string) => (name.match(/\d+/g) ?? []).map(Number);
   const diff = rank(a) - rank(b);
   if (diff) return diff;
@@ -707,6 +745,15 @@ function enterRange(c: Ctx) {
 
 function rangeError(c: Ctx) {
   c.out.push("% Invalid input detected at '^' marker.", "");
+}
+
+function setExcluded(c: Ctx, low: string, high: string) {
+  if (ipToInt(high) < ipToInt(low)) {
+    c.out.push("% Invalid address range");
+    return;
+  }
+  c.cfg.dhcpExcluded = c.cfg.dhcpExcluded.filter(([a, b]) => !(a === low && b === high));
+  if (!c.neg) c.cfg.dhcpExcluded.push([low, high]);
 }
 
 function setVlanMode(c: Ctx) {
@@ -807,6 +854,31 @@ const globalRoots: Node[] = [
         only: "switch",
         runNo: (c) => { c.cfg.defaultGateway = undefined; },
         children: [p(IP, "IP address of default gateway", { run: (c) => { c.cfg.defaultGateway = c.neg ? undefined : c.args[0]; } })],
+      }),
+      k("dhcp", "Configure DHCP server and relay parameters", {
+        only: "routing",
+        children: [
+          k("excluded-address", "Prevent DHCP from assigning certain addresses", {
+            children: [
+              p(IP, "Low IP address", {
+                run: (c) => setExcluded(c, c.args[0], c.args[0]),
+                children: [p(IP, "High IP address", { run: (c) => setExcluded(c, c.args[0], c.args[1]) })],
+              }),
+            ],
+          }),
+          k("pool", "Configure DHCP address pools", {
+            children: [
+              p(WORD, "Pool name", {
+                run: (c) => {
+                  if (!c.cfg.dhcpPools.some((pool) => pool.name === c.args[0])) c.cfg.dhcpPools.push({ name: c.args[0] });
+                  c.s.mode = "config-dhcp";
+                  c.s.dhcpSel = c.args[0];
+                },
+                runNo: (c) => { c.cfg.dhcpPools = c.cfg.dhcpPools.filter((pool) => pool.name !== c.args[0]); },
+              }),
+            ],
+          }),
+        ],
       }),
       k("domain-lookup", "Enable IP Domain Name System hostname translation", {
         run: (c) => { c.cfg.domainLookup = !c.neg; },
@@ -940,6 +1012,16 @@ function setIpAddress(c: Ctx) {
       c.out.push("% IP addresses may not be configured on L2 links.");
       continue;
     }
+    if (ifc.kind === "subif" && ifc.dot1q === undefined) {
+      c.out.push(
+        "",
+        "% Configuring IP routing on a LAN subinterface is only allowed if that",
+        "subinterface is already configured as part of an IEEE 802.10, IEEE 802.1Q,",
+        "or ISL vLAN.",
+        ""
+      );
+      continue;
+    }
     const clash = c.cfg.ifaces.find(
       (other) => other !== ifc && other.ip && other.mask && overlaps(ip, mask, other.ip, other.mask)
     );
@@ -1002,6 +1084,22 @@ function setAllowed(c: Ctx, action: "set" | "add" | "remove" | "all") {
   }
 }
 
+const isSubif = selIs((ifc) => ifc.kind === "subif");
+
+function setEncapsulation(c: Ctx, native: boolean) {
+  const vlan = Number(c.args[0]);
+  changeState(c, () => {
+    for (const ifc of selected(c)) {
+      ifc.dot1q = vlan;
+      ifc.dot1qNative = native;
+    }
+  });
+}
+
+function currentPool(c: Ctx) {
+  return c.cfg.dhcpPools.find((pool) => pool.name === c.s.dhcpSel)!;
+}
+
 function switchportOnly(nodes: Node[]): Node[] {
   return nodes.map((node) => ({ ...node, avail: isSwitchport }));
 }
@@ -1047,9 +1145,34 @@ const ifaceRoots: Node[] = [
       k("range", "interface range command", { children: [p(LINE, "Interface range", { run: enterRange })] }),
     ],
   }),
+  k("encapsulation", "Set encapsulation type for an interface", {
+    avail: isSubif,
+    children: [
+      k("dot1Q", "IEEE 802.1Q Virtual LAN", {
+        children: [
+          p(num(1, 4094), "IEEE 802.1Q VLAN ID", {
+            run: (c) => setEncapsulation(c, false),
+            children: [k("native", "Make this as native vlan", { run: (c) => setEncapsulation(c, true) })],
+          }),
+        ],
+      }),
+    ],
+  }),
   k("ip", "Interface Internet Protocol config commands", {
     avail: (dev, s) => isL3(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
     children: [
+      k("helper-address", "Specify a destination address for UDP broadcasts", {
+        children: [
+          p(IP, "IP destination address", {
+            run: (c) => {
+              for (const ifc of selected(c)) {
+                const list = (ifc.helpers ?? []).filter((item) => item !== c.args[0]);
+                ifc.helpers = c.neg ? list : [...list, c.args[0]];
+              }
+            },
+          }),
+        ],
+      }),
       k("address", "Set the IP address of an interface", {
         runNo: (c) =>
           changeState(c, () => {
@@ -1304,6 +1427,88 @@ const routerRoots: Node[] = [
   }),
 ];
 
+/* ---------- DHCP pool configuration ---------- */
+
+const dhcpRoots: Node[] = [
+  k("default-router", "Default routers", {
+    runNo: (c) => { currentPool(c).gateway = undefined; },
+    children: [p(IP, "Router's IP address", { run: (c) => { currentPool(c).gateway = c.args[0]; } })],
+  }),
+  k("dns-server", "DNS servers", {
+    runNo: (c) => { currentPool(c).dns = undefined; },
+    children: [p(IP, "Server's IP address", { run: (c) => { currentPool(c).dns = c.args[0]; } })],
+  }),
+  k("domain-name", "Domain name", {
+    runNo: (c) => { currentPool(c).domain = undefined; },
+    children: [p(WORD, "Domain name", { run: (c) => { currentPool(c).domain = c.args[0]; } })],
+  }),
+  k("lease", "Address lease time", {
+    children: [
+      p(num(0, 365), "Days", { run: () => undefined, children: [p(num(0, 23), "Hours", { run: () => undefined })] }),
+      k("infinite", "Infinite lease", { run: () => undefined }),
+    ],
+  }),
+  k("network", "Network number and mask", {
+    runNo: (c) => {
+      const pool = currentPool(c);
+      pool.network = undefined;
+      pool.mask = undefined;
+    },
+    children: [
+      p(IP, "Network number in dotted-decimal notation", {
+        children: [
+          p(IP, "Network mask or prefix length", {
+            run: (c) => {
+              const [network, mask] = c.args;
+              if (maskToPrefix(mask) === null) {
+                c.out.push("% Invalid network mask");
+                return;
+              }
+              const pool = currentPool(c);
+              pool.network = networkOf(network, mask);
+              pool.mask = mask;
+            },
+          }),
+        ],
+      }),
+    ],
+  }),
+];
+
+function showDhcpBinding(c: Ctx) {
+  c.out.push(
+    "IP address       Client-ID/              Lease expiration        Type",
+    "                 Hardware address"
+  );
+  for (const binding of c.dev.dhcpBindings ?? []) {
+    c.out.push(`${binding.ip.padEnd(17)}${binding.mac.padEnd(24)}--                      Automatic`);
+  }
+}
+
+function showDhcpPool(c: Ctx) {
+  for (const pool of c.cfg.dhcpPools) {
+    const leased = (c.dev.dhcpBindings ?? []).filter((item) => item.pool === pool.name).length;
+    const size = pool.mask ? 2 ** (32 - maskToPrefix(pool.mask)!) - 2 : 0;
+    c.out.push(
+      "",
+      `Pool ${pool.name} :`,
+      " Utilization mark (high/low)    : 100 / 0",
+      " Subnet size (first/next)       : 0 / 0",
+      ` Total addresses                : ${size}`,
+      ` Leased addresses               : ${leased}`,
+      " Excluded addresses             : " + c.cfg.dhcpExcluded.length,
+      " Pending event                  : none",
+      ...(pool.network
+        ? [
+            ` 1 subnet is currently in the pool :`,
+            " Current index        IP address range                    Leased/Excluded/Total",
+            ` ${pool.network.padEnd(21)}${pool.network} - ${broadcastOf(pool.network, pool.mask!)}`.padEnd(70) + `${leased} / 0 / ${size}`,
+          ]
+        : [])
+    );
+  }
+}
+
 /* ---------- mode table ---------- */
 
 export const execTree = execRoots;
@@ -1318,4 +1523,5 @@ export const trees: Record<IosMode, Node[]> = {
   "config-line": withCommon(lineRoots, exitTo("config")),
   "config-vlan": withCommon(vlanRoots, exitTo("config", "Apply changes, bump revision number, and exit mode")),
   "config-router": withCommon(routerRoots, exitTo("config")),
+  "config-dhcp": withCommon(dhcpRoots, exitTo("config")),
 };

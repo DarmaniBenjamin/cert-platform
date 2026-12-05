@@ -88,6 +88,12 @@ export function parseIfaceName(dev: Device, first: string, second?: string, crea
   const existing = dev.ios!.cfg.ifaces.find((ifc) => ifc.name.toLowerCase() === name.toLowerCase());
   if (existing) return { name: existing.name, consumed };
 
+  const sub = number.match(/^(.+)\.(\d+)$/);
+  if (create && sub && dev.ios!.family === "router" && Number(sub[2]) >= 1 && Number(sub[2]) <= 4294967295) {
+    const parent = dev.ios!.cfg.ifaces.find((ifc) => ifc.kind === "ethernet" && ifc.name.toLowerCase() === `${type}${sub[1]}`.toLowerCase());
+    if (parent) return { name: `${parent.name}.${sub[2]}`, consumed };
+  }
+
   if (create && (type === "Loopback" || type === "Vlan") && /^\d+$/.test(number)) {
     const value = Number(number);
     if (type === "Loopback" && value <= 2147483647) return { name, consumed };

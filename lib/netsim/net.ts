@@ -98,6 +98,11 @@ export function portInVlan(ifc: Iface, vlan: number) {
 }
 
 export function ifState(t: Topology, dev: Device, ifc: Iface): IfState {
+  if (ifc.kind === "subif") {
+    const parent = findIface(dev, ifc.parent!);
+    if (!parent || parent.shutdown || ifc.shutdown) return ADMIN_DOWN;
+    return physUp(t, dev, parent) ? UP : DOWN;
+  }
   if (ifc.shutdown) return ADMIN_DOWN;
   if (ifc.kind === "loopback") return UP;
 
@@ -155,6 +160,21 @@ function untaggedVlan(port: Iface) {
 /** Where a frame sent out of (dev, iface) enters the switching fabric. */
 function entry(t: Topology, dev: Device, ifaceName: string): Entry | null {
   const own = dev.ios ? findIface(dev, ifaceName) : undefined;
+
+  if (own?.kind === "subif") {
+    const parent = findIface(dev, own.parent!);
+    if (!parent || !physUp(t, dev, parent) || own.dot1q === undefined) return null;
+    const peer = peerOf(t, dev.id, parent.name);
+    const peerDev = peer ? t.devices[peer.device] : undefined;
+    const port = peerDev?.ios ? findIface(peerDev, peer!.iface) : undefined;
+    if (!peerDev || !port?.switchport || !physUp(t, peerDev, port)) return null;
+    if (own.dot1qNative) {
+      const vlan = untaggedVlan(port);
+      return vlanExists(peerDev, vlan) ? { kind: "switch", sw: peerDev, vlan, port } : null;
+    }
+    if (!isTrunk(port) || !trunkAllows(port, own.dot1q) || !vlanExists(peerDev, own.dot1q)) return null;
+    return { kind: "switch", sw: peerDev, vlan: own.dot1q, port };
+  }
   if (own?.kind === "svi") {
     const vlan = Number(own.name.slice(4));
     return vlanExists(dev, vlan) ? { kind: "switch", sw: dev, vlan } : null;
@@ -215,8 +235,16 @@ function flood(t: Topology, start: Extract<Entry, { kind: "switch" }>, mac: stri
           nextVlan = untaggedVlan(peerPort);
         }
         if (vlanExists(peerDev, nextVlan)) queue.push({ sw: peerDev, vlan: nextVlan, ingress: peerPort });
-      } else if (!tagged) {
-        endpoints.add(`${peer.device}|${peer.iface}`);
+      } else {
+        const subs = peerDev.ios?.cfg.ifaces.filter((ifc) => ifc.kind === "subif" && ifc.parent === peer.iface) ?? [];
+        if (!tagged) {
+          endpoints.add(`${peer.device}|${peer.iface}`);
+          for (const sub of subs.filter((item) => item.dot1qNative)) endpoints.add(`${peer.device}|${sub.name}`);
+        } else {
+          for (const sub of subs.filter((item) => item.dot1q === vlan && !item.dot1qNative)) {
+            endpoints.add(`${peer.device}|${sub.name}`);
+          }
+        }
       }
     }
   }
@@ -415,4 +443,72 @@ export function cdpName(name: string) {
   return name
     .replace(/^GigabitEthernet/, "Gig ")
     .replace(/^FastEthernet/, "Fas ");
+}
+
+/* ---------- DHCP ---------- */
+
+export interface Lease {
+  ip: string;
+  mask: string;
+  gateway: string;
+  dns: string;
+  server: string;
+}
+
+function allocate(t: Topology, server: Device, pool: NonNullable<Device["ios"]>["cfg"]["dhcpPools"][number], mac: string): Lease | null {
+  const bindings = (server.dhcpBindings ??= []);
+  const lease = (ip: string): Lease => ({
+    ip,
+    mask: pool.mask!,
+    gateway: pool.gateway ?? "",
+    dns: pool.dns ?? "",
+    server: l3Ifaces(t, server)[0]?.ip ?? "",
+  });
+
+  const existing = bindings.find((item) => item.mac === mac && item.pool === pool.name);
+  if (existing) return lease(existing.ip);
+
+  const base = ipToInt(pool.network!);
+  const size = 2 ** (32 - (maskToPrefix(pool.mask!) ?? 32));
+  const excluded = server.ios!.cfg.dhcpExcluded;
+  for (let offset = 1; offset < size - 1; offset++) {
+    const value = (base + offset) >>> 0;
+    const ip = [24, 16, 8, 0].map((shift) => (value >>> shift) & 255).join(".");
+    if (excluded.some(([low, high]) => value >= ipToInt(low) && value <= ipToInt(high))) continue;
+    if (bindings.some((item) => item.ip === ip) || ownerOf(t, ip) || ip === pool.gateway) continue;
+    bindings.push({ ip, mac, pool: pool.name });
+    return lease(ip);
+  }
+  return null;
+}
+
+function poolFor(server: Device, ip: string) {
+  return server.ios?.cfg.dhcpPools.find(
+    (pool) => pool.network && pool.mask && networkOf(ip, pool.mask) === pool.network
+  );
+}
+
+/** DHCP DISCOVER from a PC: local server on the segment, or a relay (ip helper-address). */
+export function dhcpLease(t: Topology, pc: Device): Lease | null {
+  const start = entry(t, pc, pc.pc!.ifaceName);
+  if (!start) return null;
+  const endpoints = start.kind === "direct" ? new Set([`${start.peer.device}|${start.peer.iface}`]) : flood(t, start, pc.pc!.mac);
+
+  for (const key of endpoints) {
+    const [devId, ifaceName] = key.split("|");
+    const dev = t.devices[devId];
+    const ifc = dev.ios ? findIface(dev, ifaceName) : undefined;
+    if (!ifc?.ip || ifState(t, dev, ifc).protocol !== "up") continue;
+
+    const local = poolFor(dev, ifc.ip);
+    if (local) return allocate(t, dev, local, pc.pc!.mac);
+
+    for (const helper of ifc.helpers ?? []) {
+      const server = ownerOf(t, helper);
+      if (!server || !forward(t, dev, helper).ok || !forward(t, server.dev, ifc.ip).ok) continue;
+      const pool = poolFor(server.dev, ifc.ip);
+      if (pool) return allocate(t, server.dev, pool, pc.pc!.mac);
+    }
+  }
+  return null;
 }

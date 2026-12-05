@@ -15,14 +15,16 @@ const SUFFIX: Record<IosMode, string> = {
   "config-line": "(config-line)#",
   "config-vlan": "(config-vlan)#",
   "config-router": "(config-router)#",
+  "config-dhcp": "(dhcp-config)#",
 };
 
-const SUBMODES: IosMode[] = ["config-if", "config-if-range", "config-line", "config-vlan", "config-router"];
+const SUBMODES: IosMode[] = ["config-if", "config-if-range", "config-line", "config-vlan", "config-router", "config-dhcp"];
 
 export function iosPrompt(dev: Device) {
   if (dev.pending) return dev.pending.prompt;
   const ios = dev.ios!;
-  return `${ios.cfg.hostname}${SUFFIX[ios.session.mode]}`;
+  const subif = ios.session.mode === "config-if" && ios.session.ifSel[0]?.includes(".");
+  return `${ios.cfg.hostname}${subif ? "(config-subif)#" : SUFFIX[ios.session.mode]}`;
 }
 
 function push(dev: Device, lines: string[]) {

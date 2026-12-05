@@ -68,6 +68,16 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
 
   if (router) out.push("!", "!", "ip cef", "no ipv6 cef", "!");
   if (router && !cfg.ipRouting) out.push("no ip routing", "!");
+  for (const [low, high] of cfg.dhcpExcluded) out.push(`ip dhcp excluded-address ${low}${high !== low ? ` ${high}` : ""}`);
+  if (cfg.dhcpExcluded.length) out.push("!");
+  for (const pool of cfg.dhcpPools) {
+    out.push(`ip dhcp pool ${pool.name}`);
+    if (pool.network) out.push(` network ${pool.network} ${pool.mask}`);
+    if (pool.gateway) out.push(` default-router ${pool.gateway}`);
+    if (pool.dns) out.push(` dns-server ${pool.dns}`);
+    if (pool.domain) out.push(` domain-name ${pool.domain}`);
+    out.push("!");
+  }
   if (ios.family === "l3switch" && cfg.ipRouting) out.push("ip routing", "!");
 
   for (const user of cfg.users) {
@@ -103,8 +113,10 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.portfast) out.push(" spanning-tree portfast");
     } else {
       if (dev.kind === "switch" && ifc.kind === "ethernet") out.push(" no switchport");
+      if (ifc.kind === "subif" && ifc.dot1q !== undefined) out.push(` encapsulation dot1Q ${ifc.dot1q}${ifc.dot1qNative ? " native" : ""}`);
       if (ifc.ip && ifc.mask) out.push(` ip address ${ifc.ip} ${ifc.mask}`);
       else out.push(" no ip address");
+      for (const helper of ifc.helpers ?? []) out.push(` ip helper-address ${helper}`);
       if (router && ifc.kind === "ethernet") {
         if (ios.modelId === "4331") out.push(" negotiation auto");
         else out.push(` duplex ${ifc.duplex}`, ` speed ${ifc.speed}`);
