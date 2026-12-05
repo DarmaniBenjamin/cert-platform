@@ -109,6 +109,19 @@ export function LessonWorkspace({
     }
   }, [completedLessons, modules, previewMode, progressLoaded, progressStorageKey]);
 
+  useEffect(() => {
+    if (!progressLoaded || previewMode) return;
+
+    try {
+      localStorage.setItem(
+        `${progressStorageKey}-notes`,
+        JSON.stringify(lessonNotes)
+      );
+    } catch (error) {
+      console.error("Unable to save lesson notes:", error);
+    }
+  }, [lessonNotes, previewMode, progressLoaded, progressStorageKey]);
+
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
   const currentNote = currentLesson ? lessonNotes[currentLesson.id] ?? "" : "";
