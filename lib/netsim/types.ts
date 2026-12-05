@@ -29,6 +29,44 @@ export interface Switchport {
   /** Result of DTP negotiation for dynamic ports (recomputed by the lab). */
   dtpTrunk?: boolean;
   security?: PortSecurity;
+  /** spanning-tree cost / port-priority / bpduguard on this port. */
+  stpCost?: number;
+  stpPriority?: number;
+  bpduGuard?: boolean;
+}
+
+export type ChannelMode = "on" | "active" | "passive" | "desirable" | "auto";
+
+export interface StpPort {
+  role: "Root" | "Desg" | "Altn" | "Back";
+  state: "FWD" | "BLK";
+  cost: number;
+  priority: number;
+  number: number;
+  edge: boolean;
+}
+
+export interface StpVlan {
+  rootPriority: number;
+  rootMac: string;
+  rootCost: number;
+  rootPort?: string;
+  priority: number;
+  mac: string;
+  ports: Record<string, StpPort>;
+}
+
+export interface Hsrp {
+  group: number;
+  ip?: string;
+  priority: number;
+  preempt: boolean;
+  /** Computed: Active / Standby / Listen / Init. */
+  state?: "Active" | "Standby" | "Listen" | "Init";
+  active?: string;
+  standby?: string;
+  /** Virtual IP learned from the active router when not configured locally. */
+  learnedIp?: string;
 }
 
 export interface PortSecurity {
@@ -45,7 +83,7 @@ export interface PortSecurity {
 
 export interface Iface {
   name: string;
-  kind: "ethernet" | "svi" | "loopback" | "subif";
+  kind: "ethernet" | "svi" | "loopback" | "subif" | "portchannel";
   mac: string;
   hardware: string;
   bandwidth: number; // Kbit/sec
@@ -58,6 +96,16 @@ export interface Iface {
   speed: "auto" | "10" | "100" | "1000";
   switchport?: Switchport;
   errDisabled?: boolean;
+  errReason?: string;
+  channel?: { group: number; mode: ChannelMode };
+  /** Computed EtherChannel member flag: P bundled, I stand-alone, s suspended, D down. */
+  chFlag?: "P" | "I" | "s" | "D";
+  hsrp?: Hsrp[];
+  hsrpVersion?: 1 | 2;
+  ospfCost?: number;
+  ospfPriority?: number;
+  /** Interface-level "ip ospf <pid> area <area>". */
+  ospfArea?: { pid: number; area: string };
   /** Subinterfaces: parent physical interface and 802.1Q VLAN. */
   parent?: string;
   dot1q?: number;
@@ -123,6 +171,7 @@ export interface OspfProcess {
   routerId?: string;
   networks: { address: string; wildcard: string; area: string }[];
   passive: string[];
+  defaultOriginate?: boolean;
 }
 
 export interface IosConfig {
@@ -149,6 +198,8 @@ export interface IosConfig {
   sshVersion?: 1 | 2;
   rsaBits?: number;
   ipRouting: boolean;
+  stpMode?: "pvst" | "rapid-pvst";
+  stpPriority?: Record<number, number>;
 }
 
 export interface Pending {
@@ -209,6 +260,11 @@ export interface Device {
   dhcpBindings?: { ip: string; mac: string; pool: string }[];
   natTable?: import("./nat").NatEntry[];
   natId?: number;
+  stp?: Record<number, StpVlan>;
+  /** Last converged protocol state, used to log changes (adjacencies, HSRP, port-channels). */
+  proto?: Record<string, string>;
+  ospfNbrs?: OspfNeighbor[];
+  ospfRoutes?: { code: "O" | "O IA" | "O*E2"; network: string; prefix: number; nextHop: string; iface: string; metric: number }[];
   screen: string[];
   pending: Pending | null;
   bootedAt: number;
@@ -227,4 +283,14 @@ export interface Link {
 export interface Topology {
   devices: Record<string, Device>;
   links: Link[];
+}
+
+export interface OspfNeighbor {
+  pid: number;
+  routerId: string;
+  priority: number;
+  /** FULL/DR, FULL/BDR, FULL/DROTHER, 2WAY/DROTHER, FULL/- */
+  state: string;
+  address: string;
+  iface: string;
 }

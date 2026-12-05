@@ -97,8 +97,9 @@ export function parseIfaceName(dev: Device, first: string, second?: string, crea
     if (parent) return { name: `${parent.name}.${sub[2]}`, consumed };
   }
 
-  if (create && (type === "Loopback" || type === "Vlan") && /^\d+$/.test(number)) {
+  if (create && (type === "Loopback" || type === "Vlan" || type === "Port-channel") && /^\d+$/.test(number)) {
     const value = Number(number);
+    if (type === "Port-channel") return value >= 1 && value <= 48 ? { name, consumed } : null;
     if (type === "Loopback" && value <= 2147483647) return { name, consumed };
     if (type === "Vlan" && value >= 1 && value <= 4094) return { name, consumed };
   }

@@ -24,6 +24,9 @@ import { parseIfaceName } from "./parser";
 import { defaultSwitchport } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
 import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
+import { members, poName, showEtherchannelSummary, showSpanningTree, showSpanningTreeRoot } from "../l2proto";
+import { showIpOspf, showOspfInterfaceBrief, showOspfNeighbor, showStandby, showStandbyBrief } from "../l3proto";
+import type { ChannelMode, Hsrp } from "../types";
 import { defaultSecurity, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface } from "../portsec";
 import {
   ospfRouterId,
@@ -41,7 +44,6 @@ import {
   showProtocols,
   showRunning,
   showRunningInterface,
-  showSpanningTree,
   showSsh,
   showStartup,
   showUsers,
@@ -62,7 +64,129 @@ const num = (min: number, max: number): Param => ({ type: "num", min, max });
 /* ---------- helpers ---------- */
 
 function selected(c: Ctx): Iface[] {
-  return c.s.ifSel.map((name) => findIface(c.dev, name)).filter((ifc): ifc is Iface => !!ifc);
+  const list = c.s.ifSel.map((name) => findIface(c.dev, name)).filter((ifc): ifc is Iface => !!ifc);
+  // Configuration applied to a port-channel is pushed down to its member ports.
+  const out: Iface[] = [];
+  for (const ifc of list) {
+    out.push(ifc);
+    if (ifc.kind === "portchannel") {
+      for (const member of members(c.dev, Number(ifc.name.replace("Port-channel", "")))) if (!out.includes(member)) out.push(member);
+    }
+  }
+  return out;
+}
+
+const isRoutedL3 = selIs((ifc) => !ifc.switchport && ifc.kind !== "loopback");
+
+const SP_COPY = ["mode", "accessVlan", "nativeVlan", "allowed", "nonegotiate"] as const;
+
+function channelGroup(c: Ctx, mode: ChannelMode) {
+  const group = Number(c.args[0]);
+  const name = poName(group);
+  changeState(c, () => {
+    for (const ifc of c.s.ifSel.map((item) => findIface(c.dev, item)).filter((item): item is Iface => !!item)) {
+      if (ifc.kind !== "ethernet" || !ifc.switchport) continue;
+      const existingMembers = members(c.dev, group).filter((item) => item !== ifc);
+      const proto = (m: ChannelMode) => (m === "active" || m === "passive" ? "lacp" : m === "on" ? "on" : "pagp");
+      if (existingMembers.length && proto(existingMembers[0].channel!.mode) !== proto(mode)) {
+        c.out.push(`Command rejected (${name}, ${ifc.name}): Invalid etherchnl mode`);
+        continue;
+      }
+      let po = findIface(c.dev, name);
+      if (!po) {
+        c.out.push(`Creating a port-channel interface ${name.replace("Port-channel", "Port-channel ")}`, "");
+        const sp = { ...defaultSwitchport() };
+        for (const key of SP_COPY) (sp as unknown as Record<string, unknown>)[key] = ifc.switchport[key];
+        po = {
+          name,
+          kind: "portchannel",
+          mac: c.cfg.ifaces.find((item) => item.kind === "svi")?.mac ?? "000a.415b.7c01",
+          hardware: "EtherChannel",
+          bandwidth: ifc.bandwidth,
+          shutdown: false,
+          method: "unset",
+          duplex: "auto",
+          speed: "auto",
+          switchport: sp,
+        };
+        c.cfg.ifaces.push(po);
+        c.cfg.ifaces.sort(ifaceOrder);
+      } else if (po.switchport) {
+        for (const key of SP_COPY) (ifc.switchport as unknown as Record<string, unknown>)[key] = po.switchport[key];
+      }
+      ifc.channel = { group, mode };
+    }
+  });
+}
+
+function hsrpGroup(c: Ctx, group: number, change: (h: Hsrp, ifc: Iface) => void) {
+  for (const ifc of selected(c)) {
+    ifc.hsrp ??= [];
+    let h = ifc.hsrp.find((item) => item.group === group);
+    if (!h) {
+      h = { group, priority: 100, preempt: false };
+      ifc.hsrp.push(h);
+      ifc.hsrp.sort((a, b) => a.group - b.group);
+    }
+    change(h, ifc);
+  }
+}
+
+function hsrpNodes(group: (c: Ctx) => number): Node[] {
+  return [
+    k("ip", "Enable HSRP and set the virtual IP address", {
+      runNo: (c) => hsrpGroup(c, group(c), (h) => { h.ip = undefined; }),
+      children: [
+        p(IP, "Virtual IP address", {
+          run: (c) =>
+            hsrpGroup(c, group(c), (h, ifc) => {
+              const vip = c.args[c.args.length - 1];
+              if (ifc.ip && ifc.mask && networkOf(vip, ifc.mask) !== networkOf(ifc.ip, ifc.mask)) {
+                c.out.push(`% Address ${vip} in group ${h.group} does not match the interface subnet`);
+                return;
+              }
+              h.ip = c.neg ? undefined : vip;
+            }),
+        }),
+      ],
+    }),
+    k("preempt", "Overthrow lower priority Active routers", {
+      run: (c) => hsrpGroup(c, group(c), (h) => { h.preempt = !c.neg; }),
+    }),
+    k("priority", "Priority level", {
+      runNo: (c) => hsrpGroup(c, group(c), (h) => { h.priority = 100; }),
+      children: [p(num(0, 255), "Priority value", { run: (c) => hsrpGroup(c, group(c), (h) => { h.priority = c.neg ? 100 : Number(c.args[c.args.length - 1]); }) })],
+    }),
+  ];
+}
+
+function stpVlans(c: Ctx) {
+  const list = parseVlanList(c.args[0]);
+  if (!list || list.some((vlan) => vlan < 1 || vlan > 4094)) {
+    c.out.push("% Invalid VLAN list");
+    return null;
+  }
+  return list;
+}
+
+function setBridgePriority(c: Ctx, value: number | "primary" | "secondary") {
+  const vlans = stpVlans(c);
+  if (!vlans) return;
+  c.cfg.stpPriority ??= {};
+  for (const vlan of vlans) {
+    if (c.neg) {
+      delete c.cfg.stpPriority[vlan];
+      continue;
+    }
+    let priority: number;
+    if (value === "secondary") priority = 28672;
+    else if (value === "primary") {
+      const record = c.dev.stp?.[vlan];
+      const rootPriority = record && record.rootMac !== record.mac ? record.rootPriority - vlan : 32768;
+      priority = rootPriority > 24576 ? 24576 : Math.max(0, rootPriority - 4096);
+    } else priority = value;
+    c.cfg.stpPriority[vlan] = priority;
+  }
 }
 
 function selIs(test: (ifc: Iface) => boolean) {
@@ -374,17 +498,30 @@ const showNode: Node = k("show", "Show running system information", {
         }),
         k("ospf", "OSPF information", {
           only: "routing",
+          run: (c) => c.out.push(...showIpOspf(c.t, c.dev)),
           children: [
             k("neighbor", "Neighbor list", {
               run: (c) => {
                 if (!c.cfg.ospf.length) return;
-                c.out.push("", "Neighbor ID     Pri   State           Dead Time   Address         Interface", "");
+                c.out.push(...showOspfNeighbor(c.dev));
               },
+            }),
+            k("interface", "Interface information", {
+              children: [k("brief", "Brief summary of OSPF interfaces", { run: (c) => c.out.push(...showOspfInterfaceBrief(c.t, c.dev)) })],
             }),
           ],
         }),
         k("protocols", "IP routing protocol process parameters and statistics", { run: (c) => c.out.push(...showIpProtocols(c.t, c.dev)) }),
-        k("route", "IP routing table", { run: (c) => c.out.push(...showIpRoute(c.t, c.dev)) }),
+        k("route", "IP routing table", {
+          run: (c) => c.out.push(...showIpRoute(c.t, c.dev)),
+          children: (
+            [
+              ["connected", "Connected networks"],
+              ["ospf", "Open Shortest Path First (OSPF)"],
+              ["static", "Static routes"],
+            ] as const
+          ).map(([kw, help]) => k(kw, help, { run: (c) => c.out.push(...showIpRoute(c.t, c.dev, kw)) })),
+        }),
         k("ssh", "Information on SSH", { run: (c) => c.out.push(...showSsh(c.dev)) }),
       ],
     }),
@@ -419,7 +556,25 @@ const showNode: Node = k("show", "Show running system information", {
         }),
       ],
     }),
-    k("spanning-tree", "Spanning tree topology", { only: "switch", run: (c) => c.out.push(...showSpanningTree(c.t, c.dev)) }),
+    k("spanning-tree", "Spanning tree topology", {
+      only: "switch",
+      run: (c) => c.out.push(...showSpanningTree(c.dev)),
+      children: [
+        k("root", "Report on the root bridge", { run: (c) => c.out.push(...showSpanningTreeRoot(c.dev)) }),
+        k("vlan", "VLAN Switch Spanning Trees", {
+          children: [p(num(1, 4094), "Spanning tree VLAN ID", { run: (c) => c.out.push(...showSpanningTree(c.dev, Number(c.args[0]))) })],
+        }),
+      ],
+    }),
+    k("standby", "Hot Standby Router Protocol (HSRP) information", {
+      only: "routing",
+      run: (c) => c.out.push(...showStandby(c.dev)),
+      children: [k("brief", "Brief output", { run: (c) => c.out.push(...showStandbyBrief(c.dev)) })],
+    }),
+    k("etherchannel", "EtherChannel information", {
+      only: "switch",
+      children: [k("summary", "One-line summary per channel-group", { run: (c) => c.out.push(...showEtherchannelSummary(c.dev)) })],
+    }),
     k("startup-config", "Contents of startup configuration", { priv: true, run: (c) => c.out.push(...showStartup(c.dev)) }),
     k("users", "Display information about terminal lines", { run: (c) => c.out.push(...showUsers()) }),
     k("version", "System hardware and software status", { run: (c) => c.out.push(...showVersion(c.t, c.dev, c.now)) }),
@@ -475,6 +630,21 @@ const execRoots: Node[] = [
             children: [
               k("translation", "Clear dynamic translation", {
                 children: [p(WORD, "Delete all dynamic translations", { run: (c) => { c.dev.natTable = []; } })],
+              }),
+            ],
+          }),
+          k("ospf", "OSPF clear commands", {
+            children: [
+              k("process", "Reset OSPF process", {
+                run: (c) =>
+                  c.ask({
+                    prompt: "Reset ALL OSPF processes? [no]: ",
+                    handle: (answer) => {
+                      if (!/^y(es?)?$/i.test(answer.trim())) return;
+                      for (const key of Object.keys(c.dev.proto ?? {})) if (key.startsWith("ospfrole:")) delete c.dev.proto![key];
+                      c.dev.ospfNbrs = [];
+                    },
+                  }),
               }),
             ],
           }),
@@ -771,6 +941,24 @@ function enterInterface(c: Ctx) {
     c.cfg.ifaces.sort(ifaceOrder);
     return;
   }
+  if (!findIface(c.dev, name) && name.startsWith("Port-channel")) {
+    changeState(c, () => {
+      c.cfg.ifaces.push({
+        name,
+        kind: "portchannel",
+        mac: c.cfg.ifaces.find((ifc) => ifc.kind === "svi")?.mac ?? "000a.415b.7c01",
+        hardware: "EtherChannel",
+        bandwidth: 100000,
+        shutdown: false,
+        method: "unset",
+        duplex: "auto",
+        speed: "auto",
+        switchport: defaultSwitchport(),
+      });
+      c.cfg.ifaces.sort(ifaceOrder);
+    });
+    return;
+  }
   if (!findIface(c.dev, name)) {
     const vlan = name.startsWith("Vlan");
     changeState(c, () => {
@@ -792,7 +980,7 @@ function enterInterface(c: Ctx) {
 
 function ifaceOrder(a: Iface, b: Iface) {
   const rank = (ifc: Iface) =>
-    ifc.name.startsWith("Fast") ? 0 : ifc.name.startsWith("Gigabit") ? 1 : ifc.kind === "loopback" ? 2 : 3;
+    ifc.name.startsWith("Fast") ? 0 : ifc.name.startsWith("Gigabit") ? 1 : ifc.kind === "loopback" ? 2 : ifc.kind === "portchannel" ? 3 : 4;
   if (a.parent === b.name) return 1;
   if (b.parent === a.name) return -1;
   const numbers = (name: string) => (name.match(/\d+/g) ?? []).map(Number);
@@ -922,6 +1110,53 @@ function removeVlan(c: Ctx) {
 const aclNumber: Param = { type: "word" };
 
 const globalRoots: Node[] = [
+  k("spanning-tree", "Spanning Tree Subsystem", {
+    only: "switch",
+    children: [
+      k("mode", "Spanning tree operating mode", {
+        runNo: (c) => { c.cfg.stpMode = undefined; },
+        children: [
+          k("pvst", "Per-Vlan spanning tree mode", { run: (c) => { c.cfg.stpMode = undefined; } }),
+          k("rapid-pvst", "Per-Vlan rapid spanning tree mode", { run: (c) => { c.cfg.stpMode = c.neg ? undefined : "rapid-pvst"; } }),
+        ],
+      }),
+      k("vlan", "VLAN Switch Spanning Tree", {
+        children: [
+          p(WORD, "VLAN IDs, e.g. 1,3-5,7", {
+            children: [
+              k("priority", "Set the bridge priority for the spanning tree", {
+                runNo: (c) => setBridgePriority(c, 32768),
+                children: [
+                  p(num(0, 61440), "bridge priority in increments of 4096", {
+                    run: (c) => {
+                      const value = Number(c.args[1]);
+                      if (value % 4096) {
+                        c.out.push(
+                          "% Bridge Priority must be in increments of 4096.",
+                          "% Allowed values are:",
+                          "  0     4096  8192  12288 16384 20480 24576 28672",
+                          "  32768 36864 40960 45056 49152 53248 57344 61440"
+                        );
+                        return;
+                      }
+                      setBridgePriority(c, value);
+                    },
+                  }),
+                ],
+              }),
+              k("root", "Configure switch as root", {
+                runNo: (c) => setBridgePriority(c, 32768),
+                children: [
+                  k("primary", "Configure this switch as primary root for this spanning tree", { run: (c) => setBridgePriority(c, "primary") }),
+                  k("secondary", "Configure switch as secondary root", { run: (c) => setBridgePriority(c, "secondary") }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
   k("access-list", "Add an access list entry", {
     only: "routing",
     children: [
@@ -1430,6 +1665,45 @@ function setRoutedPort(c: Ctx, routed: boolean) {
 }
 
 const ifaceRoots: Node[] = [
+  k("channel-group", "Etherchannel/port bundling configuration", {
+    avail: (dev, sess) => dev.kind === "switch" && isEthernet(dev, sess) && isSwitchport(dev, sess),
+    runNo: (c) =>
+      changeState(c, () => {
+        for (const ifc of selected(c)) ifc.channel = undefined;
+        for (const ifc of selected(c)) ifc.chFlag = undefined;
+      }),
+    children: [
+      p(num(1, 48), "Channel group number", {
+        children: [
+          k("mode", "Etherchannel Mode of the interface", {
+            children: (
+              [
+                ["active", "Enable LACP unconditionally"],
+                ["auto", "Enable PAgP only if a PAgP device is detected"],
+                ["desirable", "Enable PAgP unconditionally"],
+                ["on", "Enable Etherchannel only"],
+                ["passive", "Enable LACP only if a LACP device is detected"],
+              ] as const
+            ).map(([mode, help]) => k(mode, help, { run: (c) => channelGroup(c, mode) })),
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("standby", "HSRP interface configuration commands", {
+    only: "routing",
+    avail: isRoutedL3,
+    children: [
+      p(num(0, 255), "group number", { children: hsrpNodes((c) => Number(c.args[0])) }),
+      ...hsrpNodes(() => 0),
+      k("version", "HSRP version", {
+        runNo: (c) => { for (const ifc of selected(c)) ifc.hsrpVersion = undefined; },
+        children: (["1", "2"] as const).map((v) =>
+          k(v, `Version ${v}`, { run: (c) => { for (const ifc of selected(c)) ifc.hsrpVersion = v === "2" ? 2 : undefined; } })
+        ),
+      }),
+    ],
+  }),
   k("description", "Interface specific description", {
     runNo: (c) => { for (const ifc of selected(c)) ifc.description = undefined; },
     children: [p(LINE, "Up to 240 characters describing this interface", { run: (c) => { for (const ifc of selected(c)) ifc.description = c.args[0]; } })],
@@ -1465,6 +1739,30 @@ const ifaceRoots: Node[] = [
   k("ip", "Interface Internet Protocol config commands", {
     avail: (dev, s) => isL3(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
     children: [
+      k("ospf", "OSPF interface commands", {
+        only: "routing",
+        children: [
+          p(num(1, 65535), "Process ID", {
+            children: [
+              k("area", "Set the OSPF area ID", {
+                children: [
+                  p(num(0, 4294967295), "OSPF area ID as a decimal value", {
+                    run: (c) => { for (const ifc of selected(c)) ifc.ospfArea = c.neg ? undefined : { pid: Number(c.args[0]), area: c.args[1] }; },
+                  }),
+                ],
+              }),
+            ],
+          }),
+          k("cost", "Interface cost", {
+            runNo: (c) => { for (const ifc of selected(c)) ifc.ospfCost = undefined; },
+            children: [p(num(1, 65535), "Cost", { run: (c) => { for (const ifc of selected(c)) ifc.ospfCost = c.neg ? undefined : Number(c.args[0]); } })],
+          }),
+          k("priority", "Router priority", {
+            runNo: (c) => { for (const ifc of selected(c)) ifc.ospfPriority = undefined; },
+            children: [p(num(0, 255), "Priority", { run: (c) => { for (const ifc of selected(c)) ifc.ospfPriority = c.neg ? undefined : Number(c.args[0]); } })],
+          }),
+        ],
+      }),
       k("nat", "NAT interface commands", {
         only: "routing",
         children: (["inside", "outside"] as const).map((role) =>
@@ -1519,6 +1817,32 @@ const ifaceRoots: Node[] = [
   k("spanning-tree", "Spanning Tree Subsystem", {
     avail: isSwitchport,
     children: [
+      k("bpduguard", "Don't accept BPDUs on this interface", {
+        runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduGuard = false; },
+        children: [
+          k("disable", "Disable BPDU guard for this interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduGuard = false; } }),
+          k("enable", "Enable BPDU guard for this interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduGuard = !c.neg; } }),
+        ],
+      }),
+      k("cost", "Change an interface's spanning tree port path cost", {
+        runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.stpCost = undefined; },
+        children: [p(num(1, 200000000), "port path cost", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.stpCost = c.neg ? undefined : Number(c.args[0]); } })],
+      }),
+      k("port-priority", "Change an interface's spanning tree port priority", {
+        runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.stpPriority = undefined; },
+        children: [
+          p(num(0, 240), "port priority in increments of 16", {
+            run: (c) => {
+              const value = Number(c.args[0]);
+              if (value % 16) {
+                c.out.push("% Port Priority in increments of 16 is required", "% Allowed values are:", "  0 16 32 48 64 80 96 112 128 144 160 176 192 208 224 240");
+                return;
+              }
+              for (const ifc of selected(c)) ifc.switchport!.stpPriority = c.neg || value === 128 ? undefined : value;
+            },
+          }),
+        ],
+      }),
       k("portfast", "Enable an interface to move directly to forwarding on link up", {
         run: (c) => {
           for (const ifc of selected(c)) {
@@ -1765,6 +2089,13 @@ const vlanRoots: Node[] = [
 /* ---------- router ospf configuration ---------- */
 
 const routerRoots: Node[] = [
+  k("default-information", "Control distribution of default information", {
+    children: [
+      k("originate", "Distribute a default route", {
+        run: (c) => { currentOspf(c).defaultOriginate = !c.neg; },
+      }),
+    ],
+  }),
   k("network", "Enable routing on an IP network", {
     children: [
       p(IP, "Network number", {

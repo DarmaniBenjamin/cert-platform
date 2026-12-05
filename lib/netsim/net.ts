@@ -3,6 +3,7 @@ import { routesPackets } from "./catalog";
 import { aclPermits } from "./acl";
 import { ownsGlobal, translateDestination, translateSource } from "./nat";
 import { admitMac } from "./portsec";
+import { forwardingPorts, logicalPort, poUp, stpForwards } from "./l2proto";
 import { ipToInt, maskToPrefix, networkOf, parseVlanList, sameSubnet } from "./util";
 
 export type IfState = {
@@ -90,13 +91,13 @@ export function recomputeDtp(t: Topology) {
 export function portVlan(ifc: Iface) {
   const sp = ifc.switchport;
   if (!sp) return null;
-  return sp.mode === "trunk" ? sp.nativeVlan : sp.accessVlan;
+  return isTrunk(ifc) ? sp.nativeVlan : sp.accessVlan;
 }
 
 export function portInVlan(ifc: Iface, vlan: number) {
   const sp = ifc.switchport;
   if (!sp) return false;
-  if (sp.mode === "trunk") return trunkAllows(ifc, vlan);
+  if (isTrunk(ifc)) return trunkAllows(ifc, vlan);
   return sp.accessVlan === vlan;
 }
 
@@ -108,6 +109,7 @@ export function ifState(t: Topology, dev: Device, ifc: Iface): IfState {
   }
   if (ifc.shutdown) return ADMIN_DOWN;
   if (ifc.kind === "loopback") return UP;
+  if (ifc.kind === "portchannel") return poUp(dev, ifc) ? UP : DOWN;
 
   if (ifc.kind === "svi") {
     const vlan = Number(ifc.name.slice(4));
@@ -126,6 +128,8 @@ export interface L3If {
   ip: string;
   mask: string;
   mac: string;
+  /** HSRP virtual address owned by the active router. */
+  virtual?: boolean;
 }
 
 export function l3Ifaces(t: Topology, dev: Device): L3If[] {
@@ -135,9 +139,22 @@ export function l3Ifaces(t: Topology, dev: Device): L3If[] {
       : [];
   }
 
-  return dev.ios!.cfg.ifaces
-    .filter((ifc) => ifc.ip && ifc.mask && ifState(t, dev, ifc).protocol === "up")
-    .map((ifc) => ({ name: ifc.name, ip: ifc.ip!, mask: ifc.mask!, mac: ifc.mac }));
+  const out: L3If[] = [];
+  for (const ifc of dev.ios!.cfg.ifaces) {
+    if (!ifc.ip || !ifc.mask || ifState(t, dev, ifc).protocol !== "up") continue;
+    out.push({ name: ifc.name, ip: ifc.ip, mask: ifc.mask, mac: ifc.mac });
+    for (const group of ifc.hsrp ?? []) {
+      if (group.state === "Active" && group.ip) {
+        out.push({ name: ifc.name, ip: group.ip, mask: ifc.mask, mac: hsrpMac(group.group, ifc.hsrpVersion), virtual: true });
+      }
+    }
+  }
+  return out;
+}
+
+export function hsrpMac(group: number, version: 1 | 2 = 1) {
+  if (version === 2) return `0000.0c9f.f${group.toString(16).padStart(3, "0")}`;
+  return `0000.0c07.ac${group.toString(16).padStart(2, "0")}`;
 }
 
 export function ownerOf(t: Topology, ip: string) {
@@ -219,10 +236,11 @@ function flood(t: Topology, start: Extract<Entry, { kind: "switch" }>, mac: stri
     const sviName = `Vlan${vlan}`;
     if (findIface(sw, sviName)) endpoints.add(`${sw.id}|${sviName}`);
 
-    for (const port of sw.ios!.cfg.ifaces) {
-      if (port.kind !== "ethernet" || !port.switchport || port === ingress) continue;
-      if (!portInVlan(port, vlan) || !physUp(t, sw, port)) continue;
-      const tagged = isTrunk(port) && port.switchport.nativeVlan !== vlan;
+    const ingressLogical = ingress ? logicalPort(sw, ingress) : undefined;
+    for (const { logical, phys: port } of forwardingPorts(sw)) {
+      if (logical === ingressLogical || port === ingress) continue;
+      if (!portInVlan(port, vlan) || !physUp(t, sw, port) || !stpForwards(sw, port, vlan)) continue;
+      const tagged = isTrunk(port) && port.switchport!.nativeVlan !== vlan;
 
       const peer = peerOf(t, sw.id, port.name);
       if (!peer) continue;
@@ -238,6 +256,7 @@ function flood(t: Topology, start: Extract<Entry, { kind: "switch" }>, mac: stri
         } else {
           nextVlan = untaggedVlan(peerPort);
         }
+        if (!stpForwards(peerDev, peerPort, nextVlan)) continue;
         if (vlanExists(peerDev, nextVlan)) queue.push({ sw: peerDev, vlan: nextVlan, ingress: peerPort });
       } else {
         const subs = peerDev.ios?.cfg.ifaces.filter((ifc) => ifc.kind === "subif" && ifc.parent === peer.iface) ?? [];
@@ -257,7 +276,7 @@ function flood(t: Topology, start: Extract<Entry, { kind: "switch" }>, mac: stri
 }
 
 function learnMac(sw: Device, vlan: number, mac: string, port: Iface) {
-  const short = shortName(port.name);
+  const short = shortName(logicalPort(sw, port).name);
   sw.macTable = sw.macTable.filter((item) => !(item.mac === mac && item.vlan === vlan));
   sw.macTable.push({ vlan, mac, port: short });
 }
@@ -284,7 +303,8 @@ export function l2Reach(
 /* ---------- Layer 3 ---------- */
 
 export interface RouteEntry {
-  code: "C" | "L" | "S" | "S*";
+  code: "C" | "L" | "S" | "S*" | "O" | "O IA" | "O*E2";
+  metric?: number;
   network: string;
   prefix: number;
   iface?: string;
@@ -297,6 +317,7 @@ export function routingTable(t: Topology, dev: Device): RouteEntry[] {
   const ifaces = l3Ifaces(t, dev);
 
   for (const ifc of ifaces) {
+    if (ifc.virtual) continue;
     const prefix = maskToPrefix(ifc.mask) ?? 32;
     entries.push({ code: "C", network: networkOf(ifc.ip, ifc.mask), prefix, iface: ifc.name, distance: 0 });
     if (prefix < 32) entries.push({ code: "L", network: ifc.ip, prefix: 32, iface: ifc.name, distance: 0 });
@@ -325,6 +346,13 @@ export function routingTable(t: Topology, dev: Device): RouteEntry[] {
       nextHop: route.nextHop,
       distance: route.distance,
     });
+  }
+
+  // OSPF routes (computed by the control plane) lose to connected and static routes.
+  for (const route of dev.ospfRoutes ?? []) {
+    if (entries.some((entry) => entry.network === route.network && entry.prefix === route.prefix)) continue;
+    if (!ifaces.some((ifc) => ifc.name === route.iface && sameSubnet(ifc.ip, route.nextHop, ifc.mask))) continue;
+    entries.push({ code: route.code, network: route.network, prefix: route.prefix, iface: route.iface, nextHop: route.nextHop, distance: 110, metric: route.metric });
   }
 
   return entries;
@@ -498,6 +526,7 @@ export function shortName(name: string) {
     .replace(/^GigabitEthernet/, "Gi")
     .replace(/^FastEthernet/, "Fa")
     .replace(/^Loopback/, "Lo")
+    .replace(/^Port-channel/, "Po")
     .replace(/^Vlan/, "Vl");
 }
 

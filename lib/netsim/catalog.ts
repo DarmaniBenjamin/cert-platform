@@ -87,6 +87,7 @@ const GIG = { name: "GigabitEthernet", help: "GigabitEthernet IEEE 802.3z" };
 const FAST = { name: "FastEthernet", help: "FastEthernet IEEE 802.3" };
 const LOOP = { name: "Loopback", help: "Loopback interface" };
 const VLAN = { name: "Vlan", help: "Catalyst Vlans" };
+const PO = { name: "Port-channel", help: "Ethernet Channel of interfaces" };
 
 const XE_BOOT = (image: string) => [
   "Initializing Hardware ...",
@@ -251,7 +252,7 @@ export const MODELS: Record<ModelId, ModelInfo> = {
     label: "Catalyst 2960 · IOS 15.0 (Layer 2)",
     platform: "2960",
     iosVersion: "15.0",
-    ifaceTypes: [FAST, GIG, VLAN],
+    ifaceTypes: [FAST, GIG, PO, VLAN],
     config: (seed) => {
       const base = `000a.41${hex(seed)}`;
       const ports: Iface[] = [];
@@ -348,7 +349,7 @@ export const MODELS: Record<ModelId, ModelInfo> = {
     label: "Catalyst 3650 · IOS XE 16.3 (Layer 3)",
     platform: "WS-C3650-24PS",
     iosVersion: "16.3",
-    ifaceTypes: [GIG, LOOP, VLAN],
+    ifaceTypes: [GIG, LOOP, PO, VLAN],
     config: (seed) => {
       const base = `00d0.d3${hex(seed)}`;
       const ports: Iface[] = [];

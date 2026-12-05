@@ -3,7 +3,8 @@ import { MODELS } from "./catalog";
 import { iosBoot, iosComplete, iosCtrlZ, iosHelp, iosPrompt, iosSubmit } from "./ios/engine";
 import { LABS, type LabSpec } from "./labs";
 import { sandbox } from "./checks";
-import { recomputeDtp, shortName } from "./net";
+import { shortName } from "./net";
+import { converge } from "./converge";
 import { PC_PROMPT, pcSubmit } from "./pc";
 import { clone } from "./util";
 
@@ -77,7 +78,7 @@ export class Lab implements Topology {
       b: { device: deviceB, iface: ifaceB },
     }));
 
-    recomputeDtp(this);
+    converge(this, false);
     for (const dev of devices) if (dev.ios) iosBoot(this, dev, now);
 
     // Devices the student does not configure (an ISP, a server) start preconfigured and saved.
@@ -112,7 +113,7 @@ export class Lab implements Topology {
     const dev = this.devices[id];
     if (dev.kind === "pc") pcSubmit(this, dev, line);
     else iosSubmit(this, dev, line, performance.now());
-    recomputeDtp(this);
+    converge(this);
   }
 
   /** IOS "?" help. Returns false for devices without context help. */
@@ -132,7 +133,7 @@ export class Lab implements Topology {
   ctrlZ(id: string) {
     const dev = this.devices[id];
     if (dev.ios) iosCtrlZ(dev);
-    recomputeDtp(this);
+    converge(this);
   }
 
   clearScreen(id: string) {
@@ -180,7 +181,7 @@ export class Lab implements Topology {
         dev.pc = { ...dev.pc, ip: String(item.pc.ip ?? ""), mask: String(item.pc.mask ?? ""), gateway: String(item.pc.gateway ?? ""), dhcp: !!item.pc.dhcp };
       }
     }
-    recomputeDtp(lab);
+    converge(lab, false);
     return lab;
   }
 

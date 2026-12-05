@@ -11,7 +11,6 @@ import {
   l3Ifaces,
   peerOf,
   physUp,
-  portInVlan,
   routingTable,
   shortName,
   trunkAllows,
@@ -95,8 +94,11 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   if (!cfg.domainLookup) out.push("no ip domain-lookup");
   if (cfg.domainName) out.push(`ip domain-name ${cfg.domainName}`);
   if (cfg.sshVersion) out.push(`ip ssh version ${cfg.sshVersion}`);
-  out.push("!", "spanning-tree mode pvst");
+  out.push("!", `spanning-tree mode ${cfg.stpMode ?? "pvst"}`);
   if (!router) out.push("spanning-tree extend system-id");
+  for (const [vlan, priority] of Object.entries(cfg.stpPriority ?? {}).sort((a, b) => Number(a[0]) - Number(b[0]))) {
+    out.push(`spanning-tree vlan ${vlan} priority ${priority}`);
+  }
   out.push("!");
 
   for (const ifc of cfg.ifaces) {
@@ -113,8 +115,12 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.nonegotiate) out.push(" switchport nonegotiate");
       if (ifc.duplex !== "auto") out.push(` duplex ${ifc.duplex}`);
       if (ifc.speed !== "auto") out.push(` speed ${ifc.speed}`);
+      if (ifc.channel) out.push(` channel-group ${ifc.channel.group} mode ${ifc.channel.mode}`);
       if (sp.security) out.push(...securityConfig(sp.security));
       if (sp.portfast) out.push(" spanning-tree portfast");
+      if (sp.bpduGuard) out.push(" spanning-tree bpduguard enable");
+      if (sp.stpCost) out.push(` spanning-tree cost ${sp.stpCost}`);
+      if (sp.stpPriority !== undefined) out.push(` spanning-tree port-priority ${sp.stpPriority}`);
     } else {
       if (dev.kind === "switch" && ifc.kind === "ethernet") out.push(" no switchport");
       if (ifc.kind === "subif" && ifc.dot1q !== undefined) out.push(` encapsulation dot1Q ${ifc.dot1q}${ifc.dot1qNative ? " native" : ""}`);
@@ -124,6 +130,16 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.nat) out.push(` ip nat ${ifc.nat}`);
       if (ifc.aclIn) out.push(` ip access-group ${ifc.aclIn} in`);
       if (ifc.aclOut) out.push(` ip access-group ${ifc.aclOut} out`);
+      if (ifc.ospfArea) out.push(` ip ospf ${ifc.ospfArea.pid} area ${ifc.ospfArea.area}`);
+      if (ifc.ospfCost) out.push(` ip ospf cost ${ifc.ospfCost}`);
+      if (ifc.ospfPriority !== undefined) out.push(` ip ospf priority ${ifc.ospfPriority}`);
+      if (ifc.hsrpVersion === 2) out.push(" standby version 2");
+      for (const group of ifc.hsrp ?? []) {
+        const id = group.group === 0 ? "" : `${group.group} `;
+        if (group.ip) out.push(` standby ${id}ip ${group.ip}`);
+        if (group.priority !== 100) out.push(` standby ${id}priority ${group.priority}`);
+        if (group.preempt) out.push(` standby ${id}preempt`);
+      }
       if (router && ifc.kind === "ethernet") {
         if (ios.modelId === "4331") out.push(" negotiation auto");
         else out.push(` duplex ${ifc.duplex}`, ` speed ${ifc.speed}`);
@@ -140,6 +156,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     out.push(" log-adjacency-changes");
     for (const passive of ospf.passive) out.push(` passive-interface ${passive}`);
     for (const net of ospf.networks) out.push(` network ${net.address} ${net.wildcard} area ${net.area}`);
+    if (ospf.defaultOriginate) out.push(" default-information originate");
     out.push("!");
   }
 
@@ -280,7 +297,7 @@ export function showInterface(t: Topology, dev: Device, ifc: Iface) {
 
 export function showInterfacesStatus(t: Topology, dev: Device) {
   const out = ["Port      Name               Status       Vlan       Duplex  Speed Type"];
-  for (const ifc of dev.ios!.cfg.ifaces.filter((item) => item.kind === "ethernet")) {
+  for (const ifc of dev.ios!.cfg.ifaces.filter((item) => item.kind === "ethernet" || item.kind === "portchannel")) {
     const state = ifState(t, dev, ifc);
     const status = ifc.errDisabled ? "err-disabled" : state.status === "up" ? "connected" : state.status === "down" ? "notconnect" : "disabled";
     const vlan = !ifc.switchport ? "routed" : isTrunk(ifc) ? "trunk" : String(ifc.switchport.accessVlan);
@@ -288,7 +305,7 @@ export function showInterfacesStatus(t: Topology, dev: Device) {
     const up = state.status === "up";
     const duplex = ifc.duplex !== "auto" ? ifc.duplex : up ? "a-full" : "auto";
     const speed = ifc.speed !== "auto" ? ifc.speed : up ? (gig ? "a-1000" : "a-100") : "auto";
-    const type = dev.ios!.family === "l3switch" ? "10/100/1000BaseTX" : gig ? "10/100/1000BaseTX" : "10/100BaseTX";
+    const type = ifc.kind === "portchannel" ? "" : dev.ios!.family === "l3switch" ? "10/100/1000BaseTX" : gig ? "10/100/1000BaseTX" : "10/100BaseTX";
     out.push(
       `${shortName(ifc.name).padEnd(10)}${(ifc.description ?? "").slice(0, 18).padEnd(19)}${status.padEnd(13)}${vlan.padEnd(11)}${duplex.padStart(6)}${speed.padStart(7)} ${type}`
     );
@@ -297,7 +314,11 @@ export function showInterfacesStatus(t: Topology, dev: Device) {
 }
 
 export function showInterfacesTrunk(t: Topology, dev: Device) {
-  const trunks = dev.ios!.cfg.ifaces.filter((ifc) => isTrunk(ifc) && physUp(t, dev, ifc));
+  const trunks = dev.ios!.cfg.ifaces.filter(
+    (ifc) =>
+      isTrunk(ifc) &&
+      ((ifc.kind === "ethernet" && ifc.chFlag !== "P" && physUp(t, dev, ifc)) || (ifc.kind === "portchannel" && ifState(t, dev, ifc).protocol === "up"))
+  );
   if (!trunks.length) return [];
 
   const existing = dev.ios!.cfg.vlans.map((vlan) => vlan.id).filter((id) => id < 1002);
@@ -319,7 +340,8 @@ export function showInterfacesTrunk(t: Topology, dev: Device) {
   }
   out.push("", "Port        Vlans in spanning tree forwarding state and not pruned");
   for (const ifc of trunks) {
-    out.push(`${shortName(ifc.name).padEnd(12)}${compressVlans(existing.filter((id) => trunkAllows(ifc, id)))}`);
+    const forwarding = existing.filter((id) => trunkAllows(ifc, id) && (dev.stp?.[id]?.ports[ifc.name]?.state ?? "FWD") === "FWD");
+    out.push(`${shortName(ifc.name).padEnd(12)}${forwarding.length ? compressVlans(forwarding) : "none"}`);
   }
   return out;
 }
@@ -415,7 +437,7 @@ export function showArp(t: Topology, dev: Device) {
   return [...out, ...rows.map((row) => row.line)];
 }
 
-export function showIpRoute(t: Topology, dev: Device) {
+export function showIpRoute(t: Topology, dev: Device, filter?: "connected" | "static" | "ospf") {
   const cfg = dev.ios!.cfg;
 
   if (!routesPackets(dev)) {
@@ -427,7 +449,9 @@ export function showIpRoute(t: Topology, dev: Device) {
     ];
   }
 
-  const table = routingTable(t, dev);
+  const keep = (code: string) =>
+    !filter || (filter === "connected" ? code === "C" || code === "L" : filter === "static" ? code.startsWith("S") : code.startsWith("O"));
+  const table = routingTable(t, dev).filter((entry) => keep(entry.code));
   const defaultRoute = table.find((entry) => entry.prefix === 0);
   const out = [
     "Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP",
@@ -446,6 +470,7 @@ export function showIpRoute(t: Topology, dev: Device) {
 
   const describe = (entry: (typeof table)[number]) => {
     if (entry.code === "C" || entry.code === "L") return `is directly connected, ${entry.iface}`;
+    if (entry.code.startsWith("O")) return `[${entry.distance}/${entry.metric ?? 0}] via ${entry.nextHop}, 00:0${(entry.metric ?? 0) % 6}:${String(12 + (entry.prefix * 7) % 47).padStart(2, "0")}, ${entry.iface}`;
     if (entry.nextHop) return `[${entry.distance}/0] via ${entry.nextHop}`;
     return `is directly connected, ${entry.iface}`;
   };
@@ -545,47 +570,6 @@ export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
   return out;
 }
 
-export function showSpanningTree(t: Topology, dev: Device) {
-  const cfg = dev.ios!.cfg;
-  const bridge = cfg.ifaces.find((ifc) => ifc.kind === "svi")?.mac ?? "000a.415b.7c01";
-  const out: string[] = [];
-
-  for (const vlan of cfg.vlans.filter((item) => item.id < 1002).sort((a, b) => a.id - b.id)) {
-    const ports = cfg.ifaces.filter(
-      (ifc) => ifc.kind === "ethernet" && portInVlan(ifc, vlan.id) && physUp(t, dev, ifc)
-    );
-    if (!ports.length) continue;
-    const priority = 32768 + vlan.id;
-    out.push(
-      `VLAN${String(vlan.id).padStart(4, "0")}`,
-      "  Spanning tree enabled protocol ieee",
-      `  Root ID    Priority    ${priority}`,
-      `             Address     ${bridge}`,
-      "             This bridge is the root",
-      "             Hello Time  2 sec  Max Age 20 sec  Forward Delay 15 sec",
-      "",
-      `  Bridge ID  Priority    ${priority}  (priority 32768 sys-id-ext ${vlan.id})`,
-      `             Address     ${bridge}`,
-      "             Hello Time  2 sec  Max Age 20 sec  Forward Delay 15 sec",
-      "             Aging Time  20",
-      "",
-      "Interface        Role Sts Cost      Prio.Nbr Type",
-      "---------------- ---- --- --------- -------- --------------------------------"
-    );
-    for (const port of ports) {
-      const gig = port.name.startsWith("Gigabit");
-      const number = Number(port.name.split("/").pop());
-      const portId = dev.ios!.family === "l3switch"
-        ? (port.name.startsWith("GigabitEthernet1/1/") ? 24 + number : number)
-        : gig ? 24 + number : number;
-      out.push(`${shortName(port.name).padEnd(17)}Desg FWD ${String(gig ? 4 : 19).padEnd(10)}${`128.${portId}`.padEnd(9)}P2p${port.switchport?.portfast ? " Edge" : ""}`);
-    }
-    out.push("");
-  }
-
-  return out.length ? out : ["No spanning tree instance exists."];
-}
-
 export function showProtocols(t: Topology, dev: Device) {
   const out = ["Global values:", `  Internet Protocol routing is ${routesPackets(dev) ? "enabled" : "disabled"}`];
   for (const ifc of dev.ios!.cfg.ifaces) {
@@ -596,15 +580,8 @@ export function showProtocols(t: Topology, dev: Device) {
   return out;
 }
 
-export function ospfRouterId(t: Topology, dev: Device, pid: number) {
-  const ospf = dev.ios!.cfg.ospf.find((item) => item.pid === pid);
-  if (ospf?.routerId) return ospf.routerId;
-  const ifaces = l3Ifaces(t, dev);
-  const loopbacks = ifaces.filter((ifc) => ifc.name.startsWith("Loopback"));
-  const pool = loopbacks.length ? loopbacks : ifaces;
-  if (!pool.length) return "0.0.0.0";
-  return pool.map((ifc) => ifc.ip).sort((a, b) => ipToInt(b) - ipToInt(a))[0];
-}
+export { ospfRouterId } from "../l3proto";
+import { ospfRouterId } from "../l3proto";
 
 export function showIpProtocols(t: Topology, dev: Device) {
   const out: string[] = [];
@@ -623,6 +600,9 @@ export function showIpProtocols(t: Topology, dev: Device) {
       ...(ospf.passive.length ? ["  Passive Interface(s):", ...ospf.passive.map((name) => `    ${name}`)] : []),
       "  Routing Information Sources:",
       "    Gateway         Distance      Last Update",
+      ...[...new Set((dev.ospfNbrs ?? []).filter((nbr) => nbr.pid === ospf.pid).map((nbr) => nbr.routerId))].map(
+        (rid) => `    ${rid.padEnd(16)}110           00:0${ipToInt(rid) % 6}:${String(10 + (ipToInt(rid) % 49)).padStart(2, "0")}`
+      ),
       "  Distance: (default is 110)",
       ""
     );
