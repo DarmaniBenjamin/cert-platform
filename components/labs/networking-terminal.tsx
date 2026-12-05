@@ -113,7 +113,7 @@ export function NetworkingTerminal() {
       runCommand(input);
       return;
     }
-    if (device !== "PC" && (event.key === "?" || (event.code === "Slash" && event.shiftKey))) {
+    if (device !== "PC" && (event.key === "?" || (event.key === "/" && event.shiftKey) || (event.code === "Slash" && event.shiftKey))) {
       event.preventDefault();
       setHelpLines(getContextHelp(input + "?", state!));
       return;
