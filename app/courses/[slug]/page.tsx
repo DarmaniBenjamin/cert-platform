@@ -16,6 +16,10 @@ export default async function CoursePage({
     select: {
       name: true, fullName: true, category: true,
       level: true, description: true, isPublished: true,
+      objectives: {
+        orderBy: { position: "asc" },
+        select: { id: true, code: true, title: true, description: true },
+      },
       modules: {
         orderBy: { position: "asc" },
         select: {
@@ -65,6 +69,27 @@ export default async function CoursePage({
           <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">COURSE OVERVIEW</p>
           <h2 className="mt-4 text-3xl font-semibold tracking-tight">What you'll learn</h2>
           <p className="mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-8 text-muted">{course.description}</p>
+
+          {course.objectives.length > 0 && (
+            <div className="mt-12">
+              <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">CERTIFICATION OBJECTIVES</p>
+              <h3 className="mt-4 text-2xl font-semibold tracking-tight">What this certification covers</h3>
+              <p className="mt-3 text-sm leading-7 text-muted">
+                Review the official exam objectives covered by this certification.
+              </p>
+              <ol className="mt-6 space-y-4">
+                {course.objectives.map((objective) => (
+                  <li key={objective.id} className="rounded-xl border border-border bg-surface p-5">
+                    <p className="text-xs font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">{objective.code}</p>
+                    <h4 className="mt-2 font-semibold">{objective.title}</h4>
+                    {objective.description && (
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted">{objective.description}</p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
         <aside className="h-fit rounded-2xl border border-border bg-surface p-6">
           <p className="text-xs font-semibold tracking-wider text-muted">YOUR LEARNING PATH</p>
