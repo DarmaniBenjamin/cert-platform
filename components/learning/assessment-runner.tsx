@@ -49,6 +49,12 @@ export function AssessmentRunner({
   const [error, setError] = useState("");
 
   const endpoint = `/api/courses/${slug}/assessments/${assessmentId}`;
+  const answeredCount = assessment
+    ? assessment.questions.filter((question) => Boolean(answers[question.id])).length
+    : 0;
+  const completion = assessment?.questions.length
+    ? Math.round((answeredCount / assessment.questions.length) * 100)
+    : 0;
 
   useEffect(() => {
     let active = true;
@@ -131,6 +137,28 @@ export function AssessmentRunner({
         <p className="mt-4 text-xs text-muted">
           {assessment.questions.length} questions · Passing score: {assessment.passingScore}%
         </p>
+
+        {!result && (
+          <div className="mt-6">
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>Assessment progress</span>
+              <span>{answeredCount} of {assessment.questions.length} answered ({completion}%)</span>
+            </div>
+            <div
+              className="mt-2 h-2 overflow-hidden rounded-full bg-surface-secondary"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={completion}
+              aria-label="Assessment completion"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-300"
+                style={{ width: `${completion}%` }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {result ? (
@@ -207,7 +235,7 @@ export function AssessmentRunner({
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
             <p className="text-sm text-muted">
-              {Object.keys(answers).length} of {assessment.questions.length} answered
+              {answeredCount} of {assessment.questions.length} answered
             </p>
             <button
               type="button"
