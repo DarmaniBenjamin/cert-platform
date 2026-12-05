@@ -202,7 +202,7 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
     n.ospf.enabled = true; n.ospf.processId = Number(words[2]); n.mode = "router-ospf"; return { state: n, lines: [] };
   }
   if (words[0] === "no" && words[1] === "ip" && words[2] === "routing" && n.platform === "switch-l3") { n.ipRouting = false; return { state: n, lines: [] }; }
-  if (words[0] === "no" && words[1] === "vlan" && words[2]) { delete n.vlans[Number(words[2])]; return { state: n, lines: []; } }
+  if (words[0] === "no" && words[1] === "vlan" && words[2]) { delete n.vlans[Number(words[2])]; return { state: n, lines: [] }; }
   if (words[0] === "access-list") return { state: n, lines: ["Access-list command accepted for the initial simulator profile."] };
   if (words[0] === "line" && words[1]) { n.mode = "line"; return { state: n, lines: [] }; }
   if (words[0] === "ip" && words[1] === "dhcp" && words[2] === "pool") { n.mode = "dhcp"; return { state: n, lines: [] }; }
@@ -233,8 +233,8 @@ function submodeCommand(tokens: string[], s: DeviceState): { state: DeviceState;
     if (words[0] === "no" && words[1] === "switchport" && s.platform === "switch-l3") { iface.switchport = false; return { state: n, lines: [] }; }
   }
   if (s.mode === "vlan" && words[0] === "name" && words[1]) {
-    const vlan = Object.values(n.vlans).find(v => v.id === Number(n.selectedInterface));
-    const target = vlan ?? Object.values(n.vlans).sort((a,b) => b.id-a.id)[0];
+    const vlan = Object.values(n.vlans).sort((a, b) => b.id - a.id)[0];
+    const target = vlan;
     if (target) target.name = words.slice(1).join(" ");
     return { state: n, lines: [] };
   }
