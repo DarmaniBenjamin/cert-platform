@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ModuleManager } from "@/components/admin/module-manager";
 import { CourseAdminNav } from "@/components/admin/course-admin-nav";
+import { CoursePublicationControl } from "@/components/admin/course-publication-control";
 
 export const instant = false;
 
@@ -71,6 +72,11 @@ export default async function AdminCourseDetailPage({
         </div>
 
         <CourseAdminNav courseId={course.id} active="overview" />
+
+        <CoursePublicationControl
+          courseId={course.id}
+          initialIsPublished={course.isPublished}
+        />
 
         <ModuleManager
           courseId={course.id}
