@@ -376,6 +376,45 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   }
   if (tokens[0] === "enable" && s.mode === "user") { s.mode = "privileged"; return finish(); }
   if (tokens[0] === "disable" && s.mode === "privileged") { s.mode = "user"; return finish(); }
+  if (tokens[0] === "reload" && s.mode === "privileged") {
+    const platform = s.platform;
+    const saved = [...s.startupConfig];
+    const fresh = createDeviceState(platform);
+    s = fresh;
+    for (const line of saved) {
+      const command = line.trim();
+      if (!command || command === "end" || command === "Building configuration...") continue;
+      const result = executeCommand(command, s);
+      s = result.state;
+    }
+    s.mode = "privileged";
+    s.selectedInterface = null;
+    s.selectedVlan = null;
+    lines = saved.length
+      ? ["Proceed with reload? [confirm]", "System configuration has been reloaded from startup-config.", "[OK]"]
+      : ["Proceed with reload? [confirm]", "System configuration has been reset to factory defaults.", "[OK]"];
+    return finish();
+  }
+  if (tokens[0] === "clear" && s.mode === "privileged") {
+    const target = tokens[1] ?? "";
+    if (target === "arp" || target === "ip" && tokens[2] === "arp") { lines = ["ARP table cleared."]; return finish(); }
+    if (target === "counters") { lines = ["Clear counters on all interfaces [confirm]", "All interface counters have been cleared."]; return finish(); }
+    if (target === "line" && tokens[2]) { lines = [`Line ${tokens[2]} cleared.`]; return finish(); }
+    lines = ["Clear options:", "  arp       Clear the ARP table", "  counters  Clear interface counters", "  line      Clear a terminal line"];
+    return finish();
+  }
+  if (tokens[0] === "debug" && s.mode === "privileged") {
+    if (tokens[1] === "all") { lines = ["All debugging has been disabled."]; return finish(); }
+    if (tokens[1] === "ip" || tokens[1] === "interface" || tokens[1] === "packet") { lines = [`Debugging ${tokens.slice(1).join(" ")} is enabled in the simulator event log.`]; return finish(); }
+    lines = ["Debug options:", "  ip        IP protocol debugging", "  interface Interface state debugging", "  packet    Packet event debugging", "  all       Disable all debugging"];
+    return finish();
+  }
+  if (tokens[0] === "terminal" && s.mode === "privileged") {
+    if (tokens[1] === "length" && tokens[2]) { lines = [`Terminal length set to ${tokens[2]}.`]; return finish(); }
+    if (tokens[1] === "width" && tokens[2]) { lines = [`Terminal width set to ${tokens[2]}.`]; return finish(); }
+    lines = ["Terminal options: length <lines>, width <columns>"];
+    return finish();
+  }
   if (tokens[0] === "configure" && tokens[1] === "terminal" && s.mode === "privileged") { s.mode = "global"; lines = ["Enter configuration commands, one per line. End with CNTL/Z."]; return finish(); }
   if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "router-rip", "router-eigrp", "line", "dhcp"].includes(s.mode)) {
     const originalMode = s.mode;
