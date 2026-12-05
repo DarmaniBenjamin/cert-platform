@@ -57,6 +57,7 @@ export function NetworkingTerminal() {
   const [, setVersion] = useState(0);
   const [histories, setHistories] = useState<Record<string, string[]>>({});
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const [started, setStarted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
 
@@ -149,7 +150,13 @@ export function NetworkingTerminal() {
     setHistories({});
     setHistoryIndex(-1);
     setInput("");
-    inputRef.current?.focus();
+    if (id !== lab.spec.id) setStarted(false);
+    else inputRef.current?.focus();
+  }
+
+  function startLab() {
+    setStarted(true);
+    requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   const quickKey = device.kind === "pc" ? "pc" : device.ios!.family;
@@ -210,10 +217,14 @@ export function NetworkingTerminal() {
           </span>
         </div>
 
+        <div className="relative">
         <div
           ref={screenRef}
           style={TERMINAL_FONT}
-          className="h-[520px] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 sm:p-6 sm:text-[13px]"
+          aria-hidden={!started}
+          className={`h-[520px] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[13px] ${
+            started ? "" : "pointer-events-none select-none blur-[3px]"
+          }`}
           onClick={() => {
             if (!window.getSelection()?.toString()) inputRef.current?.focus();
           }}
@@ -239,10 +250,34 @@ export function NetworkingTerminal() {
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              autoFocus
+              disabled={!started}
               aria-label={`${device.label} console input`}
             />
           </div>
+        </div>
+
+        {!started && (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#0b1110]/60 p-6">
+            <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#111a17]/95 p-6 text-center shadow-2xl">
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold tracking-widest text-emerald-300">
+                {lab.spec.level} LAB
+              </span>
+              <h3 className="mt-4 text-lg font-semibold text-white">{lab.spec.title}</h3>
+              <p className="mt-2 text-xs leading-5 text-white/60">{lab.spec.summary}</p>
+              <p className="mt-3 text-[11px] text-white/40">
+                {lab.order.filter((id) => lab.device(id).kind !== "pc").length} network devices ·{" "}
+                {lab.order.filter((id) => lab.device(id).kind === "pc").length} PCs · {lab.spec.objectives.length} objectives
+              </p>
+              <button
+                type="button"
+                onClick={startLab}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-black transition hover:bg-emerald-400"
+              >
+                <span aria-hidden>▶</span> Start lab
+              </button>
+            </div>
+          </div>
+        )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#111a17] px-5 py-3">
