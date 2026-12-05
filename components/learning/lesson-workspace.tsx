@@ -25,6 +25,7 @@ type LessonWorkspaceProps = {
   courseFullName: string;
   modules: CourseModule[];
   previewMode?: boolean;
+  previewBackHref?: string;
 };
 
 export function LessonWorkspace({
@@ -33,6 +34,7 @@ export function LessonWorkspace({
   courseFullName,
   modules,
   previewMode = false,
+  previewBackHref = "/admin",
 }: LessonWorkspaceProps) {
   const [selectedModule, setSelectedModule] = useState(0);
   const [selectedLesson, setSelectedLesson] = useState(0);
@@ -103,7 +105,7 @@ export function LessonWorkspace({
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
             <Link
-              href={previewMode ? `/admin/courses/${courseSlug}` : "/courses"}
+              href={previewMode ? previewBackHref : "/courses"}
               className="text-xs text-muted transition hover:text-primary"
             >
               {previewMode ? "← Back to course editor" : "← All certification programs"}

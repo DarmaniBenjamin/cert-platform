@@ -47,6 +47,7 @@ export default async function CoursePreviewPage({
       </div>
       <LessonWorkspace
         courseSlug={course.slug}
+        previewBackHref={`/admin/courses/${courseId}`}
         courseName={course.name}
         courseFullName={course.fullName}
         modules={course.modules}
