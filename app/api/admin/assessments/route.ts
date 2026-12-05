@@ -94,9 +94,26 @@ export async function POST(request: Request) {
     let validLessonId: string | null = null;
 
     if (type === "LESSON") {
-      if (typeof lessonId !== "string" || !lessonId) {
+      if (
+        typeof moduleId !== "string" ||
+        !moduleId ||
+        typeof lessonId !== "string" ||
+        !lessonId
+      ) {
         return NextResponse.json(
-          { error: "Choose a lesson for this assessment." },
+          { error: "Choose both a module and a lesson for this assessment." },
+          { status: 400 }
+        );
+      }
+
+      const selectedModuleRecord = await prisma.module.findFirst({
+        where: { id: moduleId, courseId },
+        select: { id: true },
+      });
+
+      if (!selectedModuleRecord) {
+        return NextResponse.json(
+          { error: "The selected module does not belong to this course." },
           { status: 400 }
         );
       }
@@ -104,26 +121,26 @@ export async function POST(request: Request) {
       const lesson = await prisma.lesson.findFirst({
         where: {
           id: lessonId,
-          module: { courseId },
+          moduleId: selectedModuleRecord.id,
         },
         select: { id: true, moduleId: true },
       });
 
       if (!lesson) {
         return NextResponse.json(
-          { error: "The selected lesson does not belong to this course." },
+          { error: "The selected lesson does not belong to the selected module." },
           { status: 400 }
         );
       }
 
       validLessonId = lesson.id;
-      validModuleId = lesson.moduleId;
+      validModuleId = selectedModuleRecord.id;
     }
 
     if (type === "PRACTICE") {
       if (typeof moduleId !== "string" || !moduleId) {
         return NextResponse.json(
-          { error: "Choose a courseModule for this practice quiz." },
+          { error: "Choose a module for this practice quiz." },
           { status: 400 }
         );
       }
@@ -135,7 +152,7 @@ export async function POST(request: Request) {
 
       if (!courseModule) {
         return NextResponse.json(
-          { error: "The selected courseModule does not belong to this course." },
+          { error: "The selected module does not belong to this course." },
           { status: 400 }
         );
       }
@@ -230,7 +247,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "A courseModule practice quiz can only contain questions assigned to that courseModule or general course questions.",
+              "A module practice quiz can only contain questions assigned to lessons in that module or general course questions.",
           },
           { status: 400 }
         );

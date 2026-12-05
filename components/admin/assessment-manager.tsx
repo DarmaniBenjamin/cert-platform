@@ -166,7 +166,7 @@ export function AssessmentManager({
           shuffleAnswers,
           isPublished,
           courseId,
-          moduleId: type === "PRACTICE" ? moduleId : null,
+          moduleId: type === "LESSON" || type === "PRACTICE" ? moduleId : null,
           lessonId: type === "LESSON" ? lessonId : null,
           questionIds: selectedQuestionIds,
         }),
