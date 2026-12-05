@@ -18,12 +18,19 @@ export default async function DashboardPage() {
               modules: {
                 include: { lessons: { where: { isPublished: true } } },
               },
+              learningProgress: {
+                where: { studentId: student.id },
+                select: { lastLessonId: true },
+              },
             },
           },
         },
         orderBy: { createdAt: "asc" },
       }),
-      prisma.lessonProgress.count({ where: { studentId: student.id } }),
+      prisma.lessonProgress.findMany({
+        where: { studentId: student.id },
+        select: { lessonId: true },
+      }),
       prisma.labProgress.count({ where: { studentId: student.id } }),
       prisma.assessmentAttempt.findMany({
         where: { studentId: student.id },
@@ -34,13 +41,27 @@ export default async function DashboardPage() {
       prisma.assessmentAttempt.count({ where: { studentId: student.id } }),
     ]);
 
+  const completedLessonIds = new Set(completedLessons.map((item) => item.lessonId));
+  const completedLessonCount = completedLessonIds.size;
+
   const totalLessons = enrollments.reduce(
     (sum, item) => sum + item.course.modules.reduce(
       (n, module) => n + module.lessons.length, 0
     ), 0
   );
+
+  const enrolledLessonIds = new Set(
+    enrollments.flatMap(({ course }) =>
+      course.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
+    )
+  );
+
+  const completedEnrolledLessons = [...completedLessonIds].filter(
+    (id) => enrolledLessonIds.has(id)
+  ).length;
+
   const percent = totalLessons
-    ? Math.min(100, Math.round(completedLessons / totalLessons * 100))
+    ? Math.min(100, Math.round(completedEnrolledLessons / totalLessons * 100))
     : 0;
   const firstName = student.name.trim().split(/\s+/)[0] || student.name;
 
@@ -62,7 +83,7 @@ export default async function DashboardPage() {
             <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome back, {firstName}.</h1>
             <p className="mt-3 max-w-xl text-sm leading-7 text-emerald-50/70">Your next skill is one lesson away. Pick up where you left off and keep moving toward your certification.</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/dashboard/courses" className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-[#062018] shadow-lg shadow-emerald-400/20 transition hover:-translate-y-0.5 hover:bg-emerald-300">Continue learning →</Link>
+              <Link href={enrollments[0] ? `/courses/${enrollments[0].course.slug}/learn` : "/dashboard/courses"} className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-[#062018] shadow-lg shadow-emerald-400/20 transition hover:-translate-y-0.5 hover:bg-emerald-300">Continue learning →</Link>
               <Link href="/dashboard/labs" className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">Explore labs</Link>
             </div>
           </div>
@@ -70,7 +91,7 @@ export default async function DashboardPage() {
             <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full" style={{ background: "conic-gradient(#34d399 " + percent * 3.6 + "deg, rgba(255,255,255,.12) 0deg)" }}>
               <div className="flex h-[62px] w-[62px] items-center justify-center rounded-full bg-[#0a241c] text-lg font-bold">{percent}%</div>
             </div>
-            <div><p className="text-sm font-semibold">Overall progress</p><p className="mt-1 text-xs leading-5 text-emerald-50/60">{completedLessons} of {totalLessons} lessons completed</p></div>
+            <div><p className="text-sm font-semibold">Overall progress</p><p className="mt-1 text-xs leading-5 text-emerald-50/60">{completedEnrolledLessons} of {totalLessons} lessons completed</p></div>
           </div>
         </div>
       </section>
@@ -96,7 +117,11 @@ export default async function DashboardPage() {
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {enrollments.map(({ course }) => {
-              const count = course.modules.reduce((n, module) => n + module.lessons.length, 0);
+              const lessons = course.modules.flatMap((module) => module.lessons);
+              const count = lessons.length;
+              const completedCount = lessons.filter((lesson) => completedLessonIds.has(lesson.id)).length;
+              const coursePercent = count ? Math.round((completedCount / count) * 100) : 0;
+              const savedLessonId = course.learningProgress[0]?.lastLessonId;
               return (
                 <article key={course.id} className="overflow-hidden rounded-2xl border border-border bg-surface transition hover:-translate-y-1 hover:shadow-xl">
                   <div className="h-1.5 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-500" />
@@ -107,9 +132,17 @@ export default async function DashboardPage() {
                     </div>
                     <h3 className="mt-4 text-lg font-semibold">{course.name}</h3>
                     <p className="mt-1 text-xs leading-5 text-muted">{course.fullName}</p>
-                    <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
+                    <div className="mt-5 flex items-center justify-between text-xs">
+                      <span className="text-muted">Course progress</span>
+                      <span className="font-semibold">{coursePercent}%</span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-secondary">
+                      <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${coursePercent}%` }} />
+                    </div>
+                    <p className="mt-2 text-[11px] text-muted">{completedCount} of {count} lessons completed</p>
+                    <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
                       <span className="text-xs text-muted">{course.level} · {course.category}</span>
-                      <Link href={"/courses/" + course.slug + "/learn"} className="rounded-lg bg-surface-secondary px-3 py-2 text-xs font-bold transition hover:bg-emerald-500 hover:text-white">Open course ↗</Link>
+                      <Link href={"/courses/" + course.slug + "/learn"} className="rounded-lg bg-surface-secondary px-3 py-2 text-xs font-bold transition hover:bg-emerald-500 hover:text-white">{savedLessonId ? "Resume lesson ↗" : "Start course ↗"}</Link>
                     </div>
                   </div>
                 </article>
