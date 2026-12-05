@@ -129,12 +129,20 @@ export default async function AdminCoursesPage() {
                         </span>
                       </td>
                       <td className="px-6 py-5">
-                        <Link
-                          href={`/admin/courses/${course.id}`}
-                          className="text-sm font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"
-                        >
-                          Manage →
-                        </Link>
+                        <div className="flex items-center gap-4">
+                          <Link
+                            href={`/admin/courses/${course.id}`}
+                            className="text-sm font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"
+                          >
+                            Manage →
+                          </Link>
+                          <Link
+                            href={`/admin/courses/${course.id}/preview`}
+                            className="text-sm font-medium text-muted transition hover:text-foreground"
+                          >
+                            Preview
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   ))}

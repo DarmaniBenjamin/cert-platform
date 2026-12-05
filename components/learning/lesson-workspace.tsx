@@ -20,15 +20,19 @@ type CourseModule = {
 };
 
 type LessonWorkspaceProps = {
+  courseSlug: string;
   courseName: string;
   courseFullName: string;
   modules: CourseModule[];
+  previewMode?: boolean;
 };
 
 export function LessonWorkspace({
+  courseSlug,
   courseName,
   courseFullName,
   modules,
+  previewMode = false,
 }: LessonWorkspaceProps) {
   const [selectedModule, setSelectedModule] = useState(0);
   const [selectedLesson, setSelectedLesson] = useState(0);
@@ -89,21 +93,20 @@ export function LessonWorkspace({
     <main className="min-h-screen bg-background text-foreground">
       <SiteHeader />
 
+      {previewMode && (
+        <div className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-3 text-center text-xs font-semibold text-amber-700 dark:text-amber-300">
+          PREVIEW MODE — lesson content is shown as it currently exists in the course editor.
+        </div>
+      )}
+
       <div className="border-b border-border bg-surface px-6 py-4">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
             <Link
-              href={`/courses/${modules.length ? "" : ""}`}
-              className="hidden"
-            >
-              Back
-            </Link>
-
-            <Link
-              href="/courses"
+              href={previewMode ? `/admin/courses/${courseSlug}` : "/courses"}
               className="text-xs text-muted transition hover:text-primary"
             >
-              ← All certification programs
+              {previewMode ? "← Back to course editor" : "← All certification programs"}
             </Link>
 
             <p className="mt-2 text-sm font-semibold">
@@ -152,7 +155,7 @@ export function LessonWorkspace({
 
           {modules.length === 0 ? (
             <p className="text-sm leading-6 text-muted">
-              No published lessons are available yet.
+              {previewMode ? "No lessons have been added to this course yet." : "No published lessons are available yet."}
             </p>
           ) : (
             <div className="space-y-6">
@@ -284,8 +287,9 @@ export function LessonWorkspace({
                 Lessons are coming soon
               </h2>
               <p className="mt-3 text-sm leading-7 text-muted">
-                There are no published lessons in this course yet. Check back
-                once the course administrator publishes the learning material.
+                {previewMode
+                  ? "Add lessons in the course editor to see the learning experience here."
+                  : "There are no published lessons in this course yet. Check back once the course administrator publishes the learning material."}
               </p>
             </div>
           )}

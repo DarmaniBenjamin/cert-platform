@@ -10,7 +10,6 @@ export default async function LearnPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-
   const course = await prisma.course.findUnique({
     where: { slug },
     select: {
@@ -20,18 +19,13 @@ export default async function LearnPage({
       modules: {
         orderBy: { position: "asc" },
         select: {
-          id: true,
-          title: true,
-          position: true,
+          id: true, title: true, position: true,
           lessons: {
             where: { isPublished: true },
             orderBy: { position: "asc" },
             select: {
-              id: true,
-              title: true,
-              description: true,
-              content: true,
-              position: true,
+              id: true, title: true, description: true,
+              content: true, position: true,
             },
           },
         },
@@ -39,19 +33,14 @@ export default async function LearnPage({
     },
   });
 
-  if (!course || !course.isPublished) {
-    notFound();
-  }
-
-  const publishedModules = course.modules.filter(
-    (module) => module.lessons.length > 0
-  );
+  if (!course || !course.isPublished) notFound();
 
   return (
     <LessonWorkspace
+      courseSlug={slug}
       courseName={course.name}
       courseFullName={course.fullName}
-      modules={publishedModules}
+      modules={course.modules.filter((module) => module.lessons.length > 0)}
     />
   );
 }

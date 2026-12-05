@@ -73,6 +73,15 @@ export default async function AdminCourseDetailPage({
 
         <CourseAdminNav courseId={course.id} active="overview" />
 
+        <div className="mt-6">
+          <Link
+            href={`/admin/courses/${course.id}/preview`}
+            className="inline-flex rounded-full border border-emerald-500/40 px-5 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-500/10 dark:text-emerald-400"
+          >
+            Preview student experience →
+          </Link>
+        </div>
+
         <CoursePublicationControl
           courseId={course.id}
           initialIsPublished={course.isPublished}
