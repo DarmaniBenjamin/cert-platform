@@ -159,14 +159,13 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
   let candidates = roots;
   let node: Node | null = null;
   let neg = false;
+  let lastPos = 0;
   const args: string[] = [];
 
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
     const lower = token.text.toLowerCase();
-    const options = candidates.filter(
-      (item) => usable(item, dev, s) && !(neg && item.noOnly && !capabilities(dev).includes(item.noOnly))
-    );
+    const options = candidates.filter((item) => usable(item, dev, s));
     const keywords = options.filter((item) => item.kw && item.kw.toLowerCase().startsWith(lower));
     let chosen = keywords.find((item) => item.kw!.toLowerCase() === lower);
 
@@ -188,8 +187,13 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
     if (!chosen) return { ok: false, kind: node ? "invalid" : "unknown", pos: token.start };
     if (!node && chosen.kw === "no") neg = true;
     node = chosen;
+    lastPos = token.start;
     candidates = chosen.children ?? [];
   }
+
+  // "noOnly": the negated form of this exact command only exists on some platforms
+  // (e.g. "no switchport" on a 2960), while its longer children still work.
+  if (neg && node?.noOnly && !capabilities(dev).includes(node.noOnly)) return { ok: false, kind: "invalid", pos: lastPos };
 
   return { ok: true, node, args, neg };
 }

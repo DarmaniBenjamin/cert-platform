@@ -22,6 +22,9 @@ import {
   routedPort,
   saved,
   secured,
+  portSecurity,
+  stickyIs,
+  notErrDisabled,
   trunk,
   vlan,
   type Check,
@@ -499,6 +502,78 @@ export const LABS: LabSpec[] = [
     ],
     start: "dsw1",
   },
+  {
+    id: "port-security",
+    title: "Port security and err-disabled recovery",
+    level: "CCNA",
+    topic: "Security",
+    difficulty: "Medium",
+    minutes: 30,
+    summary: "Lock access ports to one sticky MAC each, then diagnose and recover a port that was shut down by a violation.",
+    scenario:
+      "Reception keeps plugging personal devices into the office switch. Lock Fa0/1 and Fa0/2 to the PCs that are on them now. Fa0/3 was locked months ago to an old PC (0011.2233.4455) that IT has since replaced with PC3, so PC3 can't get on the network. Find out why and fix it.",
+    flagWord: "sticky_mac",
+    tasks: [
+      {
+        title: "Secure Fa0/1 and Fa0/2",
+        detail: "Make both ports static access ports and turn on port security: maximum 1 address, sticky learning, violation mode restrict.",
+        check: all(
+          portSecurity("sw1", "FastEthernet0/1", { max: 1, sticky: true, violation: "restrict" }),
+          portSecurity("sw1", "FastEthernet0/2", { max: 1, sticky: true, violation: "restrict" })
+        ),
+      },
+      {
+        title: "Learn the sticky addresses",
+        detail: "Send traffic from PC1 and PC2 (ping the switch at 192.168.1.2) so each port learns its PC's MAC as a sticky address. Check with show port-security interface.",
+        check: all(stickyIs("sw1", "FastEthernet0/1", "pc1"), stickyIs("sw1", "FastEthernet0/2", "pc2")),
+      },
+      {
+        title: "Find the violation",
+        detail: "Ping 192.168.1.2 from PC3. It fails. Use show interfaces status and show port-security interface fa0/3 to see what happened to Fa0/3.",
+        check: (t) => {
+          const ps = t.devices.sw1?.ios?.cfg.ifaces.find((ifc) => ifc.name === "FastEthernet0/3")?.switchport?.security;
+          return !!ps && (ps.violations > 0 || ps.stickyMacs.includes(t.devices.pc3.pc!.mac));
+        },
+      },
+      {
+        title: "Recover Fa0/3",
+        detail: "Remove the old sticky address, bounce the port with shutdown / no shutdown to clear err-disabled, and let PC3's MAC become the sticky address. PC3 must reach 192.168.1.2.",
+        check: all(notErrDisabled("sw1", "FastEthernet0/3"), stickyIs("sw1", "FastEthernet0/3", "pc3"), reaches("pc3", "192.168.1.2")),
+      },
+      {
+        title: "Save the configuration",
+        detail: "Sticky addresses only survive a reload if they are in the startup configuration. Save the running configuration.",
+        check: saved("sw1"),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.1.11", "192.168.1.1"),
+      pc("pc2", "PC2", "192.168.1.12", "192.168.1.1"),
+      pc("pc3", "PC3", "192.168.1.13", "192.168.1.1"),
+      {
+        id: "sw1",
+        label: "SW1",
+        model: "2960",
+        preset: [
+          "hostname SW1",
+          "interface vlan 1",
+          "ip address 192.168.1.2 255.255.255.0",
+          "no shutdown",
+          "interface fastethernet0/3",
+          "switchport mode access",
+          "switchport port-security mac-address sticky",
+          "switchport port-security mac-address sticky 0011.2233.4455",
+          "switchport port-security",
+        ],
+      },
+    ],
+    links: [
+      ["pc1", "FastEthernet0", "sw1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "sw1", "FastEthernet0/2"],
+      ["pc3", "FastEthernet0", "sw1", "FastEthernet0/3"],
+    ],
+    start: "sw1",
+  },
 ];
 
 export function findLab(id: string) {
@@ -822,6 +897,43 @@ const HINTS: Record<string, Hint[]> = {
       ["C:\\>", "ping 8.8.8.8"],
       ["C:\\>", "tracert 8.8.8.8"],
     ],
+  ],
+  "port-security": [
+    [
+      ...enterConfig("SW1"),
+      ["SW1(config)#", "interface range fastethernet0/1 - 2"],
+      ["SW1(config-if-range)#", "switchport mode access"],
+      ["SW1(config-if-range)#", "switchport port-security"],
+      ["SW1(config-if-range)#", "switchport port-security maximum 1"],
+      ["SW1(config-if-range)#", "switchport port-security mac-address sticky"],
+      ["SW1(config-if-range)#", "switchport port-security violation restrict"],
+      ["SW1(config-if-range)#", "end"],
+    ],
+    [
+      ["", "— on PC1, then PC2 —"],
+      ["C:\\>", "ping 192.168.1.2"],
+      ["", "— on SW1 —"],
+      ["SW1#", "show port-security interface fastethernet0/1"],
+      ["SW1#", "show port-security address"],
+    ],
+    [
+      ["", "— on PC3 —"],
+      ["C:\\>", "ping 192.168.1.2"],
+      ["", "— on SW1 —"],
+      ["SW1#", "show interfaces status"],
+      ["SW1#", "show port-security interface fastethernet0/3"],
+    ],
+    [
+      ["SW1#", "configure terminal"],
+      ["SW1(config)#", "interface fastethernet0/3"],
+      ["SW1(config-if)#", "no switchport port-security mac-address sticky 0011.2233.4455"],
+      ["SW1(config-if)#", "shutdown"],
+      ["SW1(config-if)#", "no shutdown"],
+      ["SW1(config-if)#", "end"],
+      ["", "— on PC3 —"],
+      ["C:\\>", "ping 192.168.1.2"],
+    ],
+    [["SW1#", "copy running-config startup-config"]],
   ],
 };
 

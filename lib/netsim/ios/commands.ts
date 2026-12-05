@@ -24,6 +24,7 @@ import { parseIfaceName } from "./parser";
 import { defaultSwitchport } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
 import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
+import { defaultSecurity, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface } from "../portsec";
 import {
   ospfRouterId,
   showArp,
@@ -39,6 +40,7 @@ import {
   showMacTable,
   showProtocols,
   showRunning,
+  showRunningInterface,
   showSpanningTree,
   showSsh,
   showStartup,
@@ -390,8 +392,33 @@ const showNode: Node = k("show", "Show running system information", {
       only: "switch",
       children: [k("address-table", "MAC forwarding table", { run: (c) => c.out.push(...showMacTable(c.dev)) })],
     }),
+    k("port-security", "Show secure port information", {
+      only: "switch",
+      run: (c) => c.out.push(...showPortSecurity(c.dev)),
+      children: [
+        k("address", "Show secure address", { run: (c) => c.out.push(...showPortSecurityAddress(c.dev)) }),
+        k("interface", "Show secure interface", {
+          children: [
+            p(IFACE, "", {
+              run: (c) => {
+                const ifc = findIface(c.dev, c.args[0])!;
+                c.out.push(...showPortSecurityInterface(ifc, ifState(c.t, c.dev, ifc).protocol === "up"));
+              },
+            }),
+          ],
+        }),
+      ],
+    }),
     k("protocols", "Active network routing protocols", { run: (c) => c.out.push(...showProtocols(c.t, c.dev)) }),
-    k("running-config", "Current operating configuration", { priv: true, run: (c) => c.out.push(...showRunning(c.dev)) }),
+    k("running-config", "Current operating configuration", {
+      priv: true,
+      run: (c) => c.out.push(...showRunning(c.dev)),
+      children: [
+        k("interface", "Show interface configuration", {
+          children: [p(IFACE, "", { run: (c) => c.out.push(...showRunningInterface(c.dev, findIface(c.dev, c.args[0])?.name ?? c.args[0])) })],
+        }),
+      ],
+    }),
     k("spanning-tree", "Spanning tree topology", { only: "switch", run: (c) => c.out.push(...showSpanningTree(c.t, c.dev)) }),
     k("startup-config", "Contents of startup configuration", { priv: true, run: (c) => c.out.push(...showStartup(c.dev)) }),
     k("users", "Display information about terminal lines", { run: (c) => c.out.push(...showUsers()) }),
@@ -419,6 +446,28 @@ const execRoots: Node[] = [
         ],
       }),
       k("arp-cache", "Clear the entire ARP cache", { run: (c) => { c.dev.arp = {}; } }),
+      k("port-security", "Deletes the secure addresses", {
+        only: "switch",
+        children: (["all", "dynamic", "sticky", "configured"] as const).map((what) => {
+          const wipe = (c: Ctx, name?: string) => {
+            for (const ifc of c.cfg.ifaces) {
+              const ps = ifc.switchport?.security;
+              if (!ps || (name && ifc.name !== name)) continue;
+              if (what === "all" || what === "dynamic") ps.dynamicMacs = [];
+              if (what === "all" || what === "sticky") ps.stickyMacs = [];
+              if (what === "all" || what === "configured") ps.staticMacs = [];
+            }
+          };
+          return k(what, `Deletes ${what === "all" ? "all" : what} secure addresses`, {
+            run: (c) => wipe(c),
+            children: [
+              k("interface", "Deletes secure addresses on an interface", {
+                children: [p(IFACE, "", { run: (c) => wipe(c, findIface(c.dev, c.args[0])?.name) })],
+              }),
+            ],
+          });
+        }),
+      }),
       k("ip", "IP", {
         only: "routing",
         children: [
@@ -1228,8 +1277,25 @@ const globalRoots: Node[] = [
 
 function setShutdown(c: Ctx, shut: boolean) {
   changeState(c, () => {
-    for (const ifc of selected(c)) ifc.shutdown = shut;
+    for (const ifc of selected(c)) {
+      ifc.shutdown = shut;
+      if (shut) ifc.errDisabled = false;
+    }
   });
+}
+
+const MAC_RE = /^[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i;
+
+function portSecurity(c: Ctx, change: (ps: NonNullable<Iface["switchport"]>["security"] & object, ifc: Iface) => string | void) {
+  for (const ifc of selected(c)) {
+    const sp = ifc.switchport!;
+    sp.security ??= defaultSecurity();
+    const message = change(sp.security, ifc);
+    if (message) {
+      c.out.push(message);
+      return;
+    }
+  }
 }
 
 function setIpAddress(c: Ctx) {
@@ -1520,6 +1586,68 @@ const ifaceRoots: Node[] = [
             ifc.switchport!.nonegotiate = !c.neg;
           }
         },
+      }),
+      k("port-security", "Security related command", {
+        run: (c) =>
+          portSecurity(c, (ps, ifc) => {
+            if (c.neg) {
+              ps.enabled = false;
+              ps.dynamicMacs = [];
+              return;
+            }
+            if (ifc.switchport!.mode.startsWith("dynamic")) return `Command rejected: ${ifc.name} is a dynamic port.`;
+            if (isTrunk(ifc)) return `Command rejected: ${ifc.name} is a trunk port.`;
+            ps.enabled = true;
+          }),
+        children: [
+          k("mac-address", "Secure mac address", {
+            children: [
+              k("sticky", "Configure dynamic secure addresses as sticky", {
+                run: (c) =>
+                  portSecurity(c, (ps) => {
+                    ps.sticky = !c.neg;
+                    if (c.neg) ps.stickyMacs = [];
+                    else {
+                      ps.stickyMacs.push(...ps.dynamicMacs);
+                      ps.dynamicMacs = [];
+                    }
+                  }),
+                children: [
+                  p(WORD, "48 bit mac address", {
+                    run: (c) =>
+                      portSecurity(c, (ps) => {
+                        const mac = c.args[0].toLowerCase();
+                        if (!MAC_RE.test(mac)) return "% Invalid mac address";
+                        ps.stickyMacs = ps.stickyMacs.filter((item) => item !== mac);
+                        if (!c.neg) ps.stickyMacs.push(mac);
+                      }),
+                  }),
+                ],
+              }),
+              p(WORD, "48 bit mac address", {
+                run: (c) =>
+                  portSecurity(c, (ps) => {
+                    const mac = c.args[0].toLowerCase();
+                    if (!MAC_RE.test(mac)) return "% Invalid mac address";
+                    ps.staticMacs = ps.staticMacs.filter((item) => item !== mac);
+                    if (!c.neg) ps.staticMacs.push(mac);
+                  }),
+              }),
+            ],
+          }),
+          k("maximum", "Max secure addresses", {
+            runNo: (c) => portSecurity(c, (ps) => { ps.max = 1; }),
+            children: [p(num(1, 132), "Maximum addresses", { run: (c) => portSecurity(c, (ps) => { ps.max = Number(c.args[0]); }) })],
+          }),
+          k("violation", "Security violation mode", {
+            runNo: (c) => portSecurity(c, (ps) => { ps.violation = "shutdown"; }),
+            children: (["protect", "restrict", "shutdown"] as const).map((mode) =>
+              k(mode, mode === "protect" ? "Security violation protect mode" : mode === "restrict" ? "Security violation restrict mode" : "Security violation shutdown mode", {
+                run: (c) => portSecurity(c, (ps) => { ps.violation = c.neg ? "shutdown" : mode; }),
+              })
+            ),
+          }),
+        ],
       }),
       k("trunk", "Set trunking characteristics of the interface", {
         children: [

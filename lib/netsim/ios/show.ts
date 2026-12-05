@@ -2,6 +2,7 @@ import type { Device, Iface, IosConfig, LineConfig, Topology } from "../types";
 import { MODELS, routesPackets } from "../catalog";
 import { entryConfig } from "../acl";
 import { natConfigLines } from "../nat";
+import { securityConfig } from "../portsec";
 import {
   allowedVlans,
   cdpName,
@@ -112,6 +113,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.nonegotiate) out.push(" switchport nonegotiate");
       if (ifc.duplex !== "auto") out.push(` duplex ${ifc.duplex}`);
       if (ifc.speed !== "auto") out.push(` speed ${ifc.speed}`);
+      if (sp.security) out.push(...securityConfig(sp.security));
       if (sp.portfast) out.push(" spanning-tree portfast");
     } else {
       if (dev.kind === "switch" && ifc.kind === "ethernet") out.push(" no switchport");
@@ -185,6 +187,16 @@ export function showRunning(dev: Device) {
   return ["Building configuration...", "", `Current configuration : ${bytes} bytes`, ...lines, ""];
 }
 
+export function showRunningInterface(dev: Device, name: string) {
+  const lines = renderConfig(dev, dev.ios!.cfg);
+  const start = lines.indexOf(`interface ${name}`);
+  if (start < 0) return [];
+  let end = start + 1;
+  while (end < lines.length && lines[end].startsWith(" ")) end++;
+  const body = [...lines.slice(start, end), "end"];
+  return ["Building configuration...", "", `Current configuration : ${body.join("\n").length + 1} bytes`, "!", ...body, ""];
+}
+
 export function showStartup(dev: Device) {
   const startup = dev.ios!.startup;
   if (!startup) return ["startup-config is not present"];
@@ -213,7 +225,7 @@ export function showInterface(t: Topology, dev: Device, ifc: Iface) {
   const state = ifState(t, dev, ifc);
   let suffix = "";
   if (dev.kind === "switch" && ifc.kind === "ethernet") {
-    suffix = state.status === "up" ? " (connected)" : state.status === "down" ? " (notconnect)" : " (disabled)";
+    suffix = ifc.errDisabled ? " (err-disabled)" : state.status === "up" ? " (connected)" : state.status === "down" ? " (notconnect)" : " (disabled)";
   }
 
   const out = [`${ifc.name} is ${state.status}, line protocol is ${state.protocol}${suffix}`, hardwareLine(dev, ifc)];
@@ -270,7 +282,7 @@ export function showInterfacesStatus(t: Topology, dev: Device) {
   const out = ["Port      Name               Status       Vlan       Duplex  Speed Type"];
   for (const ifc of dev.ios!.cfg.ifaces.filter((item) => item.kind === "ethernet")) {
     const state = ifState(t, dev, ifc);
-    const status = state.status === "up" ? "connected" : state.status === "down" ? "notconnect" : "disabled";
+    const status = ifc.errDisabled ? "err-disabled" : state.status === "up" ? "connected" : state.status === "down" ? "notconnect" : "disabled";
     const vlan = !ifc.switchport ? "routed" : isTrunk(ifc) ? "trunk" : String(ifc.switchport.accessVlan);
     const gig = ifc.name.startsWith("Gigabit");
     const up = state.status === "up";

@@ -110,3 +110,30 @@ export const natOverload = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.
 
 export const natStatic = (id: string, local: string, global: string): Check => (t) =>
   !!dev(t, id)?.ios?.cfg.nat?.statics.some((item) => item.local === local && item.global === global);
+
+export const portSecurity = (
+  id: string,
+  name: string,
+  want: { max?: number; sticky?: boolean; violation?: "protect" | "restrict" | "shutdown" }
+): Check => (t) => {
+  const port = ifc(t, id, name);
+  const ps = port?.switchport?.security;
+  if (!port || !ps?.enabled || port.switchport!.mode !== "access") return false;
+  return (
+    (want.max === undefined || ps.max === want.max) &&
+    (want.sticky === undefined || ps.sticky === want.sticky) &&
+    (want.violation === undefined || ps.violation === want.violation)
+  );
+};
+
+/** The sticky address on a port is the MAC of the PC plugged into it (and nothing else). */
+export const stickyIs = (id: string, name: string, pcId: string): Check => (t) => {
+  const ps = ifc(t, id, name)?.switchport?.security;
+  const mac = dev(t, pcId)?.pc?.mac;
+  return !!ps && !!mac && ps.stickyMacs.length === 1 && ps.stickyMacs[0] === mac;
+};
+
+export const notErrDisabled = (id: string, name: string): Check => (t) => {
+  const port = ifc(t, id, name);
+  return !!port && !port.errDisabled && !port.shutdown;
+};

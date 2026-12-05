@@ -28,6 +28,19 @@ export interface Switchport {
   portfast: boolean;
   /** Result of DTP negotiation for dynamic ports (recomputed by the lab). */
   dtpTrunk?: boolean;
+  security?: PortSecurity;
+}
+
+export interface PortSecurity {
+  enabled: boolean;
+  max: number;
+  violation: "protect" | "restrict" | "shutdown";
+  sticky: boolean;
+  staticMacs: string[];
+  stickyMacs: string[];
+  dynamicMacs: string[];
+  violations: number;
+  lastMac?: string;
 }
 
 export interface Iface {
@@ -44,6 +57,7 @@ export interface Iface {
   duplex: "auto" | "full" | "half";
   speed: "auto" | "10" | "100" | "1000";
   switchport?: Switchport;
+  errDisabled?: boolean;
   /** Subinterfaces: parent physical interface and 802.1Q VLAN. */
   parent?: string;
   dot1q?: number;

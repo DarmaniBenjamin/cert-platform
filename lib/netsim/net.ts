@@ -2,6 +2,7 @@ import type { Device, Iface, LinkEnd, Topology } from "./types";
 import { routesPackets } from "./catalog";
 import { aclPermits } from "./acl";
 import { ownsGlobal, translateDestination, translateSource } from "./nat";
+import { admitMac } from "./portsec";
 import { ipToInt, maskToPrefix, networkOf, parseVlanList, sameSubnet } from "./util";
 
 export type IfState = {
@@ -31,11 +32,11 @@ function endAdminUp(t: Topology, end: LinkEnd) {
   if (!dev) return false;
   if (dev.kind === "pc") return true;
   const ifc = findIface(dev, end.iface);
-  return !!ifc && !ifc.shutdown;
+  return !!ifc && !ifc.shutdown && !ifc.errDisabled;
 }
 
 export function physUp(t: Topology, dev: Device, ifc: Iface) {
-  if (ifc.shutdown) return false;
+  if (ifc.shutdown || ifc.errDisabled) return false;
   const peer = peerOf(t, dev.id, ifc.name);
   return !!peer && endAdminUp(t, peer);
 }
@@ -160,7 +161,7 @@ function untaggedVlan(port: Iface) {
 }
 
 /** Where a frame sent out of (dev, iface) enters the switching fabric. */
-function entry(t: Topology, dev: Device, ifaceName: string): Entry | null {
+function entry(t: Topology, dev: Device, ifaceName: string, mac?: string): Entry | null {
   const own = dev.ios ? findIface(dev, ifaceName) : undefined;
 
   if (own?.kind === "subif") {
@@ -192,6 +193,7 @@ function entry(t: Topology, dev: Device, ifaceName: string): Entry | null {
     if (!physUp(t, peerDev, port)) return null;
     const vlan = untaggedVlan(port);
     if (!vlanExists(peerDev, vlan) || (isTrunk(port) && !trunkAllows(port, vlan))) return null;
+    if (mac && !admitMac(peerDev, port, mac, vlan)) return null;
     return { kind: "switch", sw: peerDev, vlan, port };
   }
 
@@ -265,8 +267,8 @@ export function l2Reach(
   a: { dev: Device; ifc: L3If },
   b: { dev: Device; ifc: L3If }
 ) {
-  const left = entry(t, a.dev, a.ifc.name);
-  const right = entry(t, b.dev, b.ifc.name);
+  const left = entry(t, a.dev, a.ifc.name, a.ifc.mac);
+  const right = entry(t, b.dev, b.ifc.name, b.ifc.mac);
   if (!left || !right) return false;
 
   if (left.kind === "direct" || right.kind === "direct") {
@@ -550,7 +552,7 @@ function poolFor(server: Device, ip: string) {
 
 /** DHCP DISCOVER from a PC: local server on the segment, or a relay (ip helper-address). */
 export function dhcpLease(t: Topology, pc: Device): Lease | null {
-  const start = entry(t, pc, pc.pc!.ifaceName);
+  const start = entry(t, pc, pc.pc!.ifaceName, pc.pc!.mac);
   if (!start) return null;
   const endpoints = start.kind === "direct" ? new Set([`${start.peer.device}|${start.peer.iface}`]) : flood(t, start, pc.pc!.mac);
 

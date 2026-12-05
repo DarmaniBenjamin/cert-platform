@@ -146,10 +146,10 @@ export class Lab implements Topology {
 
   /** Which tasks are currently complete (graded on a private copy of the lab). */
   progress(): boolean[] {
-    const copy = sandbox(this);
     return this.spec.tasks.map((task) => {
       try {
-        return task.check(copy);
+        // A fresh copy per task, so one task's test traffic can't satisfy another.
+        return task.check(sandbox(this));
       } catch {
         return false;
       }
