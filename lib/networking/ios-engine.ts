@@ -263,7 +263,6 @@ function showOutput(tokens: string[], s: DeviceState): string[] | null {
   if (cmd === "show vlan" || cmd === "show vlan brief") return ["VLAN Name                             Status    Ports", "---- -------------------------------- --------- -------------------------------", ...Object.values(s.vlans).map(v => `${String(v.id).padEnd(5)} ${v.name.padEnd(32)} ${v.active ? "active" : "suspended"}    ${Object.values(s.interfaces).filter(i => i.switchport && i.switchportMode === "access" && i.accessVlan === v.id).map(i => i.name.replace("GigabitEthernet", "Gi")).join(", ")}`)];
   if (cmd === "show interfaces trunk") return ["Port        Mode         Encapsulation  Status        Native vlan", ...Object.values(s.interfaces).filter(i => i.switchport && i.switchportMode === "trunk").map(i => `${i.name} on           802.1q         trunking      ${i.nativeVlan}`)];
   if (cmd === "show spanning-tree" || cmd.startsWith("show spanning-tree vlan")) return ["VLAN0001", `  Spanning tree enabled protocol ${s.spanningTree.mode}`, `  Root ID    Priority    ${s.spanningTree.priorities[1] ?? 32769}`, "             Address     0011.2233.4455", ...Object.values(s.interfaces).filter(i => i.switchport).map(i => `  ${i.name.padEnd(24)} ${i.adminUp ? "Desg FWD" : "Disabled"} ${i.portfast ? "PortFast" : ""}`)];
-  if (cmd === "show etherchannel summary") return ["Group  Port-channel  Protocol    Ports", "No EtherChannels configured."];
   if (cmd === "show ip ospf") return s.ospf.enabled ? [`Routing Process \"ospf ${s.ospf.processId}\"`, `Router ID ${s.ospf.routerId ?? "not configured"}`, ...s.ospf.networks] : ["%OSPF is not enabled."];
   if (cmd === "show ip protocols") return [
     ...(s.ospf.enabled ? ["Routing Protocol is " + '"ospf ' + s.ospf.processId + '"', " Router ID " + (s.ospf.routerId ?? "not configured"), ...s.ospf.networks.map(n => " Routing for Networks: " + n)] : []),
@@ -292,7 +291,7 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
   if (words[0] === "interface" && words[1]) {
     const requested = words.slice(1).join("").toLowerCase().replace(/^(g|gi|gig)/, "gigabitethernet").replace(/^fa/, "fastethernet");
     if (/^loopback\d+$/.test(requested)) n.interfaces[requested] ??= mkInterface(`Loopback${requested.replace("loopback", "")}`, false);
-    const key = Object.keys(n.interfaces).find(k => k === words.slice(1).join("").toLowerCase() || n.interfaces[k].name.toLowerCase() === words.slice(1).join("").toLowerCase());
+    const key = Object.keys(n.interfaces).find(k => k === requested || n.interfaces[k].name.toLowerCase() === requested);
     if (!key) return fail("% Invalid interface type and number");
     n.selectedInterface = key; n.mode = "interface"; n.selectedVlan = null; return { state: n, lines: [] };
   }
