@@ -161,6 +161,37 @@ export async function POST(request: Request) {
       );
     }
 
+    if (isPublished === true) {
+      const questionQuality = await prisma.question.findMany({
+        where: { id: { in: questionIds }, courseId },
+        select: {
+          id: true,
+          text: true,
+          options: {
+            select: { isCorrect: true },
+          },
+        },
+      });
+
+      const invalidQuestion = questionQuality.find((question) => {
+        const correctCount = question.options.filter(
+          (option) => option.isCorrect
+        ).length;
+
+        return question.options.length < 2 || correctCount !== 1;
+      });
+
+      if (invalidQuestion) {
+        return NextResponse.json(
+          {
+            error:
+              "Cannot publish: every question must have at least two answer options and exactly one correct answer.",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     if (type === "LESSON") {
       const invalidQuestion = matchingQuestions.some(
         (question) =>
