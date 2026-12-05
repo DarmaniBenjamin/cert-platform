@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SiteHeader } from "@/components/ui/site-header";
 import { LabCatalog } from "@/components/labs/lab-catalog";
 
@@ -25,6 +26,17 @@ export default function LabsPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-10 lg:px-10">
+        <Link
+          href="/drills"
+          className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 transition hover:border-emerald-500"
+        >
+          <div>
+            <p className="text-[10px] font-semibold tracking-widest text-emerald-500">DRILLS</p>
+            <p className="mt-1 text-base font-semibold">Subnetting &amp; IPv6 EUI-64 drills</p>
+            <p className="mt-1 text-sm text-muted">Unlimited exam-style questions with instant marking and worked answers.</p>
+          </div>
+          <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-300">Start drilling →</span>
+        </Link>
         <LabCatalog />
       </section>
     </main>

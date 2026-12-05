@@ -1,0 +1,343 @@
+export type FieldKind = "ipv4" | "int" | "prefix" | "ipv6" | "ipv6exact" | "hex" | "choice";
+
+export interface Field {
+  label: string;
+  kind: FieldKind;
+  answer: string;
+  choices?: string[];
+  placeholder?: string;
+}
+
+export interface Question {
+  topic: "subnetting" | "ipv6";
+  title: string;
+  prompt: string;
+  fields: Field[];
+  explanation: string[];
+}
+
+/* ---------- helpers ---------- */
+
+const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = <T,>(items: T[]) => items[rand(0, items.length - 1)];
+
+const toInt = (ip: string) => ip.split(".").reduce((total, octet) => total * 256 + Number(octet), 0) >>> 0;
+const toIp = (value: number) => [24, 16, 8, 0].map((shift) => (value >>> shift) & 255).join(".");
+const maskOf = (prefix: number) => (prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0);
+const binary = (value: number) => (value >>> 0).toString(2).padStart(8, "0");
+
+function randomHost(prefix: number) {
+  const first = pick([10, 172, 192]);
+  const second = first === 10 ? rand(0, 255) : first === 172 ? rand(16, 31) : 168;
+  let value = toInt(`${first}.${second}.${rand(0, 255)}.${rand(0, 255)}`);
+  const mask = maskOf(prefix);
+  const network = (value & mask) >>> 0;
+  const size = 2 ** (32 - prefix);
+  if (size > 2) value = network + rand(1, size - 2);
+  return toIp(value >>> 0);
+}
+
+/** The octet where the mask stops being 255 and its block size, for explanations. */
+function interesting(prefix: number) {
+  const octet = Math.min(3, Math.floor(prefix / 8));
+  const maskOctet = (maskOf(prefix) >>> (24 - octet * 8)) & 255;
+  return { octet: octet + 1, block: 256 - maskOctet, maskOctet };
+}
+
+/* ---------- IPv4 questions ---------- */
+
+function subnetFacts(): Question {
+  const prefix = rand(17, 30);
+  const ip = randomHost(prefix);
+  const mask = maskOf(prefix);
+  const network = (toInt(ip) & mask) >>> 0;
+  const broadcast = (network | (~mask >>> 0)) >>> 0;
+  const hosts = 2 ** (32 - prefix) - 2;
+  const { octet, block, maskOctet } = interesting(prefix);
+  return {
+    topic: "subnetting",
+    title: "Subnet facts",
+    prompt: `For the host ${ip}/${prefix}, find the subnet details.`,
+    fields: [
+      { label: "Network address", kind: "ipv4", answer: toIp(network) },
+      { label: "Broadcast address", kind: "ipv4", answer: toIp(broadcast) },
+      { label: "First usable host", kind: "ipv4", answer: toIp(network + 1) },
+      { label: "Last usable host", kind: "ipv4", answer: toIp(broadcast - 1) },
+      { label: "Usable hosts", kind: "int", answer: String(hosts) },
+    ],
+    explanation: [
+      `/${prefix} = ${toIp(mask)}. The interesting octet is octet ${octet} (mask ${maskOctet}), so the block size is 256 − ${maskOctet} = ${block}.`,
+      `Subnets in octet ${octet} start at multiples of ${block}; ${ip} falls in the one starting at ${toIp(network)}.`,
+      `Broadcast is one less than the next subnet: ${toIp(broadcast)}. Usable hosts = 2^${32 - prefix} − 2 = ${hosts}.`,
+    ],
+  };
+}
+
+function maskConversion(): Question {
+  const prefix = rand(8, 30);
+  const mask = maskOf(prefix);
+  const wildcard = ~mask >>> 0;
+  return {
+    topic: "subnetting",
+    title: "Prefix, mask and wildcard",
+    prompt: `Convert /${prefix} to a dotted-decimal subnet mask and an ACL/OSPF wildcard mask.`,
+    fields: [
+      { label: "Subnet mask", kind: "ipv4", answer: toIp(mask) },
+      { label: "Wildcard mask", kind: "ipv4", answer: toIp(wildcard) },
+    ],
+    explanation: [
+      `/${prefix} means ${prefix} ones followed by ${32 - prefix} zeros: ${[24, 16, 8, 0].map((shift) => binary((mask >>> shift) & 255)).join(".")}.`,
+      `Mask = ${toIp(mask)}. The wildcard is 255.255.255.255 − mask = ${toIp(wildcard)}.`,
+    ],
+  };
+}
+
+function hostsNeeded(): Question {
+  const needed = rand(3, 2000);
+  let bits = 2;
+  while (2 ** bits - 2 < needed) bits++;
+  const prefix = 32 - bits;
+  return {
+    topic: "subnetting",
+    title: "Size a subnet",
+    prompt: `A LAN needs ${needed} usable host addresses. What is the smallest subnet that fits?`,
+    fields: [
+      { label: "Prefix length", kind: "prefix", answer: String(prefix), placeholder: "/24" },
+      { label: "Subnet mask", kind: "ipv4", answer: toIp(maskOf(prefix)) },
+      { label: "Usable hosts it provides", kind: "int", answer: String(2 ** bits - 2) },
+    ],
+    explanation: [
+      `Find the smallest h where 2^h − 2 ≥ ${needed}: 2^${bits - 1} − 2 = ${2 ** (bits - 1) - 2} is too small, 2^${bits} − 2 = ${2 ** bits - 2} fits.`,
+      `${bits} host bits leaves a /${32 - bits} prefix = ${toIp(maskOf(prefix))}.`,
+    ],
+  };
+}
+
+function sameSubnet(): Question {
+  const prefix = rand(18, 29);
+  const a = randomHost(prefix);
+  const mask = maskOf(prefix);
+  const network = (toInt(a) & mask) >>> 0;
+  const size = 2 ** (32 - prefix);
+  const same = Math.random() < 0.5;
+  const offset = same ? rand(1, size - 2) : pick([size + rand(1, size - 2), -size + rand(1, size - 2)]);
+  const b = toIp((network + offset) >>> 0);
+  const answer = ((toInt(b) & mask) >>> 0) === network ? "Yes" : "No";
+  return {
+    topic: "subnetting",
+    title: "Same subnet?",
+    prompt: `With a /${prefix} mask, are ${a} and ${b} in the same subnet?`,
+    fields: [{ label: "Same subnet", kind: "choice", answer, choices: ["Yes", "No"] }],
+    explanation: [
+      `${a}/${prefix} is in ${toIp(network)}/${prefix}; ${b}/${prefix} is in ${toIp((toInt(b) & mask) >>> 0)}/${prefix}.`,
+      answer === "Yes" ? "Both share the same network address, so they are in the same subnet." : "The network addresses differ, so a router is needed between them.",
+    ],
+  };
+}
+
+function borrowBits(): Question {
+  const base = pick([8, 16, 24]);
+  const prefix = rand(base + 1, Math.min(base + 8, 30));
+  const network = base === 8 ? "10.0.0.0" : base === 16 ? `172.${rand(16, 31)}.0.0` : `192.168.${rand(0, 255)}.0`;
+  const borrowed = prefix - base;
+  return {
+    topic: "subnetting",
+    title: "Borrowing bits",
+    prompt: `You split ${network}/${base} into /${prefix} subnets. How many subnets do you get, and how many usable hosts does each have?`,
+    fields: [
+      { label: "Number of subnets", kind: "int", answer: String(2 ** borrowed) },
+      { label: "Usable hosts per subnet", kind: "int", answer: String(2 ** (32 - prefix) - 2) },
+    ],
+    explanation: [
+      `Going from /${base} to /${prefix} borrows ${borrowed} bits: 2^${borrowed} = ${2 ** borrowed} subnets.`,
+      `${32 - prefix} host bits remain: 2^${32 - prefix} − 2 = ${2 ** (32 - prefix) - 2} usable hosts each.`,
+    ],
+  };
+}
+
+/* ---------- IPv6 ---------- */
+
+export function expand6(address: string): string[] | null {
+  const value = address.trim().toLowerCase().replace(/^\[|\]$/g, "").split("/")[0];
+  if (!/^[0-9a-f:]+$/.test(value) || (value.match(/::/g) ?? []).length > 1) return null;
+  const [head, tail] = value.includes("::") ? value.split("::") : [value, undefined];
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  if (tail === undefined && left.length !== 8) return null;
+  const missing = 8 - left.length - right.length;
+  if (missing < (tail === undefined ? 0 : 1)) return null;
+  const groups = [...left, ...Array(tail === undefined ? 0 : missing).fill("0"), ...right];
+  if (groups.length !== 8 || groups.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return null;
+  return groups.map((group) => group.padStart(4, "0"));
+}
+
+/** RFC 5952 canonical form: lowercase, no leading zeros, longest zero run (2+) replaced by ::. */
+export function compress6(groups: string[]): string {
+  const short = groups.map((group) => group.replace(/^0+(?=.)/, ""));
+  let bestStart = -1;
+  let bestLength = 0;
+  for (let index = 0; index < 8; ) {
+    if (short[index] !== "0") {
+      index++;
+      continue;
+    }
+    let end = index;
+    while (end < 8 && short[end] === "0") end++;
+    if (end - index > bestLength) {
+      bestStart = index;
+      bestLength = end - index;
+    }
+    index = end;
+  }
+  if (bestLength < 2) return short.join(":");
+  return `${short.slice(0, bestStart).join(":")}::${short.slice(bestStart + bestLength).join(":")}`;
+}
+
+const hex = (bits: number) => rand(0, 2 ** bits - 1).toString(16).padStart(bits / 4, "0");
+
+function randomMac() {
+  const first = (rand(0, 63) * 4).toString(16).padStart(2, "0");
+  return [first, hex(8), hex(8), hex(8), hex(8), hex(8)];
+}
+
+function eui64(mac: string[]) {
+  const flipped = (parseInt(mac[0], 16) ^ 0x02).toString(16).padStart(2, "0");
+  const bytes = [flipped, mac[1], mac[2], "ff", "fe", mac[3], mac[4], mac[5]];
+  return [bytes[0] + bytes[1], bytes[2] + bytes[3], bytes[4] + bytes[5], bytes[6] + bytes[7]];
+}
+
+const macText = (mac: string[]) => pick([mac.join(":"), mac.join("-").toUpperCase(), `${mac[0]}${mac[1]}.${mac[2]}${mac[3]}.${mac[4]}${mac[5]}`]);
+
+function slaac(): Question {
+  const mac = randomMac();
+  const id = eui64(mac);
+  const prefix = ["2001", "0db8", hex(16), hex(16)];
+  const full = [...prefix, ...id];
+  const firstByte = parseInt(mac[0], 16);
+  return {
+    topic: "ipv6",
+    title: "EUI-64 / SLAAC",
+    prompt: `A router advertises the prefix ${compress6([...prefix, "0", "0", "0", "0"])}/64. The interface MAC is ${macText(mac)}. Using EUI-64, what is the interface ID and the SLAAC address?`,
+    fields: [
+      { label: "Interface ID (last 64 bits)", kind: "hex", answer: id.map((group) => group.replace(/^0+(?=.)/, "")).join(":"), placeholder: "xxxx:xxff:fexx:xxxx" },
+      { label: "Full SLAAC address", kind: "ipv6", answer: compress6(full) },
+    ],
+    explanation: [
+      `Split the MAC in half and insert FFFE: ${mac.slice(0, 3).join("")} | fffe | ${mac.slice(3).join("")}.`,
+      `Flip the 7th bit (U/L) of the first byte: ${mac[0]} = ${binary(firstByte)} → ${binary(firstByte ^ 2)} = ${(firstByte ^ 2).toString(16).padStart(2, "0")}.`,
+      `Interface ID = ${id.join(":")}; with the /64 prefix: ${compress6(full)}.`,
+    ],
+  };
+}
+
+function linkLocal(): Question {
+  const mac = randomMac();
+  const id = eui64(mac);
+  const full = ["fe80", "0000", "0000", "0000", ...id];
+  return {
+    topic: "ipv6",
+    title: "Link-local address",
+    prompt: `A Cisco interface with MAC ${macText(mac)} builds its link-local address with EUI-64. What is it?`,
+    fields: [{ label: "Link-local address", kind: "ipv6", answer: compress6(full) }],
+    explanation: [
+      "Link-local addresses use the prefix FE80::/64.",
+      `EUI-64: insert FFFE in the middle of the MAC and flip the 7th bit → ${id.join(":")}.`,
+      `Result: ${compress6(full)}.`,
+    ],
+  };
+}
+
+function randomGroups() {
+  const groups = Array.from({ length: 8 }, () => (Math.random() < 0.4 ? "0000" : hex(16)));
+  const run = rand(2, 4);
+  const start = rand(1, 8 - run);
+  for (let index = start; index < start + run; index++) groups[index] = "0000";
+  groups[0] = pick(["2001", "2001", "fe80", "fd00", "2a02"]);
+  if (groups[0] === "2001") groups[1] = "0db8";
+  return groups;
+}
+
+function compressQ(): Question {
+  const groups = randomGroups();
+  return {
+    topic: "ipv6",
+    title: "Compress an IPv6 address",
+    prompt: `Write ${groups.join(":")} in its shortest valid form.`,
+    fields: [{ label: "Compressed address", kind: "ipv6exact", answer: compress6(groups) }],
+    explanation: [
+      "Drop the leading zeros in every group (0db8 → db8, 0000 → 0).",
+      "Replace the single longest run of all-zero groups with :: (only once; if runs tie, use the first).",
+      `Answer: ${compress6(groups)}.`,
+    ],
+  };
+}
+
+function expandQ(): Question {
+  const groups = randomGroups();
+  return {
+    topic: "ipv6",
+    title: "Expand an IPv6 address",
+    prompt: `Write ${compress6(groups)} in full (all 8 groups, 4 hex digits each).`,
+    fields: [{ label: "Full address", kind: "ipv6exact", answer: groups.join(":") }],
+    explanation: [
+      `Count the groups that are present, and :: stands for enough 0000 groups to make 8.`,
+      "Pad every group back to 4 digits with leading zeros.",
+      `Answer: ${groups.join(":")}.`,
+    ],
+  };
+}
+
+function typeQ(): Question {
+  const kinds: [string, () => string, string][] = [
+    ["Global unicast", () => `${pick(["2001", "2a02", "2600", "3fff"])}:${hex(16)}:${hex(16)}::${hex(16)}`, "Global unicast addresses fall in 2000::/3 (first hex digit 2 or 3)."],
+    ["Link-local", () => `fe80::${hex(16)}:${hex(16)}`, "Link-local addresses are FE80::/10 and never leave the local link."],
+    ["Unique local", () => `fd${hex(8)}:${hex(16)}:${hex(16)}::${hex(16)}`, "Unique local addresses are FC00::/7 (in practice FD00::/8), the IPv6 equivalent of private IPv4."],
+    ["Multicast", () => pick(["ff02::1", "ff02::2", "ff02::5", "ff02::1:ff" + hex(8) + ":" + hex(16), "ff05::2"]), "Multicast addresses start with FF00::/8."],
+    ["Loopback", () => "::1", "::1/128 is the IPv6 loopback address."],
+  ];
+  const [answer, make, why] = pick(kinds);
+  return {
+    topic: "ipv6",
+    title: "Identify the address type",
+    prompt: `What type of IPv6 address is ${make()}?`,
+    fields: [{ label: "Address type", kind: "choice", answer, choices: kinds.map(([name]) => name) }],
+    explanation: [why],
+  };
+}
+
+const GENERATORS = {
+  subnetting: [subnetFacts, subnetFacts, maskConversion, hostsNeeded, sameSubnet, borrowBits],
+  ipv6: [slaac, slaac, linkLocal, compressQ, expandQ, typeQ],
+};
+
+export type DrillMode = "subnetting" | "ipv6" | "mixed";
+
+export function nextQuestion(mode: DrillMode): Question {
+  const pool = mode === "mixed" ? [...GENERATORS.subnetting, ...GENERATORS.ipv6] : GENERATORS[mode];
+  return pick(pool)();
+}
+
+/* ---------- answer checking ---------- */
+
+export function isCorrect(field: Field, value: string) {
+  const input = value.trim();
+  switch (field.kind) {
+    case "ipv4":
+      return input.replace(/\s+/g, "") === field.answer;
+    case "int":
+      return input.replace(/[,\s]/g, "") === field.answer;
+    case "prefix":
+      return input.replace(/^\//, "") === field.answer;
+    case "hex":
+      return input.toLowerCase().split(":").map((group) => group.replace(/^0+(?=.)/, "")).join(":") === field.answer;
+    case "ipv6": {
+      const given = expand6(input);
+      const expected = expand6(field.answer);
+      return !!given && !!expected && given.join(":") === expected.join(":");
+    }
+    case "ipv6exact":
+      return input.toLowerCase() === field.answer;
+    case "choice":
+      return input === field.answer;
+  }
+}
