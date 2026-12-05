@@ -24,15 +24,15 @@ export default function NetworkingLabPage() {
               Networking Command Simulator
             </h1>
             <p className="mt-4 text-sm leading-7 text-muted sm:text-base">
-              Practise essential networking commands in a safe terminal environment.
-              Explore IP configuration, connectivity testing, route tracing, and Cisco
-              interface status.
+              Configure a Cisco router, a Catalyst switch and two Windows PCs from their
+              consoles. Practise IOS modes, VLANs, IP addressing, routing and connectivity
+              testing with realistic command output.
             </p>
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3 text-xs text-muted">
             <span className="rounded-full border border-border px-4 py-2">Beginner friendly</span>
-            <span className="rounded-full border border-border px-4 py-2">4 command exercises</span>
+            <span className="rounded-full border border-border px-4 py-2">Router · Switch · 2 PCs</span>
             <span className="rounded-full border border-border px-4 py-2">No installation required</span>
           </div>
         </div>

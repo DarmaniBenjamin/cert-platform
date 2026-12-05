@@ -1,0 +1,1284 @@
+import type { Device, Iface, IosMode, IosSession } from "../types";
+import {
+  findIface,
+  ifState,
+  isTrunk,
+  l3Ifaces,
+  physUp,
+  ping,
+  vlanExists,
+  type IfState,
+} from "../net";
+import {
+  hexMask,
+  intToIp,
+  ipToInt,
+  isIp,
+  compressVlans,
+  maskToPrefix,
+  networkOf,
+  parseVlanList,
+} from "../util";
+import type { Ctx, Node, Param } from "./parser";
+import { parseIfaceName } from "./parser";
+import {
+  ospfRouterId,
+  showArp,
+  showCdpNeighbors,
+  showClock,
+  showFlash,
+  showInterface,
+  showInterfacesStatus,
+  showInterfacesTrunk,
+  showIpIntBrief,
+  showIpProtocols,
+  showIpRoute,
+  showMacTable,
+  showProtocols,
+  showRunning,
+  showSpanningTree,
+  showSsh,
+  showStartup,
+  showUsers,
+  showVersion,
+  showVlan,
+} from "./show";
+
+/* ---------- builders ---------- */
+
+const k = (kw: string, help: string, extra: Partial<Node> = {}): Node => ({ kw, help, ...extra });
+const p = (param: Param, help: string, extra: Partial<Node> = {}): Node => ({ param, help, ...extra });
+const WORD: Param = { type: "word" };
+const LINE: Param = { type: "line" };
+const IP: Param = { type: "ip" };
+const IFACE: Param = { type: "iface" };
+const num = (min: number, max: number): Param => ({ type: "num", min, max });
+
+/* ---------- helpers ---------- */
+
+function selected(c: Ctx): Iface[] {
+  return c.s.ifSel.map((name) => findIface(c.dev, name)).filter((ifc): ifc is Iface => !!ifc);
+}
+
+function selIs(test: (ifc: Iface) => boolean) {
+  return (dev: Device, s: IosSession) => {
+    const ifaces = s.ifSel.map((name) => findIface(dev, name));
+    return ifaces.length > 0 && ifaces.every((ifc) => !!ifc && test(ifc));
+  };
+}
+
+const isL3 = selIs((ifc) => !ifc.switchport);
+const isSwitchport = selIs((ifc) => !!ifc.switchport);
+const isEthernet = selIs((ifc) => ifc.kind === "ethernet");
+const isGig = selIs((ifc) => ifc.kind === "ethernet" && ifc.name.startsWith("Gigabit"));
+
+type Snapshot = Map<string, IfState>;
+
+function snapshot(c: Ctx): Snapshot {
+  const map: Snapshot = new Map();
+  for (const dev of Object.values(c.t.devices)) {
+    for (const ifc of dev.ios?.cfg.ifaces ?? []) map.set(`${dev.id}|${ifc.name}`, ifState(c.t, dev, ifc));
+  }
+  return map;
+}
+
+/** Emit %LINK / %LINEPROTO messages for every interface whose state changed. */
+function emitChanges(c: Ctx, before: Snapshot) {
+  for (const dev of Object.values(c.t.devices)) {
+    const lines: string[] = [];
+    for (const ifc of dev.ios?.cfg.ifaces ?? []) {
+      const old = before.get(`${dev.id}|${ifc.name}`) ?? { status: "down", protocol: "down" };
+      const now = ifState(c.t, dev, ifc);
+      const proto = `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${ifc.name}, changed state to ${now.protocol}`;
+
+      if (old.status !== now.status) {
+        if (now.status === "administratively down") {
+          lines.push(`%LINK-5-CHANGED: Interface ${ifc.name}, changed state to administratively down`);
+        } else {
+          lines.push(`%LINK-3-UPDOWN: Interface ${ifc.name}, changed state to ${now.status}`);
+        }
+      }
+      if (old.protocol !== now.protocol) lines.push(proto);
+    }
+    if (!lines.length) continue;
+    if (dev.id === c.dev.id) c.log(lines);
+    else c.notify(dev.id, lines);
+  }
+}
+
+function changeState(c: Ctx, mutate: () => void) {
+  const before = snapshot(c);
+  mutate();
+  emitChanges(c, before);
+}
+
+function defaultHostname(c: Ctx) {
+  return c.dev.kind === "router" ? "Router" : "Switch";
+}
+
+function vlanName(id: number) {
+  return `VLAN${String(id).padStart(4, "0")}`;
+}
+
+function ensureVlan(c: Ctx, id: number) {
+  if (!vlanExists(c.dev, id)) {
+    c.cfg.vlans.push({ id, name: vlanName(id) });
+    c.cfg.vlans.sort((a, b) => a.id - b.id);
+  }
+}
+
+function broadcastOf(ip: string, mask: string) {
+  return intToIp((ipToInt(networkOf(ip, mask)) | (~ipToInt(mask) >>> 0)) >>> 0);
+}
+
+function overlaps(aIp: string, aMask: string, bIp: string, bMask: string) {
+  const mask = ipToInt(aMask) & ipToInt(bMask);
+  return ((ipToInt(aIp) & mask) >>> 0) === ((ipToInt(bIp) & mask) >>> 0);
+}
+
+function lineNumbers(c: Ctx) {
+  if (c.s.lineSel === "con") return [0];
+  const start = c.dev.kind === "router" ? 2 : 1;
+  return Array.from({ length: c.cfg.vtyLast + 1 }, (_, index) => start + index);
+}
+
+function currentLine(c: Ctx) {
+  return c.s.lineSel === "con" ? c.cfg.con : c.cfg.vty;
+}
+
+function currentOspf(c: Ctx) {
+  return c.cfg.ospf.find((item) => item.pid === c.s.ospfSel)!;
+}
+
+/* ---------- ping / traceroute ---------- */
+
+function unknownHost(c: Ctx, host: string) {
+  if (c.cfg.domainLookup) c.out.push(`Translating "${host}"...domain server (255.255.255.255)`);
+  c.out.push("% Unrecognized host or address, or protocol not running.", "");
+}
+
+function iosPing(c: Ctx) {
+  const target = c.args[0];
+  if (!isIp(target)) return unknownHost(c, target);
+
+  const result = ping(c.t, c.dev, target);
+  c.out.push("Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${target}, timeout is 2 seconds:`);
+
+  if (result.ok) {
+    c.out.push(
+      result.arpMiss ? ".!!!!" : "!!!!!",
+      result.arpMiss
+        ? "Success rate is 80 percent (4/5), round-trip min/avg/max = 0/0/1 ms"
+        : "Success rate is 100 percent (5/5), round-trip min/avg/max = 0/0/1 ms",
+      ""
+    );
+  } else {
+    c.out.push(".....", "Success rate is 0 percent (0/5)", "");
+  }
+}
+
+function iosTraceroute(c: Ctx) {
+  const target = c.args[0];
+  if (!isIp(target)) return unknownHost(c, target);
+
+  const result = ping(c.t, c.dev, target);
+  c.out.push("Type escape sequence to abort.", `Tracing the route to ${target}`, "VRF info: (vrf in name/id, vrf out name/id)");
+  result.hops.forEach((hop, index) => c.out.push(`  ${index + 1} ${hop} 0 msec 0 msec 0 msec`));
+
+  if (!result.ok) {
+    for (let hop = result.hops.length + 1; hop <= 30; hop++) c.out.push(`  ${hop}  *    *    *    `);
+  }
+  c.out.push("");
+}
+
+/* ---------- exec ---------- */
+
+function enterEnable(c: Ctx) {
+  if (c.s.mode !== "user") return;
+  const secret = c.cfg.enableSecret ?? c.cfg.enablePassword;
+  if (!secret) {
+    c.s.mode = "priv";
+    return;
+  }
+
+  let attempts = 0;
+  const askPassword = () =>
+    c.ask({
+      prompt: "Password: ",
+      secret: true,
+      handle: (input) => {
+        if (input === secret) {
+          c.s.mode = "priv";
+          return [];
+        }
+        attempts++;
+        if (attempts >= 3) return ["% Bad secrets", ""];
+        askPassword();
+        return [];
+      },
+    });
+  askPassword();
+}
+
+function enterConfig(c: Ctx) {
+  c.s.mode = "config";
+  c.out.push("Enter configuration commands, one per line.  End with CNTL/Z.");
+}
+
+function saveConfig(c: Ctx) {
+  c.save();
+  return ["Building configuration...", "[OK]"];
+}
+
+function eraseStartup(c: Ctx) {
+  c.ask({
+    prompt: "Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]",
+    handle: (input) => {
+      if (input && !/^y/i.test(input)) return [];
+      c.ios.startup = null;
+      return ["[OK]", "Erase of nvram: complete", "%SYS-7-NV_BLOCK_INIT: Initialized the geometry of nvram"];
+    },
+  });
+}
+
+function reload(c: Ctx) {
+  const confirm = () =>
+    c.ask({
+      prompt: "Proceed with reload? [confirm]",
+      handle: (input) => {
+        if (input && !/^y/i.test(input)) return [];
+        c.reload();
+        return [];
+      },
+    });
+
+  if (!c.dirty()) {
+    confirm();
+    return;
+  }
+
+  const askSave = () =>
+    c.ask({
+      prompt: "System configuration has been modified. Save? [yes/no]: ",
+      handle: (input) => {
+        if (/^y(es?)?$/i.test(input.trim())) {
+          const lines = saveConfig(c);
+          confirm();
+          return lines;
+        }
+        if (/^no?$/i.test(input.trim())) {
+          confirm();
+          return [];
+        }
+        askSave();
+        return ["% Please answer 'yes' or 'no'."];
+      },
+    });
+  askSave();
+}
+
+function showIpInterface(c: Ctx) {
+  for (const ifc of c.cfg.ifaces) {
+    const state = ifState(c.t, c.dev, ifc);
+    c.out.push(`${ifc.name} is ${state.status}, line protocol is ${state.protocol}`);
+    if (!ifc.ip || !ifc.mask) {
+      c.out.push("  Internet protocol processing disabled");
+      continue;
+    }
+    c.out.push(
+      `  Internet address is ${ifc.ip}/${maskToPrefix(ifc.mask)}`,
+      "  Broadcast address is 255.255.255.255",
+      "  Address determined by setup command",
+      "  MTU is 1500 bytes",
+      "  Helper address is not set",
+      "  Directed broadcast forwarding is disabled",
+      "  Outgoing access list is not set",
+      "  Inbound  access list is not set",
+      "  Proxy ARP is enabled",
+      "  Security level is default",
+      "  Split horizon is enabled",
+      "  ICMP redirects are always sent",
+      "  ICMP unreachables are always sent",
+      "  ICMP mask replies are never sent",
+      "  IP fast switching is disabled",
+      "  IP fast switching on the same interface is disabled",
+      "  IP Flow switching is disabled",
+      "  IP CEF switching is enabled"
+    );
+  }
+}
+
+const showNode: Node = k("show", "Show running system information", {
+  children: [
+    k("arp", "ARP table", { run: (c) => c.out.push(...showArp(c.t, c.dev)) }),
+    k("cdp", "CDP information", {
+      children: [
+        k("neighbors", "CDP neighbor entries", {
+          run: (c) => c.out.push(...showCdpNeighbors(c.t, c.dev, false)),
+          children: [k("detail", "Show detailed information", { run: (c) => c.out.push(...showCdpNeighbors(c.t, c.dev, true)) })],
+        }),
+      ],
+    }),
+    k("clock", "Display the system clock", { run: (c) => c.out.push(...showClock(c.now, c.dev.bootedAt)) }),
+    k("flash:", "display information about flash: file system", { run: (c) => c.out.push(...showFlash(c.dev)) }),
+    k("history", "Display the session command history", {
+      run: (c) => c.out.push(...c.s.history.slice(-10).map((line) => `  ${line}`)),
+    }),
+    k("interfaces", "Interface status and configuration", {
+      run: (c) => {
+        for (const ifc of c.cfg.ifaces) c.out.push(...showInterface(c.t, c.dev, ifc));
+      },
+      children: [
+        p(IFACE, "", { run: (c) => c.out.push(...showInterface(c.t, c.dev, findIface(c.dev, c.args[0])!)) }),
+        k("status", "Show interface line status", { only: "switch", run: (c) => c.out.push(...showInterfacesStatus(c.t, c.dev)) }),
+        k("trunk", "Show interface trunk information", { only: "switch", run: (c) => c.out.push(...showInterfacesTrunk(c.t, c.dev)) }),
+      ],
+    }),
+    k("ip", "IP information", {
+      children: [
+        k("arp", "IP ARP table", { run: (c) => c.out.push(...showArp(c.t, c.dev)) }),
+        k("interface", "IP interface status and configuration", {
+          run: showIpInterface,
+          children: [k("brief", "Brief summary of IP status and configuration", { run: (c) => c.out.push(...showIpIntBrief(c.t, c.dev)) })],
+        }),
+        k("ospf", "OSPF information", {
+          only: "router",
+          children: [
+            k("neighbor", "Neighbor list", {
+              run: (c) => {
+                if (!c.cfg.ospf.length) return;
+                c.out.push("", "Neighbor ID     Pri   State           Dead Time   Address         Interface", "");
+              },
+            }),
+          ],
+        }),
+        k("protocols", "IP routing protocol process parameters and statistics", { run: (c) => c.out.push(...showIpProtocols(c.t, c.dev)) }),
+        k("route", "IP routing table", { run: (c) => c.out.push(...showIpRoute(c.t, c.dev)) }),
+        k("ssh", "Information on SSH", { run: (c) => c.out.push(...showSsh(c.dev)) }),
+      ],
+    }),
+    k("mac", "MAC configuration", {
+      only: "switch",
+      children: [k("address-table", "MAC forwarding table", { run: (c) => c.out.push(...showMacTable(c.dev)) })],
+    }),
+    k("protocols", "Active network routing protocols", { run: (c) => c.out.push(...showProtocols(c.t, c.dev)) }),
+    k("running-config", "Current operating configuration", { priv: true, run: (c) => c.out.push(...showRunning(c.dev)) }),
+    k("spanning-tree", "Spanning tree topology", { only: "switch", run: (c) => c.out.push(...showSpanningTree(c.t, c.dev)) }),
+    k("startup-config", "Contents of startup configuration", { priv: true, run: (c) => c.out.push(...showStartup(c.dev)) }),
+    k("users", "Display information about terminal lines", { run: (c) => c.out.push(...showUsers()) }),
+    k("version", "System hardware and software status", { run: (c) => c.out.push(...showVersion(c.t, c.dev, c.now)) }),
+    k("vlan", "VTP VLAN status", {
+      only: "switch",
+      run: (c) => c.out.push(...showVlan(c.dev, false)),
+      children: [k("brief", "VTP all VLAN status in brief", { run: (c) => c.out.push(...showVlan(c.dev, true)) })],
+    }),
+  ],
+});
+
+const execRoots: Node[] = [
+  k("clear", "Reset functions", {
+    priv: true,
+    children: [
+      k("arp-cache", "Clear the entire ARP cache", { run: (c) => { c.dev.arp = {}; } }),
+      k("mac", "MAC forwarding table", {
+        only: "switch",
+        children: [
+          k("address-table", "MAC forwarding table", {
+            run: (c) => { c.dev.macTable = []; },
+            children: [k("dynamic", "dynamic entry type", { run: (c) => { c.dev.macTable = []; } })],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("configure", "Enter configuration mode", {
+    priv: true,
+    run: (c) =>
+      c.ask({
+        prompt: "Configuring from terminal, memory, or network [terminal]? ",
+        handle: (input) => {
+          if (input && !"terminal".startsWith(input.trim().toLowerCase())) return ["?Must be \"terminal\", \"memory\" or \"network\""];
+          c.s.mode = "config";
+          return ["Enter configuration commands, one per line.  End with CNTL/Z."];
+        },
+      }),
+    children: [k("terminal", "Configure from the terminal", { run: enterConfig })],
+  }),
+  k("copy", "Copy from one file to another", {
+    priv: true,
+    children: [
+      k("running-config", "Copy from current system configuration", {
+        children: [
+          k("startup-config", "Copy to startup configuration", {
+            run: (c) =>
+              c.ask({
+                prompt: "Destination filename [startup-config]? ",
+                handle: () => saveConfig(c),
+              }),
+          }),
+        ],
+      }),
+      k("startup-config", "Copy from startup configuration", {
+        children: [
+          k("running-config", "Update (merge with) current system configuration", {
+            run: (c) =>
+              c.ask({
+                prompt: "Destination filename [running-config]? ",
+                handle: () => {
+                  if (!c.ios.startup) return ["%Error opening nvram:startup-config (No such file or directory)"];
+                  const bytes = showStartup(c.dev).join("\n").length;
+                  c.loadStartup();
+                  return [`${bytes} bytes copied in 0.416 secs (${Math.round(bytes / 0.416)} bytes/sec)`, "%SYS-5-CONFIG_I: Configured from console by console"];
+                },
+              }),
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("disable", "Turn off privileged commands", { priv: true, run: (c) => { c.s.mode = "user"; } }),
+  k("enable", "Turn on privileged commands", { run: enterEnable }),
+  k("erase", "Erase a filesystem", {
+    priv: true,
+    children: [k("startup-config", "Erase contents of configuration memory", { run: eraseStartup })],
+  }),
+  k("exit", "Exit from the EXEC", { run: (c) => c.logout() }),
+  k("logout", "Exit from the EXEC", { run: (c) => c.logout() }),
+  k("ping", "Send echo messages", {
+    run: (c) => { c.out.push("% Incomplete command.", ""); },
+    children: [p(WORD, "Ping destination address or hostname", { run: iosPing })],
+  }),
+  k("reload", "Halt and perform a cold restart", { priv: true, run: reload }),
+  showNode,
+  k("terminal", "Set terminal line parameters", {
+    children: [
+      k("length", "Set number of lines on a screen", {
+        children: [p(num(0, 512), "Number of lines on screen (0 for no pausing)", { run: () => undefined })],
+      }),
+      k("monitor", "Copy debug output to the current terminal line", { priv: true, run: () => undefined }),
+    ],
+  }),
+  k("traceroute", "Trace route to destination", {
+    children: [p(WORD, "Trace route to destination address or hostname", { run: iosTraceroute })],
+  }),
+  k("write", "Write running configuration to memory, network, or terminal", {
+    priv: true,
+    run: (c) => c.out.push(...saveConfig(c)),
+    children: [
+      k("erase", "Erase NV memory", { run: eraseStartup }),
+      k("memory", "Write to NV memory", { run: (c) => c.out.push(...saveConfig(c)) }),
+      k("terminal", "Write to terminal", { run: (c) => c.out.push(...showRunning(c.dev)) }),
+    ],
+  }),
+];
+
+/* ---------- shared config-mode nodes ---------- */
+
+function endConfig(c: Ctx) {
+  c.s.mode = "priv";
+  c.s.ifSel = [];
+  c.log(["%SYS-5-CONFIG_I: Configured from console by console"]);
+}
+
+const doNode = k("do", "To run exec commands in config mode", {
+  children: [p(LINE, "Exec Command", { run: (c) => c.runExec(c.args[0]) })],
+});
+const endNode = k("end", "Exit from configure mode", { run: endConfig });
+
+function exitTo(mode: IosMode, help = "Exit from current mode") {
+  return k("exit", help, {
+    run: (c) => {
+      c.s.mode = mode;
+      c.s.ifSel = [];
+    },
+  });
+}
+
+function withCommon(roots: Node[], exitNode: Node) {
+  const negatable = roots.filter((node) => !["exit", "end", "do"].includes(node.kw ?? ""));
+  return [
+    ...roots,
+    doNode,
+    endNode,
+    exitNode,
+    k("no", "Negate a command or set its defaults", { children: negatable }),
+  ];
+}
+
+/* ---------- global configuration ---------- */
+
+function setHostname(c: Ctx) {
+  const name = c.args[0];
+  if (!/^[A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(name)) {
+    c.out.push("% Hostname contains one or more illegal characters.");
+    return;
+  }
+  c.cfg.hostname = name;
+}
+
+function setBanner(c: Ctx) {
+  const text = c.args[0];
+  const delimiter = text[0];
+  const rest = text.slice(1);
+  const close = rest.indexOf(delimiter);
+
+  if (close >= 0) {
+    c.cfg.bannerMotd = rest.slice(0, close);
+    return;
+  }
+
+  const collected = [rest];
+  c.out.push(`Enter TEXT message.  End with the character '${delimiter}'.`);
+  const collect = () =>
+    c.ask({
+      prompt: "",
+      handle: (input) => {
+        const end = input.indexOf(delimiter);
+        if (end >= 0) {
+          collected.push(input.slice(0, end));
+          c.cfg.bannerMotd = collected.join("\n");
+          return [];
+        }
+        collected.push(input);
+        collect();
+        return [];
+      },
+    });
+  collect();
+}
+
+function addRoute(c: Ctx, target: { nextHop?: string; exitIface?: string }, distance = 1) {
+  const [network, mask] = c.args;
+  const prefix = maskToPrefix(mask);
+  if (prefix === null || networkOf(network, mask) !== network) {
+    c.out.push("%Inconsistent address and mask");
+    return;
+  }
+  if (target.nextHop && l3Ifaces(c.t, c.dev).some((ifc) => ifc.ip === target.nextHop)) {
+    c.out.push("%Invalid next hop address (it's this router)");
+    return;
+  }
+
+  const same = (route: (typeof c.cfg.routes)[number]) =>
+    route.network === network && route.mask === mask && route.nextHop === target.nextHop && route.exitIface === target.exitIface;
+
+  if (c.neg) {
+    c.cfg.routes = c.cfg.routes.filter((route) =>
+      !(route.network === network && route.mask === mask && (!target.nextHop && !target.exitIface ? true : same(route)))
+    );
+    return;
+  }
+
+  c.cfg.routes = c.cfg.routes.filter((route) => !same(route));
+  c.cfg.routes.push({ network, mask, ...target, distance });
+}
+
+function rsaGenerate(c: Ctx, bits?: number) {
+  const fqdn = `${c.cfg.hostname}.${c.cfg.domainName ?? ""}`;
+  if (c.cfg.hostname === defaultHostname(c)) {
+    c.out.push(`% Please define a hostname other than ${defaultHostname(c)}.`);
+    return;
+  }
+  if (!c.cfg.domainName) {
+    c.out.push("% Please define a domain-name first.");
+    return;
+  }
+
+  const finish = (size: number) => {
+    c.cfg.rsaBits = size;
+    return [
+      `% Generating ${size} bit RSA keys, keys will be non-exportable...[OK]`,
+      "",
+      `%SSH-5-ENABLED: SSH ${size >= 768 ? "1.99" : "1.5"} has been enabled`,
+    ];
+  };
+
+  c.out.push(`The name for the keys will be: ${fqdn}`);
+  if (bits) {
+    c.out.push(`% The key modulus size is ${bits} bits`, ...finish(bits));
+    return;
+  }
+
+  c.out.push(
+    "Choose the size of the key modulus in the range of 360 to 4096 for your",
+    "  General Purpose Keys. Choosing a key modulus greater than 512 may take",
+    "  a few minutes.",
+    ""
+  );
+  const askBits = () =>
+    c.ask({
+      prompt: "How many bits in the modulus [512]: ",
+      handle: (input) => {
+        const value = input.trim() ? Number(input.trim()) : 512;
+        if (!Number.isInteger(value) || value < 360 || value > 4096) {
+          askBits();
+          return ["% A decimal number between 360 and 4096."];
+        }
+        return finish(value);
+      },
+    });
+  askBits();
+}
+
+function setUser(c: Ctx, kind: "secret" | "password", privilege?: number) {
+  const name = c.args[0];
+  const value = c.args[c.args.length - 1];
+  c.cfg.users = c.cfg.users.filter((user) => user.name !== name);
+  c.cfg.users.push({ name, privilege, ...(kind === "secret" ? { secret: value } : { password: value }) });
+}
+
+function userSecretNodes(privilege?: (c: Ctx) => number | undefined): Node[] {
+  return [
+    k("password", "Specify the password for the user", {
+      children: [p(LINE, "The UNENCRYPTED (cleartext) user password", { run: (c) => setUser(c, "password", privilege?.(c)) })],
+    }),
+    k("secret", "Specify the secret for the user", {
+      children: [
+        k("0", "Specifies an UNENCRYPTED secret will follow", {
+          children: [p(WORD, "The UNENCRYPTED (cleartext) user secret", { run: (c) => setUser(c, "secret", privilege?.(c)) })],
+        }),
+        p(LINE, "The UNENCRYPTED (cleartext) user secret", { run: (c) => setUser(c, "secret", privilege?.(c)) }),
+      ],
+    }),
+  ];
+}
+
+function enterInterface(c: Ctx) {
+  const name = c.args[0];
+  c.s.mode = "config-if";
+  c.s.ifSel = [name];
+  if (!findIface(c.dev, name)) {
+    const vlan = name.startsWith("Vlan");
+    changeState(c, () => {
+      c.cfg.ifaces.push({
+        name,
+        kind: vlan ? "svi" : "loopback",
+        mac: vlan ? (c.cfg.ifaces.find((ifc) => ifc.kind === "svi")?.mac ?? "000a.415b.7c01") : "0000.0000.0000",
+        hardware: vlan ? "CPU Interface" : "Loopback",
+        bandwidth: vlan ? 100000 : 8000000,
+        shutdown: false,
+        method: "unset",
+        duplex: "auto",
+        speed: "auto",
+      });
+      c.cfg.ifaces.sort(ifaceOrder);
+    });
+  }
+}
+
+function ifaceOrder(a: Iface, b: Iface) {
+  const rank = (ifc: Iface) =>
+    ifc.name.startsWith("Fast") ? 0 : ifc.name.startsWith("Gigabit") ? 1 : ifc.kind === "loopback" ? 2 : 3;
+  const numbers = (name: string) => (name.match(/\d+/g) ?? []).map(Number);
+  const diff = rank(a) - rank(b);
+  if (diff) return diff;
+  const left = numbers(a.name);
+  const right = numbers(b.name);
+  for (let index = 0; index < Math.max(left.length, right.length); index++) {
+    const value = (left[index] ?? 0) - (right[index] ?? 0);
+    if (value) return value;
+  }
+  return 0;
+}
+
+function enterRange(c: Ctx) {
+  const names: string[] = [];
+
+  for (const part of c.args[0].split(",")) {
+    const compact = part.replace(/\s+/g, "");
+    const match = compact.match(/^([a-z]+)(\d+\/)?(\d+)(?:-(\d+))?$/i);
+    if (!match) return rangeError(c);
+    const prefix = match[2] ?? "";
+    const first = Number(match[3]);
+    const last = match[4] ? Number(match[4]) : first;
+    if (last < first) return rangeError(c);
+
+    for (let index = first; index <= last; index++) {
+      const parsed = parseIfaceName(c.dev, `${match[1]}${prefix}${index}`);
+      if (!parsed) return rangeError(c);
+      names.push(parsed.name);
+    }
+  }
+
+  c.s.mode = "config-if-range";
+  c.s.ifSel = names;
+}
+
+function rangeError(c: Ctx) {
+  c.out.push("% Invalid input detected at '^' marker.", "");
+}
+
+function setVlanMode(c: Ctx) {
+  const id = Number(c.args[0]);
+  ensureVlan(c, id);
+  c.s.mode = "config-vlan";
+  c.s.vlanSel = id;
+}
+
+function removeVlan(c: Ctx) {
+  const id = Number(c.args[0]);
+  if (id === 1 || id >= 1002) {
+    c.out.push(`%Default VLAN ${id} may not be deleted.`);
+    return;
+  }
+  changeState(c, () => {
+    c.cfg.vlans = c.cfg.vlans.filter((vlan) => vlan.id !== id);
+  });
+}
+
+const globalRoots: Node[] = [
+  k("banner", "Define a login banner", {
+    children: [
+      k("motd", "Set Message of the Day banner", {
+        runNo: (c) => { c.cfg.bannerMotd = undefined; },
+        children: [p(LINE, "c banner-text c, where 'c' is a delimiting character", { run: setBanner })],
+      }),
+    ],
+  }),
+  k("crypto", "Encryption module", {
+    children: [
+      k("key", "Long term key operations", {
+        children: [
+          k("generate", "Generate new keys", {
+            children: [
+              k("rsa", "Generate RSA keys", {
+                run: (c) => rsaGenerate(c),
+                children: [
+                  k("general-keys", "Generate a general purpose RSA key pair for signing and encryption", {
+                    run: (c) => rsaGenerate(c),
+                    children: [
+                      k("modulus", "Provide number of modulus bits on the command line", {
+                        children: [p(num(360, 4096), "size of the key modulus [360-4096]", { run: (c) => rsaGenerate(c, Number(c.args[0])) })],
+                      }),
+                    ],
+                  }),
+                  k("modulus", "Provide number of modulus bits on the command line", {
+                    children: [p(num(360, 4096), "size of the key modulus [360-4096]", { run: (c) => rsaGenerate(c, Number(c.args[0])) })],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("enable", "Modify enable password parameters", {
+    children: [
+      k("password", "Assign the privileged level password", {
+        runNo: (c) => { c.cfg.enablePassword = undefined; },
+        children: [p(LINE, "The UNENCRYPTED (cleartext) 'enable' password", { run: (c) => { c.cfg.enablePassword = c.args[0]; } })],
+      }),
+      k("secret", "Assign the privileged level secret", {
+        runNo: (c) => { c.cfg.enableSecret = undefined; },
+        children: [
+          k("0", "Specifies an UNENCRYPTED password will follow", {
+            children: [p(WORD, "The UNENCRYPTED (cleartext) 'enable' secret", { run: (c) => { c.cfg.enableSecret = c.args[0]; } })],
+          }),
+          p(LINE, "The UNENCRYPTED (cleartext) 'enable' secret", { run: (c) => { c.cfg.enableSecret = c.args[0]; } }),
+        ],
+      }),
+    ],
+  }),
+  k("hostname", "Set system's network name", {
+    runNo: (c) => { c.cfg.hostname = defaultHostname(c); },
+    children: [p(WORD, "This system's network name", { run: setHostname, runNo: (c) => { c.cfg.hostname = defaultHostname(c); } })],
+  }),
+  k("interface", "Select an interface to configure", {
+    children: [
+      p({ type: "iface", create: true }, "", {
+        run: enterInterface,
+        runNo: (c) => {
+          const ifc = findIface(c.dev, c.args[0]);
+          if (!ifc || ifc.kind === "ethernet" || ifc.name === "Vlan1") {
+            c.out.push("% Physical interfaces cannot be deleted");
+            return;
+          }
+          changeState(c, () => { c.cfg.ifaces = c.cfg.ifaces.filter((item) => item !== ifc); });
+        },
+      }),
+      k("range", "interface range command", { children: [p(LINE, "Interface range", { run: enterRange })] }),
+    ],
+  }),
+  k("ip", "Global IP configuration subcommands", {
+    children: [
+      k("default-gateway", "Specify default gateway (if not routing IP)", {
+        only: "switch",
+        runNo: (c) => { c.cfg.defaultGateway = undefined; },
+        children: [p(IP, "IP address of default gateway", { run: (c) => { c.cfg.defaultGateway = c.neg ? undefined : c.args[0]; } })],
+      }),
+      k("domain-lookup", "Enable IP Domain Name System hostname translation", {
+        run: (c) => { c.cfg.domainLookup = !c.neg; },
+      }),
+      k("domain-name", "Define the default domain name", {
+        runNo: (c) => { c.cfg.domainName = undefined; },
+        children: [p(WORD, "Default domain name", { run: (c) => { c.cfg.domainName = c.neg ? undefined : c.args[0]; } })],
+      }),
+      k("route", "Establish static routes", {
+        only: "router",
+        children: [
+          p(IP, "Destination prefix", {
+            children: [
+              p(IP, "Destination prefix mask", {
+                runNo: (c) => addRoute(c, {}),
+                children: [
+                  p(IP, "Forwarding router's address", {
+                    run: (c) => addRoute(c, { nextHop: c.args[2] }),
+                    children: [p(num(1, 255), "Distance metric for this route", { run: (c) => addRoute(c, { nextHop: c.args[2] }, Number(c.args[3])) })],
+                  }),
+                  p(IFACE, "", {
+                    run: (c) => addRoute(c, { exitIface: c.args[2] }),
+                    children: [
+                      p(IP, "Forwarding router's address", { run: (c) => addRoute(c, { exitIface: c.args[2], nextHop: c.args[3] }) }),
+                      p(num(1, 255), "Distance metric for this route", { run: (c) => addRoute(c, { exitIface: c.args[2] }, Number(c.args[3])) }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+      k("routing", "Enable IP routing", { only: "router", run: () => undefined }),
+      k("ssh", "Configure ssh options", {
+        children: [
+          k("version", "Specify protocol version supported", {
+            runNo: (c) => { c.cfg.sshVersion = undefined; },
+            children: [p(num(1, 2), "Protocol version", { run: (c) => { c.cfg.sshVersion = c.neg ? undefined : (Number(c.args[0]) as 1 | 2); } })],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("line", "Configure a terminal line", {
+    children: [
+      k("console", "Primary terminal line", {
+        children: [p(num(0, 0), "First Line number", { run: (c) => { c.s.mode = "config-line"; c.s.lineSel = "con"; } })],
+      }),
+      k("vty", "Virtual terminal", {
+        children: [
+          p(num(0, 15), "First Line number", {
+            run: (c) => { c.s.mode = "config-line"; c.s.lineSel = "vty"; },
+            children: [
+              p(num(1, 15), "Last Line number", {
+                run: (c) => {
+                  c.s.mode = "config-line";
+                  c.s.lineSel = "vty";
+                  c.cfg.vtyLast = Math.max(c.cfg.vtyLast, Number(c.args[1]));
+                },
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("router", "Enable a routing process", {
+    only: "router",
+    children: [
+      k("ospf", "Open Shortest Path First (OSPF)", {
+        children: [
+          p(num(1, 65535), "Process ID", {
+            run: (c) => {
+              const pid = Number(c.args[0]);
+              if (!c.cfg.ospf.some((item) => item.pid === pid)) c.cfg.ospf.push({ pid, networks: [], passive: [] });
+              c.s.mode = "config-router";
+              c.s.ospfSel = pid;
+            },
+            runNo: (c) => { c.cfg.ospf = c.cfg.ospf.filter((item) => item.pid !== Number(c.args[0])); },
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("service", "Modify use of network based services", {
+    children: [k("password-encryption", "Encrypt system passwords", { run: (c) => { c.cfg.servicePasswordEncryption = !c.neg; } })],
+  }),
+  k("username", "Establish User Name Authentication", {
+    children: [
+      p(WORD, "User name", {
+        runNo: (c) => { c.cfg.users = c.cfg.users.filter((user) => user.name !== c.args[0]); },
+        children: [
+          ...userSecretNodes(),
+          k("privilege", "Set user privilege level", {
+            children: [p(num(0, 15), "User privilege level", { children: userSecretNodes((c) => Number(c.args[1])) })],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("vlan", "Vlan commands", {
+    only: "switch",
+    children: [p(num(1, 4094), "ISL VLAN IDs 1-1005", { run: setVlanMode, runNo: removeVlan })],
+  }),
+];
+
+/* ---------- interface configuration ---------- */
+
+function setShutdown(c: Ctx, shut: boolean) {
+  changeState(c, () => {
+    for (const ifc of selected(c)) ifc.shutdown = shut;
+  });
+}
+
+function setIpAddress(c: Ctx) {
+  const [ip, mask] = c.args;
+  const prefix = maskToPrefix(mask);
+
+  if (prefix === null) {
+    c.out.push(`Bad mask ${hexMask(mask)} for address ${ip}`);
+    return;
+  }
+  if (prefix < 31 && (networkOf(ip, mask) === ip || broadcastOf(ip, mask) === ip)) {
+    c.out.push(`Bad mask /${prefix} for address ${ip}`);
+    return;
+  }
+
+  for (const ifc of selected(c)) {
+    const clash = c.cfg.ifaces.find(
+      (other) => other !== ifc && other.ip && other.mask && overlaps(ip, mask, other.ip, other.mask)
+    );
+    if (clash) {
+      c.out.push(`% ${networkOf(ip, mask)} overlaps with ${clash.name}`);
+      continue;
+    }
+    changeState(c, () => {
+      ifc.ip = ip;
+      ifc.mask = mask;
+      ifc.method = "manual";
+    });
+  }
+}
+
+function setSwitchportMode(c: Ctx, mode: "access" | "trunk" | "dynamic auto" | "dynamic desirable") {
+  for (const ifc of selected(c)) {
+    const sp = ifc.switchport!;
+    const wasTrunk = isTrunk(ifc);
+    sp.mode = mode;
+    if (mode.startsWith("dynamic")) sp.nonegotiate = false;
+    if (wasTrunk !== isTrunk(ifc) && physUp(c.t, c.dev, ifc)) {
+      c.log([
+        `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${ifc.name}, changed state to down`,
+        `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${ifc.name}, changed state to up`,
+      ]);
+    }
+  }
+}
+
+function setAccessVlan(c: Ctx) {
+  const id = c.neg ? 1 : Number(c.args[0]);
+  if (!vlanExists(c.dev, id)) {
+    c.out.push(`% Access VLAN does not exist. Creating vlan ${id}`);
+    ensureVlan(c, id);
+  }
+  changeState(c, () => {
+    for (const ifc of selected(c)) ifc.switchport!.accessVlan = id;
+  });
+}
+
+function setAllowed(c: Ctx, action: "set" | "add" | "remove" | "all") {
+  for (const ifc of selected(c)) {
+    const sp = ifc.switchport!;
+    if (action === "all" || c.neg) {
+      sp.allowed = "all";
+      continue;
+    }
+    const list = parseVlanList(c.args[0]);
+    if (!list) {
+      c.out.push("Command rejected: Bad VLAN list - character #1 is a non-numeric", "character ('" + c.args[0][0] + "').");
+      return;
+    }
+    const current = sp.allowed === "all" ? Array.from({ length: 4094 }, (_, index) => index + 1) : parseVlanList(sp.allowed) ?? [];
+    let next = list;
+    if (action === "add") next = [...current, ...list];
+    if (action === "remove") next = current.filter((vlan) => !list.includes(vlan));
+    const unique = [...new Set(next)].sort((a, b) => a - b);
+    sp.allowed = unique.length === 4094 ? "all" : compressVlans(unique);
+  }
+}
+
+const ifaceRoots: Node[] = [
+  k("description", "Interface specific description", {
+    runNo: (c) => { for (const ifc of selected(c)) ifc.description = undefined; },
+    children: [p(LINE, "Up to 240 characters describing this interface", { run: (c) => { for (const ifc of selected(c)) ifc.description = c.args[0]; } })],
+  }),
+  k("duplex", "Configure duplex operation.", {
+    avail: isEthernet,
+    runNo: (c) => { for (const ifc of selected(c)) ifc.duplex = "auto"; },
+    children: (["auto", "full", "half"] as const).map((value) =>
+      k(value, value === "auto" ? "Enable AUTO duplex configuration" : `Force ${value}-duplex operation`, {
+        run: (c) => { for (const ifc of selected(c)) ifc.duplex = value; },
+      })
+    ),
+  }),
+  k("interface", "Select an interface to configure", {
+    children: [
+      p({ type: "iface", create: true }, "", { run: enterInterface }),
+      k("range", "interface range command", { children: [p(LINE, "Interface range", { run: enterRange })] }),
+    ],
+  }),
+  k("ip", "Interface Internet Protocol config commands", {
+    avail: isL3,
+    children: [
+      k("address", "Set the IP address of an interface", {
+        runNo: (c) =>
+          changeState(c, () => {
+            for (const ifc of selected(c)) {
+              ifc.ip = undefined;
+              ifc.mask = undefined;
+            }
+          }),
+        children: [p(IP, "IP address", { children: [p(IP, "IP subnet mask", { run: setIpAddress })] })],
+      }),
+    ],
+  }),
+  k("shutdown", "Shutdown the selected interface", { run: (c) => setShutdown(c, !c.neg) }),
+  k("spanning-tree", "Spanning Tree Subsystem", {
+    avail: isSwitchport,
+    children: [
+      k("portfast", "Enable an interface to move directly to forwarding on link up", {
+        run: (c) => {
+          for (const ifc of selected(c)) {
+            ifc.switchport!.portfast = !c.neg;
+            if (c.neg) continue;
+            c.out.push(
+              "%Warning: portfast should only be enabled on ports connected to a single",
+              " host. Connecting hubs, concentrators, switches, bridges, etc... to this",
+              " interface  when portfast is enabled, can cause temporary bridging loops.",
+              " Use with CAUTION",
+              "",
+              `%Portfast has been configured on ${ifc.name} but will only`,
+              " have effect when the interface is in a non-trunking mode.",
+              ""
+            );
+          }
+        },
+      }),
+    ],
+  }),
+  k("speed", "Configure speed operation.", {
+    avail: isEthernet,
+    runNo: (c) => { for (const ifc of selected(c)) ifc.speed = "auto"; },
+    children: [
+      k("10", "Force 10 Mbps operation", { run: (c) => { for (const ifc of selected(c)) ifc.speed = "10"; } }),
+      k("100", "Force 100 Mbps operation", { run: (c) => { for (const ifc of selected(c)) ifc.speed = "100"; } }),
+      k("1000", "Force 1000 Mbps operation", { avail: isGig, run: (c) => { for (const ifc of selected(c)) ifc.speed = "1000"; } }),
+      k("auto", "Enable AUTO speed configuration", { run: (c) => { for (const ifc of selected(c)) ifc.speed = "auto"; } }),
+    ],
+  }),
+  k("switchport", "Set switching mode characteristics", {
+    avail: isSwitchport,
+    children: [
+      k("access", "Set access mode characteristics of the interface", {
+        children: [
+          k("vlan", "Set VLAN when interface is in access mode", {
+            runNo: setAccessVlan,
+            children: [p(num(1, 4094), "VLAN ID of the VLAN when this port is in access mode", { run: setAccessVlan })],
+          }),
+        ],
+      }),
+      k("mode", "Set trunking mode of the interface", {
+        runNo: (c) => setSwitchportMode(c, "dynamic auto"),
+        children: [
+          k("access", "Set trunking mode to ACCESS unconditionally", { run: (c) => setSwitchportMode(c, "access") }),
+          k("dynamic", "Set trunking mode to dynamically negotiate access or trunk mode", {
+            children: [
+              k("auto", "Set trunking mode dynamic negotiation parameter to AUTO", { run: (c) => setSwitchportMode(c, "dynamic auto") }),
+              k("desirable", "Set trunking mode dynamic negotiation parameter to DESIRABLE", { run: (c) => setSwitchportMode(c, "dynamic desirable") }),
+            ],
+          }),
+          k("trunk", "Set trunking mode to TRUNK unconditionally", { run: (c) => setSwitchportMode(c, "trunk") }),
+        ],
+      }),
+      k("nonegotiate", "Device will not engage in negotiation protocol on this interface", {
+        run: (c) => {
+          for (const ifc of selected(c)) {
+            if (!c.neg && ifc.switchport!.mode.startsWith("dynamic")) {
+              c.out.push("Command rejected: Conflict between 'nonegotiate' and 'dynamic' status.");
+              return;
+            }
+            ifc.switchport!.nonegotiate = !c.neg;
+          }
+        },
+      }),
+      k("trunk", "Set trunking characteristics of the interface", {
+        children: [
+          k("allowed", "Set allowed VLAN characteristics when interface is in trunking mode", {
+            children: [
+              k("vlan", "Set allowed VLANs when interface is in trunking mode", {
+                runNo: (c) => setAllowed(c, "all"),
+                children: [
+                  k("add", "add VLANs to the current list", { children: [p(WORD, "VLAN IDs of the allowed VLANs when this port is in trunking mode", { run: (c) => setAllowed(c, "add") })] }),
+                  k("all", "all VLANs", { run: (c) => setAllowed(c, "all") }),
+                  k("remove", "remove VLANs from the current list", { children: [p(WORD, "VLAN IDs of disallowed VLANS when this port is in trunking mode", { run: (c) => setAllowed(c, "remove") })] }),
+                  p(WORD, "VLAN IDs of the allowed VLANs when this port is in trunking mode", { run: (c) => setAllowed(c, "set") }),
+                ],
+              }),
+            ],
+          }),
+          k("native", "Set trunking native characteristics when interface is in trunking mode", {
+            children: [
+              k("vlan", "Set native VLAN when interface is in trunking mode", {
+                runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.nativeVlan = 1; },
+                children: [p(num(1, 4094), "VLAN ID of the native VLAN when this port is in trunking mode", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.nativeVlan = Number(c.args[0]); } })],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+];
+
+/* ---------- line configuration ---------- */
+
+const lineRoots: Node[] = [
+  k("exec-timeout", "Set the EXEC timeout", {
+    runNo: (c) => { currentLine(c).execTimeout = undefined; },
+    children: [
+      p(num(0, 35791), "Timeout in minutes", {
+        run: (c) => { currentLine(c).execTimeout = [Number(c.args[0]), 0]; },
+        children: [p(num(0, 2147483), "Timeout in seconds", { run: (c) => { currentLine(c).execTimeout = [Number(c.args[0]), Number(c.args[1])]; } })],
+      }),
+    ],
+  }),
+  k("logging", "Modify message logging facilities", {
+    children: [k("synchronous", "Synchronized message output", { run: (c) => { currentLine(c).loggingSync = !c.neg; } })],
+  }),
+  k("login", "Enable password checking", {
+    run: (c) => {
+      const line = currentLine(c);
+      if (c.neg) {
+        line.login = "none";
+        return;
+      }
+      line.login = "password";
+      if (!line.password) {
+        for (const number of lineNumbers(c)) c.out.push(`% Login disabled on line ${number}, until 'password' is set`);
+      }
+    },
+    children: [k("local", "Local password checking", { run: (c) => { currentLine(c).login = c.neg ? "none" : "local"; } })],
+  }),
+  k("password", "Set a password", {
+    runNo: (c) => { currentLine(c).password = undefined; },
+    children: [
+      k("0", "Specifies an UNENCRYPTED password will follow", {
+        children: [p(WORD, "The UNENCRYPTED (cleartext) line password", { run: (c) => { currentLine(c).password = c.args[0]; } })],
+      }),
+      p(LINE, "The UNENCRYPTED (cleartext) line password", { run: (c) => { currentLine(c).password = c.args[0]; } }),
+    ],
+  }),
+  k("transport", "Define transport protocols for line", {
+    avail: (_, s) => s.lineSel === "vty",
+    children: [
+      k("input", "Define which protocols to use when connecting to the terminal server", {
+        runNo: (c) => { currentLine(c).transportInput = undefined; },
+        children: (["all", "none", "ssh", "telnet"] as const).map((value) =>
+          k(value, value === "all" ? "All protocols" : value === "none" ? "No protocols" : `TCP/IP ${value === "ssh" ? "SSH" : "Telnet"} protocol`, {
+            run: (c) => { currentLine(c).transportInput = value; },
+          })
+        ),
+      }),
+    ],
+  }),
+];
+
+/* ---------- vlan configuration ---------- */
+
+const vlanRoots: Node[] = [
+  k("name", "Ascii name of the VLAN", {
+    runNo: (c) => {
+      const vlan = c.cfg.vlans.find((item) => item.id === c.s.vlanSel);
+      if (vlan && vlan.id !== 1 && vlan.id < 1002) vlan.name = vlanName(vlan.id);
+    },
+    children: [
+      p(WORD, "The ascii name for the VLAN", {
+        run: (c) => {
+          const vlan = c.cfg.vlans.find((item) => item.id === c.s.vlanSel);
+          if (!vlan) return;
+          if (vlan.id === 1 || vlan.id >= 1002) {
+            c.out.push(`Default VLAN ${vlan.id} may not have its name changed.`);
+            return;
+          }
+          vlan.name = c.args[0].slice(0, 32);
+        },
+      }),
+    ],
+  }),
+  k("vlan", "Vlan commands", {
+    children: [p(num(1, 4094), "ISL VLAN IDs 1-1005", { run: setVlanMode })],
+  }),
+];
+
+/* ---------- router ospf configuration ---------- */
+
+const routerRoots: Node[] = [
+  k("network", "Enable routing on an IP network", {
+    children: [
+      p(IP, "Network number", {
+        children: [
+          p(IP, "OSPF wild card bits", {
+            children: [
+              k("area", "Set the OSPF area ID", {
+                children: [
+                  p(num(0, 4294967295), "OSPF area ID as a decimal value", {
+                    run: (c) => {
+                      const ospf = currentOspf(c);
+                      const [address, wildcard, area] = c.args;
+                      const same = (net: (typeof ospf.networks)[number]) => net.address === address && net.wildcard === wildcard;
+                      if (c.neg) {
+                        ospf.networks = ospf.networks.filter((net) => !same(net));
+                        return;
+                      }
+                      if (!ospf.networks.some(same)) ospf.networks.push({ address, wildcard, area });
+                    },
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("passive-interface", "Suppress routing updates on an interface", {
+    children: [
+      p(IFACE, "", {
+        run: (c) => {
+          const ospf = currentOspf(c);
+          ospf.passive = ospf.passive.filter((name) => name !== c.args[0]);
+          if (!c.neg) ospf.passive.push(c.args[0]);
+        },
+      }),
+    ],
+  }),
+  k("router-id", "router-id for this OSPF process", {
+    runNo: (c) => { currentOspf(c).routerId = undefined; },
+    children: [
+      p(IP, "OSPF router-id in IP address format", {
+        run: (c) => {
+          const ospf = currentOspf(c);
+          const hadId = ospfRouterId(c.t, c.dev, ospf.pid) !== "0.0.0.0" && ospf.networks.length > 0;
+          ospf.routerId = c.args[0];
+          if (hadId) c.out.push('Reload or use "clear ip ospf process" command, for this to take effect');
+        },
+      }),
+    ],
+  }),
+];
+
+/* ---------- mode table ---------- */
+
+export const execTree = execRoots;
+export const globalTree = withCommon(globalRoots, k("exit", "Exit from configure mode", { run: endConfig }));
+
+export const trees: Record<IosMode, Node[]> = {
+  user: execRoots,
+  priv: execRoots,
+  config: globalTree,
+  "config-if": withCommon(ifaceRoots, exitTo("config")),
+  "config-if-range": withCommon(ifaceRoots, exitTo("config")),
+  "config-line": withCommon(lineRoots, exitTo("config")),
+  "config-vlan": withCommon(vlanRoots, exitTo("config", "Apply changes, bump revision number, and exit mode")),
+  "config-router": withCommon(routerRoots, exitTo("config")),
+};

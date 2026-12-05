@@ -1,0 +1,151 @@
+export type DeviceKind = "router" | "switch" | "pc";
+
+export type IosMode =
+  | "user"
+  | "priv"
+  | "config"
+  | "config-if"
+  | "config-if-range"
+  | "config-line"
+  | "config-vlan"
+  | "config-router";
+
+export type SwitchportMode = "access" | "trunk" | "dynamic auto" | "dynamic desirable";
+
+export interface Switchport {
+  mode: SwitchportMode;
+  accessVlan: number;
+  nativeVlan: number;
+  allowed: string; // "all" or a VLAN list such as "10,20,30-40"
+  nonegotiate: boolean;
+  portfast: boolean;
+}
+
+export interface Iface {
+  name: string;
+  kind: "ethernet" | "svi" | "loopback";
+  mac: string;
+  hardware: string;
+  bandwidth: number; // Kbit/sec
+  shutdown: boolean;
+  description?: string;
+  ip?: string;
+  mask?: string;
+  method: "unset" | "manual" | "NVRAM";
+  duplex: "auto" | "full" | "half";
+  speed: "auto" | "10" | "100" | "1000";
+  switchport?: Switchport;
+}
+
+export interface LineConfig {
+  password?: string;
+  login: "none" | "password" | "local";
+  loggingSync: boolean;
+  execTimeout?: [number, number];
+  transportInput?: string;
+}
+
+export interface StaticRoute {
+  network: string;
+  mask: string;
+  nextHop?: string;
+  exitIface?: string;
+  distance: number;
+}
+
+export interface OspfProcess {
+  pid: number;
+  routerId?: string;
+  networks: { address: string; wildcard: string; area: string }[];
+  passive: string[];
+}
+
+export interface IosConfig {
+  hostname: string;
+  enableSecret?: string;
+  enablePassword?: string;
+  servicePasswordEncryption: boolean;
+  domainLookup: boolean;
+  domainName?: string;
+  bannerMotd?: string;
+  users: { name: string; privilege?: number; secret?: string; password?: string }[];
+  ifaces: Iface[];
+  con: LineConfig;
+  vty: LineConfig;
+  vtyLast: number;
+  routes: StaticRoute[];
+  vlans: { id: number; name: string }[];
+  defaultGateway?: string;
+  ospf: OspfProcess[];
+  sshVersion?: 1 | 2;
+  rsaBits?: number;
+}
+
+export interface Pending {
+  prompt: string;
+  secret?: boolean;
+  handle: (input: string) => string[] | void;
+}
+
+export interface IosSession {
+  mode: IosMode;
+  ifSel: string[];
+  lineSel: "con" | "vty";
+  vlanSel: number;
+  ospfSel: number;
+  history: string[];
+}
+
+export interface IosDevice {
+  kind: "router" | "switch";
+  model: string;
+  serial: string;
+  cfg: IosConfig;
+  factory: IosConfig;
+  startup: IosConfig | null;
+  session: IosSession;
+}
+
+export interface PcConfig {
+  hostname: string;
+  ip: string;
+  mask: string;
+  gateway: string;
+  dns: string;
+  mac: string;
+  ifaceName: string;
+}
+
+export interface MacEntry {
+  vlan: number;
+  mac: string;
+  port: string;
+}
+
+export interface Device {
+  id: string;
+  label: string;
+  kind: DeviceKind;
+  ios?: IosDevice;
+  pc?: PcConfig;
+  arp: Record<string, string>;
+  macTable: MacEntry[];
+  screen: string[];
+  pending: Pending | null;
+  bootedAt: number;
+}
+
+export interface LinkEnd {
+  device: string;
+  iface: string;
+}
+
+export interface Link {
+  a: LinkEnd;
+  b: LinkEnd;
+}
+
+export interface Topology {
+  devices: Record<string, Device>;
+  links: Link[];
+}

@@ -1,0 +1,340 @@
+import type { Device, Topology } from "./types";
+import { findIface, peerOf, physUp, ping } from "./net";
+import { isIp, maskToPrefix } from "./util";
+
+export const PC_PROMPT = "C:\\>";
+
+function dashedMac(mac: string) {
+  return mac.replace(/\./g, "").toUpperCase().match(/.{2}/g)!.join("-");
+}
+
+function linkLocal(mac: string) {
+  const hex = mac.replace(/\./g, "").toLowerCase();
+  const first = (parseInt(hex.slice(0, 2), 16) ^ 0x02).toString(16).padStart(2, "0");
+  const eui = `${first}${hex.slice(2, 6)}fffe${hex.slice(6)}`;
+  const groups = eui.match(/.{4}/g)!.map((group) => group.replace(/^0+(?=.)/, ""));
+  return `fe80::${groups.join(":")}%12`;
+}
+
+function mediaConnected(t: Topology, dev: Device) {
+  const peer = peerOf(t, dev.id, dev.pc!.ifaceName);
+  if (!peer) return false;
+  const peerDev = t.devices[peer.device];
+  if (!peerDev.ios) return true;
+  const port = findIface(peerDev, peer.iface);
+  return !!port && physUp(t, peerDev, port);
+}
+
+function ipconfig(t: Topology, dev: Device, all: boolean) {
+  const pc = dev.pc!;
+  const out = ["", "Windows IP Configuration", ""];
+
+  if (all) {
+    out.push(
+      `   Host Name . . . . . . . . . . . . : ${pc.hostname}`,
+      "   Primary Dns Suffix  . . . . . . . : ",
+      "   Node Type . . . . . . . . . . . . : Hybrid",
+      "   IP Routing Enabled. . . . . . . . : No",
+      "   WINS Proxy Enabled. . . . . . . . : No",
+      ""
+    );
+  }
+
+  out.push("Ethernet adapter Ethernet:", "");
+
+  if (!mediaConnected(t, dev)) {
+    out.push(
+      "   Media State . . . . . . . . . . . : Media disconnected",
+      "   Connection-specific DNS Suffix  . : "
+    );
+    if (all) {
+      out.push(
+        "   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-V",
+        `   Physical Address. . . . . . . . . : ${dashedMac(pc.mac)}`,
+        "   DHCP Enabled. . . . . . . . . . . : No",
+        "   Autoconfiguration Enabled . . . . : Yes"
+      );
+    }
+    return out;
+  }
+
+  out.push("   Connection-specific DNS Suffix  . : ");
+  if (all) {
+    out.push(
+      "   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-V",
+      `   Physical Address. . . . . . . . . : ${dashedMac(pc.mac)}`,
+      `   DHCP Enabled. . . . . . . . . . . : ${pc.ip.startsWith("169.254.") ? "Yes" : "No"}`,
+      "   Autoconfiguration Enabled . . . . : Yes"
+    );
+  }
+
+  const preferred = all ? "(Preferred)" : "";
+  out.push(`   Link-local IPv6 Address . . . . . : ${linkLocal(pc.mac)}${preferred}`);
+
+  if (pc.ip.startsWith("169.254.")) {
+    out.push(`   Autoconfiguration IPv4 Address. . : ${pc.ip}${preferred}`);
+  } else {
+    out.push(`   IPv4 Address. . . . . . . . . . . : ${pc.ip || "0.0.0.0"}${preferred}`);
+  }
+  out.push(
+    `   Subnet Mask . . . . . . . . . . . : ${pc.mask || "0.0.0.0"}`,
+    `   Default Gateway . . . . . . . . . : ${pc.gateway}`
+  );
+
+  if (all) {
+    out.push(
+      `   DNS Servers . . . . . . . . . . . : ${pc.dns || "fec0:0:0:ffff::1%1"}`,
+      "   NetBIOS over Tcpip. . . . . . . . : Enabled"
+    );
+  }
+  return out;
+}
+
+function windowsPing(t: Topology, dev: Device, args: string[]) {
+  let count = 4;
+  let host = "";
+
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (/^[-/]n$/i.test(arg)) {
+      count = Math.min(Math.max(Number(args[++index]) || 4, 1), 20);
+    } else if (/^[-/]t$/i.test(arg)) {
+      count = 4;
+    } else if (!arg.startsWith("-") && !arg.startsWith("/")) {
+      host = arg;
+    }
+  }
+
+  if (!host) {
+    return [
+      "",
+      "Usage: ping [-t] [-a] [-n count] [-l size] [-f] [-i TTL] [-v TOS]",
+      "            [-r count] [-s count] [[-j host-list] | [-k host-list]]",
+      "            [-w timeout] [-R] [-S srcaddr] [-c compartment] [-p]",
+      "            [-4] [-6] target_name",
+    ];
+  }
+
+  if (!isIp(host)) {
+    return [`Ping request could not find host ${host}. Please check the name and try again.`];
+  }
+
+  const out = ["", `Pinging ${host} with 32 bytes of data:`];
+  const stats = (received: number) => {
+    const lost = count - received;
+    return [
+      "",
+      `Ping statistics for ${host}:`,
+      `    Packets: Sent = ${count}, Received = ${received}, Lost = ${lost} (${Math.round((lost / count) * 100)}% loss),`,
+    ];
+  };
+
+  if (!mediaConnected(t, dev) || !dev.pc!.ip) {
+    out.push(...Array(count).fill("PING: transmit failed. General failure."), ...stats(0));
+    return out;
+  }
+
+  const result = ping(t, dev, host);
+
+  if (result.ok) {
+    const target = Object.values(t.devices).find((item) =>
+      item.pc ? item.pc.ip === host : item.ios?.cfg.ifaces.some((ifc) => ifc.ip === host)
+    );
+    const baseTtl = target?.kind === "pc" ? 128 : 255;
+    const ttl = target?.id === dev.id ? 128 : baseTtl - Math.max(result.hops.length - 1, 0);
+    const firstLost = result.arpMiss && result.hops.length > 1 ? 1 : 0;
+
+    for (let index = 0; index < count; index++) {
+      out.push(index < firstLost ? "Request timed out." : `Reply from ${host}: bytes=32 time<1ms TTL=${ttl}`);
+    }
+    out.push(
+      ...stats(count - firstLost),
+      "Approximate round trip times in milli-seconds:",
+      "    Minimum = 0ms, Maximum = 0ms, Average = 0ms"
+    );
+    return out;
+  }
+
+  if (result.reason === "noroute") {
+    out.push(...Array(count).fill("PING: transmit failed. General failure."), ...stats(0));
+  } else if (result.reason === "firsthop") {
+    out.push(...Array(count).fill(`Reply from ${dev.pc!.ip}: Destination host unreachable.`), ...stats(count));
+  } else {
+    out.push(...Array(count).fill("Request timed out."), ...stats(0));
+  }
+  return out;
+}
+
+function tracert(t: Topology, dev: Device, host?: string) {
+  if (!host) {
+    return [
+      "",
+      "Usage: tracert [-d] [-h maximum_hops] [-j host-list] [-w timeout]",
+      "               [-R] [-S srcaddr] [-4] [-6] target_name",
+    ];
+  }
+  if (!isIp(host)) return [`Unable to resolve target system name ${host}.`];
+  if (!mediaConnected(t, dev) || !dev.pc!.ip) return ["Unable to contact IP driver. General failure."];
+
+  const result = ping(t, dev, host);
+  if (result.reason === "noroute") return ["Unable to contact IP driver. General failure."];
+
+  const out = ["", `Tracing route to ${host} over a maximum of 30 hops`, ""];
+  if (result.reason === "firsthop") {
+    out.push(`  1  ${dev.pc!.ip}  reports: Destination host unreachable.`, "", "Trace complete.");
+    return out;
+  }
+  result.hops.forEach((hop, index) => out.push(`  ${index + 1}    <1 ms    <1 ms    <1 ms  ${hop}`));
+  if (!result.ok) {
+    for (let hop = result.hops.length + 1; hop <= 30; hop++) {
+      out.push(`${String(hop).padStart(3)}     *        *        *     Request timed out.`);
+    }
+  }
+  out.push("", "Trace complete.");
+  return out;
+}
+
+function arp(dev: Device, args: string[]) {
+  const flag = (args[0] ?? "").toLowerCase();
+  if (flag === "-d" || flag === "/d") {
+    dev.arp = {};
+    return [];
+  }
+  if (flag !== "-a" && flag !== "/a" && flag !== "-g") {
+    return [
+      "",
+      "Displays and modifies the IP-to-Physical address translation tables used by",
+      "address resolution protocol (ARP).",
+      "",
+      "ARP -s inet_addr eth_addr [if_addr]",
+      "ARP -d inet_addr [if_addr]",
+      "ARP -a [inet_addr] [-N if_addr] [-v]",
+    ];
+  }
+
+  const entries = Object.entries(dev.arp);
+  if (!entries.length) return ["No ARP Entries Found."];
+  return [
+    "",
+    `Interface: ${dev.pc!.ip} --- 0xb`,
+    "  Internet Address      Physical Address      Type",
+    ...entries.map(([ip, mac]) => `  ${ip.padEnd(22)}${dashedMac(mac).toLowerCase().padEnd(22)}dynamic`),
+  ];
+}
+
+function netsh(dev: Device, line: string) {
+  const pc = dev.pc!;
+  const match = line.match(
+    /^netsh\s+interface\s+ip(?:v4)?\s+set\s+address\s+(?:name=)?(?:"([^"]+)"|(\S+))\s+(?:source=)?(static|dhcp)(?:\s+(?:address=)?(\S+))?(?:\s+(?:mask=)?(\S+))?(?:\s+(?:gateway=)?(\S+))?\s*$/i
+  );
+
+  if (/^netsh\s+interface\s+ip(?:v4)?\s+show\s+config/i.test(line)) {
+    return [
+      "",
+      'Configuration for interface "Ethernet"',
+      `    DHCP enabled:                         ${pc.ip.startsWith("169.254.") ? "Yes" : "No"}`,
+      `    IP Address:                           ${pc.ip || "0.0.0.0"}`,
+      `    Subnet Prefix:                        ${pc.ip ? `${pc.ip.split(".").slice(0, 3).join(".")}.0/${maskToPrefix(pc.mask) ?? 0} (mask ${pc.mask})` : "none"}`,
+      ...(pc.gateway ? [`    Default Gateway:                      ${pc.gateway}`, "    Gateway Metric:                       0"] : []),
+      "    InterfaceMetric:                      25",
+    ];
+  }
+
+  if (!match) return ["The syntax supplied for this command is not valid. Check help for the correct syntax."];
+
+  const name = match[1] ?? match[2];
+  if (name.toLowerCase() !== "ethernet") return ["The filename, directory name, or volume label syntax is incorrect."];
+
+  if (match[3].toLowerCase() === "dhcp") {
+    const [, , e, f] = pc.mac.replace(/\./g, "").match(/.{2}/g)!.map((part) => parseInt(part, 16));
+    pc.ip = `169.254.${e}.${f || 1}`;
+    pc.mask = "255.255.0.0";
+    pc.gateway = "";
+    return [];
+  }
+
+  const [ip, mask, gateway] = [match[4], match[5], match[6]];
+  if (!ip || !mask || !isIp(ip) || !isIp(mask) || maskToPrefix(mask) === null || (gateway && !isIp(gateway))) {
+    return ["The parameter is incorrect."];
+  }
+
+  pc.ip = ip;
+  pc.mask = mask;
+  pc.gateway = gateway ?? "";
+  return [];
+}
+
+export function pcSubmit(t: Topology, dev: Device, line: string) {
+  dev.screen.push(PC_PROMPT + line);
+  const trimmed = line.trim();
+  if (!trimmed) return;
+
+  const [command, ...args] = trimmed.split(/\s+/);
+  const name = command.toLowerCase();
+  let out: string[];
+
+  switch (name) {
+    case "ipconfig": {
+      const flag = (args[0] ?? "").toLowerCase();
+      if (!flag) out = ipconfig(t, dev, false);
+      else if (flag === "/all") out = ipconfig(t, dev, true);
+      else if (flag === "/release" || flag === "/renew") {
+        out = [
+          "",
+          "Windows IP Configuration",
+          "",
+          "The operation failed as no adapter is in the state permissible for",
+          "this operation.",
+        ];
+      } else out = ["", "Error: unrecognized or incomplete command line.", "", "USAGE:", "    ipconfig [/all | /release | /renew]"];
+      break;
+    }
+    case "ping":
+      out = windowsPing(t, dev, args);
+      break;
+    case "tracert":
+      out = tracert(t, dev, args.find((arg) => !arg.startsWith("-")));
+      break;
+    case "arp":
+      out = arp(dev, args);
+      break;
+    case "hostname":
+      out = [dev.pc!.hostname];
+      break;
+    case "getmac":
+      out = [
+        "",
+        "Physical Address    Transport Name",
+        "=================== ==========================================================",
+        `${dashedMac(dev.pc!.mac).padEnd(20)}\\Device\\Tcpip_{7C1B6A3E-1F0B-4D8A-9C1E-0E5A9F3B2D11}`,
+      ];
+      break;
+    case "netsh":
+      out = netsh(dev, trimmed);
+      break;
+    case "ver":
+      out = ["", "Microsoft Windows [Version 10.0.19045.4529]"];
+      break;
+    case "cls":
+      dev.screen.length = 0;
+      return;
+    case "help":
+      out = [
+        "For more information on a specific command, type HELP command-name",
+        "ARP            Displays and modifies the IP-to-Physical address translation tables.",
+        "CLS            Clears the screen.",
+        "GETMAC         Displays the MAC address of each network adapter.",
+        "HOSTNAME       Prints the name of the current host.",
+        "IPCONFIG       Displays IP network configuration values.",
+        "NETSH          Configures the IP address (netsh interface ip set address ...).",
+        "PING           Sends ICMP echo requests to a network host.",
+        "TRACERT        Traces the route to a network host.",
+        "VER            Displays the Windows version.",
+      ];
+      break;
+    default:
+      out = [`'${command}' is not recognized as an internal or external command,`, "operable program or batch file."];
+  }
+
+  dev.screen.push(...out, "");
+}
