@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/ui/site-header";
 
+export const instant = false;
+
 const courseData = {
   ccna: {
     name: "CCNA",
