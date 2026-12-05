@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { redirect } from "next/navigation";
 import { getStudent } from "@/lib/student-auth";
 import { StudentShell } from "@/components/student/student-shell";
