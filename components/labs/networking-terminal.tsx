@@ -188,7 +188,7 @@ export function NetworkingTerminal() {
           {helpLines.length > 0 && <div className="mb-3 whitespace-pre-wrap text-emerald-200">{helpLines.map((line, i) => <p key={i}>{line}</p>)}</div>}
           <div className="flex items-center gap-2">
             <span className="shrink-0 text-emerald-400">{prompt}</span>
-            <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKeyDown} onPaste={onPaste} className="min-w-0 flex-1 border-0 bg-transparent text-white outline-none ring-0 placeholder:text-white/25 focus:ring-0" placeholder={device === "PC" ? "C:\\> command" : `${prompt} command`} autoComplete="off" spellCheck={false} aria-label="Enter a simulated device command" />
+            <input ref={inputRef} value={input} onChange={e => { setInput(e.target.value); setHelpLines([]); }} onKeyDown={onKeyDown} onPaste={onPaste} className="min-w-0 flex-1 border-0 bg-transparent text-white outline-none ring-0 placeholder:text-white/25 focus:ring-0" placeholder={device === "PC" ? "C:\\> command" : `${prompt} command`} autoComplete="off" spellCheck={false} aria-label="Enter a simulated device command" />
             <span className="animate-pulse text-emerald-400">▋</span>
           </div>
         </div>
