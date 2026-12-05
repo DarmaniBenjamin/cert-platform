@@ -12,6 +12,9 @@ import {
   dot1q,
   hostname,
   ifaceIp,
+  natOverload,
+  natRole,
+  natStatic,
   ifaceUp,
   ipRouting,
   reaches,
@@ -25,7 +28,7 @@ import {
 } from "./checks";
 
 export type LabDeviceSpec =
-  | { id: string; label: string; model: ModelId }
+  | { id: string; label: string; model: ModelId; preset?: string[] }
   | { id: string; label: string; model: "pc"; ip: string; mask: string; gateway: string; dhcp?: boolean };
 
 export interface LabTask {
@@ -309,6 +312,79 @@ export const LABS: LabSpec[] = [
     start: "r1",
   },
   {
+    id: "nat-pat",
+    title: "NAT overload (PAT) and static NAT to the internet",
+    level: "CCNA",
+    topic: "Services",
+    difficulty: "Medium",
+    minutes: 35,
+    summary: "Share one public address for all staff with PAT and publish an inside server with static NAT.",
+    scenario:
+      "The office uses 192.168.1.0/24 internally and the ISP has assigned 203.0.113.0/29. The ISP router is already configured and only knows about the public range, so private addresses must be translated before they reach it.",
+    flagWord: "pat_edge",
+    tasks: [
+      {
+        title: "Address the edge router",
+        detail: "R1 Gi0/0 is 192.168.1.1/24 (LAN) and Gi0/1 is 203.0.113.2/29 (ISP). Both must be up, with a default route to the ISP at 203.0.113.1.",
+        check: all(
+          ifaceIp("r1", "GigabitEthernet0/0", "192.168.1.1", MASK24),
+          ifaceIp("r1", "GigabitEthernet0/1", "203.0.113.2", "255.255.255.248"),
+          ifaceUp("r1", "GigabitEthernet0/0"),
+          ifaceUp("r1", "GigabitEthernet0/1"),
+          defaultRoute("r1")
+        ),
+      },
+      {
+        title: "See the problem",
+        detail: "PC1 can reach the ISP's public interface but not 8.8.8.8 — the ISP has no route back to 192.168.1.0/24. Mark Gi0/0 as NAT inside and Gi0/1 as NAT outside.",
+        check: all(natRole("r1", "GigabitEthernet0/0", "inside"), natRole("r1", "GigabitEthernet0/1", "outside")),
+      },
+      {
+        title: "Configure PAT",
+        detail: "Create ACL 1 permitting 192.168.1.0/24 and overload it onto Gi0/1's address. PC1 and PC2 must reach 8.8.8.8.",
+        check: all(natOverload("r1"), reaches("pc1", "8.8.8.8"), reaches("pc2", "8.8.8.8")),
+      },
+      {
+        title: "Publish the server",
+        detail: "Statically translate the web server 192.168.1.100 to 203.0.113.5 so the internet can reach it.",
+        check: all(natStatic("r1", "192.168.1.100", "203.0.113.5"), reaches("isp", "203.0.113.5")),
+      },
+      {
+        title: "Verify the translations",
+        detail: "Everything works at once: both PCs reach 8.8.8.8 and the ISP reaches the server through 203.0.113.5. Check show ip nat translations.",
+        check: all(reaches("pc1", "8.8.8.8"), reaches("pc2", "8.8.8.8"), reaches("isp", "203.0.113.5"), reaches("server", "8.8.8.8")),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.1.10", "192.168.1.1"),
+      pc("pc2", "PC2", "192.168.1.11", "192.168.1.1"),
+      pc("server", "WEB-SRV", "192.168.1.100", "192.168.1.1"),
+      { id: "r1", label: "R1", model: "2911" },
+      { id: "s1", label: "S1", model: "2960" },
+      {
+        id: "isp",
+        label: "ISP",
+        model: "4331",
+        preset: [
+          "hostname ISP",
+          "interface gigabitethernet0/0/0",
+          "ip address 203.0.113.1 255.255.255.248",
+          "no shutdown",
+          "interface loopback 0",
+          "ip address 8.8.8.8 255.255.255.255",
+        ],
+      },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/1", "isp", "GigabitEthernet0/0/0"],
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+      ["server", "FastEthernet0", "s1", "FastEthernet0/3"],
+    ],
+    start: "r1",
+  },
+  {
     id: "static-routing",
     title: "Static routing between two routers",
     level: "CCNA",
@@ -437,6 +513,46 @@ const enterConfig = (host: string): Hint => [
 ];
 
 const HINTS: Record<string, Hint[]> = {
+  "nat-pat": [
+    [
+      ...enterConfig("Router"),
+      ["Router(config)#", "hostname R1"],
+      ["R1(config)#", "interface gigabitethernet0/0"],
+      ["R1(config-if)#", "ip address 192.168.1.1 255.255.255.0"],
+      ["R1(config-if)#", "no shutdown"],
+      ["R1(config-if)#", "interface gigabitethernet0/1"],
+      ["R1(config-if)#", "ip address 203.0.113.2 255.255.255.248"],
+      ["R1(config-if)#", "no shutdown"],
+      ["R1(config-if)#", "exit"],
+      ["R1(config)#", "ip route 0.0.0.0 0.0.0.0 203.0.113.1"],
+    ],
+    [
+      ["", "— on PC1 (works, then fails) —"],
+      ["C:\\>", "ping 203.0.113.1"],
+      ["C:\\>", "ping 8.8.8.8"],
+      ["", "— on R1 —"],
+      ["R1(config)#", "interface gigabitethernet0/0"],
+      ["R1(config-if)#", "ip nat inside"],
+      ["R1(config-if)#", "interface gigabitethernet0/1"],
+      ["R1(config-if)#", "ip nat outside"],
+      ["R1(config-if)#", "exit"],
+    ],
+    [
+      ["R1(config)#", "access-list 1 permit 192.168.1.0 0.0.0.255"],
+      ["R1(config)#", "ip nat inside source list 1 interface gigabitethernet0/1 overload"],
+      ["", "— on PC1 and PC2 —"],
+      ["C:\\>", "ping 8.8.8.8"],
+    ],
+    [
+      ["R1(config)#", "ip nat inside source static 192.168.1.100 203.0.113.5"],
+      ["", "— on ISP —"],
+      ["ISP#", "ping 203.0.113.5"],
+    ],
+    [
+      ["R1#", "show ip nat translations"],
+      ["R1#", "show ip nat statistics"],
+    ],
+  ],
   "acl-security": [
     [
       ...enterConfig("Router"),

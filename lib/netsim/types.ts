@@ -51,6 +51,7 @@ export interface Iface {
   helpers?: string[];
   aclIn?: string;
   aclOut?: string;
+  nat?: "inside" | "outside";
 }
 
 export interface AclAddress {
@@ -129,6 +130,7 @@ export interface IosConfig {
   ospf: OspfProcess[];
   dhcpPools: DhcpPool[];
   acls: Acl[];
+  nat?: import("./nat").NatConfig;
   dhcpExcluded: [string, string][];
   sshVersion?: 1 | 2;
   rsaBits?: number;
@@ -191,6 +193,8 @@ export interface Device {
   arp: Record<string, string>;
   macTable: MacEntry[];
   dhcpBindings?: { ip: string; mac: string; pool: string }[];
+  natTable?: import("./nat").NatEntry[];
+  natId?: number;
   screen: string[];
   pending: Pending | null;
   bootedAt: number;

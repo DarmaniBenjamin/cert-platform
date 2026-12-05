@@ -1,6 +1,7 @@
 import type { Device, Iface, LinkEnd, Topology } from "./types";
 import { routesPackets } from "./catalog";
 import { aclPermits } from "./acl";
+import { ownsGlobal, translateDestination, translateSource } from "./nat";
 import { ipToInt, maskToPrefix, networkOf, parseVlanList, sameSubnet } from "./util";
 
 export type IfState = {
@@ -385,24 +386,61 @@ export interface ForwardResult {
   reason?: "noroute" | "firsthop" | "drop" | "acl";
   /** Address of the router that rejected the packet with an ACL. */
   blockedBy?: string;
+  /** Source address as seen by the destination (after NAT). */
+  finalSrc?: string;
+  delivered?: { dev: Device; ip: string };
   hops: string[];
   arpMiss: boolean;
   srcIp?: string;
 }
 
-export function forward(t: Topology, dev: Device, dst: string, depth = 0, origin?: string): ForwardResult {
-  if (owns(t, dev, dst)) return { ok: true, hops: [], arpMiss: false, srcIp: dst };
+export function forward(
+  t: Topology,
+  dev: Device,
+  target: string,
+  depth = 0,
+  origin?: string,
+  ingressName?: string
+): ForwardResult {
+  let dst = target;
+  const ingressIf = dev.ios && ingressName ? findIface(dev, ingressName) : undefined;
+
+  // NAT outside -> inside: static mappings and replies to existing flows.
+  if (depth > 0 && ingressIf?.nat === "outside" && origin) {
+    const local = translateDestination(dev, dst, origin);
+    if (local) dst = local;
+  }
+
+  if (owns(t, dev, dst)) return { ok: true, hops: [], arpMiss: false, srcIp: dst, finalSrc: origin, delivered: { dev, ip: dst } };
   if (depth > 15) return { ok: false, reason: "drop", hops: [], arpMiss: false };
 
   const eg = egress(t, dev, dst);
   if (!eg) return { ok: false, reason: depth === 0 ? "noroute" : "drop", hops: [], arpMiss: false };
 
-  const owner = ownerOf(t, eg.nextHop);
+  let src = origin ?? eg.ifc.ip;
+
+  // NAT inside -> outside.
+  if (depth > 0 && ingressIf?.nat === "inside" && findIface(dev, eg.ifc.name)?.nat === "outside") {
+    const global = translateSource(dev, src, dst, eg.ifc.ip);
+    if (global) src = global;
+  }
+
+  let owner = ownerOf(t, eg.nextHop);
+  let viaNat = false;
+  if (!owner) {
+    // A router answers ARP for its static NAT / pool global addresses on the outside interface.
+    const natDev = Object.values(t.devices).find((item) => item.id !== dev.id && ownsGlobal(item, eg.nextHop));
+    const ifc = natDev ? l3Ifaces(t, natDev).find((item) => sameSubnet(item.ip, eg.nextHop, item.mask)) : undefined;
+    if (natDev && ifc) {
+      owner = { dev: natDev, ifc };
+      viaNat = true;
+    }
+  }
+
   if (!owner || owner.dev.id === dev.id || !l2Reach(t, { dev, ifc: eg.ifc }, owner)) {
     return { ok: false, reason: depth === 0 ? "firsthop" : "drop", hops: [], arpMiss: false, srcIp: eg.ifc.ip };
   }
 
-  const src = origin ?? eg.ifc.ip;
   const packet = { src, dst, proto: "icmp" as const };
 
   // Outbound ACLs filter only transit traffic, never packets the router itself originates.
@@ -419,30 +457,34 @@ export function forward(t: Topology, dev: Device, dst: string, depth = 0, origin
     return { ok: false, reason: "acl", blockedBy: owner.ifc.ip, hops: [], arpMiss, srcIp: eg.ifc.ip };
   }
 
-  if (eg.nextHop === dst || owns(t, owner.dev, dst)) return { ok: true, hops: [dst], arpMiss, srcIp: eg.ifc.ip };
+  const natReturn = ingress?.nat === "outside" && translateDestination(owner.dev, dst, src) !== null;
+  if (!viaNat && !natReturn && (eg.nextHop === dst || owns(t, owner.dev, dst))) {
+    return { ok: true, hops: [dst], arpMiss, srcIp: eg.ifc.ip, finalSrc: src, delivered: { dev: owner.dev, ip: dst } };
+  }
   if (!routesPackets(owner.dev)) {
     return { ok: false, reason: "drop", hops: [eg.nextHop], arpMiss, srcIp: eg.ifc.ip };
   }
 
-  const rest = forward(t, owner.dev, dst, depth + 1, src);
+  const rest = forward(t, owner.dev, dst, depth + 1, src, owner.ifc.name);
   return {
     ok: rest.ok,
     reason: rest.ok ? undefined : rest.reason === "acl" ? "acl" : "drop",
     blockedBy: rest.blockedBy,
-    hops: [eg.nextHop, ...rest.hops],
+    hops: [eg.nextHop, ...rest.hops.filter((hop, index) => index > 0 || hop !== eg.nextHop)],
     arpMiss: arpMiss || rest.arpMiss,
     srcIp: eg.ifc.ip,
+    finalSrc: rest.finalSrc,
+    delivered: rest.delivered,
   };
 }
 
 export function ping(t: Topology, dev: Device, dst: string): ForwardResult {
   const out = forward(t, dev, dst);
   if (!out.ok || out.hops.length === 0) return out;
+  if (!out.delivered || !out.finalSrc) return { ...out, ok: false, reason: "drop" };
 
-  const target = ownerOf(t, dst);
-  if (!target || !out.srcIp) return { ...out, ok: false, reason: "drop" };
-
-  const back = forward(t, target.dev, out.srcIp, 0, dst);
+  // The reply leaves the host that actually received the echo (after any NAT).
+  const back = forward(t, out.delivered.dev, out.finalSrc, 0, out.delivered.ip);
   if (back.ok) return out;
   return { ...out, ok: false, reason: back.reason === "acl" ? "acl" : "drop", blockedBy: back.blockedBy };
 }

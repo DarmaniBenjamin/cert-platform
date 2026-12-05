@@ -1,6 +1,7 @@
 import type { Device, Iface, IosConfig, LineConfig, Topology } from "../types";
 import { MODELS, routesPackets } from "../catalog";
 import { entryConfig } from "../acl";
+import { natConfigLines } from "../nat";
 import {
   allowedVlans,
   cdpName,
@@ -118,6 +119,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.ip && ifc.mask) out.push(` ip address ${ifc.ip} ${ifc.mask}`);
       else out.push(" no ip address");
       for (const helper of ifc.helpers ?? []) out.push(` ip helper-address ${helper}`);
+      if (ifc.nat) out.push(` ip nat ${ifc.nat}`);
       if (ifc.aclIn) out.push(` ip access-group ${ifc.aclIn} in`);
       if (ifc.aclOut) out.push(` ip access-group ${ifc.aclOut} out`);
       if (router && ifc.kind === "ethernet") {
@@ -140,6 +142,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   }
 
   if (!router && cfg.defaultGateway) out.push(`ip default-gateway ${cfg.defaultGateway}`);
+  out.push(...natConfigLines(cfg));
   out.push("ip classless");
   for (const route of cfg.routes) {
     const target = route.exitIface && route.nextHop

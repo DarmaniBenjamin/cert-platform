@@ -79,6 +79,16 @@ export class Lab implements Topology {
 
     recomputeDtp(this);
     for (const dev of devices) if (dev.ios) iosBoot(this, dev, now);
+
+    // Devices the student does not configure (an ISP, a server) start preconfigured and saved.
+    for (const item of spec.devices) {
+      if (item.model === "pc" || !item.preset?.length) continue;
+      for (const line of ["no", "", "enable", "configure terminal", ...item.preset, "end"]) this.submit(item.id, line);
+      const dev = this.devices[item.id];
+      dev.ios!.startup = clone(dev.ios!.cfg);
+      dev.ios!.session.history = [];
+      dev.screen = ["", `${dev.ios!.cfg.hostname} has been preconfigured for this lab.`, ""];
+    }
   }
 
   get startDevice() {

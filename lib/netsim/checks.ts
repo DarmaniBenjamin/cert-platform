@@ -103,3 +103,10 @@ export const aclApplied = (id: string, name: string, dir: "in" | "out", acl?: st
 
 export const aclKindIs = (id: string, name: string, kind: "standard" | "extended"): Check => (t) =>
   !!dev(t, id)?.ios?.cfg.acls.some((acl) => acl.name === name && acl.kind === kind);
+
+export const natRole = (id: string, name: string, role: "inside" | "outside"): Check => (t) => ifc(t, id, name)?.nat === role;
+
+export const natOverload = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.nat?.dynamics.some((rule) => rule.overload);
+
+export const natStatic = (id: string, local: string, global: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.nat?.statics.some((item) => item.local === local && item.global === global);

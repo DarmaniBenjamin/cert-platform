@@ -23,6 +23,7 @@ import type { Ctx, Node, Param } from "./parser";
 import { parseIfaceName } from "./parser";
 import { defaultSwitchport } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
+import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
 import {
   ospfRouterId,
   showArp,
@@ -362,6 +363,13 @@ const showNode: Node = k("show", "Show running system information", {
             k("pool", "DHCP pools information", { run: showDhcpPool }),
           ],
         }),
+        k("nat", "IP NAT information", {
+          only: "routing",
+          children: [
+            k("statistics", "Translation statistics", { run: (c) => c.out.push(...showNatStatistics(c.dev)) }),
+            k("translations", "Translation entries", { run: (c) => c.out.push(...showNatTranslations(c.dev)) }),
+          ],
+        }),
         k("ospf", "OSPF information", {
           only: "routing",
           children: [
@@ -414,6 +422,13 @@ const execRoots: Node[] = [
       k("ip", "IP", {
         only: "routing",
         children: [
+          k("nat", "Clear NAT", {
+            children: [
+              k("translation", "Clear dynamic translation", {
+                children: [p(WORD, "Delete all dynamic translations", { run: (c) => { c.dev.natTable = []; } })],
+              }),
+            ],
+          }),
           k("dhcp", "Delete items from the DHCP database", {
             children: [
               k("binding", "DHCP address bindings", {
@@ -817,6 +832,17 @@ function namedEntry(c: Ctx, action: "permit" | "deny", seq?: number) {
   addEntry(acl, parsed.entry, seq);
 }
 
+function setDynamicNat(c: Ctx, rule: { acl: string; iface?: string; pool?: string; overload: boolean }) {
+  const nat = natConfig(c.cfg);
+  nat.dynamics = nat.dynamics.filter((item) => item.acl !== rule.acl);
+  if (c.neg) return;
+  if (rule.pool && !nat.pools.some((pool) => pool.name === rule.pool)) {
+    c.out.push(`%Pool ${rule.pool} not found`);
+    return;
+  }
+  nat.dynamics.push(rule);
+}
+
 function setExcluded(c: Ctx, low: string, high: string) {
   if (ipToInt(high) < ipToInt(low)) {
     c.out.push("% Invalid address range");
@@ -978,6 +1004,94 @@ const globalRoots: Node[] = [
             ],
           })
         ),
+      }),
+      k("nat", "NAT configuration commands", {
+        only: "routing",
+        children: [
+          k("inside", "Inside address translation", {
+            children: [
+              k("source", "Source address translation", {
+                children: [
+                  k("list", "Specify access list describing local addresses", {
+                    children: [
+                      p(WORD, "Access list number or name for local addresses", {
+                        children: [
+                          k("interface", "Specify interface for global address", {
+                            children: [
+                              p(IFACE, "", {
+                                run: (c) => setDynamicNat(c, { acl: c.args[0], iface: c.args[1], overload: false }),
+                                children: [k("overload", "Overload an address translation", { run: (c) => setDynamicNat(c, { acl: c.args[0], iface: c.args[1], overload: true }) })],
+                              }),
+                            ],
+                          }),
+                          k("pool", "Name pool of global addresses", {
+                            children: [
+                              p(WORD, "Pool name for global addresses", {
+                                run: (c) => setDynamicNat(c, { acl: c.args[0], pool: c.args[1], overload: false }),
+                                children: [k("overload", "Overload an address translation", { run: (c) => setDynamicNat(c, { acl: c.args[0], pool: c.args[1], overload: true }) })],
+                              }),
+                            ],
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  k("static", "Specify static local->global mapping", {
+                    children: [
+                      p(IP, "Inside local IP address", {
+                        children: [
+                          p(IP, "Inside global IP address", {
+                            run: (c) => {
+                              const nat = natConfig(c.cfg);
+                              nat.statics = nat.statics.filter((item) => item.local !== c.args[0] && item.global !== c.args[1]);
+                              if (!c.neg) nat.statics.push({ local: c.args[0], global: c.args[1] });
+                            },
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+          k("pool", "Define pool of addresses", {
+            children: [
+              p(WORD, "Pool name", {
+                runNo: (c) => {
+                  const nat = natConfig(c.cfg);
+                  nat.pools = nat.pools.filter((pool) => pool.name !== c.args[0]);
+                },
+                children: [
+                  p(IP, "Start IP address", {
+                    children: [
+                      p(IP, "End IP address", {
+                        children: [
+                          k("netmask", "Specify the network mask", {
+                            children: [
+                              p(IP, "Network mask", {
+                                run: (c) => {
+                                  const [name, start, end, mask] = c.args;
+                                  if (ipToInt(end) < ipToInt(start) || networkOf(start, mask) !== networkOf(end, mask)) {
+                                    c.out.push("%Pool " + name + " mask " + mask + " too small; should be at least " + mask);
+                                    return;
+                                  }
+                                  const nat = natConfig(c.cfg);
+                                  nat.pools = nat.pools.filter((pool) => pool.name !== name);
+                                  nat.pools.push({ name, start, end, mask });
+                                },
+                              }),
+                            ],
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
       }),
       k("dhcp", "Configure DHCP server and relay parameters", {
         only: "routing",
@@ -1285,6 +1399,16 @@ const ifaceRoots: Node[] = [
   k("ip", "Interface Internet Protocol config commands", {
     avail: (dev, s) => isL3(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
     children: [
+      k("nat", "NAT interface commands", {
+        only: "routing",
+        children: (["inside", "outside"] as const).map((role) =>
+          k(role, `${role === "inside" ? "Inside" : "Outside"} interface for address translation`, {
+            run: (c) => {
+              for (const ifc of selected(c)) ifc.nat = c.neg ? undefined : role;
+            },
+          })
+        ),
+      }),
       k("access-group", "Specify access control for packets", {
         children: [
           p(WORD, "IP access list (standard or extended)", {
