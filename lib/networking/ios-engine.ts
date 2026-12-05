@@ -239,21 +239,21 @@ function showOutput(tokens: string[], s: DeviceState): string[] | null {
   const cmd = tokens.join(" ");
   if (cmd === "show version") return ["Cisco IOS Software, CERTPATH simulator image", `System image: ${s.platform}`, "This is a command and network-behaviour simulation, not Cisco IOS software."];
   if (cmd === "show running-config") return [
-    "Building configuration...", \`hostname \${s.hostname}\`,
-    ...(s.security.enableSecret ? [\`enable secret \${s.security.enableSecret}\`] : []),
-    ...(s.security.username ? [\`username \${s.security.username} secret \${s.security.secret}\`] : []),
-    ...(s.security.domainName ? [\`ip domain-name \${s.security.domainName}\`] : []),
-    ...(s.security.rsaBits ? [\`crypto key generate rsa modulus \${s.security.rsaBits}\`, \`ip ssh version \${s.security.sshVersion}\`] : []),
-    ...Object.entries(s.lines).flatMap(([name, line]) => [\`line \${name === "console" ? "console 0" : "vty 0 4"}\`, ...(line.password ? [\` password \${line.password}\`] : []), ...(line.login ? [" login"] : [" no login"]), ...(line.transport.length ? [\` transport input \${line.transport.join(" ")}\`] : []), \` exec-timeout \${line.execTimeout}\`, ...(line.privilege !== 1 ? [\` privilege level \${line.privilege}\`] : [])]),
-    ...Object.values(s.interfaces).flatMap(i => [\`interface \${i.name}\`, ...(i.description ? [\` description \${i.description}\`] : []), ...(i.ipAddress && i.mask ? [\` ip address \${i.ipAddress} \${i.mask}\`] : []), ...(i.switchport ? [\` switchport mode \${i.switchportMode}\`, ...(i.switchportMode === "access" ? [\` switchport access vlan \${i.accessVlan}\`] : [\` switchport trunk native vlan \${i.nativeVlan}\`, \` switchport trunk allowed vlan \${i.allowedVlans.join(",")}\`])] : []), ...(i.portSecurity ? [" switchport port-security", \` switchport port-security maximum \${i.portSecurityMaximum}\`, \` switchport port-security violation \${i.portSecurityViolation}\`, ...(i.stickyMac ? [" switchport port-security mac-address sticky"] : [])] : []), ...(i.portfast ? [" spanning-tree portfast"] : []), ...(i.bpduGuard ? [" spanning-tree bpduguard enable"] : []), ...(i.channelGroup !== null ? [\` channel-group \${i.channelGroup} mode active\`] : []), ...(i.adminUp ? [] : [" shutdown"])]),
-    ...Object.values(s.vlans).filter(v => v.id !== 1).flatMap(v => [\`vlan \${v.id}\`, \` name \${v.name}\`]),
+    "Building configuration...", `hostname ${s.hostname}`,
+    ...(s.security.enableSecret ? [`enable secret ${s.security.enableSecret}`] : []),
+    ...(s.security.username ? [`username ${s.security.username} secret ${s.security.secret}`] : []),
+    ...(s.security.domainName ? [`ip domain-name ${s.security.domainName}`] : []),
+    ...(s.security.rsaBits ? [`crypto key generate rsa modulus ${s.security.rsaBits}`, `ip ssh version ${s.security.sshVersion}`] : []),
+    ...Object.entries(s.lines).flatMap(([name, line]) => [`line ${name === "console" ? "console 0" : "vty 0 4"}`, ...(line.password ? [` password ${line.password}`] : []), ...(line.login ? [" login"] : [" no login"]), ...(line.transport.length ? [` transport input ${line.transport.join(" ")}`] : []), ` exec-timeout ${line.execTimeout}`, ...(line.privilege !== 1 ? [` privilege level ${line.privilege}`] : [])]),
+    ...Object.values(s.interfaces).flatMap(i => [`interface ${i.name}`, ...(i.description ? [` description ${i.description}`] : []), ...(i.ipAddress && i.mask ? [` ip address ${i.ipAddress} ${i.mask}`] : []), ...(i.switchport ? [` switchport mode ${i.switchportMode}`, ...(i.switchportMode === "access" ? [` switchport access vlan ${i.accessVlan}`] : [` switchport trunk native vlan ${i.nativeVlan}`, ` switchport trunk allowed vlan ${i.allowedVlans.join(",")}`])] : []), ...(i.portSecurity ? [" switchport port-security", ` switchport port-security maximum ${i.portSecurityMaximum}`, ` switchport port-security violation ${i.portSecurityViolation}`, ...(i.stickyMac ? [" switchport port-security mac-address sticky"] : [])] : []), ...(i.portfast ? [" spanning-tree portfast"] : []), ...(i.bpduGuard ? [" spanning-tree bpduguard enable"] : []), ...(i.channelGroup !== null ? [` channel-group ${i.channelGroup} mode active`] : []), ...(i.adminUp ? [] : [" shutdown"])]),
+    ...Object.values(s.vlans).filter(v => v.id !== 1).flatMap(v => [`vlan ${v.id}`, ` name ${v.name}`]),
     ...(s.platform === "switch-l3" && s.ipRouting ? ["ip routing"] : []),
-    ...s.routes.map(r => \`ip route \${r.network} \${r.mask} \${r.nextHop}\${r.distance !== 1 ? " " + r.distance : ""}\`),
-    ...(s.spanningTree.mode !== "pvst" ? [\`spanning-tree mode \${s.spanningTree.mode}\`] : []),
+    ...s.routes.map(r => `ip route ${r.network} ${r.mask} ${r.nextHop}${r.distance !== 1 ? " " + r.distance : ""}`),
+    ...(s.spanningTree.mode !== "pvst" ? [`spanning-tree mode ${s.spanningTree.mode}`] : []),
     ...(s.spanningTree.option82 ? ["ip dhcp snooping information option 82"] : ["no ip dhcp snooping information option 82"]),
-    ...(s.ospf.enabled ? [\`router ospf \${s.ospf.processId}\`, ...(s.ospf.routerId ? [\` router-id \${s.ospf.routerId}\`] : []), ...s.ospf.networks.map(n => " network " + n)] : []),
-    ...(s.rip.enabled ? ["router rip", \` version \${s.rip.version}\`, ...s.rip.networks.map(n => " network " + n), ...s.rip.passiveInterfaces.map(n => " passive-interface " + n)] : []),
-    ...(s.eigrp.enabled ? [\`router eigrp \${s.eigrp.asNumber}\`, ...s.eigrp.networks.map(n => " network " + n)] : []),
+    ...(s.ospf.enabled ? [`router ospf ${s.ospf.processId}`, ...(s.ospf.routerId ? [` router-id ${s.ospf.routerId}`] : []), ...s.ospf.networks.map(n => " network " + n)] : []),
+    ...(s.rip.enabled ? ["router rip", ` version ${s.rip.version}`, ...s.rip.networks.map(n => " network " + n), ...s.rip.passiveInterfaces.map(n => " passive-interface " + n)] : []),
+    ...(s.eigrp.enabled ? [`router eigrp ${s.eigrp.asNumber}`, ...s.eigrp.networks.map(n => " network " + n)] : []),
     "end"
   ];
   if (cmd === "show startup-config") return s.startupConfig.length ? s.startupConfig : [" startup-config is not present"];
