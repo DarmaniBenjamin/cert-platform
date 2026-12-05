@@ -297,7 +297,8 @@ function showOutput(tokens: string[], s: DeviceState): string[] | null {
     return ["Group  Port-channel  Protocol    Ports", ...groups.map(g => String(g).padEnd(7) + " Po" + g + "(SU)        LACP        " + Object.values(s.interfaces).filter(i => i.channelGroup === g).map(i => i.name.replace("GigabitEthernet", "Gi") + (i.adminUp ? "(P)" : "(D)")).join(" ")), ...(groups.length ? [] : ["No EtherChannels configured."])];
   }
   if (cmd === "show ip arp") return ["Protocol  Address          Age (min)  Hardware Addr   Type   Interface", "No ARP entries in isolated device profile."];
-  if (cmd === "show debugging") return s.debug.length ? ["IOS debugging status:", ...s.debug.map(item => `  ${item} debugging is on`)] : ["No debugging enabled."];\n  if (cmd === "show access-lists") return ["No access lists configured."];
+  if (cmd === "show debugging") return s.debug.length ? ["IOS debugging status:", ...s.debug.map(item => `  ${item} debugging is on`)] : ["No debugging enabled."];
+  if (cmd === "show access-lists") return ["No access lists configured."];
   if (cmd === "show mac address-table") return ["          Mac Address Table", "-------------------------------------------", "Vlan    Mac Address       Type        Ports", "No dynamically learned MAC addresses."];
   return null;
 }
