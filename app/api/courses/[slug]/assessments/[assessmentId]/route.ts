@@ -25,6 +25,29 @@ async function getAssessment(slug: string, assessmentId: string) {
   });
 }
 
+function validateAssessment(
+  assessment: NonNullable<Awaited<ReturnType<typeof getAssessment>>>
+) {
+  if (assessment.questions.length === 0) {
+    return "This assessment does not have any questions yet.";
+  }
+
+  if (assessment.questionCount < 1) {
+    return "This assessment has an invalid question count.";
+  }
+
+  for (const item of assessment.questions) {
+    const options = item.question.options;
+    const correctCount = options.filter((option) => option.isCorrect).length;
+
+    if (options.length < 2 || correctCount !== 1) {
+      return "A question is missing valid answer options or has an incorrect answer configuration.";
+    }
+  }
+
+  return null;
+}
+
 function stableOrder<T>(items: T[], seed: string, getId: (item: T) => string): T[] {
   function hash(value: string) {
     let result = 2166136261;
@@ -86,6 +109,11 @@ export async function GET(_: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
     }
 
+    const configurationError = validateAssessment(assessment);
+    if (configurationError) {
+      return NextResponse.json({ error: configurationError }, { status: 422 });
+    }
+
     return NextResponse.json({
       assessment: {
         id: assessment.id,
@@ -115,6 +143,11 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     if (!assessment) {
       return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
+    }
+
+    const configurationError = validateAssessment(assessment);
+    if (configurationError) {
+      return NextResponse.json({ error: configurationError }, { status: 422 });
     }
 
     const selectedQuestions = prepareQuestions(assessment);

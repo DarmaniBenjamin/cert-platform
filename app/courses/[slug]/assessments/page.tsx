@@ -68,7 +68,7 @@ export default async function StudentAssessmentsPage({
                 <h2 className="mt-3 text-lg font-semibold">{assessment.title}</h2>
                 {assessment.description && <p className="mt-2 text-sm leading-7 text-muted">{assessment.description}</p>}
                 <p className="mt-3 text-xs text-muted">
-                  {assessment.questionCount} questions per attempt · {assessment._count.questions} questions in pool
+                  {Math.min(assessment.questionCount, assessment._count.questions)} questions per attempt · {assessment._count.questions} questions in pool
                 </p>
                 <Link
                   href={`/courses/${slug}/assessments/${assessment.id}`}
