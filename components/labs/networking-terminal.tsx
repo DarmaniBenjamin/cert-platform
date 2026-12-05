@@ -19,7 +19,7 @@ export function NetworkingTerminal() {
     "L2 Switch": createDeviceState("switch-l2"),
     "L3 Switch": createDeviceState("switch-l3"),
   }));
-  const [input, setInput] = useState("");
+  const [pcConfig, setPcConfig] = useState({ address: "192.168.1.10", mask: "255.255.255.0", gateway: "192.168.1.1", vlan: 1, connected: true });\n  const topology: LabTopology = { devices, pc: pcConfig, links: DEFAULT_LAB_LINKS };\n  const [input, setInput] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [commands, setCommands] = useState<string[]>([]);
   const [commandIndex, setCommandIndex] = useState(-1);
@@ -57,15 +57,15 @@ export function NetworkingTerminal() {
       if (lower === "help" || lower === "help /?") {
         lines = ["For more information on a command, type HELP <command>.", "  ipconfig       Display IP configuration", "  ping           Test network connectivity", "  cls            Clear the screen"];
       } else if (lower === "ipconfig" || lower === "ipconfig /all") {
-        lines = ["Windows IP Configuration", "", "Ethernet adapter Ethernet:", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1", "", "This endpoint will be connected to the shared topology engine in the next networking stage."];
+        lines = ["Windows IP Configuration", "", "Ethernet adapter Ethernet:", `   IPv4 Address. . . . . . . . . . . : ${pcConfig.address}`, `   Subnet Mask . . . . . . . . . . . : ${pcConfig.mask}`, `   Default Gateway . . . . . . . . . : ${pcConfig.gateway || "0.0.0.0"}`];
       } else {
         const ping = lower.match(/^ping\s+([\w.-]+)$/);
-        if (ping) lines = [`Pinging ${ping[1]} with 32 bytes of data:`, "Request timed out.", "Request timed out.", "Request timed out.", "Request timed out.", "", "Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)."];
+        if (ping) lines = simulatePcPing(topology, ping[1]);
         else { lines = [`'${command}' is not recognized as an internal or external command.`]; error = true; }
       }
       setHistory(old => [...old, { prompt, command, lines, error }]);
     } else {
-      const result = executeCommand(command, state!);
+      const ping = command.trim().match(/^ping\\s+([\\d.]+)$/i);\n      if (ping) { const lines = simulateRouterPing(topology, device, ping[1]); setHistory(old => [...old, { prompt, command, lines }]); setCommands(old => [...old, command]); setInput(""); setHelpLines([]); return; }\n      const result = executeCommand(command, state!);
       setDevices(old => ({ ...old, [device]: result.state }));
       setHistory(old => [...old, { prompt, command, lines: result.lines, error: result.error }]);
     }
@@ -90,8 +90,8 @@ export function NetworkingTerminal() {
         const lower = command.toLowerCase();
         let lines: string[];
         let error = false;
-        if (lower === "ipconfig" || lower === "ipconfig /all") lines = ["Windows IP Configuration", "", "Ethernet adapter Ethernet:", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1"];
-        else if (lower.startsWith("ping ")) lines = [`Pinging ${command.slice(5)} with 32 bytes of data:`, "Request timed out.", "Packets: Sent = 1, Received = 0, Lost = 1 (100% loss)."];
+        if (lower === "ipconfig" || lower === "ipconfig /all") lines = ["Windows IP Configuration", "", "Ethernet adapter Ethernet:", `   IPv4 Address. . . . . . . . . . . : ${pcConfig.address}`, `   Subnet Mask . . . . . . . . . . . : ${pcConfig.mask}`, `   Default Gateway . . . . . . . . . : ${pcConfig.gateway || "0.0.0.0"}`];
+        else if (lower.startsWith("ping ")) lines = simulatePcPing(topology, command.slice(5).trim());
         else { lines = [`'${command}' is not recognized as an internal or external command.`]; error = true; }
         nextHistory.push({ prompt: nextPrompt, command, lines, error });
       } else {
@@ -208,7 +208,7 @@ export function NetworkingTerminal() {
             <p>VLANs: <code>{Object.keys(state.vlans).join(", ")}</code></p>
             <p>IP routing: <code>{state.ipRouting ? "enabled" : "disabled"}</code></p>
             <p>Static routes: <code>{state.routes.length}</code></p>
-            <p>OSPF: <code>{state.ospf.enabled ? "enabled" : "disabled"}</code></p>
+            <p>OSPF: <code>{state.ospf.enabled ? "enabled" : "disabled"}</code></p>\n            <p>Operational links: <code>{getTopologySummary(topology).filter(link => link.operational).length}/{topology.links.length}</code></p>
           </div>
         </div>}
         <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4">
