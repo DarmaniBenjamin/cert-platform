@@ -1,9 +1,10 @@
 export type CiscoPlatform = "router" | "switch-l2" | "switch-l3";
-export type CliMode = "user" | "privileged" | "global" | "interface" | "vlan" | "router-ospf" | "line" | "dhcp";
+export type CliMode = "user" | "privileged" | "global" | "interface" | "vlan" | "router-ospf" | "router-rip" | "router-eigrp" | "line" | "dhcp";
 export type InterfaceConfig = {
   name: string; description: string; adminUp: boolean; ipAddress: string | null; mask: string | null;
   switchport: boolean; switchportMode: "access" | "trunk"; accessVlan: number; nativeVlan: number;
   allowedVlans: number[]; portfast: boolean; channelGroup: number | null;
+  portSecurity: boolean; portSecurityMaximum: number; portSecurityViolation: "shutdown" | "restrict" | "protect"; stickyMac: boolean; bpduGuard: boolean;
 };
 export type VlanConfig = { id: number; name: string; active: boolean };
 export type RouteConfig = { network: string; mask: string; nextHop: string; distance: number };
@@ -11,6 +12,11 @@ export type DeviceState = {
   platform: CiscoPlatform; hostname: string; mode: CliMode; selectedInterface: string | null; selectedVlan: number | null;
   interfaces: Record<string, InterfaceConfig>; vlans: Record<number, VlanConfig>;
   routes: RouteConfig[]; ipRouting: boolean; ospf: { enabled: boolean; processId: number; routerId: string | null; networks: string[] };
+  rip: { enabled: boolean; version: number; networks: string[]; passiveInterfaces: string[] };
+  eigrp: { enabled: boolean; asNumber: number; networks: string[] };
+  lines: Record<string, { password: string; login: boolean; transport: string[]; execTimeout: string; privilege: number }>;
+  security: { domainName: string; username: string; secret: string; enableSecret: string; rsaBits: number; sshVersion: number };
+  spanningTree: { mode: string; priorities: Record<number, number>; option82: boolean };
   runningConfig: string[]; startupConfig: string[]; pc: { address: string; mask: string; gateway: string };
 };
 export type CliResult = { lines: string[]; error?: boolean; state: DeviceState; prompt: string };
@@ -19,7 +25,7 @@ export type HelpOption = { keyword: string; description: string };
 const mkInterface = (name: string, switchport: boolean): InterfaceConfig => ({
   name, description: "", adminUp: true, ipAddress: null, mask: null, switchport,
   switchportMode: "access", accessVlan: 1, nativeVlan: 1, allowedVlans: [1],
-  portfast: false, channelGroup: null,
+  portfast: false, channelGroup: null, portSecurity: false, portSecurityMaximum: 1, portSecurityViolation: "shutdown", stickyMac: false, bpduGuard: false,
 });
 
 export function createDeviceState(platform: CiscoPlatform): DeviceState {
@@ -35,6 +41,11 @@ export function createDeviceState(platform: CiscoPlatform): DeviceState {
     interfaces, vlans: { 1: { id: 1, name: "default", active: true } }, routes: [],
     ipRouting: platform === "switch-l3",
     ospf: { enabled: false, processId: 1, routerId: null, networks: [] },
+    rip: { enabled: false, version: 2, networks: [], passiveInterfaces: [] },
+    eigrp: { enabled: false, asNumber: 1, networks: [] },
+    lines: { console: { password: "", login: false, transport: [], execTimeout: "10 0", privilege: 1 }, vty: { password: "", login: false, transport: ["telnet"], execTimeout: "10 0", privilege: 1 } },
+    security: { domainName: "", username: "", secret: "", enableSecret: "", rsaBits: 0, sshVersion: 2 },
+    spanningTree: { mode: "pvst", priorities: {}, option82: true },
     runningConfig: [], startupConfig: [],
     pc: { address: "192.168.1.10", mask: "255.255.255.0", gateway: "192.168.1.1" },
   };
@@ -77,18 +88,20 @@ function commandTree(s: DeviceState): CommandNode[] {
     leaf("reload", "Reload the system"), leaf("clear", "Reset functions"), leaf("debug", "Debugging functions"),
   ];
   if (s.mode === "global") return [
-    leaf("hostname", "Set system hostname"), leaf("interface", "Select an interface"), leaf("vlan", "VLAN configuration"),
-    leaf("ip", "Global IP configuration"), leaf("router", "Enable a routing process"), leaf("access-list", "Add an access list"),
+    leaf("hostname", "Set system hostname"), leaf("interface", "Select an interface"), leaf("vlan", "VLAN configuration"), leaf("username", "Create a local user"), leaf("enable", "Set privileged EXEC authentication"), leaf("crypto", "Configure cryptographic features"),
+    leaf("ip", "Global IP configuration"), leaf("router", "Enable a routing process"), leaf("access-list", "Add an access list"), leaf("spanning-tree", "Spanning Tree configuration"),
     leaf("ip", "IP configuration"), leaf("line", "Configure a terminal line"), leaf("no", "Negate a command"),
     leaf("default", "Set a command to its default"), leaf("do", "Run an EXEC command"), leaf("end", "Exit configuration mode"), leaf("exit", "Exit to previous mode"),
   ];
   if (s.mode === "interface") {
-    const options = [leaf("description", "Interface description"), leaf("shutdown", "Disable the interface"), leaf("no", "Negate a command"), leaf("ip", "Interface IP configuration"), leaf("switchport", "Switchport configuration"), leaf("spanning-tree", "Spanning Tree configuration"), leaf("channel-group", "EtherChannel configuration"), leaf("duplex", "Set duplex mode"), leaf("speed", "Set interface speed"), leaf("mtu", "Set MTU"), leaf("do", "Run an EXEC command"), leaf("exit", "Exit interface configuration"), leaf("end", "Exit configuration mode")];
+    const options = [leaf("description", "Interface description"), leaf("shutdown", "Disable the interface"), leaf("switchport", "Switchport configuration"), leaf("spanning-tree", "Spanning Tree configuration"), leaf("channel-group", "EtherChannel configuration"), leaf("duplex", "Set duplex mode"), leaf("speed", "Set interface speed"), leaf("mtu", "Set MTU"), leaf("no", "Negate a command"), leaf("ip", "Interface IP configuration"), leaf("switchport", "Switchport configuration"), leaf("spanning-tree", "Spanning Tree configuration"), leaf("channel-group", "EtherChannel configuration"), leaf("duplex", "Set duplex mode"), leaf("speed", "Set interface speed"), leaf("mtu", "Set MTU"), leaf("do", "Run an EXEC command"), leaf("exit", "Exit interface configuration"), leaf("end", "Exit configuration mode")];
     if (s.platform === "switch-l2" || s.platform === "switch-l3") return options;
     return options.filter(x => !["switchport", "spanning-tree", "channel-group"].includes(x.keyword));
   }
   if (s.mode === "vlan") return [leaf("name", "Set VLAN name"), leaf("exit", "Exit VLAN configuration"), leaf("end", "Exit configuration mode")];
   if (s.mode === "router-ospf") return [leaf("network", "Configure OSPF networks"), leaf("router-id", "Configure OSPF router ID"), leaf("passive-interface", "Suppress OSPF hellos"), leaf("exit", "Exit router configuration"), leaf("end", "Exit configuration mode")];
+  if (s.mode === "router-rip") return [leaf("version", "Select RIP version"), leaf("network", "Advertise a network"), leaf("no", "Negate a command"), leaf("passive-interface", "Suppress RIP updates"), leaf("exit", "Exit router configuration"), leaf("end", "Exit configuration mode")];
+  if (s.mode === "router-eigrp") return [leaf("network", "Advertise an EIGRP network"), leaf("no", "Negate a command"), leaf("passive-interface", "Suppress EIGRP hellos"), leaf("exit", "Exit router configuration"), leaf("end", "Exit configuration mode")];
   return [leaf("login", "Enable login"), leaf("password", "Set line password"), leaf("transport", "Configure transport"), leaf("exit", "Exit submode"), leaf("end", "Exit configuration mode")];
 }
 
@@ -162,6 +175,8 @@ export function completeInput(input: string, s: DeviceState): { value: string; m
 function canonicalizeCommand(raw: string, state: DeviceState): string {
   const tokens = raw.trim().replace(/\s+/g, " ").toLowerCase().split(" ").filter(Boolean);
   if (!tokens.length) return "";
+  if (tokens[0] === "do" && tokens[1] === "wr") tokens.splice(1, 1, "write", "memory");
+  if (tokens[0] === "wr") tokens.splice(0, 1, "write", "memory");
   const choose = (token: string, candidates: string[]) => {
     const matches = candidates.filter(candidate => candidate.startsWith(token));
     return matches.length === 1 ? matches[0] : token;
@@ -183,6 +198,7 @@ function canonicalizeCommand(raw: string, state: DeviceState): string {
     if (tokens[2]) tokens[2] = choose(tokens[2], ["startup-config"]);
   }
   if (tokens[0] === "write" && tokens[1]) tokens[1] = choose(tokens[1], ["memory"]);
+  if (tokens[0] === "wr") return "write memory";
   if (tokens[0] === "interface" && tokens[1]) {
     const compact = tokens.slice(1).join("");
     const aliases: Record<string, string> = { g: "gigabitethernet", gi: "gigabitethernet", gig: "gigabitethernet", fa: "fastethernet", eth: "ethernet", po: "port-channel" };
@@ -244,6 +260,8 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
   const iface = n.selectedInterface ? n.interfaces[n.selectedInterface.toLowerCase()] : undefined;
   if (words[0] === "hostname" && words[1]) { n.hostname = words.slice(1).join("-"); return { state: n, lines: [] }; }
   if (words[0] === "interface" && words[1]) {
+    const requested = words.slice(1).join("").toLowerCase();
+    if (/^loopback\d+$/.test(requested)) n.interfaces[requested] ??= mkInterface(`Loopback${requested.replace("loopback", "")}`, false);
     const key = Object.keys(n.interfaces).find(k => k === words.slice(1).join("").toLowerCase() || n.interfaces[k].name.toLowerCase() === words.slice(1).join("").toLowerCase());
     if (!key) return fail("% Invalid interface type and number");
     n.selectedInterface = key; n.mode = "interface"; n.selectedVlan = null; return { state: n, lines: [] };
@@ -255,13 +273,21 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
   if (words[0] === "ip" && words[1] === "route" && words.length >= 5 && ipValid(words[2]) && ipValid(words[3]) && ipValid(words[4])) {
     n.routes.push({ network: words[2], mask: words[3], nextHop: words[4], distance: Number(words[5] ?? 1) }); return { state: n, lines: [] };
   }
-  if (words[0] === "router" && words[1] === "ospf" && words[2]) {
-    n.ospf.enabled = true; n.ospf.processId = Number(words[2]); n.mode = "router-ospf"; return { state: n, lines: [] };
-  }
+  if (words[0] === "router" && words[1] === "ospf" && words[2]) { n.ospf.enabled = true; n.ospf.processId = Number(words[2]); n.mode = "router-ospf"; return { state: n, lines: [] }; }
+  if (words[0] === "router" && words[1] === "rip") { n.rip.enabled = true; n.mode = "router-rip"; return { state: n, lines: [] }; }
+  if (words[0] === "router" && words[1] === "eigrp" && words[2]) { n.eigrp.enabled = true; n.eigrp.asNumber = Number(words[2]); n.mode = "router-eigrp"; return { state: n, lines: [] }; }
+  if (words[0] === "username" && words[1]) { const secretAt = words.indexOf("secret"); const passAt = words.indexOf("password"); n.security.username = words[1]; n.security.secret = secretAt >= 0 ? words.slice(secretAt + 1).join(" ") : passAt >= 0 ? words.slice(passAt + 1).join(" ") : ""; return { state: n, lines: [] }; }
+  if (words[0] === "enable" && (words[1] === "secret" || words[1] === "password")) { n.security.enableSecret = words.slice(2).join(" "); return { state: n, lines: [] }; }
+  if (words[0] === "ip" && words[1] === "domain-name" && words[2]) { n.security.domainName = words.slice(2).join("."); return { state: n, lines: [] }; }
+  if (words[0] === "crypto" && words[1] === "key" && words[2] === "generate" && words[3] === "rsa") { const at = words.indexOf("modulus"); n.security.rsaBits = Number(words[at + 1] ?? 2048); return { state: n, lines: [`% The name for the keys will be: ${n.hostname}.${n.security.domainName || "local"}`, `% Generating ${n.security.rsaBits}-bit RSA keys...`, "[OK]"] }; }
+  if (words[0] === "ip" && words[1] === "ssh" && words[2] === "version") { n.security.sshVersion = Number(words[3] ?? 2); return { state: n, lines: [] }; }
+  if (words[0] === "spanning-tree" && words[1] === "mode" && ["pvst", "rapid-pvst", "mst"].includes(words[2])) { n.spanningTree.mode = words[2]; return { state: n, lines: [] }; }
+  if (words[0] === "ip" && words[1] === "dhcp" && words[2] === "snooping" && words[3] === "information" && words[4] === "option" && words[5] === "82") { n.spanningTree.option82 = true; return { state: n, lines: [] }; }
+  if (words[0] === "no" && words[1] === "ip" && words[2] === "dhcp" && words[3] === "snooping" && words[4] === "information" && words[5] === "option" && words[6] === "82") { n.spanningTree.option82 = false; return { state: n, lines: [] }; }
   if (words[0] === "no" && words[1] === "ip" && words[2] === "routing" && n.platform === "switch-l3") { n.ipRouting = false; return { state: n, lines: [] }; }
   if (words[0] === "no" && words[1] === "vlan" && words[2]) { delete n.vlans[Number(words[2])]; return { state: n, lines: [] }; }
   if (words[0] === "access-list") return { state: n, lines: ["Access-list command accepted for the initial simulator profile."] };
-  if (words[0] === "line" && words[1]) { n.mode = "line"; return { state: n, lines: [] }; }
+  if (words[0] === "line" && words[1]) { const kind = words[1] === "console" ? "console" : "vty"; const key = words[1] === "console" ? "console" : "vty"; n.lines[key] ??= { password: "", login: false, transport: ["telnet"], execTimeout: "10 0", privilege: 1 }; n.selectedInterface = key; n.mode = "line"; return { state: n, lines: [] }; }
   if (words[0] === "ip" && words[1] === "dhcp" && words[2] === "pool") { n.mode = "dhcp"; return { state: n, lines: [] }; }
   return fail();
 }
@@ -287,17 +313,20 @@ function submodeCommand(tokens: string[], s: DeviceState): { state: DeviceState;
     }
     if (words[0] === "spanning-tree" && words[1] === "portfast") { iface.portfast = true; return { state: n, lines: [] }; }
     if (words[0] === "channel-group" && words[1]) { iface.channelGroup = Number(words[1]); return { state: n, lines: [] }; }
+    if (words[0] === "switchport" && words[1] === "port-security") { iface.portSecurity = true; if (words[2] === "maximum") iface.portSecurityMaximum = Number(words[3] ?? 1); if (words[2] === "violation" && ["shutdown", "restrict", "protect"].includes(words[3])) iface.portSecurityViolation = words[3] as "shutdown" | "restrict" | "protect"; if (words[2] === "mac-address" && words[3] === "sticky") iface.stickyMac = true; return { state: n, lines: [] }; }
+    if (words[0] === "spanning-tree" && words[1] === "bpduguard" && words[2] === "enable") { iface.bpduGuard = true; return { state: n, lines: [] }; }
+    if (words[0] === "spanning-tree" && words[1] === "portfast") { iface.portfast = true; return { state: n, lines: [] }; }
     if (words[0] === "no" && words[1] === "switchport" && s.platform === "switch-l3") { iface.switchport = false; return { state: n, lines: [] }; }
   }
+  if (s.mode === "line") { const key = s.selectedInterface ?? "vty"; const line = n.lines[key] ?? n.lines.vty; if (words[0] === "password") { line.password = words.slice(1).join(" "); return { state: n, lines: [] }; } if (words[0] === "login") { line.login = true; return { state: n, lines: [] }; } if (words[0] === "no" && words[1] === "login") { line.login = false; return { state: n, lines: [] }; } if (words[0] === "transport" && words[1] === "input") { line.transport = words.slice(2); return { state: n, lines: [] }; } if (words[0] === "exec-timeout" && words[1]) { line.execTimeout = `${words[1]} ${words[2] ?? "0"}`; return { state: n, lines: [] }; } if (words[0] === "privilege" && words[1] === "level") { line.privilege = Number(words[2] ?? 1); return { state: n, lines: [] }; } }
   if (s.mode === "vlan" && words[0] === "name" && words[1]) {
     const target = n.selectedVlan === null ? undefined : n.vlans[n.selectedVlan];
     if (target) target.name = words.slice(1).join(" ");
     return { state: n, lines: [] };
   }
-  if (s.mode === "router-ospf") {
-    if (words[0] === "router-id" && ipValid(words[1] ?? "")) { n.ospf.routerId = words[1]; return { state: n, lines: [] }; }
-    if (words[0] === "network" && words.length >= 4) { n.ospf.networks.push(words.slice(1).join(" ")); return { state: n, lines: [] }; }
-  }
+  if (s.mode === "router-ospf") { if (words[0] === "router-id" && ipValid(words[1] ?? "")) { n.ospf.routerId = words[1]; return { state: n, lines: [] }; } if (words[0] === "network" && words.length >= 4) { n.ospf.networks.push(words.slice(1).join(" ")); return { state: n, lines: [] }; } }
+  if (s.mode === "router-rip") { if (words[0] === "version" && ["1", "2"].includes(words[1])) { n.rip.version = Number(words[1]); return { state: n, lines: [] }; } if (words[0] === "network" && words[1]) { n.rip.networks.push(words[1]); return { state: n, lines: [] }; } if (words[0] === "passive-interface" && words[1]) { n.rip.passiveInterfaces.push(words[1]); return { state: n, lines: [] }; } }
+  if (s.mode === "router-eigrp") { if (words[0] === "network" && words[1]) { n.eigrp.networks.push(words[1]); return { state: n, lines: [] }; } }
   return fail();
 }
 
@@ -317,13 +346,18 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   if (tokens[0] === "enable" && s.mode === "user") { s.mode = "privileged"; return finish(); }
   if (tokens[0] === "disable" && s.mode === "privileged") { s.mode = "user"; return finish(); }
   if (tokens[0] === "configure" && tokens[1] === "terminal" && s.mode === "privileged") { s.mode = "global"; lines = ["Enter configuration commands, one per line. End with CNTL/Z."]; return finish(); }
-  if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) {\n    const originalMode = s.mode;\n    const result = executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });\n    s = { ...result.state, mode: originalMode, selectedInterface: s.selectedInterface, selectedVlan: s.selectedVlan };\n    lines = result.lines; error = !!result.error; return finish();\n  }
+  if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) {
+    const originalMode = s.mode;
+    const result = executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });
+    s = { ...result.state, mode: originalMode, selectedInterface: s.selectedInterface, selectedVlan: s.selectedVlan };
+    lines = result.lines; error = !!result.error; return finish();
+  }
   if (tokens[0] === "show" && (s.mode === "privileged" || s.mode === "user" || tokens[0] === "do")) {
     const shown = showOutput(tokens, s);
     if (shown) { lines = shown; return finish(); }
   }
-  if (tokens[0] === "write" && tokens[1] === "memory" && s.mode === "privileged") { s.startupConfig = showOutput(["show", "running-config"], s) ?? []; lines = ["Building configuration...", "[OK]"]; return finish(); }
-  if (tokens[0] === "copy" && tokens[1] === "running-config" && tokens[2] === "startup-config" && s.mode === "privileged") { s.startupConfig = showOutput(["show", "running-config"], s) ?? []; lines = ["Destination filename [startup-config]?", "[OK]"]; return finish(); }
+  if (tokens[0] === "write" && tokens[1] === "memory" && (s.mode === "privileged" || s.mode === "global" || s.mode === "interface" || s.mode === "line" || s.mode.startsWith("router-"))) { s.startupConfig = showOutput(["show", "running-config"], s) ?? []; lines = ["Building configuration...", "[OK]"]; return finish(); }
+  if (tokens[0] === "copy" && tokens[1] === "running-config" && tokens[2] === "startup-config" && (s.mode === "privileged" || s.mode === "global" || s.mode === "interface" || s.mode === "line" || s.mode.startsWith("router-"))) { s.startupConfig = showOutput(["show", "running-config"], s) ?? []; lines = ["Destination filename [startup-config]?", "[OK]"]; return finish(); }
   if (tokens[0] === "ping" && tokens[1]) { lines = ["Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${tokens[1]}, timeout is 2 seconds:`, ".....", "Success rate is 0 percent (0/5) — connect this device to a simulated topology to enable reachability."]; return finish(); }
   if (tokens[0] === "traceroute" && tokens[1]) { lines = [`Tracing the route to ${tokens[1]}`, "  1  * * *", "Trace simulation requires connected topology."]; return finish(); }
   
@@ -331,7 +365,7 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   if (s.mode === "global") {
     const r = configCommand(tokens, text, s); s = r.state; lines = r.lines; error = !!r.error; return finish();
   }
-  if (["interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) {
+  if (["interface", "vlan", "router-ospf", "router-rip", "router-eigrp", "line", "dhcp"].includes(s.mode)) {
     const r = submodeCommand(tokens, s); s = r.state; lines = r.lines; error = !!r.error; return finish();
   }
   lines = ["% Invalid input detected at '^' marker.", "Command is unavailable in this mode or is not supported by this platform profile."];
