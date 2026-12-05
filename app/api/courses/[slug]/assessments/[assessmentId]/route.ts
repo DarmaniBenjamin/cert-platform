@@ -25,6 +25,26 @@ async function getAssessment(slug: string, assessmentId: string) {
   });
 }
 
+function stableOrder<T>(items: T[], seed: string, getId: (item: T) => string): T[] {
+  function hash(value: string) {
+    let result = 2166136261;
+
+    for (let index = 0; index < value.length; index++) {
+      result ^= value.charCodeAt(index);
+      result = Math.imul(result, 16777619);
+    }
+
+    return result >>> 0;
+  }
+
+  return [...items].sort((a, b) => {
+    const difference =
+      hash(`${seed}:${getId(a)}`) - hash(`${seed}:${getId(b)}`);
+
+    return difference || getId(a).localeCompare(getId(b));
+  });
+}
+
 function prepareQuestions(assessment: NonNullable<Awaited<ReturnType<typeof getAssessment>>>) {
   let questions = assessment.questions.map((item) => ({
     id: item.question.id,
@@ -36,7 +56,11 @@ function prepareQuestions(assessment: NonNullable<Awaited<ReturnType<typeof getA
   }));
 
   if (assessment.shuffleQuestions) {
-    questions = questions.sort(() => Math.random() - 0.5);
+    questions = stableOrder(
+      questions,
+      `${assessment.id}:questions`,
+      (question) => question.id
+    );
   }
 
   questions = questions.slice(0, assessment.questionCount);
@@ -44,7 +68,11 @@ function prepareQuestions(assessment: NonNullable<Awaited<ReturnType<typeof getA
   return questions.map((question) => ({
     ...question,
     options: assessment.shuffleAnswers
-      ? [...question.options].sort(() => Math.random() - 0.5)
+      ? stableOrder(
+          question.options,
+          `${assessment.id}:${question.id}:answers`,
+          (option) => option.id
+        )
       : question.options,
   }));
 }
@@ -125,7 +153,9 @@ export async function POST(request: Request, { params }: RouteParams) {
       );
 
       if (!selectedOption) {
-        throw new Error("An answer option does not belong to its question.");
+        return {
+          invalid: true as const,
+        };
       }
 
       const correctOption = fullQuestion.options.find((option) => option.isCorrect);
@@ -149,6 +179,13 @@ export async function POST(request: Request, { params }: RouteParams) {
         explanation: fullQuestion.explanation,
       };
     });
+
+    if (results.some((result) => "invalid" in result)) {
+      return NextResponse.json(
+        { error: "An answer option does not belong to its question." },
+        { status: 400 }
+      );
+    }
 
     const totalQuestions = selectedQuestions.length;
     const score = totalQuestions
