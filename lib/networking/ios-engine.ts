@@ -159,16 +159,36 @@ export function getContextHelp(input: string, s: DeviceState): string[] {
   return syntaxOptions(tokens, s).map(o => `${o.keyword.padEnd(24)} ${o.description}`).concat(["<cr>"]);
 }
 
+function expandContextTokens(tokens: string[], s: DeviceState): string[] {
+  let nodes = commandTree(s);
+  const expanded: string[] = [];
+  for (const token of tokens) {
+    const matches = nodes.filter(node => node.keyword.toLowerCase().startsWith(token.toLowerCase()));
+    if (matches.length !== 1) return [...expanded, token, ...tokens.slice(expanded.length + 1)];
+    const node = matches[0];
+    expanded.push(node.keyword);
+    nodes = node.children ?? [];
+    if (expanded[0] === "show") {
+      // Show commands use their own nested grammar.
+      nodes = showTree;
+      for (const part of expanded.slice(1)) {
+        const found = nodes.find(item => item.keyword === part);
+        nodes = found?.children ?? [];
+      }
+    }
+  }
+  return expanded;
+}
+
 export function completeInput(input: string, s: DeviceState): { value: string; matches: string[] } {
   const trailing = input.endsWith(" ");
-  const tokens = input.trim().split(/\s+/).filter(Boolean);
-  const prefix = trailing ? "" : (tokens.pop() ?? "");
+  const rawTokens = input.trim().split(/\\s+/).filter(Boolean);
+  const prefix = trailing ? "" : (rawTokens.pop() ?? "");
+  const tokens = expandContextTokens(rawTokens, s);
   const options = (tokens.length ? syntaxOptions(tokens, s) : commandTree(s).map(n => ({ keyword: n.keyword, description: n.description })))
-    .map(o => o.keyword).filter(k => tokens.length && tokens[0] === "interface" ? interfacePrefixMatches(k, prefix) : k.toLowerCase().startsWith(prefix.toLowerCase()));
-  if (options.length === 1) {
-    const completed = [...tokens, options[0]].join(" ") + (trailing ? " " : " ");
-    return { value: completed, matches: options };
-  }
+    .filter(o => tokens.length && tokens[0] === "interface" ? interfacePrefixMatches(o.keyword, prefix) : o.keyword.toLowerCase().startsWith(prefix.toLowerCase()))
+    .map(o => o.keyword);
+  if (options.length === 1) return { value: [...tokens, options[0]].join(" ") + " ", matches: options };
   return { value: input, matches: options };
 }
 
