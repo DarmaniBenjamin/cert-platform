@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -60,6 +59,59 @@ export async function POST(
 
     return NextResponse.json(
       { error: "Unable to create lesson." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ moduleId: string }> }
+) {
+  try {
+    const { moduleId } = await params;
+    const body = await request.json();
+
+    if (
+      typeof body.lessonId !== "string" ||
+      typeof body.isPublished !== "boolean"
+    ) {
+      return NextResponse.json(
+        { error: "A lesson ID and publication status are required." },
+        { status: 400 }
+      );
+    }
+
+    const existingLesson = await prisma.lesson.findFirst({
+      where: {
+        id: body.lessonId,
+        moduleId,
+      },
+    });
+
+    if (!existingLesson) {
+      return NextResponse.json(
+        { error: "Lesson not found in this module." },
+        { status: 404 }
+      );
+    }
+
+    const lesson = await prisma.lesson.update({
+      where: { id: existingLesson.id },
+      data: { isPublished: body.isPublished },
+    });
+
+    return NextResponse.json({
+      message: lesson.isPublished
+        ? "Lesson published successfully."
+        : "Lesson unpublished successfully.",
+      lesson,
+    });
+  } catch (error) {
+    console.error("Lesson publication error:", error);
+
+    return NextResponse.json(
+      { error: "Unable to update lesson publication status." },
       { status: 500 }
     );
   }

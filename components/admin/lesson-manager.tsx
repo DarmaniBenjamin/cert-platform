@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -26,6 +25,7 @@ export function LessonManager({
   const [description, setDescription] = useState("");
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
+  const [updatingLessonId, setUpdatingLessonId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -65,6 +65,54 @@ export function LessonManager({
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function togglePublication(lesson: LessonItem) {
+    setUpdatingLessonId(lesson.id);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `/api/admin/modules/${moduleId}/lessons`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            lessonId: lesson.id,
+            isPublished: !lesson.isPublished,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to update publication status."
+        );
+      }
+
+      setLessons((previous) =>
+        previous.map((item) =>
+          item.id === lesson.id ? result.lesson : item
+        )
+      );
+
+      setMessage(
+        result.lesson.isPublished
+          ? `"${lesson.title}" is now live.`
+          : `"${lesson.title}" has been unpublished.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setUpdatingLessonId(null);
     }
   }
 
@@ -148,6 +196,18 @@ export function LessonManager({
           {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"} created
         </p>
 
+        {error && (
+          <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-500">
+            {error}
+          </p>
+        )}
+
+        {message && (
+          <p className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">
+            {message}
+          </p>
+        )}
+
         {lessons.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-dashed border-border p-10 text-center">
             <p className="font-medium">No lessons yet</p>
@@ -172,14 +232,39 @@ export function LessonManager({
                     <p className="mt-1 text-sm text-muted">
                       {lesson.description || "No description added."}
                     </p>
-                    <div className="mt-3 flex items-center gap-3">
+
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
                       <span className="text-xs text-muted">
                         {lesson.content.length.toLocaleString()} characters
                       </span>
-                      <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs text-amber-600 dark:text-amber-400">
-                        Draft
-                      </span>
+
+                      {lesson.isPublished ? (
+                        <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-600 dark:text-emerald-400">
+                          Published
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs text-amber-600 dark:text-amber-400">
+                          Draft
+                        </span>
+                      )}
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => togglePublication(lesson)}
+                      disabled={updatingLessonId !== null}
+                      className={`mt-4 rounded-full px-5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                        lesson.isPublished
+                          ? "border border-border text-foreground hover:border-red-500/50 hover:text-red-500"
+                          : "bg-primary text-primary-foreground hover:opacity-90"
+                      }`}
+                    >
+                      {updatingLessonId === lesson.id
+                        ? "Updating..."
+                        : lesson.isPublished
+                          ? "Unpublish lesson"
+                          : "Publish lesson"}
+                    </button>
                   </div>
                 </div>
               </article>
