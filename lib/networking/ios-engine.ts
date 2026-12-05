@@ -287,7 +287,7 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
   const words = tokens;
   const fail = (message = "% Invalid input detected at '^' marker.") => ({ state: s, lines: [message], error: true });
   const iface = n.selectedInterface ? n.interfaces[n.selectedInterface.toLowerCase()] : undefined;
-  if (words[0] === "hostname" && words[1]) { n.hostname = words.slice(1).join("-"); return { state: n, lines: [] }; }
+  if (words[0] === "hostname" && words[1]) { n.hostname = raw.trim().replace(/^hostname\s+/i, "").trim().replace(/\s+/g, "-"); return { state: n, lines: [] }; }
   if (words[0] === "interface" && words[1]) {
     const requested = words.slice(1).join("").toLowerCase().replace(/^(g|gi|gig)/, "gigabitethernet").replace(/^fa/, "fastethernet");
     if (/^loopback\d+$/.test(requested)) n.interfaces[requested] ??= mkInterface(`Loopback${requested.replace("loopback", "")}`, false);
