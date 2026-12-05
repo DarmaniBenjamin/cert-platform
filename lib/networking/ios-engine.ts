@@ -54,7 +54,7 @@ export function createDeviceState(platform: CiscoPlatform): DeviceState {
 export function getPrompt(s: DeviceState): string {
   const suffix: Record<CliMode, string> = {
     user: ">", privileged: "#", global: "(config)#", interface: "(config-if)#",
-    vlan: "(config-vlan)#", "router-ospf": "(config-router)#", line: "(config-line)#", dhcp: "(dhcp-config)#",
+    vlan: "(config-vlan)#", "router-ospf": "(config-router)#", "router-rip": "(config-router)#", "router-eigrp": "(config-router)#", line: "(config-line)#", dhcp: "(dhcp-config)#",
   };
   return s.hostname + suffix[s.mode];
 }
@@ -94,7 +94,7 @@ function commandTree(s: DeviceState): CommandNode[] {
     leaf("default", "Set a command to its default"), leaf("do", "Run an EXEC command"), leaf("end", "Exit configuration mode"), leaf("exit", "Exit to previous mode"),
   ];
   if (s.mode === "interface") {
-    const options = [leaf("description", "Interface description"), leaf("shutdown", "Disable the interface"), leaf("switchport", "Switchport configuration"), leaf("spanning-tree", "Spanning Tree configuration"), leaf("channel-group", "EtherChannel configuration"), leaf("duplex", "Set duplex mode"), leaf("speed", "Set interface speed"), leaf("mtu", "Set MTU"), leaf("no", "Negate a command"), leaf("ip", "Interface IP configuration"), leaf("switchport", "Switchport configuration"), leaf("spanning-tree", "Spanning Tree configuration"), leaf("channel-group", "EtherChannel configuration"), leaf("duplex", "Set duplex mode"), leaf("speed", "Set interface speed"), leaf("mtu", "Set MTU"), leaf("do", "Run an EXEC command"), leaf("exit", "Exit interface configuration"), leaf("end", "Exit configuration mode")];
+    const options = [leaf("description", "Interface description"), leaf("shutdown", "Disable the interface"), leaf("switchport", "Switchport configuration"), leaf("spanning-tree", "Spanning Tree configuration"), leaf("channel-group", "EtherChannel configuration"), leaf("duplex", "Set duplex mode"), leaf("speed", "Set interface speed"), leaf("mtu", "Set MTU"), leaf("no", "Negate a command"), leaf("ip", "Interface IP configuration"), leaf("do", "Run an EXEC command"), leaf("exit", "Exit interface configuration"), leaf("end", "Exit configuration mode")];
     if (s.platform === "switch-l2" || s.platform === "switch-l3") return options;
     return options.filter(x => !["switchport", "spanning-tree", "channel-group"].includes(x.keyword));
   }
@@ -340,19 +340,19 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   if (!text) return finish();
   if (tokens[0] === "end" || tokens[0] === "ctrl-z") { s.mode = "privileged"; s.selectedInterface = null; s.selectedVlan = null; return finish(); }
   if (tokens[0] === "exit") {
-    s.mode = s.mode === "interface" || s.mode === "vlan" || s.mode === "line" || s.mode === "dhcp" || s.mode === "router-ospf" ? "global" : s.mode === "global" ? "privileged" : "user";
+    s.mode = s.mode === "interface" || s.mode === "vlan" || s.mode === "line" || s.mode === "dhcp" || (s.mode === "router-ospf" || s.mode === "router-rip" || s.mode === "router-eigrp") ? "global" : s.mode === "global" ? "privileged" : "user";
     return finish();
   }
   if (tokens[0] === "enable" && s.mode === "user") { s.mode = "privileged"; return finish(); }
   if (tokens[0] === "disable" && s.mode === "privileged") { s.mode = "user"; return finish(); }
   if (tokens[0] === "configure" && tokens[1] === "terminal" && s.mode === "privileged") { s.mode = "global"; lines = ["Enter configuration commands, one per line. End with CNTL/Z."]; return finish(); }
-  if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) {
+  if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "router-rip", "router-eigrp", "line", "dhcp"].includes(s.mode)) {
     const originalMode = s.mode;
     const result = executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });
     s = { ...result.state, mode: originalMode, selectedInterface: s.selectedInterface, selectedVlan: s.selectedVlan };
     lines = result.lines; error = !!result.error; return finish();
   }
-  if (tokens[0] === "show" && (s.mode === "privileged" || s.mode === "user" || tokens[0] === "do")) {
+  if (tokens[0] === "show" && (s.mode === "privileged" || s.mode === "user")) {
     const shown = showOutput(tokens, s);
     if (shown) { lines = shown; return finish(); }
   }
