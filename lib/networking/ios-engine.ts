@@ -17,7 +17,7 @@ export type DeviceState = {
   lines: Record<string, { password: string; login: boolean; transport: string[]; execTimeout: string; privilege: number }>;
   security: { domainName: string; username: string; secret: string; enableSecret: string; rsaBits: number; sshVersion: number };
   spanningTree: { mode: string; priorities: Record<number, number>; option82: boolean };
-  runningConfig: string[]; startupConfig: string[]; pc: { address: string; mask: string; gateway: string };
+  runningConfig: string[]; startupConfig: string[]; debug: string[]; pc: { address: string; mask: string; gateway: string };
 };
 export type CliResult = { lines: string[]; error?: boolean; state: DeviceState; prompt: string };
 export type HelpOption = { keyword: string; description: string };
@@ -46,7 +46,7 @@ export function createDeviceState(platform: CiscoPlatform): DeviceState {
     lines: { console: { password: "", login: false, transport: [], execTimeout: "10 0", privilege: 1 }, vty: { password: "", login: false, transport: ["telnet"], execTimeout: "10 0", privilege: 1 } },
     security: { domainName: "", username: "", secret: "", enableSecret: "", rsaBits: 0, sshVersion: 2 },
     spanningTree: { mode: "pvst", priorities: {}, option82: true },
-    runningConfig: [], startupConfig: [],
+    runningConfig: [], startupConfig: [], debug: [],
     pc: { address: "192.168.1.10", mask: "255.255.255.0", gateway: "192.168.1.1" },
   };
 }
@@ -277,7 +277,7 @@ function showOutput(tokens: string[], s: DeviceState): string[] | null {
     return ["Group  Port-channel  Protocol    Ports", ...groups.map(g => String(g).padEnd(7) + " Po" + g + "(SU)        LACP        " + Object.values(s.interfaces).filter(i => i.channelGroup === g).map(i => i.name.replace("GigabitEthernet", "Gi") + (i.adminUp ? "(P)" : "(D)")).join(" ")), ...(groups.length ? [] : ["No EtherChannels configured."])];
   }
   if (cmd === "show ip arp") return ["Protocol  Address          Age (min)  Hardware Addr   Type   Interface", "No ARP entries in isolated device profile."];
-  if (cmd === "show access-lists") return ["No access lists configured."];
+  if (cmd === "show debugging") return s.debug.length ? ["IOS debugging status:", ...s.debug.map(item => `  ${item} debugging is on`)] : ["No debugging enabled."];\n  if (cmd === "show access-lists") return ["No access lists configured."];
   if (cmd === "show mac address-table") return ["          Mac Address Table", "-------------------------------------------", "Vlan    Mac Address       Type        Ports", "No dynamically learned MAC addresses."];
   return null;
 }
