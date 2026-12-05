@@ -1,69 +1,232 @@
-import Image from "next/image";
+
+import Link from "next/link";
+import { CourseCard } from "@/components/ui/course-card";
+import { SiteHeader } from "@/components/ui/site-header";
+
+const courses = [
+  {
+    name: "CCNA",
+    fullName: "Cisco Certified Network Associate",
+    category: "NETWORKING",
+    level: "Beginner to Intermediate",
+    description:
+      "Build practical networking knowledge, configure networks and prepare for your CCNA certification.",
+  },
+  {
+    name: "CompTIA Security+",
+    fullName: "CompTIA Security+ Certification",
+    category: "CYBERSECURITY",
+    level: "Beginner to Intermediate",
+    description:
+      "Learn security fundamentals, threats, vulnerabilities and defensive security practices.",
+  },
+  {
+    name: "CompTIA A+",
+    fullName: "CompTIA A+ Certification",
+    category: "IT SUPPORT",
+    level: "Beginner",
+    description:
+      "Develop the technical knowledge needed for hardware, operating systems and IT support.",
+  },
+  {
+    name: "CompTIA Network+",
+    fullName: "CompTIA Network+ Certification",
+    category: "NETWORKING",
+    level: "Beginner to Intermediate",
+    description:
+      "Understand networking concepts, infrastructure, troubleshooting and network operations.",
+  },
+  {
+    name: "CCNP",
+    fullName: "Cisco Certified Network Professional",
+    category: "NETWORKING",
+    level: "Advanced",
+    description:
+      "Develop advanced networking skills, routing, infrastructure design and troubleshooting.",
+  },
+];
+
+const features = [
+  {
+    number: "01",
+    title: "Learn with purpose",
+    description:
+      "Structured lessons built around certification objectives, with clear explanations and practical examples.",
+  },
+  {
+    number: "02",
+    title: "Practice as you learn",
+    description:
+      "Test your knowledge with interactive exercises, networking labs and realistic scenarios.",
+  },
+  {
+    number: "03",
+    title: "Know when you're ready",
+    description:
+      "Track your progress, identify weak areas and challenge yourself with randomized mock exams.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="min-h-screen overflow-hidden bg-background text-foreground">
+      <SiteHeader />
+
+      {/* Hero */}
+      <section className="relative isolate px-6 pb-28 pt-24 text-center lg:pb-36 lg:pt-32">
+        <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[550px] w-[850px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[130px]" />
+
+        <div className="mx-auto max-w-4xl">
+          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-4 py-2 text-xs font-medium tracking-wide text-emerald-500">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            YOUR JOURNEY TO CERTIFICATION STARTS HERE
+          </div>
+
+          <h1 className="text-5xl font-semibold leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+            Build your skills.
+            <br />
+            <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+              Earn your certification.
+            </span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          <p className="mx-auto mt-8 max-w-2xl text-base leading-8 text-muted sm:text-lg">
+            Go beyond watching videos. Learn through structured lessons,
+            hands-on practice, interactive labs and challenging assessments
+            designed to help you prepare with confidence.
           </p>
+
+          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <Link
+              href="#courses"
+              className="rounded-full bg-primary px-8 py-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            >
+              Explore courses <span className="ml-2">→</span>
+            </Link>
+
+            <a
+              href="#features"
+              className="rounded-full border border-border px-8 py-4 text-sm font-medium text-foreground transition hover:border-emerald-400/40"
+            >
+              Discover how it works
+            </a>
+          </div>
+
+          <div className="mt-16 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-muted">
+            <span>✓ Learn at your own pace</span>
+            <span>✓ Practical exercises</span>
+            <span>✓ Track your progress</span>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+      </section>
+
+      {/* Courses */}
+      <section id="courses" className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
+        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">
+              EXPLORE YOUR PATH
+            </p>
+
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Certification programs
+            </h2>
+
+            <p className="mt-3 text-sm text-muted">
+              Build real knowledge with focused learning paths.
+            </p>
+          </div>
+
+          <span className="text-sm text-muted">
+            More programs coming soon
+          </span>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {courses.map((course) => (
+            <CourseCard
+              key={course.name}
+              name={course.name}
+              fullName={course.fullName}
+              category={course.category}
+              level={course.level}
+              description={course.description}
+              href="/courses"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+
+      {/* Features */}
+      <section
+        id="features"
+        className="border-y border-border bg-surface-secondary"
+      >
+        <div className="mx-auto max-w-7xl px-6 py-24 lg:px-10">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">
+              A BETTER WAY TO PREPARE
+            </p>
+
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Don't just study.
+              <span className="text-muted"> Understand.</span>
+            </h2>
+          </div>
+
+          <div className="mt-14 grid gap-10 md:grid-cols-3">
+            {features.map((feature) => (
+              <article key={feature.number}>
+                <span className="text-sm font-medium text-emerald-500">
+                  {feature.number}
+                </span>
+
+                <h3 className="mt-5 text-xl font-semibold">
+                  {feature.title}
+                </h3>
+
+                <p className="mt-4 text-sm leading-7 text-muted">
+                  {feature.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Call to action */}
+      <section id="about" className="px-6 py-24 text-center">
+        <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">
+          YOUR NEXT STEP STARTS TODAY
+        </p>
+
+        <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
+          Turn your ambition into practical skills.
+        </h2>
+
+        <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-muted">
+          Learn, practice and measure your progress on the path to your next
+          IT certification.
+        </p>
+
+        <Link
+          href="/register"
+          className="mt-8 inline-block rounded-full bg-primary px-8 py-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+        >
+          Get started
+        </Link>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-border px-6 py-8">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-xs text-muted sm:flex-row lg:px-4">
+          <span>
+            © 2026 CERTPATH. All rights reserved.
+          </span>
+
+          <span>Learn with purpose. Prepare with confidence.</span>
+        </div>
+      </footer>
+    </main>
   );
 }

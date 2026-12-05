@@ -1,26 +1,121 @@
+
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ========================================
+   CERTIFICATION PLATFORM - DESIGN SYSTEM
+======================================== */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+:root {
+  color-scheme: light;
+
+  --background: #f5f7f6;
+  --foreground: #171d1a;
+
+  --surface: #ffffff;
+  --surface-secondary: #edf1ef;
+
+  --muted: #66716b;
+  --border: #e1e8e4;
+
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-foreground: #ffffff;
+
+  --accent: #0d9488;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+/* Dark theme */
+
+.dark {
+  color-scheme: dark;
+
+  --background: #080b0a;
+  --foreground: #f5f7f6;
+
+  --surface: #101513;
+  --surface-secondary: #151c18;
+
+  --muted: #929d96;
+  --border: rgba(255, 255, 255, 0.08);
+
+  --primary: #34d399;
+  --primary-hover: #6ee7b7;
+  --primary-foreground: #06110c;
+
+  --accent: #2dd4bf;
+}
+
+/* Respect the operating system preference */
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not(.light) {
+    color-scheme: dark;
+
+    --background: #080b0a;
+    --foreground: #f5f7f6;
+
+    --surface: #101513;
+    --surface-secondary: #151c18;
+
+    --muted: #929d96;
+    --border: rgba(255, 255, 255, 0.08);
+
+    --primary: #34d399;
+    --primary-hover: #6ee7b7;
+    --primary-foreground: #06110c;
+
+    --accent: #2dd4bf;
   }
 }
 
+/* Tailwind theme tokens */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Base styles */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(52, 211, 153, 0.3);
+  color: var(--foreground);
 }

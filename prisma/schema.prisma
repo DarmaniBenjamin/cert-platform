@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  fullName    String
+  provider    String
+  category    String
+  level       String
+  description String
+  imageUrl    String?
+  price       Float        @default(0)
+  isPublished Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  modules     Module[]
+  questions   Question[]
+  assessments Assessment[]
+}
+
+model Module {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  position    Int          @default(0)
+  courseId    String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+  assessments Assessment[]
+}
+
+model Lesson {
+  id          String       @id @default(cuid())
+  title       String
+  content     String
+  description String?
+  position    Int          @default(0)
+  isPublished Boolean      @default(false)
+  moduleId    String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  module      Module       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  assessments Assessment[]
+}
+
+model Question {
+  id          String                @id @default(cuid())
+  text        String
+  explanation String
+  topic       String
+  difficulty  String                @default("Beginner")
+  courseId    String
+  lessonId    String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  course      Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson      Lesson?               @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  options     AnswerOption[]
+  assessments AssessmentQuestion[]
+}
+
+model AnswerOption {
+  id         String   @id @default(cuid())
+  text       String
+  isCorrect  Boolean  @default(false)
+  questionId String
+
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model Assessment {
+  id               String                @id @default(cuid())
+  title            String
+  description      String?
+  type             String                @default("LESSON")
+  passingScore     Int                   @default(100)
+  questionCount    Int                   @default(5)
+  shuffleQuestions Boolean               @default(true)
+  shuffleAnswers   Boolean               @default(true)
+  isPublished      Boolean               @default(false)
+  courseId         String
+  moduleId         String?
+  lessonId         String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  course           Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module           Module?               @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  lesson           Lesson?               @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  questions        AssessmentQuestion[]
+}
+
+model AssessmentQuestion {
+  id           String     @id @default(cuid())
+  assessmentId String
+  questionId   String
+  position     Int        @default(0)
+
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  question     Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, questionId])
+}
