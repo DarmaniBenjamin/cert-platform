@@ -39,6 +39,7 @@ export function LessonWorkspace({
   const [selectedModule, setSelectedModule] = useState(0);
   const [selectedLesson, setSelectedLesson] = useState(0);
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const [lessonNotes, setLessonNotes] = useState<Record<string, string>>({});
   const [progressLoaded, setProgressLoaded] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -56,12 +57,26 @@ export function LessonWorkspace({
 
     try {
       const savedProgress = localStorage.getItem(progressStorageKey);
+      const savedNotes = localStorage.getItem(`${progressStorageKey}-notes`);
 
       if (savedProgress) {
         const parsed: unknown = JSON.parse(savedProgress);
 
         if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) {
           setCompletedLessons(parsed.filter((id) => validLessonIds.has(id)));
+        }
+      }
+
+      if (savedNotes) {
+        const parsed: unknown = JSON.parse(savedNotes);
+
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const validNotes = Object.fromEntries(
+            Object.entries(parsed).filter(
+              ([id, note]) => validLessonIds.has(id) && typeof note === "string"
+            )
+          );
+          setLessonNotes(validNotes);
         }
       }
     } catch (error) {
@@ -96,6 +111,7 @@ export function LessonWorkspace({
 
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
+  const currentNote = currentLesson ? lessonNotes[currentLesson.id] ?? "" : "";
 
   const totalLessons = modules.reduce(
     (total, module) => total + module.lessons.length,
@@ -125,6 +141,15 @@ export function LessonWorkspace({
         ? previous
         : [...previous, currentLesson.id]
     );
+  }
+
+  function updateCurrentNote(value: string) {
+    if (!currentLesson || previewMode) return;
+
+    setLessonNotes((previous) => ({
+      ...previous,
+      [currentLesson.id]: value,
+    }));
   }
 
   function goToNextLesson() {
@@ -310,6 +335,33 @@ export function LessonWorkspace({
                     </p>
                   ))}
               </div>
+
+              {!previewMode && (
+                <section className="mt-10 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-semibold">My lesson notes</h2>
+                      <p className="mt-1 text-xs text-muted">
+                        Private notes saved in this browser for this lesson.
+                      </p>
+                    </div>
+                    <span className="text-xs text-muted">
+                      {currentNote.length} characters
+                    </span>
+                  </div>
+                  <textarea
+                    value={currentNote}
+                    onChange={(event) => updateCurrentNote(event.target.value)}
+                    placeholder="Write down key points, commands to remember, or questions to revisit..."
+                    rows={5}
+                    className="mt-4 w-full resize-y rounded-xl border border-border bg-background px-4 py-3 text-sm leading-6 text-foreground outline-none transition placeholder:text-muted focus:border-emerald-500"
+                    aria-label="Personal lesson notes"
+                  />
+                  <p className="mt-2 text-xs text-muted">
+                    Notes are stored locally and remain available when you return on this device.
+                  </p>
+                </section>
+              )}
 
               <div className="mt-10 flex flex-col gap-4 border-t border-border pt-7 sm:flex-row sm:items-center sm:justify-between">
                 <div>
