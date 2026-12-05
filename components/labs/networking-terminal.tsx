@@ -113,7 +113,7 @@ export function NetworkingTerminal() {
       runCommand(input);
       return;
     }
-    if (device !== "PC" && event.key === "?") {
+    if (device !== "PC" && (event.key === "?" || (event.code === "Slash" && event.shiftKey))) {
       event.preventDefault();
       setHelpLines(getContextHelp(input + "?", state!));
       return;
@@ -121,8 +121,12 @@ export function NetworkingTerminal() {
     if (device !== "PC" && event.key === "Tab") {
       event.preventDefault();
       const result = completeInput(input, state!);
-      if (result.matches.length === 1) setInput(result.value);
-      else if (result.matches.length > 1) setHelpLines(result.matches);
+      if (result.matches.length === 1) {
+        setInput(result.value);
+        setHelpLines([]);
+      } else if (result.matches.length > 1) {
+        setHelpLines(result.matches);
+      }
       return;
     }
     if (event.key === "ArrowUp") {
