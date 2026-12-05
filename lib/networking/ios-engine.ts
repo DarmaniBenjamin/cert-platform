@@ -180,7 +180,7 @@ function canonicalizeCommand(raw: string, state: DeviceState): string {
   if (tokens[0] === "write" && tokens[1]) tokens[1] = choose(tokens[1], ["memory"]);
   if (tokens[0] === "interface" && tokens[1]) {
     const compact = tokens.slice(1).join("");
-    const aliases: Record<string, string> = { gi: "gigabitethernet", gig: "gigabitethernet", fa: "fastethernet", eth: "ethernet", po: "port-channel" };
+    const aliases: Record<string, string> = { g: "gigabitethernet", gi: "gigabitethernet", gig: "gigabitethernet", fa: "fastethernet", eth: "ethernet", po: "port-channel" };
     const expanded = compact.replace(/^(gi|gig|fa|eth|po)/, prefix => aliases[prefix] ?? prefix);
     const found = Object.keys(state.interfaces).find(name => name === expanded || name.startsWith(expanded));
     if (found) return "interface " + found;
@@ -323,6 +323,7 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   if (tokens[0] === "ping" && tokens[1]) { lines = ["Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${tokens[1]}, timeout is 2 seconds:`, ".....", "Success rate is 0 percent (0/5) — connect this device to a simulated topology to enable reachability."]; return finish(); }
   if (tokens[0] === "traceroute" && tokens[1]) { lines = [`Tracing the route to ${tokens[1]}`, "  1  * * *", "Trace simulation requires connected topology."]; return finish(); }
   if (s.mode === "global" && tokens[0] === "do") return executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });
+  if (s.mode === "global" && /^hostname\\s+\\S+/i.test(raw.trim())) { s.hostname = raw.trim().replace(/^hostname\\s+/i, "").trim().replace(/\\s+/g, "-"); return finish(); }
   if (s.mode === "global") {
     const r = configCommand(tokens, text, s); s = r.state; lines = r.lines; error = !!r.error; return finish();
   }
