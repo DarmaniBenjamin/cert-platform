@@ -27,6 +27,7 @@ model Course {
   assessments Assessment[]
   objectives  CertificationObjective[]
   enrollments Enrollment[]
+  learningProgress StudentCourseProgress[]
 }
 
 model Module {
@@ -58,6 +59,8 @@ model Lesson {
   questions   Question[]
   assessments Assessment[]
   progress     LessonProgress[]
+  lastOpenedFor StudentCourseProgress[] @relation("LastOpenedLesson")
+
 }
 
 model Question {
@@ -148,9 +151,12 @@ model Student {
 
   sessions     StudentSession[]
   enrollments  Enrollment[]
+  courseProgress StudentCourseProgress[]
+
   lessonProgress LessonProgress[]
   labProgress  LabProgress[]
   attempts     AssessmentAttempt[]
+
 }
 
 model StudentSession {
@@ -218,4 +224,22 @@ model AssessmentAttempt {
 
   @@index([studentId, createdAt])
   @@index([assessmentId])
+}
+
+
+
+
+model StudentCourseProgress {
+  id           String   @id @default(cuid())
+  studentId    String
+  courseId     String
+  lastLessonId String?
+  updatedAt    DateTime @updatedAt
+
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lastLesson Lesson? @relation("LastOpenedLesson", fields: [lastLessonId], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, courseId])
+  @@index([studentId])
 }

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 
 type Lesson = {
   id: string;
@@ -26,6 +25,8 @@ type LessonWorkspaceProps = {
   modules: CourseModule[];
   previewMode?: boolean;
   previewBackHref?: string;
+  initialCompletedLessonIds?: string[];
+  initialLastLessonId?: string | null;
 };
 
 export function LessonWorkspace({
@@ -35,66 +36,22 @@ export function LessonWorkspace({
   modules,
   previewMode = false,
   previewBackHref = "/admin",
+  initialCompletedLessonIds = [],
+  initialLastLessonId = null,
 }: LessonWorkspaceProps) {
-  const [selectedModule, setSelectedModule] = useState(0);
-  const [selectedLesson, setSelectedLesson] = useState(0);
-  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
-  const [progressLoaded, setProgressLoaded] = useState(false);
+  const savedLocation = modules.reduce<{ moduleIndex: number; lessonIndex: number } | null>(
+    (found, module, moduleIndex) => {
+      if (found) return found;
+      const lessonIndex = module.lessons.findIndex((lesson) => lesson.id === initialLastLessonId);
+      return lessonIndex >= 0 ? { moduleIndex, lessonIndex } : null;
+    },
+    null
+  );
+
+  const [selectedModule, setSelectedModule] = useState(savedLocation?.moduleIndex ?? 0);
+  const [selectedLesson, setSelectedLesson] = useState(savedLocation?.lessonIndex ?? 0);
+  const [completedLessons, setCompletedLessons] = useState<string[]>(initialCompletedLessonIds);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  const progressStorageKey = `certpath-progress-${courseSlug}`;
-
-  useEffect(() => {
-    if (previewMode) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setProgressLoaded(true);
-      return;
-    }
-
-    const validLessonIds = new Set(
-      modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
-    );
-
-    try {
-      const savedProgress = localStorage.getItem(progressStorageKey);
-
-      if (savedProgress) {
-        const parsed: unknown = JSON.parse(savedProgress);
-
-        if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) {
-          setCompletedLessons(parsed.filter((id) => validLessonIds.has(id)));
-        }
-      }
-    } catch (error) {
-      console.error("Unable to load lesson progress:", error);
-    } finally {
-      setProgressLoaded(true);
-    }
-  }, [modules, previewMode, progressStorageKey]);
-
-  useEffect(() => {
-    if (!progressLoaded || previewMode) return;
-
-    const validLessonIds = new Set(
-      modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
-    );
-    const validProgress = completedLessons.filter((id) => validLessonIds.has(id));
-
-    if (validProgress.length !== completedLessons.length) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCompletedLessons(validProgress);
-      return;
-    }
-
-    try {
-      localStorage.setItem(
-        progressStorageKey,
-        JSON.stringify(validProgress)
-      );
-    } catch (error) {
-      console.error("Unable to save lesson progress:", error);
-    }
-  }, [completedLessons, modules, previewMode, progressLoaded, progressStorageKey]);
 
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
@@ -113,6 +70,16 @@ export function LessonWorkspace({
     ? completedLessons.includes(currentLesson.id)
     : false;
 
+  useEffect(() => {
+    if (previewMode || !currentLesson) return;
+
+    fetch(`/api/student/courses/${courseSlug}/progress`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lessonId: currentLesson.id }),
+    }).catch((error) => console.error("Unable to save last lesson:", error));
+  }, [courseSlug, currentLesson?.id, previewMode]);
+
   function selectLesson(moduleIndex: number, lessonIndex: number) {
     setSelectedModule(moduleIndex);
     setSelectedLesson(lessonIndex);
@@ -127,6 +94,14 @@ export function LessonWorkspace({
         ? previous
         : [...previous, currentLesson.id]
     );
+
+    if (!previewMode) {
+      fetch(`/api/student/courses/${courseSlug}/progress`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lessonId: currentLesson.id, completed: true }),
+      }).catch((error) => console.error("Unable to save lesson completion:", error));
+    }
   }
 
   function goToNextLesson() {
