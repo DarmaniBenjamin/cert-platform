@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 type LessonItem = {
   id: string;
@@ -82,7 +82,7 @@ export function AssessmentManager({
 
   const availableLessons = selectedModule?.lessons ?? [];
 
-  const availableQuestions = useMemo(() => {
+  const availableQuestions = (() => {
     return initialQuestions.filter((question) => {
       if (question.courseId !== courseId) return false;
 
@@ -107,8 +107,7 @@ export function AssessmentManager({
 
       return true;
     });
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization
-  }, [initialQuestions, courseId, type, lessonId, selectedModule]);
+  })();
 
   const inputClass =
     "mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-500";
