@@ -262,7 +262,7 @@ function showOutput(tokens: string[], s: DeviceState): string[] | null {
   if (cmd === "show ip route") return ["Codes: C - connected, S - static, O - OSPF", ...Object.values(s.interfaces).filter(i => i.adminUp && i.ipAddress && i.mask).map(i => `C    ${i.ipAddress}/${maskToPrefix(i.mask!)} is directly connected, ${i.name}`), ...s.routes.map(r => `S    ${r.network}/${maskToPrefix(r.mask)} [${r.distance}/0] via ${r.nextHop}`), ...(s.ospf.enabled ? s.ospf.networks.map(n => `O    ${n} [110/2] via simulated-neighbor`) : [])];
   if (cmd === "show vlan" || cmd === "show vlan brief") return ["VLAN Name                             Status    Ports", "---- -------------------------------- --------- -------------------------------", ...Object.values(s.vlans).map(v => `${String(v.id).padEnd(5)} ${v.name.padEnd(32)} ${v.active ? "active" : "suspended"}    ${Object.values(s.interfaces).filter(i => i.switchport && i.switchportMode === "access" && i.accessVlan === v.id).map(i => i.name.replace("GigabitEthernet", "Gi")).join(", ")}`)];
   if (cmd === "show interfaces trunk") return ["Port        Mode         Encapsulation  Status        Native vlan", ...Object.values(s.interfaces).filter(i => i.switchport && i.switchportMode === "trunk").map(i => `${i.name} on           802.1q         trunking      ${i.nativeVlan}`)];
-  if (cmd === "show spanning-tree") return ["VLAN0001", "  Spanning tree enabled protocol rstp", "  Root ID    Priority    32769", "             Address     0011.2233.4455", "  This topology view is simulated."];
+  if (cmd === "show spanning-tree" || cmd.startsWith("show spanning-tree vlan")) return ["VLAN0001", `  Spanning tree enabled protocol ${s.spanningTree.mode}`, `  Root ID    Priority    ${s.spanningTree.priorities[1] ?? 32769}`, "             Address     0011.2233.4455", ...Object.values(s.interfaces).filter(i => i.switchport).map(i => `  ${i.name.padEnd(24)} ${i.adminUp ? "Desg FWD" : "Disabled"} ${i.portfast ? "PortFast" : ""}`)];
   if (cmd === "show etherchannel summary") return ["Group  Port-channel  Protocol    Ports", "No EtherChannels configured."];
   if (cmd === "show ip ospf") return s.ospf.enabled ? [`Routing Process \"ospf ${s.ospf.processId}\"`, `Router ID ${s.ospf.routerId ?? "not configured"}`, ...s.ospf.networks] : ["%OSPF is not enabled."];
   if (cmd === "show ip protocols") return [
@@ -290,7 +290,7 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
   const iface = n.selectedInterface ? n.interfaces[n.selectedInterface.toLowerCase()] : undefined;
   if (words[0] === "hostname" && words[1]) { n.hostname = words.slice(1).join("-"); return { state: n, lines: [] }; }
   if (words[0] === "interface" && words[1]) {
-    const requested = words.slice(1).join("").toLowerCase();
+    const requested = words.slice(1).join("").toLowerCase().replace(/^(g|gi|gig)/, "gigabitethernet").replace(/^fa/, "fastethernet");
     if (/^loopback\d+$/.test(requested)) n.interfaces[requested] ??= mkInterface(`Loopback${requested.replace("loopback", "")}`, false);
     const key = Object.keys(n.interfaces).find(k => k === words.slice(1).join("").toLowerCase() || n.interfaces[k].name.toLowerCase() === words.slice(1).join("").toLowerCase());
     if (!key) return fail("% Invalid interface type and number");
@@ -312,6 +312,7 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
   if (words[0] === "crypto" && words[1] === "key" && words[2] === "generate" && words[3] === "rsa") { const at = words.indexOf("modulus"); n.security.rsaBits = Number(words[at + 1] ?? 2048); return { state: n, lines: [`% The name for the keys will be: ${n.hostname}.${n.security.domainName || "local"}`, `% Generating ${n.security.rsaBits}-bit RSA keys...`, "[OK]"] }; }
   if (words[0] === "ip" && words[1] === "ssh" && words[2] === "version") { n.security.sshVersion = Number(words[3] ?? 2); return { state: n, lines: [] }; }
   if (words[0] === "spanning-tree" && words[1] === "mode" && ["pvst", "rapid-pvst", "mst"].includes(words[2])) { n.spanningTree.mode = words[2]; return { state: n, lines: [] }; }
+  if (words[0] === "spanning-tree" && words[1] === "vlan" && words[2] && words[3] === "priority" && words[4]) { n.spanningTree.priorities[Number(words[2])] = Number(words[4]); return { state: n, lines: [] }; }
   if (words[0] === "ip" && words[1] === "dhcp" && words[2] === "snooping" && words[3] === "information" && words[4] === "option" && words[5] === "82") { n.spanningTree.option82 = true; return { state: n, lines: [] }; }
   if (words[0] === "no" && words[1] === "ip" && words[2] === "dhcp" && words[3] === "snooping" && words[4] === "information" && words[5] === "option" && words[6] === "82") { n.spanningTree.option82 = false; return { state: n, lines: [] }; }
   if (words[0] === "no" && words[1] === "ip" && words[2] === "routing" && n.platform === "switch-l3") { n.ipRouting = false; return { state: n, lines: [] }; }
@@ -346,6 +347,7 @@ function submodeCommand(tokens: string[], s: DeviceState): { state: DeviceState;
     if (words[0] === "switchport" && words[1] === "port-security") { iface.portSecurity = true; if (words[2] === "maximum") iface.portSecurityMaximum = Number(words[3] ?? 1); if (words[2] === "violation" && ["shutdown", "restrict", "protect"].includes(words[3])) iface.portSecurityViolation = words[3] as "shutdown" | "restrict" | "protect"; if (words[2] === "mac-address" && words[3] === "sticky") iface.stickyMac = true; return { state: n, lines: [] }; }
     if (words[0] === "spanning-tree" && words[1] === "bpduguard" && words[2] === "enable") { iface.bpduGuard = true; return { state: n, lines: [] }; }
     if (words[0] === "spanning-tree" && words[1] === "portfast") { iface.portfast = true; return { state: n, lines: [] }; }
+    if (words[0] === "no" && words[1] === "switchport" && words[2] === "port-security") { iface.portSecurity = false; iface.stickyMac = false; return { state: n, lines: [] }; }
     if (words[0] === "no" && words[1] === "switchport" && s.platform === "switch-l3") { iface.switchport = false; return { state: n, lines: [] }; }
   }
   if (s.mode === "line") { const key = s.selectedInterface ?? "vty"; const line = n.lines[key] ?? n.lines.vty; if (words[0] === "password") { line.password = words.slice(1).join(" "); return { state: n, lines: [] }; } if (words[0] === "login") { line.login = true; return { state: n, lines: [] }; } if (words[0] === "no" && words[1] === "login") { line.login = false; return { state: n, lines: [] }; } if (words[0] === "transport" && words[1] === "input") { line.transport = words.slice(2); return { state: n, lines: [] }; } if (words[0] === "exec-timeout" && words[1]) { line.execTimeout = `${words[1]} ${words[2] ?? "0"}`; return { state: n, lines: [] }; } if (words[0] === "privilege" && words[1] === "level") { line.privilege = Number(words[2] ?? 1); return { state: n, lines: [] }; } }
@@ -354,9 +356,9 @@ function submodeCommand(tokens: string[], s: DeviceState): { state: DeviceState;
     if (target) target.name = words.slice(1).join(" ");
     return { state: n, lines: [] };
   }
-  if (s.mode === "router-ospf") { if (words[0] === "router-id" && ipValid(words[1] ?? "")) { n.ospf.routerId = words[1]; return { state: n, lines: [] }; } if (words[0] === "network" && words.length >= 4) { n.ospf.networks.push(words.slice(1).join(" ")); return { state: n, lines: [] }; } }
-  if (s.mode === "router-rip") { if (words[0] === "version" && ["1", "2"].includes(words[1])) { n.rip.version = Number(words[1]); return { state: n, lines: [] }; } if (words[0] === "network" && words[1]) { n.rip.networks.push(words[1]); return { state: n, lines: [] }; } if (words[0] === "passive-interface" && words[1]) { n.rip.passiveInterfaces.push(words[1]); return { state: n, lines: [] }; } }
-  if (s.mode === "router-eigrp") { if (words[0] === "network" && words[1]) { n.eigrp.networks.push(words[1]); return { state: n, lines: [] }; } }
+  if (s.mode === "router-ospf") { if (words[0] === "router-id" && ipValid(words[1] ?? "")) { n.ospf.routerId = words[1]; return { state: n, lines: [] }; } if (words[0] === "network" && words.length >= 4) { n.ospf.networks = [...new Set([...n.ospf.networks, words.slice(1).join(" ")])]; return { state: n, lines: [] }; } }
+  if (s.mode === "router-rip") { if (words[0] === "version" && ["1", "2"].includes(words[1])) { n.rip.version = Number(words[1]); return { state: n, lines: [] }; } if (words[0] === "network" && words[1]) { n.rip.networks = [...new Set([...n.rip.networks, words[1]])]; return { state: n, lines: [] }; } if (words[0] === "passive-interface" && words[1]) { n.rip.passiveInterfaces.push(words[1]); return { state: n, lines: [] }; } }
+  if (s.mode === "router-eigrp") { if (words[0] === "network" && words[1]) { n.eigrp.networks = [...new Set([...n.eigrp.networks, words[1]])]; return { state: n, lines: [] }; } }
   return fail();
 }
 
