@@ -117,10 +117,21 @@ export function LabWorkspace({ labId }: { labId: string }) {
                   <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
                   {task.hint && (
                     <details className="mt-1.5 text-xs text-muted">
-                      <summary className="cursor-pointer select-none text-emerald-600 dark:text-emerald-300">Show hint</summary>
-                      <code style={MONO} className="mt-1.5 block rounded-lg bg-surface-secondary px-2.5 py-2 text-[11px] leading-5">
-                        {task.hint}
-                      </code>
+                      <summary className="cursor-pointer select-none text-emerald-600 dark:text-emerald-300">Show commands</summary>
+                      <div style={MONO} className="mt-1.5 rounded-lg bg-[#0b1110] px-3 py-2.5 text-[11px] leading-5">
+                        {task.hint.map(([prompt, command], line) =>
+                          prompt ? (
+                            <div key={line} className="flex gap-1.5">
+                              <span className="shrink-0 text-emerald-400/70">{prompt}</span>
+                              <span className="min-w-0 break-words text-white">{command}</span>
+                            </div>
+                          ) : (
+                            <div key={line} className="italic text-white/40">
+                              {command}
+                            </div>
+                          )
+                        )}
+                      </div>
                     </details>
                   )}
                 </div>

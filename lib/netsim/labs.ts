@@ -28,7 +28,8 @@ export type LabDeviceSpec =
 export interface LabTask {
   title: string;
   detail: string;
-  hint?: string;
+  /** Exact commands in order, as [prompt, command] so students see which mode each runs in. */
+  hint?: [string, string][];
   check: Check;
 }
 
@@ -80,31 +81,26 @@ export const LABS: LabSpec[] = [
       {
         title: "Name the devices",
         detail: "Set the router's hostname to R1 and the switch's hostname to S1.",
-        hint: "configure terminal → hostname R1",
         check: all(hostname("r1", "R1"), hostname("s1", "S1")),
       },
       {
         title: "Bring up the LAN gateway",
         detail: "Give R1 GigabitEthernet0/0 the address 192.168.1.1/24 and enable the interface.",
-        hint: "interface g0/0 → ip address 192.168.1.1 255.255.255.0 → no shutdown",
         check: all(ifaceIp("r1", "GigabitEthernet0/0", "192.168.1.1", MASK24), ifaceUp("r1", "GigabitEthernet0/0")),
       },
       {
         title: "Manage the switch",
         detail: "Give S1 interface VLAN 1 the address 192.168.1.2/24, enable it, and set the default gateway to R1.",
-        hint: "interface vlan 1 → ip address … → no shutdown, then ip default-gateway 192.168.1.1",
         check: all(ifaceIp("s1", "Vlan1", "192.168.1.2", MASK24), ifaceUp("s1", "Vlan1"), defaultGateway("s1", "192.168.1.1")),
       },
       {
         title: "Secure both devices",
         detail: "On R1 and S1 configure an enable secret, a console password with login, and service password-encryption.",
-        hint: "enable secret …, line con 0 → password … → login, service password-encryption",
         check: all(secured("r1"), secured("s1")),
       },
       {
         title: "Verify and save",
         detail: "PC1 must reach PC2 and S1's management address, and both devices must have their configuration saved.",
-        hint: "ping from PC1, then copy running-config startup-config on each device",
         check: all(reaches("pc1", "192.168.1.11"), reaches("pc1", "192.168.1.2"), saved("r1"), saved("s1")),
       },
     ],
@@ -136,13 +132,11 @@ export const LABS: LabSpec[] = [
       {
         title: "Create the VLANs",
         detail: "Create VLAN 10 and VLAN 20 on DSW1, ASW1 and ASW2.",
-        hint: "vlan 10 → name USERS, vlan 20 → name VOICE-LAB",
         check: all(...["dsw1", "asw1", "asw2"].flatMap((id) => [vlan(id, 10), vlan(id, 20)])),
       },
       {
         title: "Assign the access ports",
         detail: "PC1 and PC3 (Fa0/1) go in VLAN 10, PC2 and PC4 (Fa0/2) go in VLAN 20 on both access switches.",
-        hint: "switchport mode access → switchport access vlan 10",
         check: all(
           accessPort("asw1", "FastEthernet0/1", 10),
           accessPort("asw1", "FastEthernet0/2", 20),
@@ -153,7 +147,6 @@ export const LABS: LabSpec[] = [
       {
         title: "Trunk the uplinks",
         detail: "The links between DSW1 and each access switch must be operating as trunks.",
-        hint: "switchport mode trunk on one side is enough thanks to DTP, but set both for best practice",
         check: all(
           trunk("dsw1", "GigabitEthernet1/0/1"),
           trunk("dsw1", "GigabitEthernet1/0/2"),
@@ -164,7 +157,6 @@ export const LABS: LabSpec[] = [
       {
         title: "Route between VLANs",
         detail: "On DSW1 create SVIs 192.168.10.1/24 and 192.168.20.1/24 and enable IP routing.",
-        hint: "interface vlan 10 → ip address …, then ip routing in global config",
         check: all(
           ifaceIp("dsw1", "Vlan10", "192.168.10.1", MASK24),
           ifaceIp("dsw1", "Vlan20", "192.168.20.1", MASK24),
@@ -218,7 +210,6 @@ export const LABS: LabSpec[] = [
       {
         title: "Build the subinterfaces",
         detail: "Enable R1 Gi0/0 and create Gi0/0.10 and Gi0/0.20 tagged for VLAN 10 and 20.",
-        hint: "interface g0/0.10 → encapsulation dot1Q 10",
         check: all(ifaceUp("r1", "GigabitEthernet0/0"), dot1q("r1", "GigabitEthernet0/0.10", 10), dot1q("r1", "GigabitEthernet0/0.20", 20)),
       },
       {
@@ -232,7 +223,6 @@ export const LABS: LabSpec[] = [
       {
         title: "Run DHCP on R1",
         detail: "Create one DHCP pool per VLAN with the right network and default router.",
-        hint: "ip dhcp excluded-address …, ip dhcp pool VLAN10 → network … → default-router …",
         check: all(dhcpPool("r1", "192.168.10.0", "192.168.10.1"), dhcpPool("r1", "192.168.20.0", "192.168.20.1")),
       },
       {
@@ -287,7 +277,6 @@ export const LABS: LabSpec[] = [
       {
         title: "Add the routes",
         detail: "Each router needs a static route to the other router's LAN.",
-        hint: "ip route 192.168.2.0 255.255.255.0 10.0.0.2",
         check: all(routeTo("r1", "192.168.2.10"), routeTo("r2", "192.168.1.10")),
       },
       {
@@ -298,7 +287,6 @@ export const LABS: LabSpec[] = [
       {
         title: "Use a default route",
         detail: "Configure a default route on at least one of the routers and keep PC1 → PC2 working.",
-        hint: "ip route 0.0.0.0 0.0.0.0 <next hop>",
         check: (t) => (defaultRoute("r1")(t) || defaultRoute("r2")(t)) && reaches("pc1", "192.168.2.10")(t),
       },
     ],
@@ -334,7 +322,6 @@ export const LABS: LabSpec[] = [
       {
         title: "Build the routed link",
         detail: "Make DSW1 Gi1/0/24 a routed port with 10.1.1.2/30, and give EDGE Gi0/0/0 10.1.1.1/30.",
-        hint: "interface g1/0/24 → no switchport → ip address 10.1.1.2 255.255.255.252",
         check: all(
           routedPort("dsw1", "GigabitEthernet1/0/24"),
           ifaceIp("dsw1", "GigabitEthernet1/0/24", "10.1.1.2", MASK30),
@@ -374,4 +361,245 @@ export const LABS: LabSpec[] = [
 
 export function findLab(id: string) {
   return LABS.find((lab) => lab.id === id);
+}
+
+type Hint = [string, string][];
+
+const enterConfig = (host: string): Hint => [
+  [`${host}>`, "enable"],
+  [`${host}#`, "configure terminal"],
+];
+
+const HINTS: Record<string, Hint[]> = {
+  "basic-lan": [
+    [
+      ...enterConfig("Router"),
+      ["Router(config)#", "hostname R1"],
+      ["R1(config)#", "end"],
+      ["", "— then on the switch tab —"],
+      ...enterConfig("Switch"),
+      ["Switch(config)#", "hostname S1"],
+      ["S1(config)#", "end"],
+    ],
+    [
+      ["R1#", "configure terminal"],
+      ["R1(config)#", "interface gigabitethernet0/0"],
+      ["R1(config-if)#", "ip address 192.168.1.1 255.255.255.0"],
+      ["R1(config-if)#", "no shutdown"],
+      ["R1(config-if)#", "end"],
+      ["R1#", "show ip interface brief"],
+    ],
+    [
+      ["S1#", "configure terminal"],
+      ["S1(config)#", "interface vlan 1"],
+      ["S1(config-if)#", "ip address 192.168.1.2 255.255.255.0"],
+      ["S1(config-if)#", "no shutdown"],
+      ["S1(config-if)#", "exit"],
+      ["S1(config)#", "ip default-gateway 192.168.1.1"],
+      ["S1(config)#", "end"],
+    ],
+    [
+      ["R1#", "configure terminal"],
+      ["R1(config)#", "enable secret class"],
+      ["R1(config)#", "line console 0"],
+      ["R1(config-line)#", "password cisco"],
+      ["R1(config-line)#", "login"],
+      ["R1(config-line)#", "exit"],
+      ["R1(config)#", "service password-encryption"],
+      ["R1(config)#", "end"],
+      ["", "— repeat the same commands on S1 —"],
+    ],
+    [
+      ["C:\\>", "ping 192.168.1.11"],
+      ["C:\\>", "ping 192.168.1.2"],
+      ["R1#", "copy running-config startup-config"],
+      ["Destination filename [startup-config]?", "(press Enter)"],
+      ["S1#", "copy running-config startup-config"],
+      ["Destination filename [startup-config]?", "(press Enter)"],
+    ],
+  ],
+  "intervlan-l3": [
+    [
+      ...enterConfig("Switch"),
+      ["Switch(config)#", "vlan 10"],
+      ["Switch(config-vlan)#", "name USERS"],
+      ["Switch(config-vlan)#", "vlan 20"],
+      ["Switch(config-vlan)#", "name VOICE-LAB"],
+      ["Switch(config-vlan)#", "end"],
+      ["", "— repeat on DSW1, ASW1 and ASW2 —"],
+    ],
+    [
+      ["Switch#", "configure terminal"],
+      ["Switch(config)#", "interface fastethernet0/1"],
+      ["Switch(config-if)#", "switchport mode access"],
+      ["Switch(config-if)#", "switchport access vlan 10"],
+      ["Switch(config-if)#", "interface fastethernet0/2"],
+      ["Switch(config-if)#", "switchport mode access"],
+      ["Switch(config-if)#", "switchport access vlan 20"],
+      ["Switch(config-if)#", "end"],
+      ["", "— repeat on ASW1 and ASW2 —"],
+    ],
+    [
+      ["Switch#", "configure terminal"],
+      ["Switch(config)#", "interface range gigabitethernet1/0/1 - 2"],
+      ["Switch(config-if-range)#", "switchport mode trunk"],
+      ["Switch(config-if-range)#", "end"],
+      ["", "— then on ASW1 and ASW2 —"],
+      ["Switch(config)#", "interface gigabitethernet0/1"],
+      ["Switch(config-if)#", "switchport mode trunk"],
+    ],
+    [
+      ["Switch#", "configure terminal"],
+      ["Switch(config)#", "ip routing"],
+      ["Switch(config)#", "interface vlan 10"],
+      ["Switch(config-if)#", "ip address 192.168.10.1 255.255.255.0"],
+      ["Switch(config-if)#", "no shutdown"],
+      ["Switch(config-if)#", "interface vlan 20"],
+      ["Switch(config-if)#", "ip address 192.168.20.1 255.255.255.0"],
+      ["Switch(config-if)#", "no shutdown"],
+      ["Switch(config-if)#", "end"],
+      ["Switch#", "show ip route"],
+    ],
+    [
+      ["C:\\>", "ping 192.168.20.10"],
+      ["C:\\>", "ping 192.168.20.11"],
+      ["C:\\>", "ping 192.168.10.11"],
+      ["C:\\>", "tracert 192.168.20.10"],
+    ],
+  ],
+  "roas-dhcp": [
+    [
+      ...enterConfig("Switch"),
+      ["Switch(config)#", "vlan 10"],
+      ["Switch(config-vlan)#", "vlan 20"],
+      ["Switch(config-vlan)#", "exit"],
+      ["Switch(config)#", "interface fastethernet0/1"],
+      ["Switch(config-if)#", "switchport mode access"],
+      ["Switch(config-if)#", "switchport access vlan 10"],
+      ["Switch(config-if)#", "interface fastethernet0/2"],
+      ["Switch(config-if)#", "switchport mode access"],
+      ["Switch(config-if)#", "switchport access vlan 20"],
+      ["Switch(config-if)#", "interface gigabitethernet0/1"],
+      ["Switch(config-if)#", "switchport mode trunk"],
+      ["Switch(config-if)#", "end"],
+    ],
+    [
+      ...enterConfig("Router"),
+      ["Router(config)#", "interface gigabitethernet0/0"],
+      ["Router(config-if)#", "no shutdown"],
+      ["Router(config-if)#", "interface gigabitethernet0/0.10"],
+      ["Router(config-subif)#", "encapsulation dot1Q 10"],
+      ["Router(config-subif)#", "interface gigabitethernet0/0.20"],
+      ["Router(config-subif)#", "encapsulation dot1Q 20"],
+    ],
+    [
+      ["Router(config)#", "interface gigabitethernet0/0.10"],
+      ["Router(config-subif)#", "ip address 192.168.10.1 255.255.255.0"],
+      ["Router(config-subif)#", "interface gigabitethernet0/0.20"],
+      ["Router(config-subif)#", "ip address 192.168.20.1 255.255.255.0"],
+      ["Router(config-subif)#", "exit"],
+    ],
+    [
+      ["Router(config)#", "ip dhcp excluded-address 192.168.10.1 192.168.10.9"],
+      ["Router(config)#", "ip dhcp excluded-address 192.168.20.1 192.168.20.9"],
+      ["Router(config)#", "ip dhcp pool VLAN10"],
+      ["Router(dhcp-config)#", "network 192.168.10.0 255.255.255.0"],
+      ["Router(dhcp-config)#", "default-router 192.168.10.1"],
+      ["Router(dhcp-config)#", "ip dhcp pool VLAN20"],
+      ["Router(dhcp-config)#", "network 192.168.20.0 255.255.255.0"],
+      ["Router(dhcp-config)#", "default-router 192.168.20.1"],
+      ["Router(dhcp-config)#", "end"],
+    ],
+    [
+      ["C:\\>", "ipconfig /renew"],
+      ["", "— on PC1 and on PC2 —"],
+      ["C:\\>", "ping <PC2's address from ipconfig>"],
+      ["Router#", "show ip dhcp binding"],
+    ],
+  ],
+  "static-routing": [
+    [
+      ...enterConfig("Router"),
+      ["Router(config)#", "interface gigabitethernet0/0"],
+      ["Router(config-if)#", "ip address 192.168.1.1 255.255.255.0"],
+      ["Router(config-if)#", "no shutdown"],
+      ["Router(config-if)#", "end"],
+      ["", "— then on R2 —"],
+      ["Router(config)#", "interface gigabitethernet0/0/0"],
+      ["Router(config-if)#", "ip address 192.168.2.1 255.255.255.0"],
+      ["Router(config-if)#", "no shutdown"],
+    ],
+    [
+      ["Router(config)#", "interface gigabitethernet0/1"],
+      ["Router(config-if)#", "ip address 10.0.0.1 255.255.255.252"],
+      ["Router(config-if)#", "no shutdown"],
+      ["", "— then on R2 —"],
+      ["Router(config)#", "interface gigabitethernet0/0/1"],
+      ["Router(config-if)#", "ip address 10.0.0.2 255.255.255.252"],
+      ["Router(config-if)#", "no shutdown"],
+    ],
+    [
+      ["Router(config)#", "ip route 192.168.2.0 255.255.255.0 10.0.0.2"],
+      ["", "— then on R2 —"],
+      ["Router(config)#", "ip route 192.168.1.0 255.255.255.0 10.0.0.1"],
+      ["Router#", "show ip route"],
+    ],
+    [
+      ["C:\\>", "ping 192.168.2.10"],
+      ["C:\\>", "tracert 192.168.2.10"],
+    ],
+    [
+      ["", "— on R2 —"],
+      ["Router(config)#", "no ip route 192.168.1.0 255.255.255.0 10.0.0.1"],
+      ["Router(config)#", "ip route 0.0.0.0 0.0.0.0 10.0.0.1"],
+      ["Router#", "show ip route"],
+      ["C:\\>", "ping 192.168.2.10"],
+    ],
+  ],
+  "routed-uplink": [
+    [
+      ...enterConfig("Switch"),
+      ["Switch(config)#", "interface gigabitethernet1/0/24"],
+      ["Switch(config-if)#", "no switchport"],
+      ["Switch(config-if)#", "ip address 10.1.1.2 255.255.255.252"],
+      ["Switch(config-if)#", "end"],
+      ["", "— then on EDGE —"],
+      ...enterConfig("Router"),
+      ["Router(config)#", "interface gigabitethernet0/0/0"],
+      ["Router(config-if)#", "ip address 10.1.1.1 255.255.255.252"],
+      ["Router(config-if)#", "no shutdown"],
+    ],
+    [
+      ["Router(config)#", "interface loopback 0"],
+      ["Router(config-if)#", "ip address 8.8.8.8 255.255.255.255"],
+      ["Router(config-if)#", "exit"],
+    ],
+    [
+      ["Switch#", "configure terminal"],
+      ["Switch(config)#", "vlan 10"],
+      ["Switch(config-vlan)#", "exit"],
+      ["Switch(config)#", "interface gigabitethernet1/0/1"],
+      ["Switch(config-if)#", "switchport mode access"],
+      ["Switch(config-if)#", "switchport access vlan 10"],
+      ["Switch(config-if)#", "interface vlan 10"],
+      ["Switch(config-if)#", "ip address 172.16.10.1 255.255.255.0"],
+      ["Switch(config-if)#", "exit"],
+      ["Switch(config)#", "ip routing"],
+    ],
+    [
+      ["Switch(config)#", "ip route 0.0.0.0 0.0.0.0 10.1.1.1"],
+      ["", "— then on EDGE —"],
+      ["Router(config)#", "ip route 172.16.10.0 255.255.255.0 10.1.1.2"],
+    ],
+    [
+      ["C:\\>", "ping 8.8.8.8"],
+      ["C:\\>", "tracert 8.8.8.8"],
+    ],
+  ],
+};
+
+for (const lab of LABS) {
+  lab.tasks.forEach((task, index) => {
+    task.hint = HINTS[lab.id]?.[index];
+  });
 }
