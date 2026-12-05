@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { CourseCard } from "@/components/ui/course-card";
-import { SiteHeader } from "@/components/ui/site-header";
 
 export const instant = false;
 
@@ -17,7 +16,6 @@ export default async function CoursesPage() {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
       <section className="relative isolate overflow-hidden px-6 pb-16 pt-20">
         <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-80 w-[700px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
         <div className="mx-auto max-w-7xl">

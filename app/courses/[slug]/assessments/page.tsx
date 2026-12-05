@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { SiteHeader } from "@/components/ui/site-header";
 
 export const instant = false;
 
@@ -38,7 +37,6 @@ export default async function StudentAssessmentsPage({
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
       <section className="mx-auto max-w-5xl px-6 py-16">
         <Link href={`/courses/${slug}`} className="text-sm text-muted hover:text-primary">
           ← Back to course

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SiteHeader } from "@/components/ui/site-header";
 import { LabCatalog } from "@/components/labs/lab-catalog";
 
 export const metadata = {
@@ -10,7 +9,6 @@ export const metadata = {
 export default function LabsPage() {
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
 
       <section className="border-b border-border bg-surface px-6 py-12 sm:py-14">
         <div className="mx-auto max-w-7xl">

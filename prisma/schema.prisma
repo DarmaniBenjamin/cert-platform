@@ -26,6 +26,7 @@ model Course {
   questions   Question[]
   assessments Assessment[]
   objectives  CertificationObjective[]
+  enrollments Enrollment[]
 }
 
 model Module {
@@ -56,6 +57,7 @@ model Lesson {
   module      Module       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   questions   Question[]
   assessments Assessment[]
+  progress     LessonProgress[]
 }
 
 model Question {
@@ -104,6 +106,7 @@ model Assessment {
   module    Module?              @relation(fields: [moduleId], references: [id], onDelete: SetNull)
   lesson    Lesson?              @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   questions AssessmentQuestion[]
+  attempts  AssessmentAttempt[]
 }
 
 model AssessmentQuestion {
@@ -132,4 +135,87 @@ model CertificationObjective {
 
   @@unique([courseId, code])
   @@index([courseId, position])
+}
+
+
+model Student {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions     StudentSession[]
+  enrollments  Enrollment[]
+  lessonProgress LessonProgress[]
+  labProgress  LabProgress[]
+  attempts     AssessmentAttempt[]
+}
+
+model StudentSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  studentId String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([expiresAt])
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  studentId String
+  courseId  String
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  studentId   String
+  lessonId    String
+  completedAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+  @@index([studentId])
+}
+
+model LabProgress {
+  id          String   @id @default(cuid())
+  studentId   String
+  labId       String
+  completedAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, labId])
+  @@index([studentId])
+}
+
+model AssessmentAttempt {
+  id           String   @id @default(cuid())
+  studentId    String
+  assessmentId String
+  score        Int
+  passed       Boolean
+  total        Int
+  correct      Int
+  createdAt    DateTime @default(now())
+
+  student    Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([assessmentId])
 }

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SiteHeader } from "@/components/ui/site-header";
 import { DrillTrainer } from "@/components/drills/drill-trainer";
 
 export const metadata = {
@@ -10,7 +9,6 @@ export const metadata = {
 export default function DrillsPage() {
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
       <section className="border-b border-border bg-surface px-6 py-10">
         <div className="mx-auto max-w-6xl">
           <Link href="/labs" className="text-xs text-muted transition hover:text-primary">

@@ -1,0 +1,96 @@
+diff --git i/app/courses/[slug]/assessments/[assessmentId]/page.tsx w/app/courses/[slug]/assessments/[assessmentId]/page.tsx
+index a9caa80..00fb6ce 100644
+--- i/app/courses/[slug]/assessments/[assessmentId]/page.tsx
++++ w/app/courses/[slug]/assessments/[assessmentId]/page.tsx
+@@ -1,7 +1,6 @@
+ import { notFound } from "next/navigation";
+ import { prisma } from "@/lib/prisma";
+ import { AssessmentRunner } from "@/components/learning/assessment-runner";
+-import { SiteHeader } from "@/components/ui/site-header";
+ 
+ export const instant = false;
+ 
+@@ -25,7 +24,6 @@ export default async function StudentAssessmentPage({
+ 
+   return (
+     <main className="min-h-screen bg-background text-foreground">
+-      <SiteHeader />
+       <AssessmentRunner slug={slug} assessmentId={assessmentId} />
+     </main>
+   );
+diff --git i/app/courses/[slug]/assessments/page.tsx w/app/courses/[slug]/assessments/page.tsx
+index 044d33b..31893f8 100644
+--- i/app/courses/[slug]/assessments/page.tsx
++++ w/app/courses/[slug]/assessments/page.tsx
+@@ -1,7 +1,6 @@
+ import Link from "next/link";
+ import { notFound } from "next/navigation";
+ import { prisma } from "@/lib/prisma";
+-import { SiteHeader } from "@/components/ui/site-header";
+ 
+ export const instant = false;
+ 
+@@ -38,7 +37,6 @@ export default async function StudentAssessmentsPage({
+ 
+   return (
+     <main className="min-h-screen bg-background text-foreground">
+-      <SiteHeader />
+       <section className="mx-auto max-w-5xl px-6 py-16">
+         <Link href={`/courses/${slug}`} className="text-sm text-muted hover:text-primary">
+           ← Back to course
+diff --git i/app/courses/page.tsx w/app/courses/page.tsx
+index 662227f..b67ee9b 100644
+--- i/app/courses/page.tsx
++++ w/app/courses/page.tsx
+@@ -1,7 +1,6 @@
+ import Link from "next/link";
+ import { prisma } from "@/lib/prisma";
+ import { CourseCard } from "@/components/ui/course-card";
+-import { SiteHeader } from "@/components/ui/site-header";
+ 
+ export const instant = false;
+ 
+@@ -17,7 +16,6 @@ export default async function CoursesPage() {
+ 
+   return (
+     <main className="min-h-screen bg-background text-foreground">
+-      <SiteHeader />
+       <section className="relative isolate overflow-hidden px-6 pb-16 pt-20">
+         <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-80 w-[700px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
+         <div className="mx-auto max-w-7xl">
+diff --git i/app/drills/page.tsx w/app/drills/page.tsx
+index b196cd0..0d0ae4c 100644
+--- i/app/drills/page.tsx
++++ w/app/drills/page.tsx
+@@ -1,5 +1,4 @@
+ import Link from "next/link";
+-import { SiteHeader } from "@/components/ui/site-header";
+ import { DrillTrainer } from "@/components/drills/drill-trainer";
+ 
+ export const metadata = {
+@@ -10,7 +9,6 @@ export const metadata = {
+ export default function DrillsPage() {
+   return (
+     <main className="min-h-screen bg-background text-foreground">
+-      <SiteHeader />
+       <section className="border-b border-border bg-surface px-6 py-10">
+         <div className="mx-auto max-w-6xl">
+           <Link href="/labs" className="text-xs text-muted transition hover:text-primary">
+diff --git i/app/labs/page.tsx w/app/labs/page.tsx
+index 3dcf555..2570955 100644
+--- i/app/labs/page.tsx
++++ w/app/labs/page.tsx
+@@ -1,5 +1,4 @@
+ import Link from "next/link";
+-import { SiteHeader } from "@/components/ui/site-header";
+ import { LabCatalog } from "@/components/labs/lab-catalog";
+ 
+ export const metadata = {
+@@ -10,7 +9,6 @@ export const metadata = {
+ export default function LabsPage() {
+   return (
+     <main className="min-h-screen bg-background text-foreground">
+-      <SiteHeader />
+ 
+       <section className="border-b border-border bg-surface px-6 py-12 sm:py-14">
+         <div className="mx-auto max-w-7xl">
