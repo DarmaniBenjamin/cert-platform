@@ -1,10 +1,9 @@
 
 import Link from "next/link";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export function SiteHeader() {
   return (
-    <header className="relative z-20 border-b border-border bg-background/90 backdrop-blur-xl">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/85 shadow-sm shadow-black/5 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 lg:px-10">
         <Link href="/" className="shrink-0 text-2xl font-bold tracking-tight">
           <span className="text-emerald-500">CERT</span>
@@ -26,7 +25,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <ThemeToggle />
 
           <Link
             href="/login"

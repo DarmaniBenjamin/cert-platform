@@ -22,17 +22,19 @@ function readCompleted() {
 const LEVELS = ["All", "CCNA", "CCNP"] as const;
 const TOPICS = ["All topics", ...Array.from(new Set(LABS.map((lab) => lab.topic)))];
 
-export function LabCatalog() {
+export function LabCatalog({ completedIds }: { completedIds?: string[] }) {
   const raw = useSyncExternalStore(subscribe, readCompleted, () => "[]");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("All");
   const [topic, setTopic] = useState("All topics");
 
-  let completed: string[] = [];
+  let storedCompleted: string[] = [];
   try {
-    completed = JSON.parse(raw);
+    storedCompleted = JSON.parse(raw);
   } catch {
-    completed = [];
+    storedCompleted = [];
   }
+
+  const completed = completedIds ?? storedCompleted;
 
   const labs = LABS.filter((lab) => (level === "All" || lab.level === level) && (topic === "All topics" || lab.topic === topic));
 

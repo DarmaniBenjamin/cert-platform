@@ -1,0 +1,103 @@
+export const instant = false;
+
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+
+export default async function AdminOverviewPage() {
+  const [students, enrollments, lessonCompletions, labCompletions, attempts, courses, recentStudents] =
+    await Promise.all([
+      prisma.student.count(),
+      prisma.enrollment.count(),
+      prisma.lessonProgress.count(),
+      prisma.labProgress.count(),
+      prisma.assessmentAttempt.count(),
+      prisma.course.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        include: { _count: { select: { modules: true, questions: true, enrollments: true } } },
+      }),
+      prisma.student.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        include: { _count: { select: { enrollments: true, lessonProgress: true, attempts: true } } },
+      }),
+    ]);
+
+  const stats = [
+    { label: "Registered students", value: students, icon: "♙", color: "bg-sky-500/10 text-sky-500" },
+    { label: "Course enrollments", value: enrollments, icon: "▤", color: "bg-violet-500/10 text-violet-500" },
+    { label: "Lessons completed", value: lessonCompletions, icon: "✓", color: "bg-emerald-500/10 text-emerald-500" },
+    { label: "Lab completions", value: labCompletions, icon: "⌘", color: "bg-amber-500/10 text-amber-500" },
+  ];
+
+  return (
+    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8 lg:px-10 lg:py-10">
+      <div className="mx-auto max-w-[1400px] space-y-8">
+        <section className="relative isolate overflow-hidden rounded-[28px] bg-[#071b16] px-6 py-8 text-white shadow-2xl sm:px-9">
+          <div className="pointer-events-none absolute -right-10 -top-24 -z-10 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.25em] text-emerald-300">CERTPATH control centre</p>
+              <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Platform overview</h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-50/70">Monitor your learning platform, manage certification content and keep track of student activity.</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/admin/courses/new" className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-[#062018] transition hover:-translate-y-0.5 hover:bg-emerald-300">＋ Create course</Link>
+              <Link href="/admin/students" className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">View students</Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat) => (
+            <article key={stat.label} className="rounded-2xl border border-border bg-surface p-5 transition duration-200 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-xl">
+              <div className="flex items-center justify-between"><p className="text-sm text-muted">{stat.label}</p><span className={"flex h-10 w-10 items-center justify-center rounded-xl " + stat.color}>{stat.icon}</span></div>
+              <p className="mt-5 text-3xl font-bold tracking-tight">{stat.value}</p>
+            </article>
+          ))}
+        </section>
+
+        <section className="grid gap-7 xl:grid-cols-[1.4fr_1fr]">
+          <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+            <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-5 sm:px-6">
+              <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-500">Content management</p><h2 className="mt-2 text-lg font-semibold">Recent courses</h2></div>
+              <Link href="/admin/courses" className="text-xs font-bold text-emerald-600 dark:text-emerald-300">Manage all →</Link>
+            </div>
+            {courses.length ? <div className="divide-y divide-border">
+              {courses.map((course) => (
+                <div key={course.id} className="flex flex-col gap-3 px-5 py-4 transition hover:bg-background/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{course.name}</p><span className={"rounded-full px-2.5 py-1 text-[10px] font-bold " + (course.isPublished ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600")}>{course.isPublished ? "Published" : "Draft"}</span></div>
+                    <p className="mt-1 truncate text-xs text-muted">{course.fullName}</p>
+                    <p className="mt-2 text-[11px] text-muted">{course._count.modules} modules · {course._count.questions} questions · {course._count.enrollments} enrolled</p>
+                  </div>
+                  <Link href={"/admin/courses/" + course.id} className="shrink-0 text-xs font-bold text-emerald-600 dark:text-emerald-300">Manage course ↗</Link>
+                </div>
+              ))}
+            </div> : <div className="p-8 text-center"><p className="font-semibold">No courses created</p><p className="mt-2 text-sm text-muted">Create your first course to start building the platform.</p></div>}
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+            <div className="border-b border-border px-5 py-5 sm:px-6"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-500">People</p><h2 className="mt-2 text-lg font-semibold">Recently registered</h2></div>
+            {recentStudents.length ? <div className="divide-y divide-border">
+              {recentStudents.map((student) => (
+                <div key={student.id} className="flex items-center gap-3 px-5 py-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-sm font-bold text-emerald-600 dark:text-emerald-300">{student.name.trim().charAt(0).toUpperCase()}</div>
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{student.name}</p><p className="truncate text-xs text-muted">{student.email}</p><p className="mt-1 text-[10px] text-muted">{student._count.enrollments} courses · {student._count.lessonProgress} lessons · {student._count.attempts} exams</p></div>
+                  <span className="hidden text-[10px] text-muted sm:block">{student.createdAt.toLocaleDateString()}</span>
+                </div>
+              ))}
+            </div> : <div className="p-8 text-center text-sm text-muted">No student accounts yet.</div>}
+            <div className="border-t border-border p-4"><Link href="/admin/students" className="flex justify-center rounded-xl bg-surface-secondary px-4 py-3 text-xs font-bold transition hover:bg-emerald-500/10 hover:text-emerald-600">Open student directory →</Link></div>
+          </div>
+        </section>
+
+        <section className="grid gap-4 sm:grid-cols-3">
+          <Link href="/admin/courses" className="rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-emerald-500/30"><span className="text-xl text-emerald-500">▤</span><h3 className="mt-3 font-semibold">Course library</h3><p className="mt-1 text-xs leading-5 text-muted">Create, publish and organize certification courses.</p></Link>
+          <Link href="/admin/students" className="rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-emerald-500/30"><span className="text-xl text-sky-500">♙</span><h3 className="mt-3 font-semibold">Student directory</h3><p className="mt-1 text-xs leading-5 text-muted">Review registrations, enrolments and learning activity.</p></Link>
+          <div className="rounded-2xl border border-border bg-surface p-5"><span className="text-xl text-amber-500">◈</span><h3 className="mt-3 font-semibold">Assessment activity</h3><p className="mt-1 text-xs leading-5 text-muted">{attempts} assessment attempts recorded across the platform.</p></div>
+        </section>
+      </div>
+    </main>
+  );
+}

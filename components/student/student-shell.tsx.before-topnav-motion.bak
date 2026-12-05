@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+
+const items = [
+  ["/dashboard", "Overview", "▦"],
+  ["/dashboard/courses", "Courses", "▤"],
+  ["/dashboard/labs", "Labs", "⌘"],
+  ["/dashboard/exams", "Exams", "◈"],
+] as const;
+
+export function StudentShell({ name, children }: { name: string; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  async function logout() {
+    await fetch("/api/student/logout", { method: "POST" });
+    router.replace("/");
+    router.refresh();
+  }
+
+  return (
+    <div className="min-h-screen bg-background text-foreground lg:flex">
+      <aside className="relative z-20 border-b border-border bg-surface/95 p-5 backdrop-blur-xl lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r lg:p-6">
+        <Link href="/dashboard" className="inline-flex items-center text-2xl font-bold tracking-tight">
+          <span className="text-emerald-500">CERT</span>PATH
+          <span className="ml-2 rounded-md border border-emerald-500/20 bg-emerald-500/5 px-2 py-1 text-[9px] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">LEARN</span>
+        </Link>
+
+        <div className="mt-10 hidden lg:block">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted">Learning workspace</p>
+          <p className="mt-2 text-xs text-muted">Your certification journey</p>
+        </div>
+
+        <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-2">
+          {items.map(([href, label, icon]) => {
+            const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+            return (
+              <Link key={href} href={href}
+                className={`group flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm transition duration-200 ${
+                  active
+                    ? "bg-emerald-500/10 font-semibold text-emerald-600 shadow-sm dark:text-emerald-300"
+                    : "text-muted hover:translate-x-1 hover:bg-surface-secondary hover:text-foreground"
+                }`}>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-secondary text-base">{icon}</span>
+                {label}
+                {active && <span className="ml-auto hidden h-1.5 w-1.5 rounded-full bg-emerald-500 lg:block" />}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-5 flex items-center gap-3 border-t border-border pt-5 lg:mt-auto">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-sm font-bold text-emerald-600 dark:text-emerald-300">
+            {name.trim().charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{name}</p>
+            <p className="text-[10px] uppercase tracking-widest text-muted">Student account</p>
+          </div>
+          <button onClick={logout} className="rounded-lg px-3 py-2 text-xs text-muted transition hover:bg-surface-secondary hover:text-foreground">Log out</button>
+        </div>
+      </aside>
+
+      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+        <div className="mx-auto w-full max-w-7xl">{children}</div>
+      </main>
+    </div>
+  );
+}

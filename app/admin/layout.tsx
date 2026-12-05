@@ -1,30 +1,25 @@
 import { Suspense, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 
-function SidebarFallback() {
-  return <div className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block" />;
+export const instant = false;
+
+function HeaderFallback() {
+  return (
+    <div className="h-20 w-full animate-pulse border-b border-border bg-surface" />
+  );
 }
 
 function PageFallback() {
-  return <p className="px-6 py-20 text-center text-sm text-muted">Loading…</p>;
+  return <p className="px-6 py-20 text-center text-sm text-muted">Loading workspace…</p>;
 }
 
-/**
- * With cacheComponents enabled, anything that reads the URL (usePathname, params)
- * or the database must sit inside a Suspense boundary so the shell can prerender.
- */
-export default function AdminLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-background text-foreground lg:flex">
-      <Suspense fallback={<SidebarFallback />}>
+    <div className="min-h-screen bg-background text-foreground">
+      <Suspense fallback={<HeaderFallback />}>
         <AdminSidebar />
       </Suspense>
-
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0">
         <Suspense fallback={<PageFallback />}>{children}</Suspense>
       </div>
     </div>

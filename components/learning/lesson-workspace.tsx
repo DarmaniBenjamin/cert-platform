@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SiteHeader } from "@/components/ui/site-header";
 
 type Lesson = {
   id: string;
@@ -148,7 +147,6 @@ export function LessonWorkspace({
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
 
       {previewMode && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-3 text-center text-xs font-semibold text-amber-700 dark:text-amber-300">
@@ -156,14 +154,14 @@ export function LessonWorkspace({
         </div>
       )}
 
-      <div className="border-b border-border bg-surface px-6 py-4">
+      <div className="border-b border-border bg-surface/80 px-6 py-4 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
             <Link
               href={previewMode ? previewBackHref : "/courses"}
-              className="text-xs text-muted transition hover:text-primary"
+              className="inline-flex items-center gap-2 text-xs font-medium text-muted transition hover:text-primary"
             >
-              {previewMode ? "← Back to course editor" : "← All certification programs"}
+              {previewMode ? "← Back to course editor" : "← Back to course"}
             </Link>
 
             <p className="mt-2 text-sm font-semibold">
@@ -280,9 +278,17 @@ export function LessonWorkspace({
           )}
         </aside>
 
-        <section className="min-w-0 px-6 py-10 sm:px-10 lg:px-14">
+        <section className="min-w-0 px-5 py-8 sm:px-10 sm:py-12 lg:px-14">
           {currentLesson && currentModule ? (
-            <div className="mx-auto max-w-3xl">
+            <article className="mx-auto max-w-3xl">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+                <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
+                  LESSON {String(currentLesson.position || selectedLesson + 1).padStart(2, "0")}
+                </span>
+                <span className="text-xs text-muted">
+                  {completedLessons.length} / {totalLessons} completed
+                </span>
+              </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span>Module {selectedModule + 1}</span>
                 <span>/</span>
@@ -299,18 +305,10 @@ export function LessonWorkspace({
                 </p>
               )}
 
-              <div className="mt-8 space-y-6">
-                {currentLesson.content
-                  .split(/\n\s*\n/)
-                  .filter((paragraph) => paragraph.trim().length > 0)
-                  .map((paragraph, index) => (
-                    <p
-                      key={index}
-                      className="whitespace-pre-wrap text-sm leading-8 text-muted sm:text-base"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
+              <div className="mt-9 rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-9">
+                <div className="whitespace-pre-wrap text-sm leading-8 text-foreground/85 sm:text-base">
+                  {currentLesson.content.trim() || "Lesson content will be available soon."}
+                </div>
               </div>
 
               <div className="mt-10 flex flex-col gap-4 border-t border-border pt-7 sm:flex-row sm:items-center sm:justify-between">
@@ -330,7 +328,7 @@ export function LessonWorkspace({
                   type="button"
                   onClick={markComplete}
                   disabled={isCompleted}
-                  className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-default disabled:opacity-60"
+                  className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 disabled:cursor-default disabled:opacity-60"
                 >
                   {isCompleted ? "Completed ✓" : "Mark as complete"}
                 </button>
@@ -341,12 +339,12 @@ export function LessonWorkspace({
                   type="button"
                   onClick={goToNextLesson}
                   disabled={isLastLesson}
-                  className="rounded-full border border-border px-6 py-3 text-sm font-medium transition hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next lesson →
                 </button>
               </div>
-            </div>
+            </article>
           ) : (
             <div className="mx-auto max-w-3xl rounded-2xl border border-dashed border-border p-10 text-center">
               <h2 className="text-lg font-semibold">
