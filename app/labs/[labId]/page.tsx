@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/ui/site-header";
+import { notFound, redirect } from "next/navigation";
 import { LabWorkspace } from "@/components/labs/lab-workspace";
+import { getStudent } from "@/lib/student-auth";
+import { StudentShell } from "@/components/student/student-shell";
 import { LABS, findLab } from "@/lib/netsim/labs";
 
 type PageProps = {
@@ -24,15 +25,16 @@ async function LabContent({ params }: PageProps) {
   return <LabWorkspace labId={labId} />;
 }
 
-export default function LabPage({ params }: PageProps) {
+export default async function LabPage({ params }: PageProps) {
+  const student = await getStudent();
+  if (!student) redirect("/login");
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <SiteHeader />
-      <section className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+    <StudentShell name={student.name}>
+      <section className="mx-auto max-w-[1500px]">
         <Suspense fallback={<p className="py-20 text-center text-sm text-muted">Loading lab…</p>}>
           <LabContent params={params} />
         </Suspense>
       </section>
-    </main>
+    </StudentShell>
   );
 }
