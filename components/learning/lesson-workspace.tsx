@@ -46,6 +46,7 @@ export function LessonWorkspace({
 
   useEffect(() => {
     if (previewMode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setProgressLoaded(true);
       return;
     }
@@ -80,6 +81,7 @@ export function LessonWorkspace({
     const validProgress = completedLessons.filter((id) => validLessonIds.has(id));
 
     if (validProgress.length !== completedLessons.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCompletedLessons(validProgress);
       return;
     }

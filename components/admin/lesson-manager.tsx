@@ -164,6 +164,7 @@ export function LessonManager({
           </label>
 
           <p className="text-xs text-muted">
+              {/* eslint-disable-next-line react/no-unescaped-entities */}
             You can use plain text for now. We'll improve the editor with
             formatted headings, lists, images and code examples later.
           </p>

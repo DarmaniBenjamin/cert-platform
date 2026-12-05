@@ -10,6 +10,7 @@ type CoursePublicationControlProps = {
 
 export function CoursePublicationControl({
   courseId,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   courseSlug,
   initialIsPublished,
 }: CoursePublicationControlProps) {

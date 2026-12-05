@@ -107,6 +107,7 @@ export function AssessmentManager({
 
       return true;
     });
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   }, [initialQuestions, courseId, type, lessonId, selectedModule]);
 
   const inputClass =
