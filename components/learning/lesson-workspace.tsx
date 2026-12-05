@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SiteHeader } from "@/components/ui/site-header";
 
 type Lesson = {
@@ -39,7 +39,41 @@ export function LessonWorkspace({
   const [selectedModule, setSelectedModule] = useState(0);
   const [selectedLesson, setSelectedLesson] = useState(0);
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const [progressLoaded, setProgressLoaded] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const progressStorageKey = `certpath-progress-${courseSlug}`;
+
+  useEffect(() => {
+    try {
+      const savedProgress = localStorage.getItem(progressStorageKey);
+
+      if (savedProgress) {
+        const parsed: unknown = JSON.parse(savedProgress);
+
+        if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) {
+          setCompletedLessons(parsed);
+        }
+      }
+    } catch (error) {
+      console.error("Unable to load lesson progress:", error);
+    } finally {
+      setProgressLoaded(true);
+    }
+  }, [progressStorageKey]);
+
+  useEffect(() => {
+    if (!progressLoaded) return;
+
+    try {
+      localStorage.setItem(
+        progressStorageKey,
+        JSON.stringify(completedLessons)
+      );
+    } catch (error) {
+      console.error("Unable to save lesson progress:", error);
+    }
+  }, [completedLessons, progressLoaded, progressStorageKey]);
 
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
