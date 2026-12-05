@@ -8,7 +8,7 @@ export type InterfaceConfig = {
 export type VlanConfig = { id: number; name: string; active: boolean };
 export type RouteConfig = { network: string; mask: string; nextHop: string; distance: number };
 export type DeviceState = {
-  platform: CiscoPlatform; hostname: string; mode: CliMode; selectedInterface: string | null;
+  platform: CiscoPlatform; hostname: string; mode: CliMode; selectedInterface: string | null; selectedVlan: number | null;
   interfaces: Record<string, InterfaceConfig>; vlans: Record<number, VlanConfig>;
   routes: RouteConfig[]; ipRouting: boolean; ospf: { enabled: boolean; processId: number; routerId: string | null; networks: string[] };
   runningConfig: string[]; startupConfig: string[]; pc: { address: string; mask: string; gateway: string };
@@ -31,7 +31,7 @@ export function createDeviceState(platform: CiscoPlatform): DeviceState {
   }
   if (isSwitch) interfaces["vlan1"] = { ...mkInterface("Vlan1", false), ipAddress: "192.168.1.2", mask: "255.255.255.0" };
   return {
-    platform, hostname: isSwitch ? "Switch" : "Router", mode: "user", selectedInterface: null,
+    platform, hostname: isSwitch ? "Switch" : "Router", mode: "user", selectedInterface: null, selectedVlan: null,
     interfaces, vlans: { 1: { id: 1, name: "default", active: true } }, routes: [],
     ipRouting: platform === "switch-l3",
     ospf: { enabled: false, processId: 1, routerId: null, networks: [] },
@@ -241,10 +241,10 @@ function configCommand(tokens: string[], raw: string, s: DeviceState): { state: 
   if (words[0] === "interface" && words[1]) {
     const key = Object.keys(n.interfaces).find(k => k === words.slice(1).join("").toLowerCase() || n.interfaces[k].name.toLowerCase() === words.slice(1).join("").toLowerCase());
     if (!key) return fail("% Invalid interface type and number");
-    n.selectedInterface = key; n.mode = "interface"; return { state: n, lines: [] };
+    n.selectedInterface = key; n.mode = "interface"; n.selectedVlan = null; return { state: n, lines: [] };
   }
   if (words[0] === "vlan" && words[1] && Number(words[1]) >= 1 && Number(words[1]) <= 4094) {
-    const id = Number(words[1]); n.vlans[id] ??= { id, name: `VLAN${id}`, active: true }; n.mode = "vlan"; n.selectedInterface = null; return { state: n, lines: [] };
+    const id = Number(words[1]); n.vlans[id] ??= { id, name: `VLAN${id}`, active: true }; n.mode = "vlan"; n.selectedInterface = null; n.selectedVlan = id; return { state: n, lines: [] };
   }
   if (words[0] === "ip" && words[1] === "routing" && n.platform === "switch-l3") { n.ipRouting = true; return { state: n, lines: [] }; }
   if (words[0] === "ip" && words[1] === "route" && words.length >= 5 && ipValid(words[2]) && ipValid(words[3]) && ipValid(words[4])) {
@@ -285,8 +285,7 @@ function submodeCommand(tokens: string[], s: DeviceState): { state: DeviceState;
     if (words[0] === "no" && words[1] === "switchport" && s.platform === "switch-l3") { iface.switchport = false; return { state: n, lines: [] }; }
   }
   if (s.mode === "vlan" && words[0] === "name" && words[1]) {
-    const vlan = Object.values(n.vlans).sort((a, b) => b.id - a.id)[0];
-    const target = vlan;
+    const target = n.selectedVlan === null ? undefined : n.vlans[n.selectedVlan];
     if (target) target.name = words.slice(1).join(" ");
     return { state: n, lines: [] };
   }
@@ -305,7 +304,7 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   let error = false;
   const finish = (): CliResult => ({ lines, error, state: s, prompt: getPrompt(s) });
   if (!text) return finish();
-  if (tokens[0] === "end" || tokens[0] === "ctrl-z") { s.mode = "privileged"; s.selectedInterface = null; return finish(); }
+  if (tokens[0] === "end" || tokens[0] === "ctrl-z") { s.mode = "privileged"; s.selectedInterface = null; s.selectedVlan = null; return finish(); }
   if (tokens[0] === "exit") {
     s.mode = s.mode === "interface" || s.mode === "vlan" || s.mode === "line" || s.mode === "dhcp" || s.mode === "router-ospf" ? "global" : s.mode === "global" ? "privileged" : "user";
     return finish();
@@ -313,7 +312,7 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   if (tokens[0] === "enable" && s.mode === "user") { s.mode = "privileged"; return finish(); }
   if (tokens[0] === "disable" && s.mode === "privileged") { s.mode = "user"; return finish(); }
   if (tokens[0] === "configure" && tokens[1] === "terminal" && s.mode === "privileged") { s.mode = "global"; lines = ["Enter configuration commands, one per line. End with CNTL/Z."]; return finish(); }
-  if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) return executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });
+  if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) {\n    const originalMode = s.mode;\n    const result = executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });\n    s = { ...result.state, mode: originalMode, selectedInterface: s.selectedInterface, selectedVlan: s.selectedVlan };\n    lines = result.lines; error = !!result.error; return finish();\n  }
   if (tokens[0] === "show" && (s.mode === "privileged" || s.mode === "user" || tokens[0] === "do")) {
     const shown = showOutput(tokens, s);
     if (shown) { lines = shown; return finish(); }
@@ -322,7 +321,7 @@ export function executeCommand(raw: string, state: DeviceState): CliResult {
   if (tokens[0] === "copy" && tokens[1] === "running-config" && tokens[2] === "startup-config" && s.mode === "privileged") { s.startupConfig = showOutput(["show", "running-config"], s) ?? []; lines = ["Destination filename [startup-config]?", "[OK]"]; return finish(); }
   if (tokens[0] === "ping" && tokens[1]) { lines = ["Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${tokens[1]}, timeout is 2 seconds:`, ".....", "Success rate is 0 percent (0/5) — connect this device to a simulated topology to enable reachability."]; return finish(); }
   if (tokens[0] === "traceroute" && tokens[1]) { lines = [`Tracing the route to ${tokens[1]}`, "  1  * * *", "Trace simulation requires connected topology."]; return finish(); }
-  if (s.mode === "global" && tokens[0] === "do") return executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });
+  
   if (s.mode === "global" && /^hostname\s+\S+/i.test(raw.trim())) { s.hostname = raw.trim().replace(/^hostname\s+/i, "").trim().replace(/\s+/g, "-"); return finish(); }
   if (s.mode === "global") {
     const r = configCommand(tokens, text, s); s = r.state; lines = r.lines; error = !!r.error; return finish();
