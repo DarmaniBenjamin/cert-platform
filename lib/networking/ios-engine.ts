@@ -129,6 +129,11 @@ function syntaxOptions(tokens: string[], s: DeviceState): HelpOption[] {
   return [];
 }
 
+function interfacePrefixMatches(name: string, prefix: string): boolean {
+  const p = prefix.toLowerCase().replace(/^(gigabitethernet|gig|gi|g)/, "gigabitethernet").replace(/^(fastethernet|fa)/, "fastethernet");
+  return name.toLowerCase().startsWith(p);
+}
+
 export function getContextHelp(input: string, s: DeviceState): string[] {
   const partial = input.endsWith("?") && !input.endsWith(" ?");
   const clean = input.replace(/\?$/, "").trim();
@@ -136,7 +141,7 @@ export function getContextHelp(input: string, s: DeviceState): string[] {
   if (partial) {
     const prefix = tokens.pop() ?? "";
     const options = tokens.length ? syntaxOptions(tokens, s) : commandTree(s).map(n => ({ keyword: n.keyword, description: n.description }));
-    return options.filter(o => o.keyword.toLowerCase().startsWith(prefix.toLowerCase())).map(o => `${o.keyword.padEnd(24)} ${o.description}`);
+    return options.filter(o => tokens.length && tokens[0] === "interface" ? interfacePrefixMatches(o.keyword, prefix) : o.keyword.toLowerCase().startsWith(prefix.toLowerCase())).map(o => `${o.keyword.padEnd(24)} ${o.description}`);
   }
   return syntaxOptions(tokens, s).map(o => `${o.keyword.padEnd(24)} ${o.description}`).concat(["<cr>"]);
 }
@@ -146,7 +151,7 @@ export function completeInput(input: string, s: DeviceState): { value: string; m
   const tokens = input.trim().split(/\s+/).filter(Boolean);
   const prefix = trailing ? "" : (tokens.pop() ?? "");
   const options = (tokens.length ? syntaxOptions(tokens, s) : commandTree(s).map(n => ({ keyword: n.keyword, description: n.description })))
-    .map(o => o.keyword).filter(k => k.toLowerCase().startsWith(prefix.toLowerCase()));
+    .map(o => o.keyword).filter(k => tokens.length && tokens[0] === "interface" ? interfacePrefixMatches(k, prefix) : k.toLowerCase().startsWith(prefix.toLowerCase()));
   if (options.length === 1) {
     const completed = [...tokens, options[0]].join(" ") + (trailing ? " " : " ");
     return { value: completed, matches: options };
