@@ -76,6 +76,12 @@ export function LabWorkspace({ labId }: { labId: string }) {
       if (!response.ok) setFlagResult("error");
       else if (data.correct) {
         markCompleted(spec.id);
+        // Save completion to the signed-in student's account as well as this browser.
+        await fetch("/api/student/progress/lab", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ labId: spec.id }),
+        });
         setFlagResult("correct");
       } else setFlagResult("wrong");
     } catch {
