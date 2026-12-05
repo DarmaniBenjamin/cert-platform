@@ -1,4 +1,5 @@
 
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -37,7 +38,8 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider>
-          {children}
+          {/* Safety net for pages that read params or the database during render (cacheComponents). */}
+          <Suspense>{children}</Suspense>
         </ThemeProvider>
       </body>
     </html>
