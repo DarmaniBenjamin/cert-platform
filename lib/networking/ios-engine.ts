@@ -1,0 +1,283 @@
+export type CiscoPlatform = "router" | "switch-l2" | "switch-l3";
+export type CliMode = "user" | "privileged" | "global" | "interface" | "vlan" | "router-ospf" | "line" | "dhcp";
+export type InterfaceConfig = {
+  name: string; description: string; adminUp: boolean; ipAddress: string | null; mask: string | null;
+  switchport: boolean; switchportMode: "access" | "trunk"; accessVlan: number; nativeVlan: number;
+  allowedVlans: number[]; portfast: boolean; channelGroup: number | null;
+};
+export type VlanConfig = { id: number; name: string; active: boolean };
+export type RouteConfig = { network: string; mask: string; nextHop: string; distance: number };
+export type DeviceState = {
+  platform: CiscoPlatform; hostname: string; mode: CliMode; selectedInterface: string | null;
+  interfaces: Record<string, InterfaceConfig>; vlans: Record<number, VlanConfig>;
+  routes: RouteConfig[]; ipRouting: boolean; ospf: { enabled: boolean; processId: number; routerId: string | null; networks: string[] };
+  runningConfig: string[]; startupConfig: string[]; pc: { address: string; mask: string; gateway: string };
+};
+export type CliResult = { lines: string[]; error?: boolean; state: DeviceState; prompt: string };
+export type HelpOption = { keyword: string; description: string };
+
+const mkInterface = (name: string, switchport: boolean): InterfaceConfig => ({
+  name, description: "", adminUp: true, ipAddress: null, mask: null, switchport,
+  switchportMode: "access", accessVlan: 1, nativeVlan: 1, allowedVlans: [1],
+  portfast: false, channelGroup: null,
+});
+
+export function createDeviceState(platform: CiscoPlatform): DeviceState {
+  const isSwitch = platform !== "router";
+  const interfaces: Record<string, InterfaceConfig> = {};
+  for (let i = 1; i <= (isSwitch ? 24 : 2); i++) {
+    const name = isSwitch ? `GigabitEthernet1/0/${i}` : `GigabitEthernet0/${i - 1}`;
+    interfaces[name.toLowerCase()] = mkInterface(name, isSwitch);
+  }
+  if (isSwitch) interfaces["vlan1"] = { ...mkInterface("Vlan1", false), ipAddress: "192.168.1.2", mask: "255.255.255.0" };
+  return {
+    platform, hostname: isSwitch ? "Switch" : "Router", mode: "user", selectedInterface: null,
+    interfaces, vlans: { 1: { id: 1, name: "default", active: true } }, routes: [],
+    ipRouting: platform === "switch-l3",
+    ospf: { enabled: false, processId: 1, routerId: null, networks: [] },
+    runningConfig: [], startupConfig: [],
+    pc: { address: "192.168.1.10", mask: "255.255.255.0", gateway: "192.168.1.1" },
+  };
+}
+
+export function getPrompt(s: DeviceState): string {
+  const suffix: Record<CliMode, string> = {
+    user: ">", privileged: "#", global: "(config)#", interface: "(config-if)#",
+    vlan: "(config-vlan)#", "router-ospf": "(config-router)#", line: "(config-line)#", dhcp: "(dhcp-config)#",
+  };
+  return s.hostname + suffix[s.mode];
+}
+
+type CommandNode = { keyword: string; description: string; children?: CommandNode[]; argument?: string };
+const leaf = (keyword: string, description: string): CommandNode => ({ keyword, description });
+const arg = (keyword: string, description: string): CommandNode => ({ keyword, description, argument: keyword });
+
+const showTree: CommandNode[] = [
+  leaf("clock", "Display the system clock"), leaf("history", "Display the command history"),
+  leaf("version", "Display the software version"), leaf("running-config", "Current configuration"),
+  leaf("startup-config", "Configuration saved in NVRAM"),
+  { keyword: "interfaces", description: "Interface status and configuration", children: [arg("interface", "Interface name"), leaf("status", "Brief interface status"), leaf("trunk", "Trunking interfaces"), leaf("switchport", "Switchport configuration")] },
+  { keyword: "ip", description: "IP information", children: [
+    { keyword: "interface", description: "IP interface status", children: [leaf("brief", "Brief interface summary"), arg("interface", "Interface name")] },
+    leaf("route", "IP routing table"), leaf("arp", "ARP table"), leaf("protocols", "IP routing protocols"), leaf("ospf", "OSPF information"),
+  ]},
+  leaf("vlan", "VLAN information"), leaf("mac", "MAC address table"), leaf("spanning-tree", "Spanning Tree information"),
+  leaf("etherchannel", "EtherChannel information"), leaf("access-lists", "Access control lists"),
+];
+
+function commandTree(s: DeviceState): CommandNode[] {
+  const exec = [
+    leaf("enable", "Turn on privileged commands"), leaf("exit", "Exit the EXEC"),
+    leaf("ping", "Send echo messages"), leaf("traceroute", "Trace route to destination"), leaf("show", "Show running system information"),
+    leaf("terminal", "Set terminal parameters"), leaf("disable", "Turn off privileged commands"),
+  ];
+  if (s.mode === "user") return exec.filter(x => ["enable", "exit", "show", "ping", "traceroute"].includes(x.keyword));
+  if (s.mode === "privileged") return [
+    ...exec, leaf("configure", "Enter configuration mode"), leaf("copy", "Copy configuration"), leaf("write", "Write configuration"),
+    leaf("reload", "Reload the system"), leaf("clear", "Reset functions"), leaf("debug", "Debugging functions"),
+  ];
+  if (s.mode === "global") return [
+    leaf("hostname", "Set system hostname"), leaf("interface", "Select an interface"), leaf("vlan", "VLAN configuration"),
+    leaf("ip", "Global IP configuration"), leaf("router", "Enable a routing process"), leaf("access-list", "Add an access list"),
+    leaf("ip", "IP configuration"), leaf("line", "Configure a terminal line"), leaf("no", "Negate a command"),
+    leaf("default", "Set a command to its default"), leaf("do", "Run an EXEC command"), leaf("end", "Exit configuration mode"), leaf("exit", "Exit to previous mode"),
+  ];
+  if (s.mode === "interface") {
+    const options = [leaf("description", "Interface description"), leaf("shutdown", "Disable the interface"), leaf("no", "Negate a command"), leaf("ip", "Interface IP configuration"), leaf("switchport", "Switchport configuration"), leaf("spanning-tree", "Spanning Tree configuration"), leaf("channel-group", "EtherChannel configuration"), leaf("duplex", "Set duplex mode"), leaf("speed", "Set interface speed"), leaf("mtu", "Set MTU"), leaf("do", "Run an EXEC command"), leaf("exit", "Exit interface configuration"), leaf("end", "Exit configuration mode")];
+    if (s.platform === "switch-l2" || s.platform === "switch-l3") return options;
+    return options.filter(x => !["switchport", "spanning-tree", "channel-group"].includes(x.keyword));
+  }
+  if (s.mode === "vlan") return [leaf("name", "Set VLAN name"), leaf("exit", "Exit VLAN configuration"), leaf("end", "Exit configuration mode")];
+  if (s.mode === "router-ospf") return [leaf("network", "Configure OSPF networks"), leaf("router-id", "Configure OSPF router ID"), leaf("passive-interface", "Suppress OSPF hellos"), leaf("exit", "Exit router configuration"), leaf("end", "Exit configuration mode")];
+  return [leaf("login", "Enable login"), leaf("password", "Set line password"), leaf("transport", "Configure transport"), leaf("exit", "Exit submode"), leaf("end", "Exit configuration mode")];
+}
+
+function resolve(tokens: string[], nodes: CommandNode[]): { node?: CommandNode; ambiguous?: string[]; invalidAt?: number } {
+  let current = nodes;
+  let found: CommandNode | undefined;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i].toLowerCase();
+    const matches = current.filter(n => n.keyword.startsWith(token));
+    if (!matches.length) return { invalidAt: i };
+    if (matches.length > 1) return { ambiguous: matches.map(n => n.keyword) };
+    found = matches[0];
+    current = found.children ?? [];
+    if (i < tokens.length - 1 && !found.children) return { invalidAt: i + 1 };
+  }
+  return { node: found };
+}
+
+function syntaxOptions(tokens: string[], s: DeviceState): HelpOption[] {
+  if (!tokens.length) return commandTree(s).map(n => ({ keyword: n.keyword, description: n.description }));
+  if (tokens[0] === "show") {
+    let nodes = showTree;
+    for (const token of tokens.slice(1)) {
+      const r = resolve([token], nodes);
+      if (!r.node?.children) return [];
+      nodes = r.node.children;
+    }
+    return nodes.map(n => ({ keyword: n.keyword, description: n.description }));
+  }
+  if (tokens[0] === "configure") return [{ keyword: "terminal", description: "Configure from the terminal" }, { keyword: "memory", description: "Configure from NVRAM" }];
+  if (tokens[0] === "interface") return Object.values(s.interfaces).map(i => ({ keyword: i.name, description: "Interface" }));
+  if (tokens[0] === "ip" && s.mode === "global") return ["routing", "route", "domain-lookup", "name-server", "dhcp"].map(keyword => ({ keyword, description: "IP configuration" }));
+  if (tokens[0] === "switchport") return ["mode", "access", "trunk", "native", "allowed"].map(keyword => ({ keyword, description: "Switchport setting" }));
+  if (tokens[0] === "switchport" && tokens[1] === "mode") return ["access", "trunk"].map(keyword => ({ keyword, description: "Port mode" }));
+  if (tokens[0] === "ip" && tokens[1] === "address") return [{ keyword: "A.B.C.D", description: "IP address" }];
+  if (tokens[0] === "router" && tokens[1] === "ospf") return [{ keyword: "process-id", description: "OSPF process ID" }];
+  if (tokens[0] === "network") return [{ keyword: "A.B.C.D", description: "Network address" }];
+  return [];
+}
+
+export function getContextHelp(input: string, s: DeviceState): string[] {
+  const partial = input.endsWith("?") && !input.endsWith(" ?");
+  const clean = input.replace(/\?$/, "").trim();
+  const tokens = clean ? clean.split(/\s+/) : [];
+  if (partial) {
+    const prefix = tokens.pop() ?? "";
+    const options = tokens.length ? syntaxOptions(tokens, s) : commandTree(s).map(n => ({ keyword: n.keyword, description: n.description }));
+    return options.filter(o => o.keyword.toLowerCase().startsWith(prefix.toLowerCase())).map(o => `${o.keyword.padEnd(24)} ${o.description}`);
+  }
+  return syntaxOptions(tokens, s).map(o => `${o.keyword.padEnd(24)} ${o.description}`).concat(["<cr>"]);
+}
+
+export function completeInput(input: string, s: DeviceState): { value: string; matches: string[] } {
+  const trailing = input.endsWith(" ");
+  const tokens = input.trim().split(/\s+/).filter(Boolean);
+  const prefix = trailing ? "" : (tokens.pop() ?? "");
+  const options = (tokens.length ? syntaxOptions(tokens, s) : commandTree(s).map(n => ({ keyword: n.keyword, description: n.description })))
+    .map(o => o.keyword).filter(k => k.toLowerCase().startsWith(prefix.toLowerCase()));
+  if (options.length === 1) {
+    const completed = [...tokens, options[0]].join(" ") + (trailing ? " " : " ");
+    return { value: completed, matches: options };
+  }
+  return { value: input, matches: options };
+}
+
+function ipValid(value: string): boolean {
+  const parts = value.split(".");
+  return parts.length === 4 && parts.every(p => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+}
+function maskToPrefix(mask: string): number {
+  return mask.split(".").map(n => Number(n).toString(2).padStart(8, "0")).join("").replace(/0/g, "").length;
+}
+
+function showOutput(tokens: string[], s: DeviceState): string[] | null {
+  const cmd = tokens.join(" ");
+  if (cmd === "show version") return ["Cisco IOS Software, CERTPATH simulator image", `System image: ${s.platform}`, "This is a command and network-behaviour simulation, not Cisco IOS software."];
+  if (cmd === "show running-config") return ["Building configuration...", `hostname ${s.hostname}`, ...Object.values(s.interfaces).flatMap(i => [`interface ${i.name}`, ...(i.description ? [` description ${i.description}`] : []), ...(i.ipAddress ? [` ip address ${i.ipAddress} ${i.mask}`] : []), ...(i.switchport ? [` switchport mode ${i.switchportMode}`, ` switchport access vlan ${i.accessVlan}`, ` switchport trunk native vlan ${i.nativeVlan}`] : []), ...(i.adminUp ? [] : [" shutdown"])]), ...Object.values(s.vlans).filter(v => v.id !== 1).flatMap(v => [`vlan ${v.id}`, ` name ${v.name}`]), ...(s.ipRouting ? ["ip routing"] : []), ...s.routes.map(r => `ip route ${r.network} ${r.mask} ${r.nextHop} ${r.distance}`), "end"];
+  if (cmd === "show startup-config") return s.startupConfig.length ? s.startupConfig : [" startup-config is not present"];
+  if (cmd === "show ip interface brief") return ["Interface              IP-Address      OK? Method Status                Protocol", ...Object.values(s.interfaces).map(i => `${i.name.padEnd(23)}${(i.ipAddress ?? "unassigned").padEnd(16)}YES manual ${i.adminUp ? "up                    up" : "administratively down down"}`)];
+  if (cmd === "show interfaces" || cmd === "show interfaces status") return Object.values(s.interfaces).map(i => `${i.name} is ${i.adminUp ? "up, line protocol is up" : "administratively down, line protocol is down"}${i.description ? ` - ${i.description}` : ""}`);
+  if (cmd === "show ip route") return ["Codes: C - connected, S - static, O - OSPF", ...Object.values(s.interfaces).filter(i => i.adminUp && i.ipAddress && i.mask).map(i => `C    ${i.ipAddress}/${maskToPrefix(i.mask!)} is directly connected, ${i.name}`), ...s.routes.map(r => `S    ${r.network}/${maskToPrefix(r.mask)} [${r.distance}/0] via ${r.nextHop}`), ...(s.ospf.enabled ? s.ospf.networks.map(n => `O    ${n} [110/2] via simulated-neighbor`) : [])];
+  if (cmd === "show vlan" || cmd === "show vlan brief") return ["VLAN Name                             Status    Ports", "---- -------------------------------- --------- -------------------------------", ...Object.values(s.vlans).map(v => `${String(v.id).padEnd(5)} ${v.name.padEnd(32)} ${v.active ? "active" : "suspended"}    ${Object.values(s.interfaces).filter(i => i.switchport && i.switchportMode === "access" && i.accessVlan === v.id).map(i => i.name.replace("GigabitEthernet", "Gi")).join(", ")}`)];
+  if (cmd === "show interfaces trunk") return ["Port        Mode         Encapsulation  Status        Native vlan", ...Object.values(s.interfaces).filter(i => i.switchport && i.switchportMode === "trunk").map(i => `${i.name} on           802.1q         trunking      ${i.nativeVlan}`)];
+  if (cmd === "show spanning-tree") return ["VLAN0001", "  Spanning tree enabled protocol rstp", "  Root ID    Priority    32769", "             Address     0011.2233.4455", "  This topology view is simulated."];
+  if (cmd === "show etherchannel summary") return ["Group  Port-channel  Protocol    Ports", "No EtherChannels configured."];
+  if (cmd === "show ip ospf") return s.ospf.enabled ? [`Routing Process \"ospf ${s.ospf.processId}\"`, `Router ID ${s.ospf.routerId ?? "not configured"}`, ...s.ospf.networks] : ["%OSPF is not enabled."];
+  if (cmd === "show access-lists") return ["No access lists configured."];
+  if (cmd === "show mac address-table") return ["          Mac Address Table", "-------------------------------------------", "Vlan    Mac Address       Type        Ports", "No dynamically learned MAC addresses."];
+  return null;
+}
+
+function configCommand(tokens: string[], raw: string, s: DeviceState): { state: DeviceState; lines: string[]; error?: boolean } {
+  const n = structuredClone(s);
+  const words = tokens;
+  const fail = (message = "% Invalid input detected at '^' marker.") => ({ state: s, lines: [message], error: true });
+  const iface = n.selectedInterface ? n.interfaces[n.selectedInterface.toLowerCase()] : undefined;
+  if (words[0] === "hostname" && words[1]) { n.hostname = words.slice(1).join("-"); return { state: n, lines: [] }; }
+  if (words[0] === "interface" && words[1]) {
+    const key = Object.keys(n.interfaces).find(k => k === words.slice(1).join("").toLowerCase() || n.interfaces[k].name.toLowerCase() === words.slice(1).join("").toLowerCase());
+    if (!key) return fail("% Invalid interface type and number");
+    n.selectedInterface = key; n.mode = "interface"; return { state: n, lines: [] };
+  }
+  if (words[0] === "vlan" && words[1] && Number(words[1]) >= 1 && Number(words[1]) <= 4094) {
+    const id = Number(words[1]); n.vlans[id] ??= { id, name: `VLAN${id}`, active: true }; n.mode = "vlan"; n.selectedInterface = null; return { state: n, lines: [] };
+  }
+  if (words[0] === "ip" && words[1] === "routing" && n.platform === "switch-l3") { n.ipRouting = true; return { state: n, lines: [] }; }
+  if (words[0] === "ip" && words[1] === "route" && words.length >= 5 && ipValid(words[2]) && ipValid(words[3]) && ipValid(words[4])) {
+    n.routes.push({ network: words[2], mask: words[3], nextHop: words[4], distance: Number(words[5] ?? 1) }); return { state: n, lines: [] };
+  }
+  if (words[0] === "router" && words[1] === "ospf" && words[2]) {
+    n.ospf.enabled = true; n.ospf.processId = Number(words[2]); n.mode = "router-ospf"; return { state: n, lines: [] };
+  }
+  if (words[0] === "no" && words[1] === "ip" && words[2] === "routing" && n.platform === "switch-l3") { n.ipRouting = false; return { state: n, lines: [] }; }
+  if (words[0] === "no" && words[1] === "vlan" && words[2]) { delete n.vlans[Number(words[2])]; return { state: n, lines: []; } }
+  if (words[0] === "access-list") return { state: n, lines: ["Access-list command accepted for the initial simulator profile."] };
+  if (words[0] === "line" && words[1]) { n.mode = "line"; return { state: n, lines: [] }; }
+  if (words[0] === "ip" && words[1] === "dhcp" && words[2] === "pool") { n.mode = "dhcp"; return { state: n, lines: [] }; }
+  return fail();
+}
+
+function submodeCommand(tokens: string[], s: DeviceState): { state: DeviceState; lines: string[]; error?: boolean } {
+  const n = structuredClone(s);
+  const words = tokens;
+  const iface = n.selectedInterface ? n.interfaces[n.selectedInterface.toLowerCase()] : undefined;
+  const fail = () => ({ state: s, lines: ["% Invalid input detected at '^' marker."], error: true });
+  if (s.mode === "interface" && iface) {
+    if (words[0] === "description") { iface.description = words.slice(1).join(" "); return { state: n, lines: [] }; }
+    if (words[0] === "shutdown") { iface.adminUp = false; return { state: n, lines: ["%LINK-5-CHANGED: Interface changed state to administratively down"] }; }
+    if (words[0] === "no" && words[1] === "shutdown") { iface.adminUp = true; return { state: n, lines: ["%LINK-5-CHANGED: Interface changed state to up", "%LINEPROTO-5-UPDOWN: Line protocol changed state to up"] }; }
+    if (words[0] === "ip" && words[1] === "address" && words[2] && words[3] && ipValid(words[2]) && ipValid(words[3])) {
+      if (iface.switchport && s.platform !== "router" && !words.includes("secondary") && iface.name.toLowerCase().startsWith("gigabit")) return fail();
+      iface.ipAddress = words[2]; iface.mask = words[3]; return { state: n, lines: [] };
+    }
+    if (words[0] === "switchport" && (s.platform === "switch-l2" || s.platform === "switch-l3")) {
+      if (words[1] === "mode" && ["access", "trunk"].includes(words[2])) { iface.switchportMode = words[2] as "access" | "trunk"; return { state: n, lines: [] }; }
+      if (words[1] === "access" && words[2] === "vlan" && Number(words[3]) >= 1 && Number(words[3]) <= 4094) { iface.accessVlan = Number(words[3]); n.vlans[iface.accessVlan] ??= { id: iface.accessVlan, name: `VLAN${iface.accessVlan}`, active: true }; return { state: n, lines: [] }; }
+      if (words[1] === "trunk" && words[2] === "native" && words[3] === "vlan") { iface.nativeVlan = Number(words[4]); return { state: n, lines: [] }; }
+      if (words[1] === "trunk" && words[2] === "allowed" && words[3] === "vlan") { iface.allowedVlans = words.slice(4).join("").split(",").map(Number).filter(v => v >= 1 && v <= 4094); return { state: n, lines: [] }; }
+    }
+    if (words[0] === "spanning-tree" && words[1] === "portfast") { iface.portfast = true; return { state: n, lines: [] }; }
+    if (words[0] === "channel-group" && words[1]) { iface.channelGroup = Number(words[1]); return { state: n, lines: [] }; }
+    if (words[0] === "no" && words[1] === "switchport" && s.platform === "switch-l3") { iface.switchport = false; return { state: n, lines: [] }; }
+  }
+  if (s.mode === "vlan" && words[0] === "name" && words[1]) {
+    const vlan = Object.values(n.vlans).find(v => v.id === Number(n.selectedInterface));
+    const target = vlan ?? Object.values(n.vlans).sort((a,b) => b.id-a.id)[0];
+    if (target) target.name = words.slice(1).join(" ");
+    return { state: n, lines: [] };
+  }
+  if (s.mode === "router-ospf") {
+    if (words[0] === "router-id" && ipValid(words[1] ?? "")) { n.ospf.routerId = words[1]; return { state: n, lines: [] }; }
+    if (words[0] === "network" && words.length >= 4) { n.ospf.networks.push(words.slice(1).join(" ")); return { state: n, lines: [] }; }
+  }
+  return fail();
+}
+
+export function executeCommand(raw: string, state: DeviceState): CliResult {
+  const text = raw.trim().replace(/\s+/g, " ");
+  const tokens = text.toLowerCase().split(" ").filter(Boolean);
+  let s = structuredClone(state);
+  let lines: string[] = [];
+  let error = false;
+  const finish = (): CliResult => ({ lines, error, state: s, prompt: getPrompt(s) });
+  if (!text) return finish();
+  if (tokens[0] === "end" || tokens[0] === "ctrl-z") { s.mode = "privileged"; s.selectedInterface = null; return finish(); }
+  if (tokens[0] === "exit") {
+    s.mode = s.mode === "interface" || s.mode === "vlan" || s.mode === "line" || s.mode === "dhcp" || s.mode === "router-ospf" ? "global" : s.mode === "global" ? "privileged" : "user";
+    return finish();
+  }
+  if (tokens[0] === "enable" && s.mode === "user") { s.mode = "privileged"; return finish(); }
+  if (tokens[0] === "disable" && s.mode === "privileged") { s.mode = "user"; return finish(); }
+  if (tokens[0] === "configure" && tokens[1] === "terminal" && s.mode === "privileged") { s.mode = "global"; lines = ["Enter configuration commands, one per line. End with CNTL/Z."]; return finish(); }
+  if (tokens[0] === "do" && ["global", "interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) return executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });
+  if (tokens[0] === "show" && (s.mode === "privileged" || s.mode === "user" || tokens[0] === "do")) {
+    const shown = showOutput(tokens, s);
+    if (shown) { lines = shown; return finish(); }
+  }
+  if (tokens[0] === "write" && tokens[1] === "memory" && s.mode === "privileged") { s.startupConfig = showOutput(["show", "running-config"], s) ?? []; lines = ["Building configuration...", "[OK]"]; return finish(); }
+  if (tokens[0] === "copy" && tokens[1] === "running-config" && tokens[2] === "startup-config" && s.mode === "privileged") { s.startupConfig = showOutput(["show", "running-config"], s) ?? []; lines = ["Destination filename [startup-config]?", "[OK]"]; return finish(); }
+  if (tokens[0] === "ping" && tokens[1]) { lines = ["Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${tokens[1]}, timeout is 2 seconds:`, ".....", "Success rate is 0 percent (0/5) — connect this device to a simulated topology to enable reachability."]; return finish(); }
+  if (tokens[0] === "traceroute" && tokens[1]) { lines = [`Tracing the route to ${tokens[1]}`, "  1  * * *", "Trace simulation requires connected topology."]; return finish(); }
+  if (s.mode === "global" && tokens[0] === "do") return executeCommand(tokens.slice(1).join(" "), { ...s, mode: "privileged" });
+  if (s.mode === "global") {
+    const r = configCommand(tokens, text, s); s = r.state; lines = r.lines; error = !!r.error; return finish();
+  }
+  if (["interface", "vlan", "router-ospf", "line", "dhcp"].includes(s.mode)) {
+    const r = submodeCommand(tokens, s); s = r.state; lines = r.lines; error = !!r.error; return finish();
+  }
+  lines = ["% Invalid input detected at '^' marker.", "Command is unavailable in this mode or is not supported by this platform profile."];
+  error = true;
+  return finish();
+}
