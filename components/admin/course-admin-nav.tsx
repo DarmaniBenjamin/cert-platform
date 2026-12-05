@@ -2,7 +2,7 @@ import Link from "next/link";
 
 type CourseAdminNavProps = {
   courseId: string;
-  active: "overview" | "questions" | "assessments";
+  active: "overview" | "questions" | "assessments" | "objectives";
 };
 
 export function CourseAdminNav({
@@ -24,6 +24,11 @@ export function CourseAdminNav({
       label: "Assessments",
       href: `/admin/courses/${courseId}/assessments`,
       key: "assessments",
+    },
+    {
+      label: "Objectives",
+      href: `/admin/courses/${courseId}/objectives`,
+      key: "objectives",
     },
   ] as const;
 
