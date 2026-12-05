@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type ClipboardEvent } from "react";
 import {
   completeInput, createDeviceState, executeCommand, getContextHelp, getPrompt,
-  type CiscoPlatform, type CliMode, type DeviceState,
+  type CiscoPlatform, type DeviceState,
 } from "@/lib/networking/ios-engine";
 
 type DeviceTab = "PC" | "Router" | "L2 Switch" | "L3 Switch";
@@ -25,12 +25,12 @@ export function NetworkingTerminal() {
   const [commandIndex, setCommandIndex] = useState(-1);
   const [helpLines, setHelpLines] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const terminalRef = useRef<HTMLDivElement>(null);
 
   const state = device === "PC" ? null : devices[device];
   const prompt = device === "PC" ? "C:\\>" : getPrompt(state!);
   const mode = state?.mode ?? "windows";
-  const activeCommands = useMemo(() => commands, [commands]);
+
 
   function updateDevice(next: DeviceTab) {
     setDevice(next);
@@ -73,7 +73,38 @@ export function NetworkingTerminal() {
     setCommandIndex(-1);
     setInput("");
     setHelpLines([]);
-    requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }));
+    requestAnimationFrame(() => { const terminal = terminalRef.current; if (terminal) terminal.scrollTop = terminal.scrollHeight; });
+  }
+
+  function onPaste(event: ClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData.getData("text");
+    if (!pasted.includes("\n")) return;
+    event.preventDefault();
+    const batch = pasted.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    let nextDevices = devices;
+    let nextHistory = [...history];
+    let nextCommands = [...commands];
+    let nextPrompt = prompt;
+    for (const command of batch) {
+      if (device === "PC") {
+        const lower = command.toLowerCase();
+        let lines: string[];
+        let error = false;
+        if (lower === "ipconfig" || lower === "ipconfig /all") lines = ["Windows IP Configuration", "", "Ethernet adapter Ethernet:", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1"];
+        else if (lower.startsWith("ping ")) lines = [`Pinging ${command.slice(5)} with 32 bytes of data:`, "Request timed out.", "Packets: Sent = 1, Received = 0, Lost = 1 (100% loss)."];
+        else { lines = [`'${command}' is not recognized as an internal or external command.`]; error = true; }
+        nextHistory.push({ prompt: nextPrompt, command, lines, error });
+      } else {
+        const result = executeCommand(command, nextDevices[device]);
+        nextHistory.push({ prompt: nextPrompt, command, lines: result.lines, error: result.error });
+        nextDevices = { ...nextDevices, [device]: result.state };
+        nextPrompt = result.prompt;
+      }
+      nextCommands.push(command);
+    }
+    setDevices(nextDevices); setHistory(nextHistory); setCommands(nextCommands);
+    setInput(""); setHelpLines([]); setCommandIndex(-1);
+    requestAnimationFrame(() => { const terminal = terminalRef.current; if (terminal) terminal.scrollTop = terminal.scrollHeight; });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -96,17 +127,17 @@ export function NetworkingTerminal() {
     }
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (!activeCommands.length) return;
-      const next = commandIndex < 0 ? activeCommands.length - 1 : Math.max(0, commandIndex - 1);
+      if (!commands.length) return;
+      const next = commandIndex < 0 ? commands.length - 1 : Math.max(0, commandIndex - 1);
       setCommandIndex(next);
-      setInput(activeCommands[next]);
+      setInput(commands[next]);
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (commandIndex < 0) return;
       const next = commandIndex + 1;
       setCommandIndex(next);
-      setInput(next >= activeCommands.length ? "" : activeCommands[next]);
+      setInput(next >= commands.length ? "" : commands[next]);
     }
   }
 
@@ -138,7 +169,7 @@ export function NetworkingTerminal() {
           ))}
           <span className="ml-auto self-center text-[10px] text-white/40">{device === "PC" ? "Windows Command Prompt" : `Cisco IOS · ${String(mode).toUpperCase()} MODE`}</span>
         </div>
-        <div className="h-[520px] overflow-y-auto p-5 font-mono text-xs leading-6 text-emerald-100 sm:p-6 sm:text-sm" onClick={() => inputRef.current?.focus()}>
+        <div ref={terminalRef} className="h-[520px] overflow-y-auto overscroll-contain p-5 font-mono text-xs leading-6 text-emerald-100 sm:p-6 sm:text-sm" onClick={() => inputRef.current?.focus()}>
           <p className="text-emerald-400">CERTPATH Networking Lab</p>
           <p className="mb-5 text-white/50">{device === "PC" ? "Windows command prompt simulation." : "Cisco IOS-style CLI. Use ? for contextual help, Tab for completion, and abbreviated commands where unambiguous."}</p>
           {history.map((entry, index) => <div key={index} className="mb-4">
@@ -148,13 +179,12 @@ export function NetworkingTerminal() {
           {helpLines.length > 0 && <div className="mb-3 whitespace-pre-wrap text-emerald-200">{helpLines.map((line, i) => <p key={i}>{line}</p>)}</div>}
           <div className="flex items-center gap-2">
             <span className="shrink-0 text-emerald-400">{prompt}</span>
-            <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKeyDown} className="min-w-0 flex-1 border-0 bg-transparent text-white outline-none ring-0 placeholder:text-white/25 focus:ring-0" placeholder="Enter a command..." autoComplete="off" spellCheck={false} aria-label="Enter a simulated device command" />
+            <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={onKeyDown} onPaste={onPaste} className="min-w-0 flex-1 border-0 bg-transparent text-white outline-none ring-0 placeholder:text-white/25 focus:ring-0" placeholder={device === "PC" ? "C:\\> command" : `${prompt} command`} autoComplete="off" spellCheck={false} aria-label="Enter a simulated device command" />
             <span className="animate-pulse text-emerald-400">▋</span>
           </div>
-          <div ref={bottomRef} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#111a17] px-5 py-3">
-          <span className="text-[10px] text-white/40">Enter: execute · ↑/↓: history · Tab: complete · ?: IOS help</span>
+          <span className="text-[10px] text-white/40">Enter: execute · ↑/↓: history · Tab: complete · ?: IOS help · Paste: run multiline commands</span>
           <button type="button" onClick={() => { setHistory([]); setInput(""); setHelpLines([]); }} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/60 transition hover:border-emerald-500/50 hover:text-emerald-300">Clear terminal</button>
         </div>
       </section>
