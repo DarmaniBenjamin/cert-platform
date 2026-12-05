@@ -124,9 +124,17 @@ export function AssessmentRunner({
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
-      <Link href={`/courses/${slug}/learn`} className="text-sm text-muted hover:text-primary">
-        ← Back to learning
-      </Link>
+      <div className="flex flex-wrap items-center gap-5">
+        <Link href={`/courses/${slug}/learn`} className="text-sm text-muted hover:text-primary">
+          ← Back to learning
+        </Link>
+        <Link
+          href={`/courses/${slug}/assessments`}
+          className="text-sm text-muted hover:text-primary"
+        >
+          All assessments
+        </Link>
+      </div>
 
       <div className="mt-8">
         <p className="text-xs font-semibold uppercase tracking-widest text-emerald-600">
@@ -192,6 +200,12 @@ export function AssessmentRunner({
             ))}
           </div>
 
+          <Link
+            href={`/courses/${slug}/assessments`}
+            className="mt-5 inline-flex rounded-full border border-border px-6 py-3 text-sm font-medium hover:border-emerald-500/40"
+          >
+            Return to assessments
+          </Link>
           <button
             type="button"
             onClick={() => window.location.reload()}
