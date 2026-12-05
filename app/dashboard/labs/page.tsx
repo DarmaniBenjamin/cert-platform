@@ -1,3 +1,5 @@
+export const instant = false;
+
 import Link from "next/link";
 import { LABS } from "@/lib/netsim/labs";
 import { getStudent } from "@/lib/student-auth";

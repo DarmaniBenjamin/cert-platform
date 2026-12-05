@@ -1,3 +1,5 @@
+export const instant = false;
+
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
