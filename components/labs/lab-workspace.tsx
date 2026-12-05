@@ -11,12 +11,13 @@ const MONO = {
   fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
-type Submission =
-  | { state: "idle" }
+type Reveal =
+  | { state: "locked" }
   | { state: "checking" }
-  | { state: "incomplete"; progress: boolean[] }
-  | { state: "error"; message: string }
-  | { state: "done"; flag: string };
+  | { state: "failed"; message: string }
+  | { state: "revealed"; flag: string };
+
+type FlagResult = "idle" | "checking" | "correct" | "wrong" | "error";
 
 export function LabWorkspace({ labId }: { labId: string }) {
   const spec = findLab(labId)!;
@@ -24,26 +25,30 @@ export function LabWorkspace({ labId }: { labId: string }) {
   const [, setVersion] = useState(0);
   const [started, setStarted] = useState(false);
   const [labKey, setLabKey] = useState(0);
-  const [submission, setSubmission] = useState<Submission>({ state: "idle" });
+  const [reveal, setReveal] = useState<Reveal>({ state: "locked" });
+  const [flagInput, setFlagInput] = useState("");
+  const [flagResult, setFlagResult] = useState<FlagResult>("idle");
   const [copied, setCopied] = useState(false);
 
   const progress = lab.progress();
   const doneCount = progress.filter(Boolean).length;
-  const complete = doneCount === progress.length;
 
   function refresh() {
     setVersion((value) => value + 1);
-    if (submission.state === "incomplete" || submission.state === "error") setSubmission({ state: "idle" });
+    if (reveal.state !== "revealed" && reveal.state !== "checking" && lab.progress().every(Boolean)) {
+      void requestFlag();
+    }
   }
 
   function reset() {
     setLab(new Lab(spec));
     setLabKey((value) => value + 1);
-    setSubmission({ state: "idle" });
+    setReveal({ state: "locked" });
   }
 
-  async function submit() {
-    setSubmission({ state: "checking" });
+  /** Ask the server to re-grade the network; it only returns the flag if every task passes. */
+  async function requestFlag() {
+    setReveal({ state: "checking" });
     try {
       const response = await fetch(`/api/labs/${spec.id}/verify`, {
         method: "POST",
@@ -51,16 +56,30 @@ export function LabWorkspace({ labId }: { labId: string }) {
         body: JSON.stringify({ snapshot: lab.snapshot() }),
       });
       const data = await response.json();
-      if (!response.ok) {
-        setSubmission({ state: "error", message: data.error ?? "Could not verify the lab." });
-      } else if (data.completed && data.flag) {
-        markCompleted(spec.id);
-        setSubmission({ state: "done", flag: data.flag });
-      } else {
-        setSubmission({ state: "incomplete", progress: data.progress ?? [] });
-      }
+      if (response.ok && data.completed && data.flag) setReveal({ state: "revealed", flag: data.flag });
+      else setReveal({ state: "failed", message: data.error ?? "The server could not confirm every task. Keep going and try again." });
     } catch {
-      setSubmission({ state: "error", message: "Network error. Check your connection and try again." });
+      setReveal({ state: "failed", message: "Network error while verifying the lab." });
+    }
+  }
+
+  async function submitFlag() {
+    if (!flagInput.trim()) return;
+    setFlagResult("checking");
+    try {
+      const response = await fetch(`/api/labs/${spec.id}/flag`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ flag: flagInput }),
+      });
+      const data = await response.json();
+      if (!response.ok) setFlagResult("error");
+      else if (data.correct) {
+        markCompleted(spec.id);
+        setFlagResult("correct");
+      } else setFlagResult("wrong");
+    } catch {
+      setFlagResult("error");
     }
   }
 
@@ -142,45 +161,60 @@ export function LabWorkspace({ labId }: { labId: string }) {
 
         <div className="rounded-2xl border border-border bg-surface p-5">
           <p className="text-xs font-semibold tracking-widest text-emerald-500">CAPTURE THE FLAG</p>
-          {submission.state === "done" ? (
-            <div className="mt-3">
-              <p className="text-sm font-semibold">Lab complete — here is your flag</p>
-              <div className="mt-3 flex items-center gap-2">
-                <code style={MONO} className="min-w-0 flex-1 break-all rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-                  {submission.flag}
+
+          {reveal.state === "revealed" && (
+            <div className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Lab complete — your flag</p>
+              <div className="mt-2 flex items-center gap-2">
+                <code style={MONO} className="min-w-0 flex-1 break-all text-xs text-emerald-800 dark:text-emerald-200">
+                  {reveal.flag}
                 </code>
                 <button
                   type="button"
-                  onClick={() => copyFlag(submission.flag)}
-                  className="rounded-lg border border-border px-3 py-2 text-xs transition hover:border-emerald-500/50"
+                  onClick={() => copyFlag(reveal.flag)}
+                  className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-emerald-400"
                 >
                   {copied ? "Copied" : "Copy"}
                 </button>
               </div>
             </div>
-          ) : (
-            <div className="mt-3">
-              <p className="text-xs leading-5 text-muted">
-                {complete
-                  ? "Every task checks out. Submit your network for verification to receive the flag."
-                  : "Complete every task, then submit. The server re-checks your network before it releases the flag."}
-              </p>
-              <button
-                type="button"
-                onClick={submit}
-                disabled={!complete || submission.state === "checking"}
-                className="mt-4 w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {submission.state === "checking" ? "Verifying…" : "Submit lab"}
-              </button>
-              {submission.state === "incomplete" && (
-                <p className="mt-3 text-xs text-amber-600 dark:text-amber-300">
-                  Verification failed: {submission.progress.filter((item) => !item).length} task(s) did not pass on the server.
-                </p>
-              )}
-              {submission.state === "error" && <p className="mt-3 text-xs text-red-500">{submission.message}</p>}
-            </div>
           )}
+          {reveal.state === "checking" && <p className="mt-3 text-xs text-muted">Verifying your network…</p>}
+          {reveal.state === "failed" && <p className="mt-3 text-xs text-amber-600 dark:text-amber-300">{reveal.message}</p>}
+
+          <form
+            className="mt-3 flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitFlag();
+            }}
+          >
+            <input
+              value={flagInput}
+              onChange={(event) => {
+                setFlagInput(event.target.value);
+                if (flagResult !== "checking") setFlagResult("idle");
+              }}
+              placeholder="CERTPATH{...}"
+              spellCheck={false}
+              autoComplete="off"
+              aria-label="Flag"
+              style={MONO}
+              className={`min-w-0 flex-1 rounded-lg border bg-surface-secondary/60 px-3 py-2 text-xs outline-none transition focus:border-emerald-500 ${
+                flagResult === "correct" ? "border-emerald-500" : flagResult === "wrong" ? "border-red-400" : "border-border"
+              }`}
+            />
+            <button
+              type="submit"
+              disabled={!flagInput.trim() || flagResult === "checking" || flagResult === "correct"}
+              className="shrink-0 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {flagResult === "checking" ? "Checking…" : "Submit flag"}
+            </button>
+          </form>
+          {flagResult === "correct" && <p className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-300">✓ Flag accepted — lab completed</p>}
+          {flagResult === "wrong" && <p className="mt-2 text-xs text-red-500">Incorrect flag. Check it and try again.</p>}
+          {flagResult === "error" && <p className="mt-2 text-xs text-red-500">Could not check the flag. Try again.</p>}
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-5">
