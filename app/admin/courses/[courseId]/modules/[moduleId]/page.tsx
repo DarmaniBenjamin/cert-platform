@@ -13,7 +13,7 @@ export default async function AdminModuleDetailPage({
 }) {
   const { courseId, moduleId } = await params;
 
-  const module = await prisma.module.findFirst({
+  const courseModule = await prisma.module.findFirst({
     where: {
       id: moduleId,
       courseId,
@@ -26,7 +26,7 @@ export default async function AdminModuleDetailPage({
     },
   });
 
-  if (!module) {
+  if (!courseModule) {
     notFound();
   }
 
@@ -37,7 +37,7 @@ export default async function AdminModuleDetailPage({
           href={`/admin/courses/${courseId}`}
           className="text-sm text-muted transition hover:text-primary"
         >
-          ← Back to {module.course.name}
+          ← Back to {courseModule.course.name}
         </Link>
 
         <div className="mt-8">
@@ -46,21 +46,21 @@ export default async function AdminModuleDetailPage({
           </p>
 
           <h1 className="mt-3 text-3xl font-bold tracking-tight">
-            {module.title}
+            {courseModule.title}
           </h1>
 
           <p className="mt-3 text-sm text-muted">
-            {module.description || "Add lessons to this module."}
+            {courseModule.description || "Add lessons to this courseModule."}
           </p>
 
           <p className="mt-3 text-xs text-muted">
-            Course: {module.course.name}
+            Course: {courseModule.course.name}
           </p>
         </div>
 
         <LessonManager
-          moduleId={module.id}
-          initialLessons={module.lessons}
+          moduleId={courseModule.id}
+          initialLessons={courseModule.lessons}
         />
       </div>
     </main>

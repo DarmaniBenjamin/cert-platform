@@ -169,7 +169,7 @@ export default function Home() {
             </p>
 
             <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Don't just study.
+              Don&apos;t just study.
               <span className="text-muted"> Understand.</span>
             </h2>
           </div>

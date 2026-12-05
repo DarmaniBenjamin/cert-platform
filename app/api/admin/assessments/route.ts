@@ -123,24 +123,24 @@ export async function POST(request: Request) {
     if (type === "PRACTICE") {
       if (typeof moduleId !== "string" || !moduleId) {
         return NextResponse.json(
-          { error: "Choose a module for this practice quiz." },
+          { error: "Choose a courseModule for this practice quiz." },
           { status: 400 }
         );
       }
 
-      const module = await prisma.module.findFirst({
+      const courseModule = await prisma.module.findFirst({
         where: { id: moduleId, courseId },
         select: { id: true },
       });
 
-      if (!module) {
+      if (!courseModule) {
         return NextResponse.json(
-          { error: "The selected module does not belong to this course." },
+          { error: "The selected courseModule does not belong to this course." },
           { status: 400 }
         );
       }
 
-      validModuleId = module.id;
+      validModuleId = courseModule.id;
     }
 
     const matchingQuestions = await prisma.question.findMany({
@@ -230,7 +230,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "A module practice quiz can only contain questions assigned to that module or general course questions.",
+              "A courseModule practice quiz can only contain questions assigned to that courseModule or general course questions.",
           },
           { status: 400 }
         );

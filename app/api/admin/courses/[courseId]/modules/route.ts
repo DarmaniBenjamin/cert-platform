@@ -36,7 +36,7 @@ export async function POST(
       orderBy: { position: "desc" },
     });
 
-    const module = await prisma.module.create({
+    const courseModule = await prisma.module.create({
       data: {
         title,
         description: description || null,
@@ -48,7 +48,7 @@ export async function POST(
     return NextResponse.json(
       {
         message: "Module created successfully.",
-        module,
+        courseModule,
       },
       { status: 201 }
     );
@@ -56,7 +56,7 @@ export async function POST(
     console.error("Module creation error:", error);
 
     return NextResponse.json(
-      { error: "Unable to create module." },
+      { error: "Unable to create courseModule." },
       { status: 500 }
     );
   }

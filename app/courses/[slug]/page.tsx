@@ -67,7 +67,7 @@ export default async function CoursePage({
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[1fr_320px] lg:px-10">
         <div>
           <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">COURSE OVERVIEW</p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight">What you'll learn</h2>
+          <h2 className="mt-4 text-3xl font-semibold tracking-tight">What you&apos;ll learn</h2>
           <p className="mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-8 text-muted">{course.description}</p>
 
           {course.objectives.length > 0 && (

@@ -20,11 +20,11 @@ export async function POST(
       );
     }
 
-    const module = await prisma.module.findUnique({
+    const courseModule = await prisma.module.findUnique({
       where: { id: moduleId },
     });
 
-    if (!module) {
+    if (!courseModule) {
       return NextResponse.json(
         { error: "Module not found." },
         { status: 404 }
@@ -91,7 +91,7 @@ export async function PATCH(
 
     if (!existingLesson) {
       return NextResponse.json(
-        { error: "Lesson not found in this module." },
+        { error: "Lesson not found in this courseModule." },
         { status: 404 }
       );
     }
