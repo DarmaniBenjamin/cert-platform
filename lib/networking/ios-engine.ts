@@ -154,6 +154,58 @@ export function completeInput(input: string, s: DeviceState): { value: string; m
   return { value: input, matches: options };
 }
 
+function canonicalizeCommand(raw: string, state: DeviceState): string {
+  const tokens = raw.trim().replace(/\s+/g, " ").toLowerCase().split(" ").filter(Boolean);
+  if (!tokens.length) return "";
+  const choose = (token: string, candidates: string[]) => {
+    const matches = candidates.filter(candidate => candidate.startsWith(token));
+    return matches.length === 1 ? matches[0] : token;
+  };
+  tokens[0] = choose(tokens[0], commandTree(state).map(node => node.keyword));
+  if (tokens[0] === "show") {
+    let nodes = showTree;
+    for (let i = 1; i < tokens.length; i++) {
+      tokens[i] = choose(tokens[i], nodes.map(node => node.keyword));
+      const node = nodes.find(item => item.keyword === tokens[i]);
+      if (!node?.children) break;
+      nodes = node.children;
+    }
+    return tokens.join(" ");
+  }
+  if (tokens[0] === "configure" && tokens[1]) tokens[1] = choose(tokens[1], ["terminal", "memory"]);
+  if (tokens[0] === "copy" && tokens[1]) {
+    tokens[1] = choose(tokens[1], ["running-config"]);
+    if (tokens[2]) tokens[2] = choose(tokens[2], ["startup-config"]);
+  }
+  if (tokens[0] === "write" && tokens[1]) tokens[1] = choose(tokens[1], ["memory"]);
+  if (tokens[0] === "interface" && tokens[1]) {
+    const compact = tokens.slice(1).join("");
+    const aliases: Record<string, string> = { gi: "gigabitethernet", gig: "gigabitethernet", fa: "fastethernet", eth: "ethernet", po: "port-channel" };
+    const expanded = compact.replace(/^(gi|gig|fa|eth|po)/, prefix => aliases[prefix] ?? prefix);
+    const found = Object.keys(state.interfaces).find(name => name === expanded || name.startsWith(expanded));
+    if (found) return "interface " + found;
+  }
+  const keywords = state.mode === "global"
+    ? ["hostname", "interface", "vlan", "ip", "router", "access-list", "line", "no", "default", "do", "end", "exit"]
+    : state.mode === "interface"
+      ? ["description", "shutdown", "no", "ip", "switchport", "spanning-tree", "channel-group", "duplex", "speed", "mtu", "do", "exit", "end"]
+      : state.mode === "vlan" ? ["name", "exit", "end"]
+      : state.mode === "router-ospf" ? ["network", "router-id", "passive-interface", "exit", "end"] : [];
+  if (keywords.length) tokens[0] = choose(tokens[0], keywords);
+  if (tokens[0] === "no" && tokens[1]) {
+    tokens[1] = choose(tokens[1], state.mode === "interface" ? ["shutdown", "switchport", "ip"] : ["ip", "vlan"]);
+    if (tokens[1] === "shutdown") return "no shutdown";
+    if (tokens[1] === "switchport" && tokens[2]) tokens[2] = choose(tokens[2], ["mode", "access", "trunk"]);
+  }
+  if (tokens[0] === "ip" && tokens[1]) tokens[1] = choose(tokens[1], state.mode === "global" ? ["routing", "route", "dhcp", "domain-lookup", "name-server"] : ["address"]);
+  if (tokens[0] === "switchport" && tokens[1]) {
+    tokens[1] = choose(tokens[1], ["mode", "access", "trunk"]);
+    if (tokens[1] === "mode" && tokens[2]) tokens[2] = choose(tokens[2], ["access", "trunk"]);
+  }
+  if (tokens[0] === "router" && tokens[1]) tokens[1] = choose(tokens[1], ["ospf"]);
+  return tokens.join(" ");
+}
+
 function ipValid(value: string): boolean {
   const parts = value.split(".");
   return parts.length === 4 && parts.every(p => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
@@ -246,7 +298,7 @@ function submodeCommand(tokens: string[], s: DeviceState): { state: DeviceState;
 }
 
 export function executeCommand(raw: string, state: DeviceState): CliResult {
-  const text = raw.trim().replace(/\s+/g, " ");
+  const text = canonicalizeCommand(raw, state).trim().replace(/\s+/g, " ");
   const tokens = text.toLowerCase().split(" ").filter(Boolean);
   let s = structuredClone(state);
   let lines: string[] = [];
