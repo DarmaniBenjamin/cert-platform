@@ -1,5 +1,9 @@
 export type DeviceKind = "router" | "switch" | "pc";
 
+export type DeviceFamily = "router" | "l2switch" | "l3switch";
+
+export type ModelId = "2911" | "4331" | "2960" | "3650";
+
 export type IosMode =
   | "user"
   | "priv"
@@ -19,6 +23,8 @@ export interface Switchport {
   allowed: string; // "all" or a VLAN list such as "10,20,30-40"
   nonegotiate: boolean;
   portfast: boolean;
+  /** Result of DTP negotiation for dynamic ports (recomputed by the lab). */
+  dtpTrunk?: boolean;
 }
 
 export interface Iface {
@@ -79,6 +85,7 @@ export interface IosConfig {
   ospf: OspfProcess[];
   sshVersion?: 1 | 2;
   rsaBits?: number;
+  ipRouting: boolean;
 }
 
 export interface Pending {
@@ -98,6 +105,8 @@ export interface IosSession {
 
 export interface IosDevice {
   kind: "router" | "switch";
+  family: DeviceFamily;
+  modelId: ModelId;
   model: string;
   serial: string;
   cfg: IosConfig;

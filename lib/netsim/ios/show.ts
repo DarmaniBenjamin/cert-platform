@@ -1,4 +1,5 @@
 import type { Device, Iface, IosConfig, LineConfig, Topology } from "../types";
+import { MODELS, routesPackets } from "../catalog";
 import {
   allowedVlans,
   cdpName,
@@ -52,7 +53,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
 
   out.push(
     "!",
-    `version ${router ? "15.1" : "15.0"}`,
+    `version ${MODELS[ios.modelId].iosVersion}`,
     "no service timestamps log datetime msec",
     "no service timestamps debug datetime msec",
     cfg.servicePasswordEncryption ? "service password-encryption" : "no service password-encryption",
@@ -66,6 +67,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   if (cfg.enableSecret || cfg.enablePassword) out.push("!");
 
   if (router) out.push("!", "!", "ip cef", "no ipv6 cef", "!");
+  if (router && !cfg.ipRouting) out.push("no ip routing", "!");
+  if (ios.family === "l3switch" && cfg.ipRouting) out.push("ip routing", "!");
 
   for (const user of cfg.users) {
     const privilege = user.privilege !== undefined ? ` privilege ${user.privilege}` : "";
@@ -99,9 +102,13 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.speed !== "auto") out.push(` speed ${ifc.speed}`);
       if (sp.portfast) out.push(" spanning-tree portfast");
     } else {
+      if (dev.kind === "switch" && ifc.kind === "ethernet") out.push(" no switchport");
       if (ifc.ip && ifc.mask) out.push(` ip address ${ifc.ip} ${ifc.mask}`);
       else out.push(" no ip address");
-      if (ifc.kind === "ethernet") out.push(` duplex ${ifc.duplex}`, ` speed ${ifc.speed}`);
+      if (router && ifc.kind === "ethernet") {
+        if (ios.modelId === "4331") out.push(" negotiation auto");
+        else out.push(` duplex ${ifc.duplex}`, ` speed ${ifc.speed}`);
+      }
     }
 
     if (ifc.shutdown) out.push(" shutdown");
@@ -237,12 +244,12 @@ export function showInterfacesStatus(t: Topology, dev: Device) {
   for (const ifc of dev.ios!.cfg.ifaces.filter((item) => item.kind === "ethernet")) {
     const state = ifState(t, dev, ifc);
     const status = state.status === "up" ? "connected" : state.status === "down" ? "notconnect" : "disabled";
-    const vlan = isTrunk(ifc) ? "trunk" : String(ifc.switchport?.accessVlan ?? 1);
+    const vlan = !ifc.switchport ? "routed" : isTrunk(ifc) ? "trunk" : String(ifc.switchport.accessVlan);
     const gig = ifc.name.startsWith("Gigabit");
     const up = state.status === "up";
     const duplex = ifc.duplex !== "auto" ? ifc.duplex : up ? "a-full" : "auto";
     const speed = ifc.speed !== "auto" ? ifc.speed : up ? (gig ? "a-1000" : "a-100") : "auto";
-    const type = gig ? "10/100/1000BaseTX" : "10/100BaseTX";
+    const type = dev.ios!.family === "l3switch" ? "10/100/1000BaseTX" : gig ? "10/100/1000BaseTX" : "10/100BaseTX";
     out.push(
       `${shortName(ifc.name).padEnd(10)}${(ifc.description ?? "").slice(0, 18).padEnd(19)}${status.padEnd(13)}${vlan.padEnd(11)}${duplex.padStart(6)}${speed.padStart(7)} ${type}`
     );
@@ -257,7 +264,10 @@ export function showInterfacesTrunk(t: Topology, dev: Device) {
   const existing = dev.ios!.cfg.vlans.map((vlan) => vlan.id).filter((id) => id < 1002);
   const out = ["Port        Mode         Encapsulation  Status        Native vlan"];
   for (const ifc of trunks) {
-    out.push(`${shortName(ifc.name).padEnd(12)}${"on".padEnd(13)}${"802.1q".padEnd(15)}${"trunking".padEnd(14)}${ifc.switchport!.nativeVlan}`);
+    const sp = ifc.switchport!;
+    const mode = sp.mode === "trunk" ? "on" : sp.mode === "dynamic desirable" ? "desirable" : "auto";
+    const encap = sp.mode === "trunk" ? "802.1q" : "n-802.1q";
+    out.push(`${shortName(ifc.name).padEnd(12)}${mode.padEnd(13)}${encap.padEnd(15)}${"trunking".padEnd(14)}${sp.nativeVlan}`);
   }
   out.push("", "Port        Vlans allowed on trunk");
   for (const ifc of trunks) {
@@ -369,7 +379,7 @@ export function showArp(t: Topology, dev: Device) {
 export function showIpRoute(t: Topology, dev: Device) {
   const cfg = dev.ios!.cfg;
 
-  if (dev.kind === "switch") {
+  if (!routesPackets(dev)) {
     return [
       cfg.defaultGateway ? `Default gateway is ${cfg.defaultGateway}` : "Default gateway is not set",
       "",
@@ -438,103 +448,7 @@ export function showIpRoute(t: Topology, dev: Device) {
 }
 
 export function showVersion(t: Topology, dev: Device, now: number) {
-  const ios = dev.ios!;
-  const uptime = uptimeText(now - dev.bootedAt);
-  const ethernet = ios.cfg.ifaces.filter((ifc) => ifc.kind === "ethernet");
-
-  if (dev.kind === "router") {
-    return [
-      "Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.1(4)M4, RELEASE SOFTWARE (fc2)",
-      "Technical Support: http://www.cisco.com/techsupport",
-      "Copyright (c) 1986-2012 by Cisco Systems, Inc.",
-      "Compiled Thurs 5-Jan-12 15:41 by pt_team",
-      "",
-      "ROM: System Bootstrap, Version 15.1(4)M4, RELEASE SOFTWARE (fc1)",
-      `${ios.cfg.hostname} uptime is ${uptime}`,
-      "System returned to ROM by power-on",
-      'System image file is "flash0:c2900-universalk9-mz.SPA.151-1.M4.bin"',
-      "Last reload type: Normal Reload",
-      "",
-      `Cisco ${ios.model} (revision 1.0) with 491520K/32768K bytes of memory.`,
-      `Processor board ID ${ios.serial}`,
-      `${ethernet.length} Gigabit Ethernet interfaces`,
-      "DRAM configuration is 64 bits wide with parity disabled.",
-      "255K bytes of non-volatile configuration memory.",
-      "249856K bytes of ATA System CompactFlash 0 (Read/Write)",
-      "",
-      "License Info:",
-      "",
-      "License UDI:",
-      "",
-      "-------------------------------------------------",
-      "Device#   PID                   SN",
-      "-------------------------------------------------",
-      `*0        ${ios.model.padEnd(22)}${ios.serial}`,
-      "",
-      "Technology Package License Information for Module:'c2900'",
-      "",
-      "----------------------------------------------------------------",
-      "Technology    Technology-package          Technology-package",
-      "              Current       Type          Next reboot",
-      "-----------------------------------------------------------------",
-      "ipbase        ipbasek9      Permanent     ipbasek9",
-      "security      None          None          None",
-      "uc            None          None          None",
-      "data          None          None          None",
-      "",
-      "Configuration register is 0x2102",
-    ];
-  }
-
-  const fast = ethernet.filter((ifc) => ifc.name.startsWith("Fast")).length;
-  const gig = ethernet.length - fast;
-  const base = ios.cfg.ifaces.find((ifc) => ifc.kind === "svi")?.mac ?? "000a.415b.7c01";
-  const baseMac = base.replace(/\./g, "").toUpperCase().match(/.{2}/g)!.join(":");
-  return [
-    "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE4, RELEASE SOFTWARE (fc1)",
-    "Technical Support: http://www.cisco.com/techsupport",
-    "Copyright (c) 1986-2013 by Cisco Systems, Inc.",
-    "Compiled Wed 26-Jun-13 02:49 by mnguyen",
-    "",
-    "ROM: Bootstrap program is C2960 boot loader",
-    "BOOTLDR: C2960 Boot Loader (C2960-HBOOT-M) Version 12.2(25r)FX, RELEASE SOFTWARE (fc4)",
-    "",
-    `${ios.cfg.hostname} uptime is ${uptime}`,
-    "System returned to ROM by power-on",
-    'System image file is "flash:c2960-lanbasek9-mz.150-2.SE4.bin"',
-    "",
-    `cisco ${ios.model} (PowerPC405) processor (revision B0) with 65536K bytes of memory.`,
-    `Processor board ID ${ios.serial}`,
-    "Last reset from power-on",
-    "1 Virtual Ethernet interface",
-    `${fast} FastEthernet interfaces`,
-    `${gig} Gigabit Ethernet interfaces`,
-    "The password-recovery mechanism is enabled.",
-    "",
-    "64K bytes of flash-simulated non-volatile configuration memory.",
-    `Base ethernet MAC Address       : ${baseMac}`,
-    "Motherboard assembly number     : 73-10390-03",
-    "Power supply part number        : 341-0097-02",
-    "Motherboard serial number       : FOC10093R12",
-    "Power supply serial number      : AZS1007032H",
-    "Model revision number           : B0",
-    "Motherboard revision number     : B0",
-    `Model number                    : ${ios.model}`,
-    `System serial number            : ${ios.serial}`,
-    "Top Assembly Part Number        : 800-27221-02",
-    "Top Assembly Revision Number    : A0",
-    "Version ID                      : V02",
-    "CLEI Code Number                : COM3L00BRA",
-    "Hardware Board Revision Number  : 0x01",
-    "",
-    "",
-    "Switch Ports Model              SW Version            SW Image",
-    "------ ----- -----              ----------            ----------",
-    `*    1 ${String(ethernet.length).padEnd(6)}${ios.model.padEnd(19)}15.0(2)SE4            C2960-LANBASEK9-M`,
-    "",
-    "Configuration register is 0xF",
-    "",
-  ];
+  return MODELS[dev.ios!.modelId].version(dev, uptimeText(now - dev.bootedAt));
 }
 
 export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
@@ -551,8 +465,8 @@ export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
       id: peerDev.ios.cfg.hostname,
       local: ifc.name,
       port: peer.iface,
-      cap: peerDev.kind === "router" ? "R" : "S",
-      platform: peerDev.kind === "router" ? "C2900" : "2960",
+      cap: peerDev.ios.family === "router" ? "R" : peerDev.ios.family === "l3switch" ? "R S I" : "S I",
+      platform: MODELS[peerDev.ios.modelId].platform,
       ip: peerIp,
       peer: peerDev,
     });
@@ -566,14 +480,12 @@ export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
         `Device ID: ${item.id}`,
         "Entry address(es): ",
         ...(item.ip ? [`  IP address: ${item.ip}`] : []),
-        `Platform: cisco ${item.peer.ios!.model}, Capabilities: ${item.cap === "R" ? "Router" : "Switch"}`,
+        `Platform: cisco ${item.peer.ios!.model}, Capabilities: ${item.cap === "R" ? "Router" : item.cap === "S I" ? "Switch IGMP" : "Router Switch IGMP"}`,
         `Interface: ${item.local}, Port ID (outgoing port): ${item.port}`,
         "Holdtime: 166",
         "",
         "Version :",
-        item.cap === "R"
-          ? "Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.1(4)M4, RELEASE SOFTWARE (fc2)"
-          : "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE4, RELEASE SOFTWARE (fc1)",
+        MODELS[item.peer.ios!.modelId].version(item.peer, "")[item.peer.ios!.modelId === "4331" || item.peer.ios!.modelId === "3650" ? 1 : 0],
         "",
         "advertisement version: 2",
         "Duplex: full",
@@ -624,7 +536,9 @@ export function showSpanningTree(t: Topology, dev: Device) {
     for (const port of ports) {
       const gig = port.name.startsWith("Gigabit");
       const number = Number(port.name.split("/").pop());
-      const portId = gig ? 24 + number : number;
+      const portId = dev.ios!.family === "l3switch"
+        ? (port.name.startsWith("GigabitEthernet1/1/") ? 24 + number : number)
+        : gig ? 24 + number : number;
       out.push(`${shortName(port.name).padEnd(17)}Desg FWD ${String(gig ? 4 : 19).padEnd(10)}${`128.${portId}`.padEnd(9)}P2p${port.switchport?.portfast ? " Edge" : ""}`);
     }
     out.push("");
@@ -634,7 +548,7 @@ export function showSpanningTree(t: Topology, dev: Device) {
 }
 
 export function showProtocols(t: Topology, dev: Device) {
-  const out = ["Global values:", `  Internet Protocol routing is ${dev.kind === "router" ? "enabled" : "disabled"}`];
+  const out = ["Global values:", `  Internet Protocol routing is ${routesPackets(dev) ? "enabled" : "disabled"}`];
   for (const ifc of dev.ios!.cfg.ifaces) {
     const state = ifState(t, dev, ifc);
     out.push(`${ifc.name} is ${state.status}, line protocol is ${state.protocol}`);

@@ -21,6 +21,7 @@ import {
 } from "../util";
 import type { Ctx, Node, Param } from "./parser";
 import { parseIfaceName } from "./parser";
+import { defaultSwitchport } from "../catalog";
 import {
   ospfRouterId,
   showArp,
@@ -342,7 +343,7 @@ const showNode: Node = k("show", "Show running system information", {
           children: [k("brief", "Brief summary of IP status and configuration", { run: (c) => c.out.push(...showIpIntBrief(c.t, c.dev)) })],
         }),
         k("ospf", "OSPF information", {
-          only: "router",
+          only: "routing",
           children: [
             k("neighbor", "Neighbor list", {
               run: (c) => {
@@ -686,7 +687,7 @@ function enterRange(c: Ctx) {
 
   for (const part of c.args[0].split(",")) {
     const compact = part.replace(/\s+/g, "");
-    const match = compact.match(/^([a-z]+)(\d+\/)?(\d+)(?:-(\d+))?$/i);
+    const match = compact.match(/^([a-z]+)((?:\d+\/)*)(\d+)(?:-(\d+))?$/i);
     if (!match) return rangeError(c);
     const prefix = match[2] ?? "";
     const first = Number(match[3]);
@@ -815,7 +816,7 @@ const globalRoots: Node[] = [
         children: [p(WORD, "Default domain name", { run: (c) => { c.cfg.domainName = c.neg ? undefined : c.args[0]; } })],
       }),
       k("route", "Establish static routes", {
-        only: "router",
+        only: "routing",
         children: [
           p(IP, "Destination prefix", {
             children: [
@@ -839,7 +840,7 @@ const globalRoots: Node[] = [
           }),
         ],
       }),
-      k("routing", "Enable IP routing", { only: "router", run: () => undefined }),
+      k("routing", "Enable IP routing", { only: "routing", run: (c) => { c.cfg.ipRouting = !c.neg; } }),
       k("ssh", "Configure ssh options", {
         children: [
           k("version", "Specify protocol version supported", {
@@ -874,7 +875,7 @@ const globalRoots: Node[] = [
     ],
   }),
   k("router", "Enable a routing process", {
-    only: "router",
+    only: "routing",
     children: [
       k("ospf", "Open Shortest Path First (OSPF)", {
         children: [
@@ -935,6 +936,10 @@ function setIpAddress(c: Ctx) {
   }
 
   for (const ifc of selected(c)) {
+    if (ifc.switchport) {
+      c.out.push("% IP addresses may not be configured on L2 links.");
+      continue;
+    }
     const clash = c.cfg.ifaces.find(
       (other) => other !== ifc && other.ip && other.mask && overlaps(ip, mask, other.ip, other.mask)
     );
@@ -997,6 +1002,31 @@ function setAllowed(c: Ctx, action: "set" | "add" | "remove" | "all") {
   }
 }
 
+function switchportOnly(nodes: Node[]): Node[] {
+  return nodes.map((node) => ({ ...node, avail: isSwitchport }));
+}
+
+/** "no switchport" turns an L3 switch port into a routed port; "switchport" turns it back. */
+function setRoutedPort(c: Ctx, routed: boolean) {
+  for (const ifc of selected(c)) {
+    if (ifc.kind !== "ethernet" || routed === !ifc.switchport) continue;
+    const up = physUp(c.t, c.dev, ifc);
+    if (routed) {
+      ifc.switchport = undefined;
+    } else {
+      ifc.switchport = defaultSwitchport();
+      ifc.ip = undefined;
+      ifc.mask = undefined;
+    }
+    if (up) {
+      c.log([
+        `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${ifc.name}, changed state to down`,
+        `%LINEPROTO-5-UPDOWN: Line protocol on Interface ${ifc.name}, changed state to up`,
+      ]);
+    }
+  }
+}
+
 const ifaceRoots: Node[] = [
   k("description", "Interface specific description", {
     runNo: (c) => { for (const ifc of selected(c)) ifc.description = undefined; },
@@ -1018,7 +1048,7 @@ const ifaceRoots: Node[] = [
     ],
   }),
   k("ip", "Interface Internet Protocol config commands", {
-    avail: isL3,
+    avail: (dev, s) => isL3(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
     children: [
       k("address", "Set the IP address of an interface", {
         runNo: (c) =>
@@ -1067,8 +1097,11 @@ const ifaceRoots: Node[] = [
     ],
   }),
   k("switchport", "Set switching mode characteristics", {
-    avail: isSwitchport,
-    children: [
+    avail: (dev, s) => isSwitchport(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
+    noOnly: "l3switch",
+    run: (c) => setRoutedPort(c, false),
+    runNo: (c) => setRoutedPort(c, true),
+    children: switchportOnly([
       k("access", "Set access mode characteristics of the interface", {
         children: [
           k("vlan", "Set VLAN when interface is in access mode", {
@@ -1103,6 +1136,10 @@ const ifaceRoots: Node[] = [
       }),
       k("trunk", "Set trunking characteristics of the interface", {
         children: [
+          k("encapsulation", "Set trunking encapsulation when interface is in trunking mode", {
+            only: "l3switch",
+            children: [k("dot1q", "Interface uses only 802.1q trunking encapsulation when trunking", { run: () => undefined })],
+          }),
           k("allowed", "Set allowed VLAN characteristics when interface is in trunking mode", {
             children: [
               k("vlan", "Set allowed VLANs when interface is in trunking mode", {
@@ -1126,7 +1163,7 @@ const ifaceRoots: Node[] = [
           }),
         ],
       }),
-    ],
+    ]),
   }),
 ];
 

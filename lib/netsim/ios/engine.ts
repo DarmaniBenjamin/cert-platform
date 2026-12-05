@@ -1,4 +1,5 @@
 import type { Device, IosConfig, IosMode, Pending, Topology } from "../types";
+import { MODELS } from "../catalog";
 import { ifState } from "../net";
 import { clone } from "../util";
 import { execTree, globalTree, trees } from "./commands";
@@ -94,63 +95,7 @@ function askUsername(dev: Device, attempts: number) {
 }
 
 function bootLines(t: Topology, dev: Device) {
-  const router = dev.kind === "router";
-  const lines = router
-    ? [
-        "System Bootstrap, Version 15.1(4)M4, RELEASE SOFTWARE (fc1)",
-        "Technical Support: http://www.cisco.com/techsupport",
-        "Copyright (c) 2010 by cisco Systems, Inc.",
-        "Total memory size = 512 MB - On-board = 512 MB, DIMM0 = 0 MB",
-        "CISCO2911/K9 platform with 524288 Kbytes of main memory",
-        "Main memory is configured to 72/-1(On-board/DIMM0) bit mode with ECC disabled",
-        "",
-        "Readonly ROMMON initialized",
-        "program load complete, entry point: 0x80803000, size: 0x1b340",
-        "",
-        "Self decompressing the image :",
-        "########################################################################## [OK]",
-        "",
-        "Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.1(4)M4, RELEASE SOFTWARE (fc2)",
-        "Technical Support: http://www.cisco.com/techsupport",
-        "Copyright (c) 1986-2012 by Cisco Systems, Inc.",
-        "Compiled Thurs 5-Jan-12 15:41 by pt_team",
-        "",
-        "Cisco CISCO2911/K9 (revision 1.0) with 491520K/32768K bytes of memory.",
-        `Processor board ID ${dev.ios!.serial}`,
-        "3 Gigabit Ethernet interfaces",
-        "DRAM configuration is 64 bits wide with parity disabled.",
-        "255K bytes of non-volatile configuration memory.",
-        "249856K bytes of ATA System CompactFlash 0 (Read/Write)",
-        "",
-      ]
-    : [
-        "C2960 Boot Loader (C2960-HBOOT-M) Version 12.2(25r)FX, RELEASE SOFTWARE (fc4)",
-        "Cisco WS-C2960-24TT (RC32300) processor (revision C0) with 21039K bytes of memory.",
-        "2960-24TT starting...",
-        "Base ethernet MAC Address: 000A.415B.7C01",
-        "Xmodem file system is available.",
-        "Initializing Flash...",
-        "flashfs[0]: 1 files, 0 directories",
-        "flashfs[0]: 0 orphaned files, 0 orphaned directories",
-        "flashfs[0]: Total bytes: 64016384",
-        "flashfs[0]: Bytes used: 4414921",
-        "flashfs[0]: Bytes available: 59601463",
-        "flashfs[0]: flashfs fsck took 1 seconds.",
-        "...done Initializing Flash.",
-        "",
-        'Loading "flash:/c2960-lanbasek9-mz.150-2.SE4.bin"...',
-        "########################################################################## [OK]",
-        "",
-        "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE4, RELEASE SOFTWARE (fc1)",
-        "Technical Support: http://www.cisco.com/techsupport",
-        "Copyright (c) 1986-2013 by Cisco Systems, Inc.",
-        "Compiled Wed 26-Jun-13 02:49 by mnguyen",
-        "",
-        `cisco ${dev.ios!.model} (PowerPC405) processor (revision B0) with 65536K bytes of memory.`,
-        "24 FastEthernet interfaces",
-        "2 Gigabit Ethernet interfaces",
-        "",
-      ];
+  const lines = MODELS[dev.ios!.modelId].boot(dev);
 
   const linkLines: string[] = [];
   for (const ifc of dev.ios!.cfg.ifaces) {
@@ -254,6 +199,52 @@ function makeCtx(t: Topology, dev: Device, now: number, out: string[], raw: stri
   return ctx;
 }
 
+const MODIFIERS = ["begin", "exclude", "include", "section"] as const;
+
+/** Split "show run | include ospf" into the command and an output filter. */
+function splitPipe(line: string, caretOffset: number, out: string[]) {
+  const bar = line.indexOf("|");
+  if (bar < 0) return { command: line, filter: null as ((lines: string[]) => string[]) | null };
+
+  const command = line.slice(0, bar);
+  const rest = line.slice(bar + 1);
+  const match = rest.match(/^\s*(\S+)\s*(.*)$/);
+  const word = match?.[1].toLowerCase() ?? "";
+  const kinds = MODIFIERS.filter((item) => item.startsWith(word));
+  const pattern = match?.[2] ?? "";
+
+  if (!word || kinds.length !== 1 || !pattern) {
+    const pos = bar + 1 + (rest.length - rest.trimStart().length) + (word && kinds.length === 1 ? match![1].length + 1 : 0);
+    out.push(`${" ".repeat(caretOffset + pos)}^`, word && kinds.length === 1 ? "% Incomplete command." : "% Invalid input detected at '^' marker.", "");
+    return null;
+  }
+
+  let regex: RegExp;
+  try {
+    regex = new RegExp(pattern);
+  } catch {
+    regex = new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  }
+
+  const kind = kinds[0];
+  const filter = (lines: string[]) => {
+    if (kind === "include") return lines.filter((item) => regex.test(item));
+    if (kind === "exclude") return lines.filter((item) => !regex.test(item));
+    if (kind === "begin") {
+      const start = lines.findIndex((item) => regex.test(item));
+      return start < 0 ? [] : lines.slice(start);
+    }
+    const result: string[] = [];
+    let keep = false;
+    for (const item of lines) {
+      if (!item.startsWith(" ")) keep = regex.test(item);
+      if (keep) result.push(item);
+    }
+    return result;
+  };
+  return { command, filter };
+}
+
 function runLine(
   t: Topology,
   dev: Device,
@@ -265,6 +256,16 @@ function runLine(
   options: { execAsPriv?: boolean; fallback?: boolean } = {}
 ) {
   const ios = dev.ios!;
+  const execRoots = roots === execTree;
+  if (execRoots && line.includes("|")) {
+    const piped = splitPipe(line, caretOffset, out);
+    if (!piped) return;
+    const buffer: string[] = [];
+    runLine(t, dev, now, piped.command, roots, buffer, caretOffset, options);
+    out.push(...(piped.filter ? piped.filter(buffer) : buffer));
+    return;
+  }
+
   const tokens = tokenize(line);
   if (!tokens.length) return;
 

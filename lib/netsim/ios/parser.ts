@@ -1,4 +1,5 @@
 import type { Device, IosConfig, IosDevice, IosSession, Pending, Topology } from "../types";
+import { MODELS, capabilities } from "../catalog";
 import { isIp } from "../util";
 
 export interface Ctx {
@@ -39,9 +40,12 @@ export interface Node {
   children?: Node[];
   run?: Handler;
   runNo?: Handler;
-  only?: "router" | "switch";
+  /** Capability required: router, switch, routing (router or L3 switch), l3switch, l2switch. */
+  only?: "router" | "switch" | "routing" | "l3switch" | "l2switch";
   priv?: boolean;
   avail?: (dev: Device, s: IosSession) => boolean;
+  /** Capability required for the "no" form of this command. */
+  noOnly?: "router" | "switch" | "routing" | "l3switch" | "l2switch";
 }
 
 export interface Token {
@@ -59,20 +63,8 @@ export function tokenize(input: string): Token[] {
 
 /* ---------- interface names ---------- */
 
-const IFACE_TYPES: Record<"router" | "switch", { name: string; help: string }[]> = {
-  router: [
-    { name: "GigabitEthernet", help: "GigabitEthernet IEEE 802.3z" },
-    { name: "Loopback", help: "Loopback interface" },
-  ],
-  switch: [
-    { name: "FastEthernet", help: "FastEthernet IEEE 802.3" },
-    { name: "GigabitEthernet", help: "GigabitEthernet IEEE 802.3z" },
-    { name: "Vlan", help: "Catalyst Vlans" },
-  ],
-};
-
 export function ifaceTypes(dev: Device) {
-  return IFACE_TYPES[dev.kind === "router" ? "router" : "switch"];
+  return MODELS[dev.ios!.modelId].ifaceTypes;
 }
 
 /** Resolve "g0/0", "gig 0/0", "vlan1", "lo 0" into a canonical interface name. */
@@ -148,7 +140,7 @@ export type WalkResult =
   | { ok: false; kind: "invalid" | "ambiguous" | "unknown" | "incomplete"; pos: number };
 
 function usable(node: Node, dev: Device, s: IosSession) {
-  if (node.only && node.only !== dev.kind) return false;
+  if (node.only && !capabilities(dev).includes(node.only)) return false;
   if (node.priv && s.mode === "user") return false;
   if (node.avail && !node.avail(dev, s)) return false;
   return true;
@@ -163,7 +155,9 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
     const lower = token.text.toLowerCase();
-    const options = candidates.filter((item) => usable(item, dev, s));
+    const options = candidates.filter(
+      (item) => usable(item, dev, s) && !(neg && item.noOnly && !capabilities(dev).includes(item.noOnly))
+    );
     const keywords = options.filter((item) => item.kw && item.kw.toLowerCase().startsWith(lower));
     let chosen = keywords.find((item) => item.kw!.toLowerCase() === lower);
 

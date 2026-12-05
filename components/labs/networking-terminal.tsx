@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Lab } from "@/lib/netsim/lab";
+import { LABS, findLab } from "@/lib/netsim/labs";
+import { MODELS } from "@/lib/netsim/catalog";
 
 const TERMINAL_FONT = {
   fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
-const QUICK_COMMANDS: Record<"pc" | "router" | "switch", string[]> = {
+const QUICK_COMMANDS: Record<"pc" | "router" | "l2switch" | "l3switch", string[]> = {
   pc: ["ipconfig", "ipconfig /all", "ping 192.168.1.1", "tracert 192.168.1.1", "arp -a"],
   router: [
     "enable",
@@ -20,22 +22,37 @@ const QUICK_COMMANDS: Record<"pc" | "router" | "switch", string[]> = {
     "show ip route",
     "copy running-config startup-config",
   ],
-  switch: [
+  l2switch: [
     "enable",
     "configure terminal",
     "vlan 10",
     "interface fastethernet0/1",
     "switchport mode access",
     "switchport access vlan 10",
+    "interface gigabitethernet0/1",
+    "switchport mode trunk",
     "show vlan brief",
-    "show interfaces status",
+    "show interfaces trunk",
     "show mac address-table",
+  ],
+  l3switch: [
+    "enable",
+    "configure terminal",
+    "ip routing",
+    "vlan 10",
+    "interface vlan 10",
+    "ip address 192.168.10.1 255.255.255.0",
+    "interface gigabitethernet1/0/24",
+    "no switchport",
+    "show ip route",
+    "show interfaces status",
+    "show vlan brief",
   ],
 };
 
 export function NetworkingTerminal() {
-  const [lab, setLab] = useState(() => new Lab());
-  const [active, setActive] = useState("router");
+  const [lab, setLab] = useState(() => new Lab(LABS[0]));
+  const [active, setActive] = useState(() => LABS[0].start ?? LABS[0].devices[0].id);
   const [input, setInput] = useState("");
   const [, setVersion] = useState(0);
   const [histories, setHistories] = useState<Record<string, string[]>>({});
@@ -125,17 +142,40 @@ export function NetworkingTerminal() {
     }
   }
 
-  function resetLab() {
-    setLab(new Lab());
+  function loadLab(id: string) {
+    const next = new Lab(findLab(id));
+    setLab(next);
+    setActive(next.startDevice);
     setHistories({});
     setHistoryIndex(-1);
     setInput("");
     inputRef.current?.focus();
   }
 
+  const quickKey = device.kind === "pc" ? "pc" : device.ios!.family;
+
   return (
+    <div className="space-y-6">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {LABS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => loadLab(item.id)}
+          className={`rounded-2xl border p-4 text-left transition ${
+            lab.spec.id === item.id
+              ? "border-emerald-500 bg-emerald-500/10"
+              : "border-border bg-surface hover:border-emerald-500/50"
+          }`}
+        >
+          <span className="text-[10px] font-semibold tracking-widest text-emerald-500">{item.level}</span>
+          <p className="mt-1 text-sm font-semibold">{item.title}</p>
+          <p className="mt-1 text-xs leading-5 text-muted">{item.summary}</p>
+        </button>
+      ))}
+    </div>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-[#0b1110] shadow-xl">
+      <section className="min-w-0 self-start overflow-hidden rounded-2xl border border-border bg-[#0b1110] shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#111a17] px-5 py-4">
           <div className="flex items-center gap-3">
             <div className="flex gap-1.5">
@@ -150,8 +190,6 @@ export function NetworkingTerminal() {
 
         <div className="flex flex-wrap gap-2 border-b border-white/10 bg-[#0e1714] px-5 py-3">
           {lab.order.map((id) => {
-            const item = lab.device(id);
-            const hostname = lab.hostname(id);
             return (
               <button
                 key={id}
@@ -163,17 +201,12 @@ export function NetworkingTerminal() {
                     : "border border-white/10 text-white/65 hover:border-emerald-500/50 hover:text-white"
                 }`}
               >
-                {item.label}
-                {item.kind !== "pc" && hostname !== item.label ? ` · ${hostname}` : ""}
+                {lab.displayName(id)}
               </button>
             );
           })}
           <span className="ml-auto self-center text-[10px] text-white/40">
-            {device.kind === "pc"
-              ? "Windows Command Prompt"
-              : device.kind === "router"
-                ? "Cisco 2911 · IOS 15.1"
-                : "Catalyst 2960 · IOS 15.0"}
+            {device.kind === "pc" ? "Windows Command Prompt" : MODELS[device.ios!.modelId].label}
           </span>
         </div>
 
@@ -230,7 +263,7 @@ export function NetworkingTerminal() {
             </button>
             <button
               type="button"
-              onClick={resetLab}
+              onClick={() => loadLab(lab.spec.id)}
               className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/60 transition hover:border-red-400/50 hover:text-red-300"
             >
               Reset lab
@@ -241,23 +274,35 @@ export function NetworkingTerminal() {
 
       <aside className="space-y-5">
         <div className="rounded-2xl border border-border bg-surface p-5">
+          <p className="text-xs font-semibold tracking-widest text-emerald-500">LAB OBJECTIVES</p>
+          <ol className="mt-3 list-decimal space-y-2 pl-4 text-xs leading-5 text-muted">
+            {lab.spec.objectives.map((objective) => (
+              <li key={objective}>{objective}</li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-surface p-5">
           <p className="text-xs font-semibold tracking-widest text-emerald-500">LAB TOPOLOGY</p>
           <div style={TERMINAL_FONT} className="mt-4 space-y-2 text-[11px] leading-5 text-muted">
-            <p>
-              <span className="text-foreground">{lab.hostname("router")}</span> Gi0/0 ── Gi0/1{" "}
-              <span className="text-foreground">{lab.hostname("switch")}</span>
-            </p>
-            <p>
-              <span className="text-foreground">PC1</span> Fa0 ── Fa0/1 <span className="text-foreground">{lab.hostname("switch")}</span>
-            </p>
-            <p>
-              <span className="text-foreground">PC2</span> Fa0 ── Fa0/2 <span className="text-foreground">{lab.hostname("switch")}</span>
-            </p>
+            {lab.cabling().map((cable, index) => (
+              <p key={index}>
+                <span className="text-foreground">{cable.a}</span> {cable.aIf} ── {cable.bIf}{" "}
+                <span className="text-foreground">{cable.b}</span>
+              </p>
+            ))}
           </div>
           <div className="mt-4 space-y-1 border-t border-border pt-4 text-xs text-muted">
-            <p>PC1: <code>{lab.device("pc1").pc!.ip || "no IP"}</code></p>
-            <p>PC2: <code>{lab.device("pc2").pc!.ip || "no IP"}</code></p>
-            <p>Gateway: <code>{lab.device("pc1").pc!.gateway || "not set"}</code></p>
+            {lab.order
+              .filter((id) => lab.device(id).kind === "pc")
+              .map((id) => {
+                const host = lab.device(id).pc!;
+                return (
+                  <p key={id}>
+                    {host.hostname}: <code>{host.ip || "no IP"}</code> gw <code>{host.gateway || "none"}</code>
+                  </p>
+                );
+              })}
           </div>
         </div>
 
@@ -265,7 +310,7 @@ export function NetworkingTerminal() {
           <p className="text-xs font-semibold tracking-widest text-emerald-500">QUICK COMMANDS</p>
           <p className="mt-1 text-xs leading-5 text-muted">Click to place a command on the prompt.</p>
           <div className="mt-4 space-y-2">
-            {QUICK_COMMANDS[device.kind].map((command) => (
+            {QUICK_COMMANDS[quickKey].map((command) => (
               <button
                 key={command}
                 type="button"
@@ -288,6 +333,7 @@ export function NetworkingTerminal() {
           </p>
         </div>
       </aside>
+    </div>
     </div>
   );
 }

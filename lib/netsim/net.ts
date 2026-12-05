@@ -1,4 +1,5 @@
 import type { Device, Iface, LinkEnd, Topology } from "./types";
+import { routesPackets } from "./catalog";
 import { ipToInt, maskToPrefix, networkOf, parseVlanList, sameSubnet } from "./util";
 
 export type IfState = {
@@ -52,7 +53,35 @@ export function trunkAllows(ifc: Iface, vlan: number) {
 }
 
 export function isTrunk(ifc: Iface) {
-  return ifc.switchport?.mode === "trunk";
+  return ifc.switchport?.mode === "trunk" || !!ifc.switchport?.dtpTrunk;
+}
+
+/**
+ * Dynamic Trunking Protocol: a dynamic port becomes a trunk when the other
+ * side is trunk/desirable, or when it is desirable and the other side is
+ * trunk/desirable/auto. Nonegotiate ports send no DTP frames.
+ */
+export function recomputeDtp(t: Topology) {
+  for (const dev of Object.values(t.devices)) {
+    for (const port of dev.ios?.cfg.ifaces ?? []) {
+      const sp = port.switchport;
+      if (!sp) continue;
+      sp.dtpTrunk = false;
+      if (!sp.mode.startsWith("dynamic") || port.shutdown) continue;
+
+      const peer = peerOf(t, dev.id, port.name);
+      const peerDev = peer ? t.devices[peer.device] : undefined;
+      const remote = peerDev?.ios ? findIface(peerDev, peer!.iface) : undefined;
+      const rsp = remote?.switchport;
+      if (!rsp || remote!.shutdown || rsp.nonegotiate) continue;
+
+      const desirable = sp.mode === "dynamic desirable";
+      sp.dtpTrunk =
+        rsp.mode === "trunk" ||
+        rsp.mode === "dynamic desirable" ||
+        (desirable && rsp.mode === "dynamic auto");
+    }
+  }
 }
 
 export function portVlan(ifc: Iface) {
@@ -113,41 +142,91 @@ export function ownerOf(t: Topology, ip: string) {
 
 /* ---------- Layer 2 ---------- */
 
-type Attachment =
+type Entry =
   | { kind: "switch"; sw: Device; vlan: number; port?: Iface }
   | { kind: "direct"; peer: LinkEnd };
 
-function attachment(t: Topology, dev: Device, ifaceName: string): Attachment | null {
-  if (dev.kind === "switch") {
-    const ifc = findIface(dev, ifaceName);
-    if (ifc?.kind === "svi") return { kind: "switch", sw: dev, vlan: Number(ifc.name.slice(4)) };
-  }
+/** VLAN an untagged frame belongs to when it arrives on a switchport. */
+function untaggedVlan(port: Iface) {
+  const sp = port.switchport!;
+  return isTrunk(port) ? sp.nativeVlan : sp.accessVlan;
+}
 
-  if (dev.ios) {
-    const ifc = findIface(dev, ifaceName);
-    if (!ifc || !physUp(t, dev, ifc)) return null;
+/** Where a frame sent out of (dev, iface) enters the switching fabric. */
+function entry(t: Topology, dev: Device, ifaceName: string): Entry | null {
+  const own = dev.ios ? findIface(dev, ifaceName) : undefined;
+  if (own?.kind === "svi") {
+    const vlan = Number(own.name.slice(4));
+    return vlanExists(dev, vlan) ? { kind: "switch", sw: dev, vlan } : null;
   }
+  if (dev.ios && (!own || !physUp(t, dev, own))) return null;
 
   const peer = peerOf(t, dev.id, ifaceName);
   if (!peer) return null;
   const peerDev = t.devices[peer.device];
+  const port = peerDev.ios ? findIface(peerDev, peer.iface) : undefined;
 
-  if (peerDev.kind === "switch") {
-    const port = findIface(peerDev, peer.iface);
-    if (!port || !physUp(t, peerDev, port)) return null;
-    const vlan = portVlan(port);
-    if (vlan === null || !vlanExists(peerDev, vlan)) return null;
-    if (isTrunk(port) && !trunkAllows(port, vlan)) return null;
+  if (peerDev.kind === "switch" && port?.switchport) {
+    if (!physUp(t, peerDev, port)) return null;
+    const vlan = untaggedVlan(port);
+    if (!vlanExists(peerDev, vlan) || (isTrunk(port) && !trunkAllows(port, vlan))) return null;
     return { kind: "switch", sw: peerDev, vlan, port };
   }
 
   return { kind: "direct", peer };
 }
 
-function learnMac(sw: Device, vlan: number, mac: string, port?: Iface) {
-  if (!port) return;
+/**
+ * Flood a frame through the VLAN starting at (sw, vlan) and return every
+ * Layer 3 endpoint it reaches. Source MACs are learned along the way.
+ */
+function flood(t: Topology, start: Extract<Entry, { kind: "switch" }>, mac: string) {
+  const endpoints = new Set<string>();
+  const seen = new Set<string>();
+  const queue: { sw: Device; vlan: number; ingress?: Iface }[] = [{ sw: start.sw, vlan: start.vlan, ingress: start.port }];
+
+  while (queue.length) {
+    const { sw, vlan, ingress } = queue.shift()!;
+    const key = `${sw.id}|${vlan}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (ingress) learnMac(sw, vlan, mac, ingress);
+
+    const sviName = `Vlan${vlan}`;
+    if (findIface(sw, sviName)) endpoints.add(`${sw.id}|${sviName}`);
+
+    for (const port of sw.ios!.cfg.ifaces) {
+      if (port.kind !== "ethernet" || !port.switchport || port === ingress) continue;
+      if (!portInVlan(port, vlan) || !physUp(t, sw, port)) continue;
+      const tagged = isTrunk(port) && port.switchport.nativeVlan !== vlan;
+
+      const peer = peerOf(t, sw.id, port.name);
+      if (!peer) continue;
+      const peerDev = t.devices[peer.device];
+      const peerPort = peerDev.ios ? findIface(peerDev, peer.iface) : undefined;
+
+      if (peerDev.kind === "switch" && peerPort?.switchport) {
+        if (!physUp(t, peerDev, peerPort)) continue;
+        let nextVlan: number;
+        if (tagged) {
+          if (!isTrunk(peerPort) || !trunkAllows(peerPort, vlan)) continue;
+          nextVlan = vlan;
+        } else {
+          nextVlan = untaggedVlan(peerPort);
+        }
+        if (vlanExists(peerDev, nextVlan)) queue.push({ sw: peerDev, vlan: nextVlan, ingress: peerPort });
+      } else if (!tagged) {
+        endpoints.add(`${peer.device}|${peer.iface}`);
+      }
+    }
+  }
+
+  return endpoints;
+}
+
+function learnMac(sw: Device, vlan: number, mac: string, port: Iface) {
   const short = shortName(port.name);
-  sw.macTable = sw.macTable.filter((entry) => !(entry.mac === mac && entry.vlan === vlan));
+  sw.macTable = sw.macTable.filter((item) => !(item.mac === mac && item.vlan === vlan));
   sw.macTable.push({ vlan, mac, port: short });
 }
 
@@ -156,19 +235,17 @@ export function l2Reach(
   a: { dev: Device; ifc: L3If },
   b: { dev: Device; ifc: L3If }
 ) {
-  const left = attachment(t, a.dev, a.ifc.name);
-  const right = attachment(t, b.dev, b.ifc.name);
+  const left = entry(t, a.dev, a.ifc.name);
+  const right = entry(t, b.dev, b.ifc.name);
   if (!left || !right) return false;
 
-  if (left.kind === "direct") {
-    return left.peer.device === b.dev.id && left.peer.iface === b.ifc.name;
+  if (left.kind === "direct" || right.kind === "direct") {
+    return left.kind === "direct" && left.peer.device === b.dev.id && left.peer.iface === b.ifc.name;
   }
 
-  if (right.kind !== "switch") return false;
-  if (left.sw.id !== right.sw.id || left.vlan !== right.vlan) return false;
-
-  learnMac(left.sw, left.vlan, a.ifc.mac, left.port);
-  learnMac(right.sw, right.vlan, b.ifc.mac, right.port);
+  const reached = flood(t, left, a.ifc.mac);
+  if (!reached.has(`${b.dev.id}|${b.ifc.name}`)) return false;
+  flood(t, right, b.ifc.mac);
   return true;
 }
 
@@ -241,7 +318,7 @@ interface Egress {
 export function egress(t: Topology, dev: Device, dst: string): Egress | null {
   const ifaces = l3Ifaces(t, dev);
 
-  if (dev.kind !== "router") {
+  if (!routesPackets(dev)) {
     const direct = ifaces.find((ifc) => sameSubnet(ifc.ip, dst, ifc.mask));
     if (direct) return { ifc: direct, nextHop: dst };
 
@@ -298,8 +375,8 @@ export function forward(t: Topology, dev: Device, dst: string, depth = 0): Forwa
   dev.arp[eg.nextHop] = owner.ifc.mac;
   owner.dev.arp[eg.ifc.ip] = eg.ifc.mac;
 
-  if (eg.nextHop === dst) return { ok: true, hops: [dst], arpMiss, srcIp: eg.ifc.ip };
-  if (owner.dev.kind !== "router") {
+  if (eg.nextHop === dst || owns(t, owner.dev, dst)) return { ok: true, hops: [dst], arpMiss, srcIp: eg.ifc.ip };
+  if (!routesPackets(owner.dev)) {
     return { ok: false, reason: "drop", hops: [eg.nextHop], arpMiss, srcIp: eg.ifc.ip };
   }
 

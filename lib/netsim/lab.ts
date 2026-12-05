@@ -1,89 +1,31 @@
-import type { Device, Iface, IosConfig, LineConfig, Link, Topology } from "./types";
+import type { Device, Link, ModelId, Topology } from "./types";
+import { MODELS } from "./catalog";
 import { iosBoot, iosComplete, iosCtrlZ, iosHelp, iosPrompt, iosSubmit } from "./ios/engine";
+import { LABS, type LabSpec } from "./labs";
+import { recomputeDtp, shortName } from "./net";
 import { PC_PROMPT, pcSubmit } from "./pc";
 import { clone } from "./util";
 
-const defaultLine = (login: LineConfig["login"]): LineConfig => ({ login, loggingSync: false });
+const SERIALS: Record<ModelId, string> = {
+  "2911": "FTX1524",
+  "4331": "FLM2141",
+  "2960": "FOC1033",
+  "3650": "FDO2031",
+};
 
-function baseConfig(hostname: string, ifaces: Iface[], vlans: IosConfig["vlans"]): IosConfig {
-  return {
-    hostname,
-    servicePasswordEncryption: false,
-    domainLookup: true,
-    users: [],
-    ifaces,
-    con: defaultLine("none"),
-    vty: defaultLine("password"),
-    vtyLast: 4,
-    routes: [],
-    vlans,
-    ospf: [],
-  };
-}
-
-function routerConfig(): IosConfig {
-  const ifaces: Iface[] = [0, 1, 2].map((index) => ({
-    name: `GigabitEthernet0/${index}`,
-    kind: "ethernet",
-    mac: `0001.6400.1a0${index + 1}`,
-    hardware: "CN Gigabit Ethernet",
-    bandwidth: 1000000,
-    shutdown: true,
-    method: "unset",
-    duplex: "auto",
-    speed: "auto",
-  }));
-  return baseConfig("Router", ifaces, []);
-}
-
-function switchConfig(): IosConfig {
-  const ports: Iface[] = [];
-  const port = (name: string, index: number, gig: boolean): Iface => ({
-    name,
-    kind: "ethernet",
-    mac: `000a.415b.7c${(index + 2).toString(16).padStart(2, "0")}`,
-    hardware: gig ? "Gigabit Ethernet" : "Fast Ethernet",
-    bandwidth: gig ? 1000000 : 100000,
-    shutdown: false,
-    method: "unset",
-    duplex: "auto",
-    speed: "auto",
-    switchport: { mode: "dynamic auto", accessVlan: 1, nativeVlan: 1, allowed: "all", nonegotiate: false, portfast: false },
-  });
-
-  for (let index = 1; index <= 24; index++) ports.push(port(`FastEthernet0/${index}`, index - 1, false));
-  for (let index = 1; index <= 2; index++) ports.push(port(`GigabitEthernet0/${index}`, 23 + index, true));
-  ports.push({
-    name: "Vlan1",
-    kind: "svi",
-    mac: "000a.415b.7c01",
-    hardware: "CPU Interface",
-    bandwidth: 100000,
-    shutdown: true,
-    method: "unset",
-    duplex: "auto",
-    speed: "auto",
-  });
-
-  return baseConfig("Switch", ports, [
-    { id: 1, name: "default" },
-    { id: 1002, name: "fddi-default" },
-    { id: 1003, name: "token-ring-default" },
-    { id: 1004, name: "fddinet-default" },
-    { id: 1005, name: "trnet-default" },
-  ]);
-}
-
-function iosDevice(id: string, label: string, kind: "router" | "switch", now: number): Device {
-  const cfg = kind === "router" ? routerConfig() : switchConfig();
+function iosDevice(id: string, label: string, model: ModelId, seed: number, now: number): Device {
+  const info = MODELS[model];
+  const cfg = info.config(seed);
   return {
     id,
     label,
-    kind,
+    kind: info.kind,
     ios: {
-      kind,
-      model: kind === "router" ? "CISCO2911/K9" : "WS-C2960-24TT-L",
-      serial: kind === "router" ? "FTX152400KS" : "FOC1033Z1EY",
+      kind: info.kind,
+      family: info.family,
+      modelId: model,
+      model: info.pid,
+      serial: `${SERIALS[model]}${String(seed).padStart(2, "0")}KS`,
       cfg,
       factory: clone(cfg),
       startup: null,
@@ -97,12 +39,13 @@ function iosDevice(id: string, label: string, kind: "router" | "switch", now: nu
   };
 }
 
-function pcDevice(id: string, hostname: string, ip: string, mac: string, now: number): Device {
+function pcDevice(id: string, hostname: string, ip: string, mask: string, gateway: string, seed: number, now: number): Device {
+  const mac = `0060.2f${(0x80 + seed).toString(16)}.4a${(0xb0 + seed).toString(16)}`;
   return {
     id,
     label: hostname,
     kind: "pc",
-    pc: { hostname, ip, mask: "255.255.255.0", gateway: "192.168.1.1", dns: "", mac, ifaceName: "FastEthernet0" },
+    pc: { hostname, ip, mask, gateway, dns: "", mac, ifaceName: "FastEthernet0" },
     arp: {},
     macTable: [],
     screen: ["Microsoft Windows [Version 10.0.19045.4529]", "(c) Microsoft Corporation. All rights reserved.", ""],
@@ -112,26 +55,31 @@ function pcDevice(id: string, hostname: string, ip: string, mac: string, now: nu
 }
 
 export class Lab implements Topology {
+  spec: LabSpec;
   devices: Record<string, Device>;
   links: Link[];
   order: string[];
 
-  constructor(now = performance.now()) {
-    const devices = [
-      pcDevice("pc1", "PC1", "192.168.1.10", "0060.2f84.4ab6", now),
-      pcDevice("pc2", "PC2", "192.168.1.11", "00d0.ba21.3c07", now),
-      iosDevice("router", "Router", "router", now),
-      iosDevice("switch", "Switch", "switch", now),
-    ];
+  constructor(spec: LabSpec = LABS[0], now = performance.now()) {
+    this.spec = spec;
+    const devices = spec.devices.map((item, index) =>
+      item.model === "pc"
+        ? pcDevice(item.id, item.label, item.ip, item.mask, item.gateway, index + 1, now)
+        : iosDevice(item.id, item.label, item.model, index + 1, now)
+    );
     this.devices = Object.fromEntries(devices.map((dev) => [dev.id, dev]));
     this.order = devices.map((dev) => dev.id);
-    this.links = [
-      { a: { device: "router", iface: "GigabitEthernet0/0" }, b: { device: "switch", iface: "GigabitEthernet0/1" } },
-      { a: { device: "pc1", iface: "FastEthernet0" }, b: { device: "switch", iface: "FastEthernet0/1" } },
-      { a: { device: "pc2", iface: "FastEthernet0" }, b: { device: "switch", iface: "FastEthernet0/2" } },
-    ];
+    this.links = spec.links.map(([deviceA, ifaceA, deviceB, ifaceB]) => ({
+      a: { device: deviceA, iface: ifaceA },
+      b: { device: deviceB, iface: ifaceB },
+    }));
 
+    recomputeDtp(this);
     for (const dev of devices) if (dev.ios) iosBoot(this, dev, now);
+  }
+
+  get startDevice() {
+    return this.spec.start && this.devices[this.spec.start] ? this.spec.start : this.order[0];
   }
 
   device(id: string) {
@@ -151,6 +99,7 @@ export class Lab implements Topology {
     const dev = this.devices[id];
     if (dev.kind === "pc") pcSubmit(this, dev, line);
     else iosSubmit(this, dev, line, performance.now());
+    recomputeDtp(this);
   }
 
   /** IOS "?" help. Returns false for devices without context help. */
@@ -170,6 +119,7 @@ export class Lab implements Topology {
   ctrlZ(id: string) {
     const dev = this.devices[id];
     if (dev.ios) iosCtrlZ(dev);
+    recomputeDtp(this);
   }
 
   clearScreen(id: string) {
@@ -179,5 +129,22 @@ export class Lab implements Topology {
   hostname(id: string) {
     const dev = this.devices[id];
     return dev.ios?.cfg.hostname ?? dev.pc!.hostname;
+  }
+
+  /** Configured hostname, or the lab's name for the device while it still has the factory name. */
+  displayName(id: string) {
+    const dev = this.devices[id];
+    const host = this.hostname(id);
+    return dev.ios && (host === "Router" || host === "Switch") ? dev.label : host;
+  }
+
+  /** Cabling as readable parts, e.g. R1 Gi0/1 ── Gi0/0/1 R2. */
+  cabling() {
+    return this.links.map((link) => ({
+      a: this.displayName(link.a.device),
+      aIf: link.a.iface === "FastEthernet0" ? "Fa0" : shortName(link.a.iface),
+      b: this.displayName(link.b.device),
+      bIf: link.b.iface === "FastEthernet0" ? "Fa0" : shortName(link.b.iface),
+    }));
   }
 }
