@@ -54,6 +54,7 @@ export default async function CoursePage({
             </div>
             <div className="mt-10 flex flex-wrap gap-4">
               <Link href={`/courses/${slug}/learn`} className="rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Start learning →</Link>
+              <Link href={`/courses/${slug}/assessments`} className="rounded-full border border-border px-7 py-3.5 text-sm font-medium transition hover:border-emerald-400/40">Assessments & Practice →</Link>
               <a href="#curriculum" className="rounded-full border border-border px-7 py-3.5 text-sm font-medium transition hover:border-emerald-400/40">View curriculum</a>
             </div>
           </div>
