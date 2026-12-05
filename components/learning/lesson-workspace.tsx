@@ -117,6 +117,15 @@ export function LessonWorkspace({
             <p className="mt-1 text-xs text-muted">{courseFullName}</p>
           </div>
 
+          {!previewMode && (
+            <Link
+              href={`/courses/${courseSlug}/assessments`}
+              className="rounded-full border border-border px-4 py-2 text-xs font-medium transition hover:border-emerald-500/40"
+            >
+              Assessments & Practice
+            </Link>
+          )}
+
           <button
             type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
