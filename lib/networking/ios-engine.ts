@@ -90,7 +90,7 @@ function commandTree(s: DeviceState): CommandNode[] {
   if (s.mode === "global") return [
     leaf("hostname", "Set system hostname"), leaf("interface", "Select an interface"), leaf("vlan", "VLAN configuration"), leaf("username", "Create a local user"), leaf("enable", "Set privileged EXEC authentication"), leaf("crypto", "Configure cryptographic features"),
     leaf("ip", "Global IP configuration"), leaf("router", "Enable a routing process"), leaf("access-list", "Add an access list"), leaf("spanning-tree", "Spanning Tree configuration"),
-    leaf("ip", "IP configuration"), leaf("line", "Configure a terminal line"), leaf("no", "Negate a command"),
+    leaf("line", "Configure a terminal line"), leaf("no", "Negate a command"),
     leaf("default", "Set a command to its default"), leaf("do", "Run an EXEC command"), leaf("end", "Exit configuration mode"), leaf("exit", "Exit to previous mode"),
   ];
   if (s.mode === "interface") {
