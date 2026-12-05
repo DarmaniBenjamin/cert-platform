@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Lesson = {
   id: string;
@@ -157,12 +158,28 @@ export function LessonWorkspace({
       <div className="border-b border-border bg-surface/80 px-6 py-4 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
-            <Link
-              href={previewMode ? previewBackHref : "/courses"}
-              className="inline-flex items-center gap-2 text-xs font-medium text-muted transition hover:text-primary"
-            >
-              {previewMode ? "← Back to course editor" : "← Back to course"}
-            </Link>
+            {previewMode ? (
+              <Link
+                href={previewBackHref}
+                className="inline-flex items-center gap-2 text-xs font-medium text-muted transition hover:text-primary"
+              >
+                ← Back to course editor
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.history.length > 1) {
+                    window.history.back();
+                  } else {
+                    window.location.assign("/dashboard/courses");
+                  }
+                }}
+                className="inline-flex items-center gap-2 text-xs font-medium text-muted transition hover:text-primary"
+              >
+                ← Back
+              </button>
+            )}
 
             <p className="mt-2 text-sm font-semibold">
               {courseName} Learning Workspace
