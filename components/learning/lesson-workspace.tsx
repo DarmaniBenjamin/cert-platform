@@ -45,6 +45,15 @@ export function LessonWorkspace({
   const progressStorageKey = `certpath-progress-${courseSlug}`;
 
   useEffect(() => {
+    if (previewMode) {
+      setProgressLoaded(true);
+      return;
+    }
+
+    const validLessonIds = new Set(
+      modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
+    );
+
     try {
       const savedProgress = localStorage.getItem(progressStorageKey);
 
@@ -52,7 +61,7 @@ export function LessonWorkspace({
         const parsed: unknown = JSON.parse(savedProgress);
 
         if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) {
-          setCompletedLessons(parsed);
+          setCompletedLessons(parsed.filter((id) => validLessonIds.has(id)));
         }
       }
     } catch (error) {
@@ -60,20 +69,30 @@ export function LessonWorkspace({
     } finally {
       setProgressLoaded(true);
     }
-  }, [progressStorageKey]);
+  }, [modules, previewMode, progressStorageKey]);
 
   useEffect(() => {
-    if (!progressLoaded) return;
+    if (!progressLoaded || previewMode) return;
+
+    const validLessonIds = new Set(
+      modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
+    );
+    const validProgress = completedLessons.filter((id) => validLessonIds.has(id));
+
+    if (validProgress.length !== completedLessons.length) {
+      setCompletedLessons(validProgress);
+      return;
+    }
 
     try {
       localStorage.setItem(
         progressStorageKey,
-        JSON.stringify(completedLessons)
+        JSON.stringify(validProgress)
       );
     } catch (error) {
       console.error("Unable to save lesson progress:", error);
     }
-  }, [completedLessons, progressLoaded, progressStorageKey]);
+  }, [completedLessons, modules, previewMode, progressLoaded, progressStorageKey]);
 
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
