@@ -4,11 +4,13 @@ import { useState } from "react";
 
 type CoursePublicationControlProps = {
   courseId: string;
+  courseSlug: string;
   initialIsPublished: boolean;
 };
 
 export function CoursePublicationControl({
   courseId,
+  courseSlug,
   initialIsPublished,
 }: CoursePublicationControlProps) {
   const [isPublished, setIsPublished] = useState(initialIsPublished);

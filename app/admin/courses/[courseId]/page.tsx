@@ -84,6 +84,7 @@ export default async function AdminCourseDetailPage({
 
         <CoursePublicationControl
           courseId={course.id}
+          courseSlug={course.slug}
           initialIsPublished={course.isPublished}
         />
 
