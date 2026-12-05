@@ -8,6 +8,9 @@ export interface Ctx {
   ios: IosDevice;
   cfg: IosConfig;
   s: IosSession;
+  /** The command line as typed and the column where it starts (for ^ markers). */
+  line: string;
+  caret: number;
   args: string[];
   neg: boolean;
   out: string[];

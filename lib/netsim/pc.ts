@@ -160,7 +160,9 @@ function windowsPing(t: Topology, dev: Device, args: string[]) {
     return out;
   }
 
-  if (result.reason === "noroute") {
+  if (result.reason === "acl") {
+    out.push(...Array(count).fill(`Reply from ${result.blockedBy}: Destination net unreachable.`), ...stats(count));
+  } else if (result.reason === "noroute") {
     out.push(...Array(count).fill("PING: transmit failed. General failure."), ...stats(0));
   } else if (result.reason === "firsthop") {
     out.push(...Array(count).fill(`Reply from ${dev.pc!.ip}: Destination host unreachable.`), ...stats(count));
@@ -190,6 +192,10 @@ function tracert(t: Topology, dev: Device, host?: string) {
     return out;
   }
   result.hops.forEach((hop, index) => out.push(`  ${index + 1}    <1 ms    <1 ms    <1 ms  ${hop}`));
+  if (result.reason === "acl") {
+    out.push(`  ${result.hops.length + 1}  ${result.blockedBy}  reports: Destination net unreachable.`, "", "Trace complete.");
+    return out;
+  }
   if (!result.ok) {
     for (let hop = result.hops.length + 1; hop <= 30; hop++) {
       out.push(`${String(hop).padStart(3)}     *        *        *     Request timed out.`);

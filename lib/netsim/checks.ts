@@ -92,3 +92,14 @@ export const reaches = (id: string, ip: string): Check => (t) => {
 };
 
 export const all = (...checks: Check[]): Check => (t) => checks.every((check) => check(t));
+
+export const blocked = (id: string, ip: string): Check => (t) => !reaches(id, ip)(t);
+
+export const aclApplied = (id: string, name: string, dir: "in" | "out", acl?: string): Check => (t) => {
+  const item = ifc(t, id, name);
+  const applied = dir === "in" ? item?.aclIn : item?.aclOut;
+  return !!applied && (!acl || applied === acl) && !!dev(t, id)?.ios?.cfg.acls.some((entry) => entry.name === applied);
+};
+
+export const aclKindIs = (id: string, name: string, kind: "standard" | "extended"): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.acls.some((acl) => acl.name === name && acl.kind === kind);

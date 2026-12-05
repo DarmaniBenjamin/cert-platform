@@ -13,7 +13,9 @@ export type IosMode =
   | "config-line"
   | "config-vlan"
   | "config-router"
-  | "config-dhcp";
+  | "config-dhcp"
+  | "config-std-nacl"
+  | "config-ext-nacl";
 
 export type SwitchportMode = "access" | "trunk" | "dynamic auto" | "dynamic desirable";
 
@@ -47,6 +49,33 @@ export interface Iface {
   dot1q?: number;
   dot1qNative?: boolean;
   helpers?: string[];
+  aclIn?: string;
+  aclOut?: string;
+}
+
+export interface AclAddress {
+  addr: string;
+  wild: string;
+  any?: boolean;
+}
+
+export interface AclEntry {
+  seq: number;
+  action: "permit" | "deny" | "remark";
+  remark?: string;
+  proto?: "ip" | "icmp" | "tcp" | "udp";
+  src?: AclAddress;
+  dst?: AclAddress;
+  port?: { op: "eq" | "neq" | "gt" | "lt"; value: number };
+  hits: number;
+}
+
+export interface Acl {
+  name: string;
+  kind: "standard" | "extended";
+  /** Numbered ACLs are shown as "access-list N ..." in the running config. */
+  numbered: boolean;
+  entries: AclEntry[];
 }
 
 export interface DhcpPool {
@@ -99,6 +128,7 @@ export interface IosConfig {
   defaultGateway?: string;
   ospf: OspfProcess[];
   dhcpPools: DhcpPool[];
+  acls: Acl[];
   dhcpExcluded: [string, string][];
   sshVersion?: 1 | 2;
   rsaBits?: number;
@@ -118,6 +148,7 @@ export interface IosSession {
   vlanSel: number;
   ospfSel: number;
   dhcpSel?: string;
+  aclSel?: string;
   history: string[];
 }
 

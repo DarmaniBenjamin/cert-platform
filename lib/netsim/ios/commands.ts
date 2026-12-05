@@ -22,6 +22,7 @@ import {
 import type { Ctx, Node, Param } from "./parser";
 import { parseIfaceName } from "./parser";
 import { defaultSwitchport } from "../catalog";
+import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
 import {
   ospfRouterId,
   showArp,
@@ -173,6 +174,8 @@ function iosPing(c: Ctx) {
         : "Success rate is 100 percent (5/5), round-trip min/avg/max = 0/0/1 ms",
       ""
     );
+  } else if (result.reason === "acl") {
+    c.out.push("U.U.U", "Success rate is 0 percent (0/5)", "");
   } else {
     c.out.push(".....", "Success rate is 0 percent (0/5)", "");
   }
@@ -311,6 +314,11 @@ function showIpInterface(c: Ctx) {
 
 const showNode: Node = k("show", "Show running system information", {
   children: [
+    k("access-lists", "List access lists", {
+      only: "routing",
+      run: (c) => c.out.push(...showAccessLists(c.cfg)),
+      children: [p(WORD, "ACL name or number", { run: (c) => c.out.push(...showAccessLists(c.cfg, c.args[0])) })],
+    }),
     k("arp", "ARP table", { run: (c) => c.out.push(...showArp(c.t, c.dev)) }),
     k("cdp", "CDP information", {
       children: [
@@ -337,6 +345,11 @@ const showNode: Node = k("show", "Show running system information", {
     }),
     k("ip", "IP information", {
       children: [
+        k("access-lists", "List IP access lists", {
+          only: "routing",
+          run: (c) => c.out.push(...showAccessLists(c.cfg)),
+          children: [p(WORD, "ACL name or number", { run: (c) => c.out.push(...showAccessLists(c.cfg, c.args[0])) })],
+        }),
         k("arp", "IP ARP table", { run: (c) => c.out.push(...showArp(c.t, c.dev)) }),
         k("interface", "IP interface status and configuration", {
           run: showIpInterface,
@@ -387,6 +400,16 @@ const execRoots: Node[] = [
   k("clear", "Reset functions", {
     priv: true,
     children: [
+      k("access-list", "Clear access list statistical information", {
+        only: "routing",
+        children: [
+          k("counters", "Clear access list counters", {
+            run: (c) => {
+              for (const acl of c.cfg.acls) for (const entry of acl.entries) entry.hits = 0;
+            },
+          }),
+        ],
+      }),
       k("arp-cache", "Clear the entire ARP cache", { run: (c) => { c.dev.arp = {}; } }),
       k("ip", "IP", {
         only: "routing",
@@ -747,6 +770,53 @@ function rangeError(c: Ctx) {
   c.out.push("% Invalid input detected at '^' marker.", "");
 }
 
+function caretError(c: Ctx, tokenIndexInLine: number) {
+  const tokens = [...c.line.matchAll(/\S+/g)];
+  const pos = tokens[tokenIndexInLine]?.index ?? c.line.length;
+  c.out.push(`${" ".repeat(c.caret + pos)}^`, "% Invalid input detected at '^' marker.", "");
+}
+
+/** Index of the first token of the ACL entry body within the whole command line. */
+function bodyStart(c: Ctx, body: string) {
+  const before = c.line.slice(0, c.line.length - body.length);
+  return (before.match(/\S+/g) ?? []).length;
+}
+
+function ensureAcl(c: Ctx, name: string, kind: "standard" | "extended", numbered: boolean) {
+  let acl = findAcl(c.cfg, name);
+  if (!acl) {
+    acl = { name, kind, numbered, entries: [] };
+    c.cfg.acls.push(acl);
+  }
+  return acl;
+}
+
+/** access-list <number> permit|deny ... */
+function numberedEntry(c: Ctx, action: "permit" | "deny") {
+  const name = c.args[0];
+  const kind = aclKind(name)!;
+  const body = c.args[1];
+  const parsed = parseEntry(kind, action, body.split(/\s+/));
+  if (!parsed.ok) return caretError(c, bodyStart(c, body) + parsed.at);
+  const acl = findAcl(c.cfg, name);
+  if (acl && acl.kind !== kind) return caretError(c, 1);
+  addEntry(ensureAcl(c, name, kind, true), parsed.entry);
+}
+
+/** [seq] permit|deny ... inside ip access-list mode */
+function namedEntry(c: Ctx, action: "permit" | "deny", seq?: number) {
+  const acl = findAcl(c.cfg, c.s.aclSel!)!;
+  const body = c.args[c.args.length - 1];
+  const parsed = parseEntry(acl.kind, action, body.split(/\s+/));
+  if (!parsed.ok) return caretError(c, bodyStart(c, body) + parsed.at);
+  if (c.neg) {
+    const target = entryConfig(acl, { ...parsed.entry, seq: 0, hits: 0 });
+    acl.entries = acl.entries.filter((entry) => entryConfig(acl, entry) !== target);
+    return;
+  }
+  addEntry(acl, parsed.entry, seq);
+}
+
 function setExcluded(c: Ctx, low: string, high: string) {
   if (ipToInt(high) < ipToInt(low)) {
     c.out.push("% Invalid address range");
@@ -774,7 +844,34 @@ function removeVlan(c: Ctx) {
   });
 }
 
+const aclNumber: Param = { type: "word" };
+
 const globalRoots: Node[] = [
+  k("access-list", "Add an access list entry", {
+    only: "routing",
+    children: [
+      p(aclNumber, "IP standard access list (1-99, 1300-1999) or extended access list (100-199, 2000-2699)", {
+        runNo: (c) => {
+          c.cfg.acls = c.cfg.acls.filter((acl) => acl.name !== c.args[0]);
+        },
+        children: [
+          k("deny", "Specify packets to reject", { children: [p(LINE, "Source address / protocol", { run: (c) => numberedEntry(c, "deny") })] }),
+          k("permit", "Specify packets to forward", { children: [p(LINE, "Source address / protocol", { run: (c) => numberedEntry(c, "permit") })] }),
+          k("remark", "Access list entry comment", {
+            children: [
+              p(LINE, "Comment up to 100 characters", {
+                run: (c) => {
+                  const kind = aclKind(c.args[0]);
+                  if (!kind) return caretError(c, 1);
+                  addEntry(ensureAcl(c, c.args[0], kind, true), { action: "remark", remark: c.args[1] });
+                },
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
   k("banner", "Define a login banner", {
     children: [
       k("motd", "Set Message of the Day banner", {
@@ -854,6 +951,33 @@ const globalRoots: Node[] = [
         only: "switch",
         runNo: (c) => { c.cfg.defaultGateway = undefined; },
         children: [p(IP, "IP address of default gateway", { run: (c) => { c.cfg.defaultGateway = c.neg ? undefined : c.args[0]; } })],
+      }),
+      k("access-list", "Named access list", {
+        only: "routing",
+        children: (["standard", "extended"] as const).map((kind) =>
+          k(kind, kind === "standard" ? "Standard Access List" : "Extended Access List", {
+            children: [
+              p(WORD, "Access-list name or number", {
+                run: (c) => {
+                  const name = c.args[0];
+                  const numberedKind = aclKind(name);
+                  if (/^\d+$/.test(name) && numberedKind !== kind) return caretError(c, 3);
+                  const existing = findAcl(c.cfg, name);
+                  if (existing && existing.kind !== kind) {
+                    c.out.push(`% A named ${existing.kind} IP access list with this name already exists`);
+                    return;
+                  }
+                  ensureAcl(c, name, kind, !!numberedKind);
+                  c.s.mode = kind === "standard" ? "config-std-nacl" : "config-ext-nacl";
+                  c.s.aclSel = name;
+                },
+                runNo: (c) => {
+                  c.cfg.acls = c.cfg.acls.filter((acl) => acl.name !== c.args[0]);
+                },
+              }),
+            ],
+          })
+        ),
       }),
       k("dhcp", "Configure DHCP server and relay parameters", {
         only: "routing",
@@ -1161,6 +1285,22 @@ const ifaceRoots: Node[] = [
   k("ip", "Interface Internet Protocol config commands", {
     avail: (dev, s) => isL3(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
     children: [
+      k("access-group", "Specify access control for packets", {
+        children: [
+          p(WORD, "IP access list (standard or extended)", {
+            children: (["in", "out"] as const).map((dir) =>
+              k(dir, dir === "in" ? "inbound packets" : "outbound packets", {
+                run: (c) => {
+                  for (const ifc of selected(c)) {
+                    if (dir === "in") ifc.aclIn = c.neg ? undefined : c.args[0];
+                    else ifc.aclOut = c.neg ? undefined : c.args[0];
+                  }
+                },
+              })
+            ),
+          }),
+        ],
+      }),
       k("helper-address", "Specify a destination address for UDP broadcasts", {
         children: [
           p(IP, "IP destination address", {
@@ -1509,6 +1649,30 @@ function showDhcpPool(c: Ctx) {
   }
 }
 
+/* ---------- named access-list configuration ---------- */
+
+function aclModeRoots(): Node[] {
+  const actions = (seq: boolean) =>
+    (["deny", "permit"] as const).map((action) =>
+      k(action, action === "deny" ? "Specify packets to reject" : "Specify packets to forward", {
+        children: [p(LINE, "Source address / protocol", { run: (c) => namedEntry(c, action, seq ? Number(c.args[0]) : undefined) })],
+      })
+    );
+  return [
+    ...actions(false),
+    p(num(1, 2147483647), "Sequence Number", {
+      runNo: (c) => {
+        const acl = findAcl(c.cfg, c.s.aclSel!)!;
+        acl.entries = acl.entries.filter((entry) => entry.seq !== Number(c.args[0]));
+      },
+      children: actions(true),
+    }),
+    k("remark", "Access list entry comment", {
+      children: [p(LINE, "Comment up to 100 characters", { run: (c) => addEntry(findAcl(c.cfg, c.s.aclSel!)!, { action: "remark", remark: c.args[0] }) })],
+    }),
+  ];
+}
+
 /* ---------- mode table ---------- */
 
 export const execTree = execRoots;
@@ -1524,4 +1688,6 @@ export const trees: Record<IosMode, Node[]> = {
   "config-vlan": withCommon(vlanRoots, exitTo("config", "Apply changes, bump revision number, and exit mode")),
   "config-router": withCommon(routerRoots, exitTo("config")),
   "config-dhcp": withCommon(dhcpRoots, exitTo("config")),
+  "config-std-nacl": withCommon(aclModeRoots(), exitTo("config")),
+  "config-ext-nacl": withCommon(aclModeRoots(), exitTo("config")),
 };

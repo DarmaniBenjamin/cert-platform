@@ -1,5 +1,6 @@
 import type { Device, Iface, IosConfig, LineConfig, Topology } from "../types";
 import { MODELS, routesPackets } from "../catalog";
+import { entryConfig } from "../acl";
 import {
   allowedVlans,
   cdpName,
@@ -117,6 +118,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.ip && ifc.mask) out.push(` ip address ${ifc.ip} ${ifc.mask}`);
       else out.push(" no ip address");
       for (const helper of ifc.helpers ?? []) out.push(` ip helper-address ${helper}`);
+      if (ifc.aclIn) out.push(` ip access-group ${ifc.aclIn} in`);
+      if (ifc.aclOut) out.push(` ip access-group ${ifc.aclOut} out`);
       if (router && ifc.kind === "ethernet") {
         if (ios.modelId === "4331") out.push(" negotiation auto");
         else out.push(` duplex ${ifc.duplex}`, ` speed ${ifc.speed}`);
@@ -145,6 +148,15 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     out.push(`ip route ${route.network} ${route.mask} ${target}${route.distance !== 1 ? ` ${route.distance}` : ""}`);
   }
   out.push("!");
+  for (const acl of cfg.acls) {
+    if (acl.numbered) {
+      for (const entry of acl.entries) out.push(`access-list ${acl.name} ${entryConfig(acl, entry)}`);
+    } else {
+      out.push(`ip access-list ${acl.kind} ${acl.name}`);
+      for (const entry of acl.entries) out.push(` ${entryConfig(acl, entry)}`);
+    }
+  }
+  if (cfg.acls.length) out.push("!");
   if (router) out.push("ip flow-export version 9", "!");
 
   if (cfg.bannerMotd !== undefined) {

@@ -16,9 +16,11 @@ const SUFFIX: Record<IosMode, string> = {
   "config-vlan": "(config-vlan)#",
   "config-router": "(config-router)#",
   "config-dhcp": "(dhcp-config)#",
+  "config-std-nacl": "(config-std-nacl)#",
+  "config-ext-nacl": "(config-ext-nacl)#",
 };
 
-const SUBMODES: IosMode[] = ["config-if", "config-if-range", "config-line", "config-vlan", "config-router", "config-dhcp"];
+const SUBMODES: IosMode[] = ["config-if", "config-if-range", "config-line", "config-vlan", "config-router", "config-dhcp", "config-std-nacl", "config-ext-nacl"];
 
 export function iosPrompt(dev: Device) {
   if (dev.pending) return dev.pending.prompt;
@@ -163,6 +165,8 @@ function makeCtx(t: Topology, dev: Device, now: number, out: string[], raw: stri
       return ios.cfg;
     },
     s: ios.session,
+    line: raw,
+    caret: caretOffset,
     args: [],
     neg: false,
     out,

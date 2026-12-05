@@ -1,5 +1,6 @@
 import type { Device, Iface, LinkEnd, Topology } from "./types";
 import { routesPackets } from "./catalog";
+import { aclPermits } from "./acl";
 import { ipToInt, maskToPrefix, networkOf, parseVlanList, sameSubnet } from "./util";
 
 export type IfState = {
@@ -381,13 +382,15 @@ export function owns(t: Topology, dev: Device, ip: string) {
 
 export interface ForwardResult {
   ok: boolean;
-  reason?: "noroute" | "firsthop" | "drop";
+  reason?: "noroute" | "firsthop" | "drop" | "acl";
+  /** Address of the router that rejected the packet with an ACL. */
+  blockedBy?: string;
   hops: string[];
   arpMiss: boolean;
   srcIp?: string;
 }
 
-export function forward(t: Topology, dev: Device, dst: string, depth = 0): ForwardResult {
+export function forward(t: Topology, dev: Device, dst: string, depth = 0, origin?: string): ForwardResult {
   if (owns(t, dev, dst)) return { ok: true, hops: [], arpMiss: false, srcIp: dst };
   if (depth > 15) return { ok: false, reason: "drop", hops: [], arpMiss: false };
 
@@ -399,19 +402,33 @@ export function forward(t: Topology, dev: Device, dst: string, depth = 0): Forwa
     return { ok: false, reason: depth === 0 ? "firsthop" : "drop", hops: [], arpMiss: false, srcIp: eg.ifc.ip };
   }
 
+  const src = origin ?? eg.ifc.ip;
+  const packet = { src, dst, proto: "icmp" as const };
+
+  // Outbound ACLs filter only transit traffic, never packets the router itself originates.
+  if (depth > 0 && dev.ios && !aclPermits(dev.ios.cfg, findIface(dev, eg.ifc.name)?.aclOut, packet)) {
+    return { ok: false, reason: "acl", blockedBy: eg.ifc.ip, hops: [], arpMiss: false, srcIp: eg.ifc.ip };
+  }
+
   const arpMiss = !dev.arp[eg.nextHop];
   dev.arp[eg.nextHop] = owner.ifc.mac;
   owner.dev.arp[eg.ifc.ip] = eg.ifc.mac;
+
+  const ingress = owner.dev.ios ? findIface(owner.dev, owner.ifc.name) : undefined;
+  if (owner.dev.ios && !aclPermits(owner.dev.ios.cfg, ingress?.aclIn, packet)) {
+    return { ok: false, reason: "acl", blockedBy: owner.ifc.ip, hops: [], arpMiss, srcIp: eg.ifc.ip };
+  }
 
   if (eg.nextHop === dst || owns(t, owner.dev, dst)) return { ok: true, hops: [dst], arpMiss, srcIp: eg.ifc.ip };
   if (!routesPackets(owner.dev)) {
     return { ok: false, reason: "drop", hops: [eg.nextHop], arpMiss, srcIp: eg.ifc.ip };
   }
 
-  const rest = forward(t, owner.dev, dst, depth + 1);
+  const rest = forward(t, owner.dev, dst, depth + 1, src);
   return {
     ok: rest.ok,
-    reason: rest.ok ? undefined : "drop",
+    reason: rest.ok ? undefined : rest.reason === "acl" ? "acl" : "drop",
+    blockedBy: rest.blockedBy,
     hops: [eg.nextHop, ...rest.hops],
     arpMiss: arpMiss || rest.arpMiss,
     srcIp: eg.ifc.ip,
@@ -425,8 +442,9 @@ export function ping(t: Topology, dev: Device, dst: string): ForwardResult {
   const target = ownerOf(t, dst);
   if (!target || !out.srcIp) return { ...out, ok: false, reason: "drop" };
 
-  const back = forward(t, target.dev, out.srcIp);
-  return back.ok ? out : { ...out, ok: false, reason: "drop" };
+  const back = forward(t, target.dev, out.srcIp, 0, dst);
+  if (back.ok) return out;
+  return { ...out, ok: false, reason: back.reason === "acl" ? "acl" : "drop", blockedBy: back.blockedBy };
 }
 
 /* ---------- Naming ---------- */

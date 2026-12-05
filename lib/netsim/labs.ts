@@ -1,7 +1,10 @@
 import type { ModelId } from "./types";
 import {
   accessPort,
+  aclApplied,
+  aclKindIs,
   all,
+  blocked,
   defaultGateway,
   defaultRoute,
   dhcpLeased,
@@ -243,6 +246,69 @@ export const LABS: LabSpec[] = [
     start: "s1",
   },
   {
+    id: "acl-security",
+    title: "Securing a branch with standard and extended ACLs",
+    level: "CCNA",
+    topic: "Security",
+    difficulty: "Medium",
+    minutes: 35,
+    summary: "Lock the server LAN to staff only and stop the guest network from pinging staff PCs.",
+    scenario:
+      "R1 connects three networks: STAFF (192.168.10.0/24), SERVERS (192.168.20.0/24) and GUEST (172.16.0.0/24). Only staff may reach the server LAN, and guests must not be able to ping staff machines, while everything else keeps working.",
+    flagWord: "acl_guard",
+    tasks: [
+      {
+        title: "Address R1",
+        detail: "Gi0/0 is 192.168.10.1/24 (STAFF), Gi0/1 is 192.168.20.1/24 (SERVERS), Gi0/2 is 172.16.0.1/24 (GUEST). All three must be up.",
+        check: all(
+          ifaceIp("r1", "GigabitEthernet0/0", "192.168.10.1", MASK24),
+          ifaceIp("r1", "GigabitEthernet0/1", "192.168.20.1", MASK24),
+          ifaceIp("r1", "GigabitEthernet0/2", "172.16.0.1", MASK24),
+          ifaceUp("r1", "GigabitEthernet0/0"),
+          ifaceUp("r1", "GigabitEthernet0/1"),
+          ifaceUp("r1", "GigabitEthernet0/2")
+        ),
+      },
+      {
+        title: "Confirm open access",
+        detail: "Before filtering anything, the guest PC can reach the server and the staff PC (prove the network works first).",
+        check: (t) => reaches("guest", "192.168.10.10")(t) || aclApplied("r1", "GigabitEthernet0/2", "in")(t) || aclApplied("r1", "GigabitEthernet0/1", "out")(t),
+      },
+      {
+        title: "Protect the server LAN (standard ACL)",
+        detail: "Create standard ACL 10 that permits only 192.168.10.0/24 and apply it outbound on Gi0/1, closest to the destination.",
+        check: all(aclKindIs("r1", "10", "standard"), aclApplied("r1", "GigabitEthernet0/1", "out", "10")),
+      },
+      {
+        title: "Filter the guests (extended ACL)",
+        detail: "Create extended named ACL GUEST-IN that denies ICMP from 172.16.0.0/24 to 192.168.10.0/24 and permits everything else. Apply it inbound on Gi0/2, closest to the source.",
+        check: all(aclKindIs("r1", "GUEST-IN", "extended"), aclApplied("r1", "GigabitEthernet0/2", "in", "GUEST-IN")),
+      },
+      {
+        title: "Verify the policy",
+        detail: "Staff reach the server; guests reach neither the server nor staff, but can still ping their gateway 172.16.0.1.",
+        check: all(
+          reaches("staff", "192.168.20.100"),
+          blocked("guest", "192.168.20.100"),
+          blocked("guest", "192.168.10.10"),
+          reaches("guest", "172.16.0.1")
+        ),
+      },
+    ],
+    devices: [
+      pc("staff", "STAFF-PC", "192.168.10.10", "192.168.10.1"),
+      pc("server", "SERVER", "192.168.20.100", "192.168.20.1"),
+      pc("guest", "GUEST-PC", "172.16.0.10", "172.16.0.1"),
+      { id: "r1", label: "R1", model: "2911" },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "staff", "FastEthernet0"],
+      ["r1", "GigabitEthernet0/1", "server", "FastEthernet0"],
+      ["r1", "GigabitEthernet0/2", "guest", "FastEthernet0"],
+    ],
+    start: "r1",
+  },
+  {
     id: "static-routing",
     title: "Static routing between two routers",
     level: "CCNA",
@@ -371,6 +437,51 @@ const enterConfig = (host: string): Hint => [
 ];
 
 const HINTS: Record<string, Hint[]> = {
+  "acl-security": [
+    [
+      ...enterConfig("Router"),
+      ["Router(config)#", "interface gigabitethernet0/0"],
+      ["Router(config-if)#", "ip address 192.168.10.1 255.255.255.0"],
+      ["Router(config-if)#", "no shutdown"],
+      ["Router(config-if)#", "interface gigabitethernet0/1"],
+      ["Router(config-if)#", "ip address 192.168.20.1 255.255.255.0"],
+      ["Router(config-if)#", "no shutdown"],
+      ["Router(config-if)#", "interface gigabitethernet0/2"],
+      ["Router(config-if)#", "ip address 172.16.0.1 255.255.255.0"],
+      ["Router(config-if)#", "no shutdown"],
+      ["Router(config-if)#", "end"],
+    ],
+    [
+      ["", "— on GUEST-PC —"],
+      ["C:\\>", "ping 192.168.10.10"],
+      ["C:\\>", "ping 192.168.20.100"],
+    ],
+    [
+      ["Router#", "configure terminal"],
+      ["Router(config)#", "access-list 10 permit 192.168.10.0 0.0.0.255"],
+      ["Router(config)#", "interface gigabitethernet0/1"],
+      ["Router(config-if)#", "ip access-group 10 out"],
+      ["Router(config-if)#", "exit"],
+    ],
+    [
+      ["Router(config)#", "ip access-list extended GUEST-IN"],
+      ["Router(config-ext-nacl)#", "deny icmp 172.16.0.0 0.0.0.255 192.168.10.0 0.0.0.255"],
+      ["Router(config-ext-nacl)#", "permit ip any any"],
+      ["Router(config-ext-nacl)#", "exit"],
+      ["Router(config)#", "interface gigabitethernet0/2"],
+      ["Router(config-if)#", "ip access-group GUEST-IN in"],
+      ["Router(config-if)#", "end"],
+    ],
+    [
+      ["", "— on STAFF-PC —"],
+      ["C:\\>", "ping 192.168.20.100"],
+      ["", "— on GUEST-PC —"],
+      ["C:\\>", "ping 192.168.20.100"],
+      ["C:\\>", "ping 192.168.10.10"],
+      ["C:\\>", "ping 172.16.0.1"],
+      ["Router#", "show access-lists"],
+    ],
+  ],
   "basic-lan": [
     [
       ...enterConfig("Router"),
