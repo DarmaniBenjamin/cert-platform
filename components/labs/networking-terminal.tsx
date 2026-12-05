@@ -5,6 +5,7 @@ import {
   completeInput, createDeviceState, executeCommand, getContextHelp, getPrompt,
   type CiscoPlatform, type DeviceState,
 } from "@/lib/networking/ios-engine";
+import { DEFAULT_LAB_LINKS, simulatePcPing, simulateRouterPing, getTopologySummary, type LabTopology } from "@/lib/networking/topology-engine";
 
 type DeviceTab = "PC" | "Router" | "L2 Switch" | "L3 Switch";
 type HistoryEntry = { prompt: string; command: string; lines: string[]; error?: boolean };
@@ -19,7 +20,9 @@ export function NetworkingTerminal() {
     "L2 Switch": createDeviceState("switch-l2"),
     "L3 Switch": createDeviceState("switch-l3"),
   }));
-  const [pcConfig, setPcConfig] = useState({ address: "192.168.1.10", mask: "255.255.255.0", gateway: "192.168.1.1", vlan: 1, connected: true });\n  const topology: LabTopology = { devices, pc: pcConfig, links: DEFAULT_LAB_LINKS };\n  const [input, setInput] = useState("");
+  const [pcConfig, setPcConfig] = useState({ address: "192.168.1.10", mask: "255.255.255.0", gateway: "192.168.1.1", vlan: 1, connected: true });
+  const topology: LabTopology = { devices, pc: pcConfig, links: DEFAULT_LAB_LINKS };
+  const [input, setInput] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [commands, setCommands] = useState<string[]>([]);
   const [commandIndex, setCommandIndex] = useState(-1);
@@ -65,7 +68,9 @@ export function NetworkingTerminal() {
       }
       setHistory(old => [...old, { prompt, command, lines, error }]);
     } else {
-      const ping = command.trim().match(/^ping\\s+([\\d.]+)$/i);\n      if (ping) { const lines = simulateRouterPing(topology, device, ping[1]); setHistory(old => [...old, { prompt, command, lines }]); setCommands(old => [...old, command]); setInput(""); setHelpLines([]); return; }\n      const result = executeCommand(command, state!);
+      const ping = command.trim().match(/^ping\s+([\d.]+)$/i);
+      if (ping) { const lines = simulateRouterPing(topology, device, ping[1]); setHistory(old => [...old, { prompt, command, lines }]); setCommands(old => [...old, command]); setInput(""); setHelpLines([]); return; }
+      const result = executeCommand(command, state!);
       setDevices(old => ({ ...old, [device]: result.state }));
       setHistory(old => [...old, { prompt, command, lines: result.lines, error: result.error }]);
     }
@@ -78,9 +83,11 @@ export function NetworkingTerminal() {
 
   function onPaste(event: ClipboardEvent<HTMLInputElement>) {
     const pasted = event.clipboardData.getData("text");
-    if (!pasted.includes("\n")) return;
+    if (!pasted.includes("
+")) return;
     event.preventDefault();
-    const batch = pasted.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const batch = pasted.split(/\r?
+/).map(line => line.trim()).filter(Boolean);
     let nextDevices = devices;
     let nextHistory = [...history];
     let nextCommands = [...commands];
@@ -208,7 +215,8 @@ export function NetworkingTerminal() {
             <p>VLANs: <code>{Object.keys(state.vlans).join(", ")}</code></p>
             <p>IP routing: <code>{state.ipRouting ? "enabled" : "disabled"}</code></p>
             <p>Static routes: <code>{state.routes.length}</code></p>
-            <p>OSPF: <code>{state.ospf.enabled ? "enabled" : "disabled"}</code></p>\n            <p>Operational links: <code>{getTopologySummary(topology).filter(link => link.operational).length}/{topology.links.length}</code></p>
+            <p>OSPF: <code>{state.ospf.enabled ? "enabled" : "disabled"}</code></p>
+            <p>Operational links: <code>{getTopologySummary(topology).filter(link => link.operational).length}/{topology.links.length}</code></p>
           </div>
         </div>}
         <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4">
