@@ -1,0 +1,662 @@
+[
+  {
+    "id": "m06-q01",
+    "lesson": "6.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.11.c"
+    ],
+    "question": "Which 2.4 GHz channels do not overlap with each other?",
+    "options": [
+      {
+        "text": "1, 5, 9",
+        "correct": false
+      },
+      {
+        "text": "1, 6, 11",
+        "correct": true
+      },
+      {
+        "text": "2, 7, 12",
+        "correct": false
+      },
+      {
+        "text": "1, 4, 8, 11",
+        "correct": false
+      }
+    ],
+    "explanation": "In the 2.4 GHz band, channels 1, 6 and 11 are the standard non-overlapping set."
+  },
+  {
+    "id": "m06-q02",
+    "lesson": "6.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.11.a"
+    ],
+    "question": "What is the identifier of a wireless network that users see in their list of networks?",
+    "options": [
+      {
+        "text": "BSSID",
+        "correct": false
+      },
+      {
+        "text": "SSID",
+        "correct": true
+      },
+      {
+        "text": "VLAN ID",
+        "correct": false
+      },
+      {
+        "text": "ESSID MAC",
+        "correct": false
+      }
+    ],
+    "explanation": "The SSID is the network name; the BSSID is the AP radio's MAC address."
+  },
+  {
+    "id": "m06-q03",
+    "lesson": "6.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.11.b"
+    ],
+    "question": "What is the BSSID of a basic service set?",
+    "options": [
+      {
+        "text": "The network name",
+        "correct": false
+      },
+      {
+        "text": "The MAC address of the AP radio",
+        "correct": true
+      },
+      {
+        "text": "The VLAN of the WLAN",
+        "correct": false
+      },
+      {
+        "text": "The channel number",
+        "correct": false
+      }
+    ],
+    "explanation": "Each BSS is identified by the radio MAC address of its AP, the BSSID."
+  },
+  {
+    "id": "m06-q04",
+    "lesson": "6.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.11.a"
+    ],
+    "question": "Several APs share one SSID so clients can roam between them. What is this called?",
+    "options": [
+      {
+        "text": "IBSS",
+        "correct": false
+      },
+      {
+        "text": "BSS",
+        "correct": false
+      },
+      {
+        "text": "ESS",
+        "correct": true
+      },
+      {
+        "text": "MBSS",
+        "correct": false
+      }
+    ],
+    "explanation": "An extended service set (ESS) is several BSSs with the same SSID joined by a distribution system."
+  },
+  {
+    "id": "m06-q05",
+    "lesson": "6.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.11.d"
+    ],
+    "question": "Why does Wi-Fi use CSMA/CA instead of CSMA/CD?",
+    "options": [
+      {
+        "text": "Radios cannot transmit and detect collisions at the same time",
+        "correct": true
+      },
+      {
+        "text": "Wireless is full duplex",
+        "correct": false
+      },
+      {
+        "text": "Collisions cannot happen on Wi-Fi",
+        "correct": false
+      },
+      {
+        "text": "CSMA/CD is too slow",
+        "correct": false
+      }
+    ],
+    "explanation": "A radio can't listen while it transmits, so Wi-Fi avoids collisions and confirms delivery with ACKs."
+  },
+  {
+    "id": "m06-q06",
+    "lesson": "6.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.11.c"
+    ],
+    "question": "Which statement comparing 2.4 GHz and 5 GHz is true?",
+    "options": [
+      {
+        "text": "5 GHz travels farther through walls",
+        "correct": false
+      },
+      {
+        "text": "2.4 GHz has more non-overlapping channels",
+        "correct": false
+      },
+      {
+        "text": "5 GHz has more non-overlapping channels but shorter range",
+        "correct": true
+      },
+      {
+        "text": "They use the same channels",
+        "correct": false
+      }
+    ],
+    "explanation": "5 GHz offers many more non-overlapping channels, but higher frequencies are absorbed more, so the range is shorter."
+  },
+  {
+    "id": "m06-q07",
+    "lesson": "6.2",
+    "topic": "Wireless architectures",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.6"
+    ],
+    "question": "In a split-MAC architecture, which device handles real-time functions such as beacons and ACKs?",
+    "options": [
+      {
+        "text": "The WLC",
+        "correct": false
+      },
+      {
+        "text": "The lightweight AP",
+        "correct": true
+      },
+      {
+        "text": "The RADIUS server",
+        "correct": false
+      },
+      {
+        "text": "The core switch",
+        "correct": false
+      }
+    ],
+    "explanation": "Lightweight APs handle real-time radio functions; the WLC handles management functions such as authentication and RF management."
+  },
+  {
+    "id": "m06-q08",
+    "lesson": "6.2",
+    "topic": "Wireless architectures",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.6"
+    ],
+    "question": "Which protocol carries traffic between a lightweight AP and its WLC?",
+    "options": [
+      {
+        "text": "LWAPP over TCP",
+        "correct": false
+      },
+      {
+        "text": "CAPWAP over UDP",
+        "correct": true
+      },
+      {
+        "text": "GRE over IP",
+        "correct": false
+      },
+      {
+        "text": "802.1Q trunks",
+        "correct": false
+      }
+    ],
+    "explanation": "CAPWAP uses UDP 5246 for control (encrypted) and UDP 5247 for data."
+  },
+  {
+    "id": "m06-q09",
+    "lesson": "6.2",
+    "topic": "Wireless architectures",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.7"
+    ],
+    "question": "How is the switch port connected to a lightweight AP in local mode usually configured?",
+    "options": [
+      {
+        "text": "As a trunk carrying all WLAN VLANs",
+        "correct": false
+      },
+      {
+        "text": "As an access port",
+        "correct": true
+      },
+      {
+        "text": "As an EtherChannel",
+        "correct": false
+      },
+      {
+        "text": "As a routed port",
+        "correct": false
+      }
+    ],
+    "explanation": "In local mode the client traffic is tunnelled to the WLC in CAPWAP, so the AP needs only an access port in its management VLAN."
+  },
+  {
+    "id": "m06-q10",
+    "lesson": "6.2",
+    "topic": "Wireless architectures",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.7"
+    ],
+    "question": "How is a WLC usually connected to the switch?",
+    "options": [
+      {
+        "text": "With an access port in VLAN 1",
+        "correct": false
+      },
+      {
+        "text": "With a trunk (often a LAG) carrying the WLAN VLANs",
+        "correct": true
+      },
+      {
+        "text": "With a crossover cable to each AP",
+        "correct": false
+      },
+      {
+        "text": "With a serial link",
+        "correct": false
+      }
+    ],
+    "explanation": "The WLC bridges WLANs to VLANs, so it needs trunk links, usually bundled as a LAG."
+  },
+  {
+    "id": "m06-q11",
+    "lesson": "6.2",
+    "topic": "Wireless architectures",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [
+      "2.6"
+    ],
+    "question": "Which AP mode lets an AP at a branch keep switching client traffic locally if the WAN link to the WLC fails?",
+    "options": [
+      {
+        "text": "Monitor",
+        "correct": false
+      },
+      {
+        "text": "Sniffer",
+        "correct": false
+      },
+      {
+        "text": "FlexConnect",
+        "correct": true
+      },
+      {
+        "text": "Bridge",
+        "correct": false
+      }
+    ],
+    "explanation": "FlexConnect APs can switch traffic locally and keep working when the CAPWAP tunnel to the WLC is down."
+  },
+  {
+    "id": "m06-q12",
+    "lesson": "6.2",
+    "topic": "Wireless architectures",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.6"
+    ],
+    "question": "Which AP mode does not serve clients and only scans for rogue devices and intrusions?",
+    "options": [
+      {
+        "text": "Local",
+        "correct": false
+      },
+      {
+        "text": "Monitor",
+        "correct": true
+      },
+      {
+        "text": "FlexConnect",
+        "correct": false
+      },
+      {
+        "text": "SE-Connect",
+        "correct": false
+      }
+    ],
+    "explanation": "Monitor mode APs do not serve clients; they scan channels for rogues and IDS events."
+  },
+  {
+    "id": "m06-q13",
+    "lesson": "6.3",
+    "topic": "Wireless security",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.9"
+    ],
+    "question": "Which encryption does WPA2 use?",
+    "options": [
+      {
+        "text": "RC4",
+        "correct": false
+      },
+      {
+        "text": "TKIP only",
+        "correct": false
+      },
+      {
+        "text": "AES-CCMP",
+        "correct": true
+      },
+      {
+        "text": "DES",
+        "correct": false
+      }
+    ],
+    "explanation": "WPA2 uses AES with CCMP; WPA3 uses AES-GCMP."
+  },
+  {
+    "id": "m06-q14",
+    "lesson": "6.3",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.9"
+    ],
+    "question": "What replaces the PSK exchange in WPA3-Personal?",
+    "options": [
+      {
+        "text": "802.1X",
+        "correct": false
+      },
+      {
+        "text": "SAE",
+        "correct": true
+      },
+      {
+        "text": "TKIP",
+        "correct": false
+      },
+      {
+        "text": "WEP",
+        "correct": false
+      }
+    ],
+    "explanation": "Simultaneous Authentication of Equals (SAE) resists offline dictionary attacks against the passphrase."
+  },
+  {
+    "id": "m06-q15",
+    "lesson": "6.3",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.9"
+    ],
+    "question": "In WPA2-Enterprise, what checks each user's credentials?",
+    "options": [
+      {
+        "text": "The AP using a shared passphrase",
+        "correct": false
+      },
+      {
+        "text": "A RADIUS server using 802.1X/EAP",
+        "correct": true
+      },
+      {
+        "text": "The DHCP server",
+        "correct": false
+      },
+      {
+        "text": "The client itself",
+        "correct": false
+      }
+    ],
+    "explanation": "Enterprise mode uses 802.1X with EAP, with an authentication server such as RADIUS checking each user."
+  },
+  {
+    "id": "m06-q16",
+    "lesson": "6.3",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.10"
+    ],
+    "question": "On a WLC, which setting do you change to make a WLAN use a pre-shared key?",
+    "options": [
+      {
+        "text": "Under Security > Layer 2, set WPA2 with PSK authentication",
+        "correct": true
+      },
+      {
+        "text": "Under QoS, set Platinum",
+        "correct": false
+      },
+      {
+        "text": "Under Advanced, enable FlexConnect",
+        "correct": false
+      },
+      {
+        "text": "Under Controller > Interfaces, add a VLAN",
+        "correct": false
+      }
+    ],
+    "explanation": "The Layer 2 security tab sets the WPA version, cipher and authentication key management (PSK or 802.1X)."
+  },
+  {
+    "id": "m06-q17",
+    "lesson": "6.3",
+    "topic": "Wireless security",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [
+      "2.9"
+    ],
+    "question": "When creating a WLAN on a WLC, what ties the WLAN to a VLAN?",
+    "options": [
+      {
+        "text": "The SSID",
+        "correct": false
+      },
+      {
+        "text": "The interface (dynamic interface) chosen for the WLAN",
+        "correct": true
+      },
+      {
+        "text": "The AP group name",
+        "correct": false
+      },
+      {
+        "text": "The RF profile",
+        "correct": false
+      }
+    ],
+    "explanation": "Each WLAN is mapped to a WLC interface, which belongs to a VLAN on the trunk."
+  },
+  {
+    "id": "m06-q18",
+    "lesson": "6.4",
+    "topic": "Device management",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.8"
+    ],
+    "question": "Which two items must exist before a router can generate RSA keys for SSH?",
+    "options": [
+      {
+        "text": "Hostname and domain name",
+        "correct": true
+      },
+      {
+        "text": "Enable secret and banner",
+        "correct": false
+      },
+      {
+        "text": "Username and VLAN",
+        "correct": false
+      },
+      {
+        "text": "IP address and default route",
+        "correct": false
+      }
+    ],
+    "explanation": "The key name is built from the hostname and domain name, so both must be set first."
+  },
+  {
+    "id": "m06-q19",
+    "lesson": "6.4",
+    "topic": "Device management",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.8"
+    ],
+    "question": "Which command allows only SSH on the VTY lines?",
+    "options": [
+      {
+        "text": "transport input all",
+        "correct": false
+      },
+      {
+        "text": "transport input ssh",
+        "correct": true
+      },
+      {
+        "text": "login local ssh",
+        "correct": false
+      },
+      {
+        "text": "ip ssh only",
+        "correct": false
+      }
+    ],
+    "explanation": "transport input ssh refuses Telnet and other protocols on the VTY lines."
+  },
+  {
+    "id": "m06-q20",
+    "lesson": "6.4",
+    "topic": "Device management",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What does login local on the VTY lines do?",
+    "options": [
+      {
+        "text": "Uses the line password",
+        "correct": false
+      },
+      {
+        "text": "Checks usernames and passwords configured on the device",
+        "correct": true
+      },
+      {
+        "text": "Disables authentication",
+        "correct": false
+      },
+      {
+        "text": "Uses a RADIUS server",
+        "correct": false
+      }
+    ],
+    "explanation": "login local authenticates against the local username database."
+  },
+  {
+    "id": "m06-q21",
+    "lesson": "6.4",
+    "topic": "Device management",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Why is enable secret preferred over enable password?",
+    "options": [
+      {
+        "text": "It is shorter",
+        "correct": false
+      },
+      {
+        "text": "It is stored as a strong hash instead of plain text or weak encryption",
+        "correct": true
+      },
+      {
+        "text": "It works only on SSH",
+        "correct": false
+      },
+      {
+        "text": "It does not need a privilege level",
+        "correct": false
+      }
+    ],
+    "explanation": "enable secret is hashed; enable password is clear text unless service password-encryption applies weak type 7 encoding."
+  },
+  {
+    "id": "m06-q22",
+    "lesson": "6.4",
+    "topic": "Device management",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [
+      "4.8"
+    ],
+    "question": "An admin can ping the switch and SSH reaches it, but login fails with every account. The VTY lines show login and password cisco. What is wrong?",
+    "options": [
+      {
+        "text": "SSH needs login local with a username",
+        "correct": true
+      },
+      {
+        "text": "RSA keys are missing",
+        "correct": false
+      },
+      {
+        "text": "The switch needs ip routing",
+        "correct": false
+      },
+      {
+        "text": "transport input must be telnet",
+        "correct": false
+      }
+    ],
+    "explanation": "SSH requires a username; with plain login there is no user database, so it must be login local with a configured user."
+  }
+]
