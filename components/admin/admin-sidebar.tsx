@@ -1,17 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 
 const navigation = [
   { label: "Overview", href: "/admin" },
   { label: "Courses", href: "/admin/courses" },
   { label: "Interactive Labs", href: "/admin/labs" },
   { label: "Students", href: "/admin/students" },
+  { label: "Settings", href: "/admin/settings" },
 ];
 
-export function AdminSidebar() {
+export function AdminSidebar({ adminName }: { adminName?: string }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    await fetch("/api/admin-auth/logout", { method: "POST" }).catch(() => undefined);
+    router.replace("/admin-login");
+    router.refresh();
+  }
 
   function isActive(href: string) {
     return href === "/admin"
@@ -51,12 +62,23 @@ export function AdminSidebar() {
           })}
         </nav>
 
-        <Link
-          href="/"
-          className="shrink-0 justify-self-end rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-emerald-400/40 hover:text-foreground lg:col-start-3"
-        >
-          View website ↗
-        </Link>
+        <div className="flex shrink-0 items-center gap-2 justify-self-end lg:col-start-3">
+          {adminName && <span className="hidden text-xs text-muted xl:inline">{adminName}</span>}
+          <Link
+            href="/"
+            className="rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-emerald-400/40 hover:text-foreground"
+          >
+            View website ↗
+          </Link>
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
+            className="rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50"
+          >
+            {signingOut ? "Signing out…" : "Log out"}
+          </button>
+        </div>
       </div>
     </header>
   );

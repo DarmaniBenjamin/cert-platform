@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { ModuleManager } from "@/components/admin/module-manager";
 import { CourseAdminNav } from "@/components/admin/course-admin-nav";
 import { CoursePublicationControl } from "@/components/admin/course-publication-control";
+import { requireAdminPage } from "@/lib/admin-auth";
+import { CourseDetailsForm } from "@/components/admin/course-details-form";
 
 export const instant = false;
 
@@ -12,6 +14,7 @@ export default async function AdminCourseDetailPage({
 }: {
   params: Promise<{ courseId: string }>;
 }) {
+  await requireAdminPage();
   const { courseId } = await params;
 
   const course = await prisma.course.findUnique({
@@ -86,6 +89,20 @@ export default async function AdminCourseDetailPage({
           courseId={course.id}
           courseSlug={course.slug}
           initialIsPublished={course.isPublished}
+        />
+
+        <CourseDetailsForm
+          courseId={course.id}
+          initial={{
+            name: course.name,
+            fullName: course.fullName,
+            slug: course.slug,
+            provider: course.provider,
+            category: course.category,
+            level: course.level,
+            description: course.description,
+            imageUrl: course.imageUrl ?? "",
+          }}
         />
 
         <ModuleManager

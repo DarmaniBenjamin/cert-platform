@@ -1,10 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { io } from "next/cache";
 import Link from "next/link";
+import { requireAdminPage } from "@/lib/admin-auth";
 
 export const instant = false;
 
 export default async function AdminStudentsPage() {
+  await requireAdminPage();
   // Database reads happen per request (Prisma reads the clock), not at build time.
   await io();
   const students = await prisma.student.findMany({

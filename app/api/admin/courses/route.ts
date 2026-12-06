@@ -1,8 +1,11 @@
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { adminGuard } from "@/lib/admin-auth";
 
 export async function POST(request: Request) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const body = await request.json();
 

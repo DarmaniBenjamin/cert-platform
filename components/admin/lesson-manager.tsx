@@ -78,7 +78,14 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
   }
 
   /** Insert after the block being edited, or at the end. */
-  function insert(text: string) {
+  function insert(snippet: string) {
+    // Give each new question its own fixed id.
+    let text = snippet;
+    if (text.includes("[question-id]")) {
+      let n = 1;
+      while (draft.content.includes(`[check-${n}]`)) n++;
+      text = text.replace("[question-id]", `[check-${n}]`);
+    }
     const at = openBlock === null ? blocks.length : openBlock + 1;
     const next = [...blocks.slice(0, at), text, ...blocks.slice(at)];
     setBlocks(next);
@@ -160,6 +167,25 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function moveLesson(lessonId: string, direction: "up" | "down") {
+    setUpdatingLessonId(lessonId);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/modules/${moduleId}/lessons`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lessonId, move: direction }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to move lesson.");
+      setLessons((items) => result.order.map((id: string, index: number) => ({ ...items.find((item) => item.id === id)!, position: index + 1 })));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to move lesson.");
+    } finally {
+      setUpdatingLessonId(null);
     }
   }
 
@@ -380,6 +406,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
         <p className="mt-1 text-sm text-muted">
           {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"} created
         </p>
+        {error && !editingId && <p className="mt-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
 
         {lessons.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-dashed border-border p-10 text-center">
@@ -413,6 +440,12 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
                       <div className="mt-4 flex flex-wrap gap-2">
                         <button type="button" onClick={() => startEdit(lesson)} className="rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:border-emerald-500/50">
                           Edit
+                        </button>
+                        <button type="button" aria-label="Move lesson up" disabled={index === 0 || updatingLessonId !== null} onClick={() => moveLesson(lesson.id, "up")} className="rounded-full border border-border px-3 py-2 text-xs disabled:opacity-30">
+                          ↑
+                        </button>
+                        <button type="button" aria-label="Move lesson down" disabled={index === lessons.length - 1 || updatingLessonId !== null} onClick={() => moveLesson(lesson.id, "down")} className="rounded-full border border-border px-3 py-2 text-xs disabled:opacity-30">
+                          ↓
                         </button>
                         {courseId && (
                           <Link href={`/admin/courses/${courseId}/preview?lesson=${lesson.id}`} target="_blank" className="rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:border-emerald-500/50">

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { QuestionManager } from "@/components/admin/question-manager";
 import { CourseAdminNav } from "@/components/admin/course-admin-nav";
+import { requireAdminPage } from "@/lib/admin-auth";
 
 export const instant = false;
 
@@ -11,6 +12,7 @@ export default async function CourseQuestionsPage({
 }: {
   params: Promise<{ courseId: string }>;
 }) {
+  await requireAdminPage();
   const { courseId } = await params;
 
   const [course, questions] = await Promise.all([

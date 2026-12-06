@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { LessonManager } from "@/components/admin/lesson-manager";
+import { requireAdminPage } from "@/lib/admin-auth";
 
 export const instant = false;
 
@@ -11,6 +12,7 @@ export default async function AdminModuleDetailPage({
 }: {
   params: Promise<{ courseId: string; moduleId: string }>;
 }) {
+  await requireAdminPage();
   const { courseId, moduleId } = await params;
 
   const courseModule = await prisma.module.findFirst({

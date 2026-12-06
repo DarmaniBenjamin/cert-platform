@@ -30,6 +30,49 @@ export function ModuleManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function patchModule(body: Record<string, unknown>) {
+    const response = await fetch(`/api/admin/courses/${courseId}/modules`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Unable to update module.");
+    return result;
+  }
+
+  async function move(moduleId: string, direction: "up" | "down") {
+    setBusyId(moduleId);
+    setError("");
+    try {
+      const { order } = await patchModule({ moduleId, move: direction });
+      setModules((items) => order.map((id: string, index: number) => ({ ...items.find((item) => item.id === id)!, position: index + 1 })));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to move module.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function saveEdit(moduleId: string) {
+    setBusyId(moduleId);
+    setError("");
+    try {
+      const { module: saved } = await patchModule({ moduleId, title: editTitle, description: editDescription });
+      setModules((items) => items.map((item) => (item.id === moduleId ? { ...item, title: saved.title, description: saved.description } : item)));
+      setEditingId(null);
+      setMessage("Module updated.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update module.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -162,13 +205,60 @@ export function ModuleManager({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold">{module.title}</h3>
-                    <p className="mt-1 text-sm text-muted">
-                      {module.description || "No description added."}
-                    </p>
-                    <p className="mt-3 text-xs text-muted">
-                      {module._count.lessons} lessons
-                    </p>
+                    {editingId === module.id ? (
+                      <div className="space-y-2">
+                        <input
+                          aria-label="Module title"
+                          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                          value={editTitle}
+                          onChange={(event) => setEditTitle(event.target.value)}
+                        />
+                        <textarea
+                          aria-label="Module description"
+                          rows={2}
+                          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                          value={editDescription}
+                          onChange={(event) => setEditDescription(event.target.value)}
+                        />
+                        <div className="flex gap-2">
+                          <button type="button" disabled={busyId === module.id} onClick={() => saveEdit(module.id)} className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+                            Save
+                          </button>
+                          <button type="button" onClick={() => setEditingId(null)} className="rounded-full border border-border px-4 py-1.5 text-xs">
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h3 className="font-semibold">{module.title}</h3>
+                        <p className="mt-1 text-sm text-muted">
+                          {module.description || "No description added."}
+                        </p>
+                      </>
+                    )}
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <span>{module._count.lessons} lessons</span>
+                      <button type="button" aria-label="Move module up" disabled={index === 0 || busyId !== null} onClick={() => move(module.id, "up")} className="rounded-md border border-border px-2 py-1 disabled:opacity-30">
+                        ↑
+                      </button>
+                      <button type="button" aria-label="Move module down" disabled={index === modules.length - 1 || busyId !== null} onClick={() => move(module.id, "down")} className="rounded-md border border-border px-2 py-1 disabled:opacity-30">
+                        ↓
+                      </button>
+                      {editingId !== module.id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(module.id);
+                            setEditTitle(module.title);
+                            setEditDescription(module.description ?? "");
+                          }}
+                          className="rounded-md border border-border px-2 py-1 hover:border-emerald-500/50"
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <Link

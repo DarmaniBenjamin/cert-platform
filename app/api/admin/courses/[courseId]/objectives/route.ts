@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { adminGuard } from "@/lib/admin-auth";
 
 type Context = { params: Promise<{ courseId: string }> };
 
 export async function GET(_: Request, { params }: Context) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   const { courseId } = await params;
   const objectives = await prisma.certificationObjective.findMany({
     where: { courseId },
@@ -13,6 +16,8 @@ export async function GET(_: Request, { params }: Context) {
 }
 
 export async function POST(request: Request, { params }: Context) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   const { courseId } = await params;
   const body = await request.json();
   const code = String(body.code ?? "").trim();
@@ -50,6 +55,8 @@ export async function POST(request: Request, { params }: Context) {
 }
 
 export async function PATCH(request: Request, { params }: Context) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   const { courseId } = await params;
   const body = await request.json();
 
@@ -97,6 +104,8 @@ export async function PATCH(request: Request, { params }: Context) {
 }
 
 export async function DELETE(request: Request, { params }: Context) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   const { courseId } = await params;
   const objectiveId = new URL(request.url).searchParams.get("objectiveId");
   if (!objectiveId) return NextResponse.json({ error: "Objective ID required." }, { status: 400 });

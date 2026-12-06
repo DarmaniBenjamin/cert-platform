@@ -3,10 +3,12 @@ import Link from "next/link";
 import { DeleteContentButton } from "@/components/admin/delete-content-button";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/admin-auth";
 
 export const instant = false;
 
 export default async function AdminCoursesPage() {
+  await requireAdminPage();
   // Database reads happen per request (Prisma reads the clock), not at build time.
   await io();
   const courses = await prisma.course.findMany({

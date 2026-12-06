@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { adminGuard } from "@/lib/admin-auth";
 
 export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ questionId: string }> }
 ) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const { questionId } = await params;
     const result = await prisma.question.deleteMany({

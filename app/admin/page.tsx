@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/admin-auth";
 
 export const instant = false;
 
@@ -32,6 +33,7 @@ function StatCard({
 }
 
 export default async function AdminDashboardPage() {
+  await requireAdminPage();
   // Database reads happen per request (Prisma reads the clock), not at build time.
   await io();
   const [

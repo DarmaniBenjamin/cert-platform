@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { findLab } from "@/lib/netsim/labs";
+import { adminGuard } from "@/lib/admin-auth";
+import { moveItem } from "@/lib/admin/reorder";
 
 /** Validate the optional interactive-lesson fields. Everything is nullable. */
 function lessonExtras(body: Record<string, unknown>) {
@@ -31,6 +33,8 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ moduleId: string }> }
 ) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const { moduleId } = await params;
     const body = await request.json();
@@ -100,9 +104,18 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ moduleId: string }> }
 ) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const { moduleId } = await params;
     const body = await request.json();
+
+    // Reorder: { lessonId, move: "up" | "down" }
+    if (typeof body.lessonId === "string" && (body.move === "up" || body.move === "down")) {
+      const order = await moveItem("lesson", moduleId, body.lessonId, body.move);
+      if (!order) return NextResponse.json({ error: "Lesson not found in this module." }, { status: 404 });
+      return NextResponse.json({ order });
+    }
 
     if (
       typeof body.lessonId !== "string" ||
@@ -154,6 +167,8 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ moduleId: string }> }
 ) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const { moduleId } = await params;
     const lessonId = new URL(request.url).searchParams.get("lessonId");
@@ -178,6 +193,8 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ moduleId: string }> }
 ) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const { moduleId } = await params;
     const body = await request.json();

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { toClientLesson } from "@/lib/lessons/content";
 import { LessonWorkspace } from "@/components/learning/lesson-workspace";
+import { requireAdminPage } from "@/lib/admin-auth";
 
 export const instant = false;
 
@@ -13,6 +14,7 @@ export default async function CoursePreviewPage({
   params: Promise<{ courseId: string }>;
   searchParams: Promise<{ lesson?: string }>;
 }) {
+  await requireAdminPage();
   const { courseId } = await params;
   // ?lesson=<id> opens the preview at a specific lesson (used by the lesson editor).
   const { lesson: previewLessonId } = await searchParams;

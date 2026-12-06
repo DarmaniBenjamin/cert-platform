@@ -1,11 +1,15 @@
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { adminGuard } from "@/lib/admin-auth";
+import { moveItem } from "@/lib/admin/reorder";
 
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> }
 ) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const { courseId } = await params;
     const moduleId = new URL(request.url).searchParams.get("moduleId");
@@ -29,6 +33,8 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> }
 ) {
+  const denied = await adminGuard();
+  if (denied) return denied;
   try {
     const { courseId } = await params;
     const body = await request.json();
@@ -82,5 +88,40 @@ export async function POST(
       { error: "Unable to create courseModule." },
       { status: 500 }
     );
+  }
+}
+
+/** Edit a module's title/description, or move it up or down. */
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ courseId: string }> }
+) {
+  const denied = await adminGuard();
+  if (denied) return denied;
+  try {
+    const { courseId } = await params;
+    const body = await request.json();
+    const moduleId = typeof body.moduleId === "string" ? body.moduleId : "";
+    const existing = await prisma.module.findFirst({ where: { id: moduleId, courseId }, select: { id: true } });
+    if (!existing) return NextResponse.json({ error: "Module not found." }, { status: 404 });
+
+    if (body.move === "up" || body.move === "down") {
+      const order = await moveItem("module", courseId, moduleId, body.move);
+      return NextResponse.json({ order });
+    }
+
+    const title = String(body.title ?? "").trim().slice(0, 150);
+    const description = String(body.description ?? "").trim().slice(0, 1000);
+    if (!title) return NextResponse.json({ error: "Module title is required." }, { status: 400 });
+
+    const courseModule = await prisma.module.update({
+      where: { id: moduleId },
+      data: { title, description: description || null },
+      select: { id: true, title: true, description: true, position: true },
+    });
+    return NextResponse.json({ module: courseModule });
+  } catch (error) {
+    console.error("Module update error:", error);
+    return NextResponse.json({ error: "Unable to update module." }, { status: 500 });
   }
 }

@@ -63,7 +63,7 @@ export function describeBlock(block: string) {
   if (/^!\[/.test(first)) return { kind: "Image", text: first.match(/^!\[([^\]]*)\]/)?.[1] || "Image" };
   if (/^\[task\s+\d+\]$/i.test(first)) return { kind: "Lab task", text: first };
   if (first.startsWith(">")) return { kind: "Note", text: first.replace(/^>\s?/, "") };
-  if (first.startsWith("? ")) return { kind: "Question", text: first.replace(/^\?\s+/, "").replace(/\s=\s.*$/, "") };
+  if (first.startsWith("? ")) return { kind: "Question", text: first.replace(/^\?\s+(\[[^\]]*\]\s+)?/, "").replace(/\s=\s.*$/, "") };
   if (/^[-*]\s/.test(first)) return { kind: "List", text: first.replace(/^[-*]\s+/, "") };
   return { kind: "Text", text: first };
 }
@@ -76,6 +76,6 @@ export const SNIPPETS: { label: string; text: string }[] = [
   { label: "Note", text: "> Note: an important instruction for the student." },
   { label: "CLI example", text: "```cli\nSW1# show interfaces status\n```" },
   { label: "Show correction", text: "```correction\nSW1# show interfaces status\n```" },
-  { label: "Short answer", text: "? Which device forwards frames inside a LAN? = switch | a switch" },
-  { label: "Multiple choice", text: "? At which OSI layer does a switch forward frames?\n( ) Layer 1\n(x) Layer 2\n( ) Layer 3" },
+  { label: "Short answer", text: "? [question-id] Which device forwards frames inside a LAN? = switch | a switch" },
+  { label: "Multiple choice", text: "? [question-id] At which OSI layer does a switch forward frames?\n( ) Layer 1\n(x) Layer 2\n( ) Layer 3" },
 ];

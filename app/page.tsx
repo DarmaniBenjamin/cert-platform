@@ -1,21 +1,45 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { io } from "next/cache";
+import { prisma } from "@/lib/prisma";
 import { CourseCard } from "@/components/ui/course-card";
 import { SiteHeader } from "@/components/ui/site-header";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 
-const courses = [
-  { name: "CCNA", fullName: "Cisco Certified Network Associate", category: "NETWORKING", level: "Beginner to Intermediate", description: "Build practical networking knowledge, configure networks and prepare for your CCNA certification." },
-  { name: "CompTIA Security+", fullName: "CompTIA Security+ Certification", category: "CYBERSECURITY", level: "Beginner to Intermediate", description: "Learn security fundamentals, threats, vulnerabilities and defensive security practices." },
-  { name: "CompTIA A+", fullName: "CompTIA A+ Certification", category: "IT SUPPORT", level: "Beginner", description: "Develop the technical knowledge needed for hardware, operating systems and IT support." },
-  { name: "CompTIA Network+", fullName: "CompTIA Network+ Certification", category: "NETWORKING", level: "Beginner to Intermediate", description: "Understand networking concepts, infrastructure, troubleshooting and network operations." },
-  { name: "CCNP", fullName: "Cisco Certified Network Professional", category: "NETWORKING", level: "Advanced", description: "Develop advanced networking skills, routing, infrastructure design and troubleshooting." },
-];
 
 const features = [
   { number: "01", title: "Learn with purpose", description: "Structured lessons built around certification objectives, with clear explanations and practical examples.", icon: "◈" },
   { number: "02", title: "Practice as you learn", description: "Test your knowledge with interactive exercises, networking labs and realistic scenarios.", icon: "⌘" },
   { number: "03", title: "Know when you're ready", description: "Track your progress, identify weak areas and challenge yourself with randomized mock exams.", icon: "↗" },
 ];
+
+/** Published courses come from the database, so new courses appear here without code changes. */
+async function PublishedCourses() {
+  await io();
+  const courses = await prisma.course.findMany({
+    where: { isPublished: true },
+    orderBy: { createdAt: "asc" },
+    select: { slug: true, name: true, fullName: true, category: true, level: true, description: true },
+  });
+
+  if (!courses.length) {
+    return (
+      <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted">
+        New certification programs are being prepared. Check back soon.
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {courses.map((course, index) => (
+        <ScrollReveal key={course.slug} delay={(index % 3) * 100}>
+          <CourseCard {...course} href={`/courses/${course.slug}`} />
+        </ScrollReveal>
+      ))}
+    </div>
+  );
+}
 
 export default function Home() {
   return (
@@ -82,13 +106,9 @@ export default function Home() {
           </div>
         </ScrollReveal>
 
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course, index) => (
-            <ScrollReveal key={course.name} delay={(index % 3) * 100}>
-              <CourseCard {...course} href="/courses" />
-            </ScrollReveal>
-          ))}
-        </div>
+        <Suspense fallback={<p className="text-sm text-muted">Loading programs…</p>}>
+          <PublishedCourses />
+        </Suspense>
       </section>
 
       <section id="features" className="scroll-mt-24 border-y border-border bg-surface-secondary/70">

@@ -18,6 +18,7 @@
  *   SW1# show interfaces status
  *   ```
  *   ? Question = answer | other accepted answer      short-answer check
+ *   ? [lan-acronym] Question = answer                 same, with a fixed id (recommended)
  *   ? Question                                       multiple choice, then
  *   ( ) wrong option                                 one option per line,
  *   (x) correct option                               (x) marks the answer
@@ -64,6 +65,7 @@ export function parseLesson(content: string): Section[] {
   const sections: Section[] = [{ title: null, blocks: [] }];
   let questionCount = 0;
   let correctionCount = 0;
+  const usedIds = new Set<string>();
   let paragraph: string[] = [];
 
   const current = () => sections[sections.length - 1];
@@ -143,8 +145,13 @@ export function parseLesson(content: string): Section[] {
     const question = line.match(/^\?\s+(.+)$/);
     if (question) {
       flush();
-      const id = `q${++questionCount}`;
-      const [prompt, answerText] = splitAnswer(question[1]);
+      // "? [lan-acronym] Question" gives the question a fixed id, so saved answers stay
+      // attached to it when the lesson is edited or reordered. Without one, ids are positional.
+      const fixed = question[1].match(/^\[([a-z][a-z0-9-]{0,39})\]\s+(.+)$/);
+      const usable = fixed && !/^q\d+$/.test(fixed[1]) && !usedIds.has(fixed[1]);
+      const id = usable ? fixed[1] : `q${++questionCount}`;
+      usedIds.add(id);
+      const [prompt, answerText] = splitAnswer(usable ? fixed[2] : fixed ? fixed[2] : question[1]);
       if (answerText !== null) {
         const answers = answerText.split("|").map((item) => item.trim()).filter(Boolean);
         current().blocks.push({ type: "short", id, question: prompt, answers });
