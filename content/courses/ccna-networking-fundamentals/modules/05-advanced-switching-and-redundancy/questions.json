@@ -1,0 +1,752 @@
+[
+  {
+    "id": "m05-q01",
+    "lesson": "5.1",
+    "topic": "Discovery protocols",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "Which statement about CDP is true?",
+    "options": [
+      {
+        "text": "It is an IEEE standard",
+        "correct": false
+      },
+      {
+        "text": "It shows only directly connected Cisco neighbors",
+        "correct": true
+      },
+      {
+        "text": "It is disabled by default on Cisco switches",
+        "correct": false
+      },
+      {
+        "text": "It is forwarded across routers",
+        "correct": false
+      }
+    ],
+    "explanation": "CDP is Cisco proprietary, on by default, and its messages never leave the local link, so it only shows directly connected neighbors."
+  },
+  {
+    "id": "m05-q02",
+    "lesson": "5.1",
+    "topic": "Discovery protocols",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "Which command enables LLDP globally on a Cisco switch?",
+    "options": [
+      {
+        "text": "lldp enable",
+        "correct": false
+      },
+      {
+        "text": "lldp run",
+        "correct": true
+      },
+      {
+        "text": "cdp run lldp",
+        "correct": false
+      },
+      {
+        "text": "feature lldp",
+        "correct": false
+      }
+    ],
+    "explanation": "LLDP is off by default on Cisco IOS and is turned on with lldp run."
+  },
+  {
+    "id": "m05-q03",
+    "lesson": "5.1",
+    "topic": "Discovery protocols",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "S1 shows this CDP line: R1  Gig 0/1  166  R  C2900  Gig 0/0. Which statement is correct?",
+    "options": [
+      {
+        "text": "S1's G0/0 connects to R1's G0/1",
+        "correct": false
+      },
+      {
+        "text": "S1's G0/1 connects to R1's G0/0",
+        "correct": true
+      },
+      {
+        "text": "R1 is two hops away",
+        "correct": false
+      },
+      {
+        "text": "R1 runs LLDP only",
+        "correct": false
+      }
+    ],
+    "explanation": "Local Intrfce is the local port (G0/1); Port ID is the neighbor's port (G0/0)."
+  },
+  {
+    "id": "m05-q04",
+    "lesson": "5.1",
+    "topic": "Discovery protocols",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "Which command disables CDP only on interface Fa0/10?",
+    "options": [
+      {
+        "text": "no cdp run",
+        "correct": false
+      },
+      {
+        "text": "no cdp enable",
+        "correct": true
+      },
+      {
+        "text": "no lldp transmit",
+        "correct": false
+      },
+      {
+        "text": "cdp disable",
+        "correct": false
+      }
+    ],
+    "explanation": "no cdp enable in interface configuration mode disables CDP on that port only; no cdp run disables it on the whole device."
+  },
+  {
+    "id": "m05-q05",
+    "lesson": "5.1",
+    "topic": "Discovery protocols",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "What are LLDP's default timers?",
+    "options": [
+      {
+        "text": "Advertisements every 60 s, holdtime 180 s",
+        "correct": false
+      },
+      {
+        "text": "Advertisements every 30 s, holdtime 120 s",
+        "correct": true
+      },
+      {
+        "text": "Advertisements every 2 s, holdtime 6 s",
+        "correct": false
+      },
+      {
+        "text": "Advertisements every 10 s, holdtime 40 s",
+        "correct": false
+      }
+    ],
+    "explanation": "LLDP sends every 30 seconds with a 120-second holdtime; CDP uses 60 and 180 seconds."
+  },
+  {
+    "id": "m05-q06",
+    "lesson": "5.1",
+    "topic": "Discovery protocols",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "A Cisco switch must discover a third-party server connected to Gi0/5 but must not advertise itself on that port. Which configuration achieves this?",
+    "options": [
+      {
+        "text": "lldp run, and no lldp receive on Gi0/5",
+        "correct": false
+      },
+      {
+        "text": "lldp run, and no lldp transmit on Gi0/5",
+        "correct": true
+      },
+      {
+        "text": "no cdp run, and cdp enable on Gi0/5",
+        "correct": false
+      },
+      {
+        "text": "no lldp run",
+        "correct": false
+      }
+    ],
+    "explanation": "LLDP must run globally; no lldp transmit stops the port advertising while it still receives the server's information."
+  },
+  {
+    "id": "m05-q07",
+    "lesson": "5.2",
+    "topic": "EtherChannel",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.4"
+    ],
+    "question": "Which pair of modes forms an LACP EtherChannel?",
+    "options": [
+      {
+        "text": "on and active",
+        "correct": false
+      },
+      {
+        "text": "passive and passive",
+        "correct": false
+      },
+      {
+        "text": "active and passive",
+        "correct": true
+      },
+      {
+        "text": "desirable and auto",
+        "correct": false
+      }
+    ],
+    "explanation": "LACP needs at least one active end; passive and passive never start negotiation."
+  },
+  {
+    "id": "m05-q08",
+    "lesson": "5.2",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.4"
+    ],
+    "question": "Ports Fa0/1 and Fa0/2 are in channel-group 1 mode on. The other switch uses mode active. What happens?",
+    "options": [
+      {
+        "text": "The bundle forms with LACP",
+        "correct": false
+      },
+      {
+        "text": "The bundle forms without a protocol",
+        "correct": false
+      },
+      {
+        "text": "The bundle does not form",
+        "correct": true
+      },
+      {
+        "text": "The ports form a PAgP bundle",
+        "correct": false
+      }
+    ],
+    "explanation": "Mode on uses no protocol and only bundles with another on; it never negotiates with LACP."
+  },
+  {
+    "id": "m05-q09",
+    "lesson": "5.2",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.4"
+    ],
+    "question": "In show etherchannel summary, a member port shows (s). What does it mean?",
+    "options": [
+      {
+        "text": "Bundled",
+        "correct": false
+      },
+      {
+        "text": "Suspended because its settings don't match the bundle",
+        "correct": true
+      },
+      {
+        "text": "Stand-alone",
+        "correct": false
+      },
+      {
+        "text": "Standby",
+        "correct": false
+      }
+    ],
+    "explanation": "(s) means suspended, typically because of mismatched speed, duplex, mode or VLAN settings."
+  },
+  {
+    "id": "m05-q10",
+    "lesson": "5.2",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.4"
+    ],
+    "question": "Why does an EtherChannel keep frames of one conversation in order?",
+    "options": [
+      {
+        "text": "It numbers every frame",
+        "correct": false
+      },
+      {
+        "text": "It sends every frame over all links",
+        "correct": false
+      },
+      {
+        "text": "It load-balances per flow using a hash, so a flow always uses the same link",
+        "correct": true
+      },
+      {
+        "text": "It disables load balancing for TCP",
+        "correct": false
+      }
+    ],
+    "explanation": "EtherChannel hashes addresses to pick a member link, so all frames of one flow follow the same link."
+  },
+  {
+    "id": "m05-q11",
+    "lesson": "5.2",
+    "topic": "EtherChannel",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.4"
+    ],
+    "question": "What is the maximum number of active links in one EtherChannel?",
+    "options": [
+      {
+        "text": "2",
+        "correct": false
+      },
+      {
+        "text": "4",
+        "correct": false
+      },
+      {
+        "text": "8",
+        "correct": true
+      },
+      {
+        "text": "16",
+        "correct": false
+      }
+    ],
+    "explanation": "An EtherChannel bundles up to eight active member links."
+  },
+  {
+    "id": "m05-q12",
+    "lesson": "5.2",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.4"
+    ],
+    "question": "After forming Port-channel 1, where should the trunk configuration be applied?",
+    "options": [
+      {
+        "text": "On each member port separately",
+        "correct": false
+      },
+      {
+        "text": "On interface Port-channel 1",
+        "correct": true
+      },
+      {
+        "text": "On VLAN 1",
+        "correct": false
+      },
+      {
+        "text": "On the SVI",
+        "correct": false
+      }
+    ],
+    "explanation": "Configure the logical port-channel; its settings are copied to the member ports so they stay consistent."
+  },
+  {
+    "id": "m05-q13",
+    "lesson": "5.3",
+    "topic": "Spanning tree",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.a"
+    ],
+    "question": "Which switch becomes the STP root bridge?",
+    "options": [
+      {
+        "text": "The one with the highest bridge ID",
+        "correct": false
+      },
+      {
+        "text": "The one with the lowest bridge ID",
+        "correct": true
+      },
+      {
+        "text": "The one with the most ports",
+        "correct": false
+      },
+      {
+        "text": "The one with the fastest uplinks",
+        "correct": false
+      }
+    ],
+    "explanation": "The lowest bridge ID (priority first, then MAC address) wins the root election."
+  },
+  {
+    "id": "m05-q14",
+    "lesson": "5.3",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.a"
+    ],
+    "question": "Which command makes a switch the root for VLAN 10 by setting its priority to 24576 (or lower if needed)?",
+    "options": [
+      {
+        "text": "spanning-tree vlan 10 priority 0",
+        "correct": false
+      },
+      {
+        "text": "spanning-tree vlan 10 root primary",
+        "correct": true
+      },
+      {
+        "text": "spanning-tree vlan 10 root secondary",
+        "correct": false
+      },
+      {
+        "text": "spanning-tree mode rapid-pvst",
+        "correct": false
+      }
+    ],
+    "explanation": "root primary sets 24576, or 4096 below the current root if that is lower."
+  },
+  {
+    "id": "m05-q15",
+    "lesson": "5.3",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.a"
+    ],
+    "question": "A non-root switch has two paths to the root with root costs 8 and 23. Which port becomes its root port?",
+    "options": [
+      {
+        "text": "The port with cost 23",
+        "correct": false
+      },
+      {
+        "text": "The port with cost 8",
+        "correct": true
+      },
+      {
+        "text": "Both ports",
+        "correct": false
+      },
+      {
+        "text": "The port with the higher port ID",
+        "correct": false
+      }
+    ],
+    "explanation": "The root port is the one with the lowest total cost to the root bridge."
+  },
+  {
+    "id": "m05-q16",
+    "lesson": "5.3",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.b"
+    ],
+    "question": "Which three port states does RSTP use?",
+    "options": [
+      {
+        "text": "Blocking, listening, forwarding",
+        "correct": false
+      },
+      {
+        "text": "Discarding, learning, forwarding",
+        "correct": true
+      },
+      {
+        "text": "Disabled, learning, forwarding",
+        "correct": false
+      },
+      {
+        "text": "Listening, learning, forwarding",
+        "correct": false
+      }
+    ],
+    "explanation": "RSTP merges blocking, listening and disabled into discarding, leaving discarding, learning and forwarding."
+  },
+  {
+    "id": "m05-q17",
+    "lesson": "5.3",
+    "topic": "Spanning tree",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.a"
+    ],
+    "question": "A switch shows Bridge ID Priority 28682 (priority 28672 sys-id-ext 10). Which command most likely set this?",
+    "options": [
+      {
+        "text": "spanning-tree vlan 10 root primary",
+        "correct": false
+      },
+      {
+        "text": "spanning-tree vlan 10 root secondary",
+        "correct": true
+      },
+      {
+        "text": "spanning-tree vlan 10 priority 28682",
+        "correct": false
+      },
+      {
+        "text": "spanning-tree portfast",
+        "correct": false
+      }
+    ],
+    "explanation": "root secondary sets priority 28672; the VLAN ID 10 is added as the extended system ID."
+  },
+  {
+    "id": "m05-q18",
+    "lesson": "5.3",
+    "topic": "Spanning tree",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.b"
+    ],
+    "question": "What is the default STP cost of a 100 Mb/s port?",
+    "options": [
+      {
+        "text": "4",
+        "correct": false
+      },
+      {
+        "text": "19",
+        "correct": true
+      },
+      {
+        "text": "100",
+        "correct": false
+      },
+      {
+        "text": "2",
+        "correct": false
+      }
+    ],
+    "explanation": "Short-method costs: 10 Mb/s 100, 100 Mb/s 19, 1 Gb/s 4, 10 Gb/s 2."
+  },
+  {
+    "id": "m05-q19",
+    "lesson": "5.3",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.b"
+    ],
+    "question": "Which statement about designated ports is true?",
+    "options": [
+      {
+        "text": "Each switch has exactly one designated port",
+        "correct": false
+      },
+      {
+        "text": "Every link has one designated port, and all ports on the root bridge are designated",
+        "correct": true
+      },
+      {
+        "text": "Designated ports are always blocking",
+        "correct": false
+      },
+      {
+        "text": "Only access ports can be designated",
+        "correct": false
+      }
+    ],
+    "explanation": "Each segment has one designated port; the root bridge's active ports are all designated."
+  },
+  {
+    "id": "m05-q20",
+    "lesson": "5.4",
+    "topic": "Spanning tree",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.c"
+    ],
+    "question": "What does PortFast do?",
+    "options": [
+      {
+        "text": "Lets a port skip listening and learning and forward immediately",
+        "correct": true
+      },
+      {
+        "text": "Increases the port speed",
+        "correct": false
+      },
+      {
+        "text": "Blocks BPDUs",
+        "correct": false
+      },
+      {
+        "text": "Bundles ports",
+        "correct": false
+      }
+    ],
+    "explanation": "PortFast makes an edge port go straight to forwarding; use it only on end-device ports."
+  },
+  {
+    "id": "m05-q21",
+    "lesson": "5.4",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.d"
+    ],
+    "question": "A user connects a small switch to a port with BPDU guard enabled. What happens?",
+    "options": [
+      {
+        "text": "The port becomes root-inconsistent",
+        "correct": false
+      },
+      {
+        "text": "The port is err-disabled",
+        "correct": true
+      },
+      {
+        "text": "The port loses PortFast and runs STP normally",
+        "correct": false
+      },
+      {
+        "text": "Nothing, because the switch is not the root",
+        "correct": false
+      }
+    ],
+    "explanation": "BPDU guard err-disables a port as soon as it receives a BPDU."
+  },
+  {
+    "id": "m05-q22",
+    "lesson": "5.4",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.d"
+    ],
+    "question": "Which feature should be enabled on a distribution switch's downlinks to stop an access-layer device from becoming root?",
+    "options": [
+      {
+        "text": "Loop guard",
+        "correct": false
+      },
+      {
+        "text": "BPDU filter",
+        "correct": false
+      },
+      {
+        "text": "Root guard",
+        "correct": true
+      },
+      {
+        "text": "PortFast",
+        "correct": false
+      }
+    ],
+    "explanation": "Root guard blocks a port that receives superior BPDUs, putting it in the root-inconsistent state."
+  },
+  {
+    "id": "m05-q23",
+    "lesson": "5.4",
+    "topic": "Spanning tree",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.d"
+    ],
+    "question": "How does a port recover from the root-inconsistent state?",
+    "options": [
+      {
+        "text": "It must be shut down and re-enabled",
+        "correct": false
+      },
+      {
+        "text": "It recovers automatically when superior BPDUs stop arriving",
+        "correct": true
+      },
+      {
+        "text": "The switch must be reloaded",
+        "correct": false
+      },
+      {
+        "text": "errdisable recovery must be configured",
+        "correct": false
+      }
+    ],
+    "explanation": "Root guard does not err-disable the port; it unblocks it automatically once the superior BPDUs stop."
+  },
+  {
+    "id": "m05-q24",
+    "lesson": "5.4",
+    "topic": "Spanning tree",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.d"
+    ],
+    "question": "Which feature protects an alternate port from moving to forwarding when BPDUs stop arriving because of a unidirectional link?",
+    "options": [
+      {
+        "text": "Root guard",
+        "correct": false
+      },
+      {
+        "text": "Loop guard",
+        "correct": true
+      },
+      {
+        "text": "BPDU guard",
+        "correct": false
+      },
+      {
+        "text": "PortFast",
+        "correct": false
+      }
+    ],
+    "explanation": "Loop guard puts the port in the loop-inconsistent state instead of letting it forward."
+  },
+  {
+    "id": "m05-q25",
+    "lesson": "5.4",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.5.d"
+    ],
+    "question": "What is the risk of enabling BPDU filter on an interface?",
+    "options": [
+      {
+        "text": "The port is err-disabled when a BPDU arrives",
+        "correct": false
+      },
+      {
+        "text": "Spanning tree is effectively disabled on the port, so a loop through it is not detected",
+        "correct": true
+      },
+      {
+        "text": "All VLANs are pruned from the port",
+        "correct": false
+      },
+      {
+        "text": "The port becomes the root port",
+        "correct": false
+      }
+    ],
+    "explanation": "An interface-level BPDU filter neither sends nor processes BPDUs, so loops through that port go undetected."
+  }
+]
