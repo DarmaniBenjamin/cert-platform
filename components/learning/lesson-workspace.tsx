@@ -2,14 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { findLab } from "@/lib/netsim/labs";
+import { LessonBody, type LessonData } from "@/components/learning/lesson-body";
 
-type Lesson = {
-  id: string;
-  title: string;
-  description: string | null;
-  content: string;
-  position: number;
-};
+type Lesson = LessonData;
 
 type CourseModule = {
   id: string;
@@ -27,6 +23,8 @@ type LessonWorkspaceProps = {
   previewBackHref?: string;
   initialCompletedLessonIds?: string[];
   initialLastLessonId?: string | null;
+  /** Signed-in students have answers and lesson labs saved to their account. */
+  studentSignedIn?: boolean;
 };
 
 export function LessonWorkspace({
@@ -38,6 +36,7 @@ export function LessonWorkspace({
   previewBackHref = "/admin",
   initialCompletedLessonIds = [],
   initialLastLessonId = null,
+  studentSignedIn = false,
 }: LessonWorkspaceProps) {
   const savedLocation = modules.reduce<{ moduleIndex: number; lessonIndex: number } | null>(
     (found, module, moduleIndex) => {
@@ -69,6 +68,9 @@ export function LessonWorkspace({
   const isCompleted = currentLesson
     ? completedLessons.includes(currentLesson.id)
     : false;
+
+  // Lessons with an attached lab use a wide split screen; the lesson list becomes a toggle.
+  const hasLab = !!(currentLesson?.labId && findLab(currentLesson.labId));
 
   useEffect(() => {
     if (previewMode || !currentLesson) return;
@@ -131,7 +133,7 @@ export function LessonWorkspace({
       )}
 
       <div className="border-b border-border bg-surface/80 px-6 py-4 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+        <div className={`mx-auto flex items-center justify-between gap-4 ${hasLab ? "max-w-[1700px]" : "max-w-7xl"}`}>
           <div>
             {previewMode ? (
               <Link
@@ -174,18 +176,18 @@ export function LessonWorkspace({
           <button
             type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="rounded-full border border-border px-4 py-2 text-xs font-medium lg:hidden"
+            className={`rounded-full border border-border px-4 py-2 text-xs font-medium ${hasLab ? "" : "lg:hidden"}`}
           >
             {sidebarOpen ? "Hide lessons" : "Show lessons"}
           </button>
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-7xl lg:grid-cols-[300px_1fr]">
+      <div className={`mx-auto grid ${hasLab ? (sidebarOpen ? "max-w-[1700px] lg:grid-cols-[300px_1fr]" : "max-w-[1700px]") : "max-w-7xl lg:grid-cols-[300px_1fr]"}`}>
         <aside
           className={`${
             sidebarOpen ? "block" : "hidden"
-          } border-b border-border bg-surface p-5 lg:block lg:min-h-[calc(100vh-150px)] lg:border-b-0 lg:border-r`}
+          } border-b border-border bg-surface p-5 ${hasLab ? "" : "lg:block"} lg:min-h-[calc(100vh-150px)] lg:border-b-0 lg:border-r`}
         >
           <div className="mb-6">
             <p className="text-xs font-semibold tracking-wider text-muted">
@@ -270,73 +272,79 @@ export function LessonWorkspace({
           )}
         </aside>
 
-        <section className="min-w-0 px-5 py-8 sm:px-10 sm:py-12 lg:px-14">
+        <section className={`min-w-0 px-5 py-8 sm:py-12 ${hasLab ? "sm:px-8" : "sm:px-10 lg:px-14"}`}>
           {currentLesson && currentModule ? (
-            <article className="mx-auto max-w-3xl">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-                <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
-                  LESSON {String(currentLesson.position || selectedLesson + 1).padStart(2, "0")}
-                </span>
-                <span className="text-xs text-muted">
-                  {completedLessons.length} / {totalLessons} completed
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span>Module {selectedModule + 1}</span>
-                <span>/</span>
-                <span>{currentModule.title}</span>
-              </div>
+            <div className={hasLab ? "" : "mx-auto max-w-3xl"}>
+              <LessonBody
+                key={currentLesson.id}
+                lesson={currentLesson}
+                mode={previewMode ? "preview" : studentSignedIn ? "student" : "guest"}
+                header={
+                  <>
+                    <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+                      <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
+                        LESSON {String(currentLesson.position || selectedLesson + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-xs text-muted">
+                        {completedLessons.length} / {totalLessons} completed
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      <span>Module {selectedModule + 1}</span>
+                      <span>/</span>
+                      <span>{currentModule.title}</span>
+                    </div>
 
-              <h1 className="mt-6 text-3xl font-semibold tracking-tight sm:text-4xl">
-                {currentLesson.title}
-              </h1>
+                    <h1 className="mt-6 text-3xl font-semibold tracking-tight sm:text-4xl">
+                      {currentLesson.title}
+                    </h1>
 
-              {currentLesson.description && (
-                <p className="mt-4 text-sm leading-7 text-muted sm:text-base">
-                  {currentLesson.description}
-                </p>
-              )}
+                    {currentLesson.description && (
+                      <p className="mt-4 text-sm leading-7 text-muted sm:text-base">
+                        {currentLesson.description}
+                      </p>
+                    )}
+                  </>
+                }
+                footer={
+                  <>
+                    <div className="mt-10 flex flex-col gap-4 border-t border-border pt-7 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold">
+                          {isCompleted ? "Lesson completed" : "Finished this lesson?"}
+                        </p>
 
-              <div className="mt-9 rounded-2xl border border-border bg-surface p-6 shadow-sm sm:p-9">
-                <div className="whitespace-pre-wrap text-sm leading-8 text-foreground/85 sm:text-base">
-                  {currentLesson.content.trim() || "Lesson content will be available soon."}
-                </div>
-              </div>
+                        <p className="mt-1 text-xs text-muted">
+                          {isCompleted
+                            ? "You can revisit this lesson whenever you want."
+                            : "Mark this lesson complete when you're ready."}
+                        </p>
+                      </div>
 
-              <div className="mt-10 flex flex-col gap-4 border-t border-border pt-7 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold">
-                    {isCompleted ? "Lesson completed" : "Finished this lesson?"}
-                  </p>
+                      <button
+                        type="button"
+                        onClick={markComplete}
+                        disabled={isCompleted}
+                        className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 disabled:cursor-default disabled:opacity-60"
+                      >
+                        {isCompleted ? "Completed ✓" : "Mark as complete"}
+                      </button>
+                    </div>
 
-                  <p className="mt-1 text-xs text-muted">
-                    {isCompleted
-                      ? "You can revisit this lesson whenever you want."
-                      : "Mark this lesson complete when you're ready."}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={markComplete}
-                  disabled={isCompleted}
-                  className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 disabled:cursor-default disabled:opacity-60"
-                >
-                  {isCompleted ? "Completed ✓" : "Mark as complete"}
-                </button>
-              </div>
-
-              <div className="mt-8 flex justify-end">
-                <button
-                  type="button"
-                  onClick={goToNextLesson}
-                  disabled={isLastLesson}
-                  className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Next lesson →
-                </button>
-              </div>
-            </article>
+                    <div className="mt-8 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={goToNextLesson}
+                        disabled={isLastLesson}
+                        className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Next lesson →
+                      </button>
+                    </div>
+                  </>
+                }
+              />
+            </div>
           ) : (
             <div className="mx-auto max-w-3xl rounded-2xl border border-dashed border-border p-10 text-center">
               <h2 className="text-lg font-semibold">

@@ -52,6 +52,14 @@ model Lesson {
   position    Int      @default(0)
   isPublished Boolean  @default(false)
   moduleId    String
+  /// "rich" enables lesson markup (sections, images, questions, labs). Null keeps the original plain-text rendering.
+  contentFormat String?
+  /// Interactive lab embedded in this lesson: the id of a lab in lib/netsim/labs.ts.
+  labId         String?
+  /// Lesson-specific lab objectives, one per line.
+  labObjectives String?
+  /// JSON list of the lab's task numbers (1-based) this lesson expects; null means every task.
+  labTasks      String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -59,6 +67,7 @@ model Lesson {
   questions   Question[]
   assessments Assessment[]
   progress     LessonProgress[]
+  activity     LessonActivity[]
   lastOpenedFor StudentCourseProgress[] @relation("LastOpenedLesson")
 
 }
@@ -155,6 +164,7 @@ model Student {
 
   lessonProgress LessonProgress[]
   labProgress  LabProgress[]
+  lessonActivity LessonActivity[]
   attempts     AssessmentAttempt[]
 
 }
@@ -242,4 +252,38 @@ model StudentCourseProgress {
 
   @@unique([studentId, courseId])
   @@index([studentId])
+}
+
+/// A student's work inside one lesson: server-checked answers and the lesson's own copy of
+/// its lab. Kept separate from LabProgress so lesson labs never change standalone lab progress.
+model LessonActivity {
+  id             String    @id @default(cuid())
+  studentId      String
+  lessonId       String
+  /// JSON list of knowledge-check ids the server marked correct.
+  answers        String    @default("[]")
+  labId          String?
+  /// Last saved simulator configuration (Lab.snapshot()) for this lesson.
+  labSnapshot    String?
+  /// JSON list of task results from the server's own re-grade of labSnapshot.
+  labResults     String?
+  labCompletedAt DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+  @@index([studentId])
+}
+
+/// Images uploaded by admins for lessons. Stored in the database so they are
+/// backed up with it and survive redeploys (no reliance on the app's filesystem).
+model MediaAsset {
+  id        String   @id @default(cuid())
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }

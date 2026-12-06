@@ -14,3 +14,6 @@ prisma/dev.db-journal
 # local database backups and TypeScript build cache
 prisma/*.db.backup*
 *.tsbuildinfo
+
+# database backups made by npm run db:backup
+prisma/backups/

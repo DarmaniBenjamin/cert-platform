@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { io } from "next/cache";
 import Link from "next/link";
 
 export const instant = false;
 
 export default async function AdminStudentsPage() {
+  // Database reads happen per request (Prisma reads the clock), not at build time.
+  await io();
   const students = await prisma.student.findMany({
     orderBy: { createdAt: "desc" },
     include: {

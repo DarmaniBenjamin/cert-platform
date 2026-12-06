@@ -59,6 +59,7 @@ export default async function AdminModuleDetailPage({
         </div>
 
         <LessonManager
+          courseId={courseId}
           moduleId={courseModule.id}
           initialLessons={courseModule.lessons}
         />

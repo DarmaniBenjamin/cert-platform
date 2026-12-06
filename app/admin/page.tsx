@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 
 export const instant = false;
@@ -31,6 +32,8 @@ function StatCard({
 }
 
 export default async function AdminDashboardPage() {
+  // Database reads happen per request (Prisma reads the clock), not at build time.
+  await io();
   const [
     studentCount,
     courseCount,

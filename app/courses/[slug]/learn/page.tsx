@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { toClientLesson } from "@/lib/lessons/content";
 import { LessonWorkspace } from "@/components/learning/lesson-workspace";
 import { getStudent } from "@/lib/student-auth";
 
@@ -27,6 +28,7 @@ export default async function LearnPage({
             select: {
               id: true, title: true, description: true,
               content: true, position: true,
+              contentFormat: true, labId: true, labObjectives: true, labTasks: true,
             },
           },
         },
@@ -66,7 +68,10 @@ export default async function LearnPage({
       courseSlug={slug}
       courseName={course.name}
       courseFullName={course.fullName}
-      modules={course.modules.filter((module) => module.lessons.length > 0)}
+      modules={course.modules
+        .filter((module) => module.lessons.length > 0)
+        .map((module) => ({ ...module, lessons: module.lessons.map(toClientLesson) }))}
+      studentSignedIn={!!student}
       initialCompletedLessonIds={initialCompletedLessonIds}
       initialLastLessonId={initialLastLessonId}
     />

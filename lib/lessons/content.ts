@@ -1,0 +1,301 @@
+/**
+ * Lesson content format.
+ *
+ * Lessons are stored as plain text in `Lesson.content`. Plain text keeps
+ * rendering exactly as before (paragraphs with their line breaks). Authors can
+ * also use a small, Markdown-like markup:
+ *
+ *   ## Section title          collapsible, numbered lesson section
+ *   ### Heading               heading inside a section
+ *   **bold**, `code`          inline formatting
+ *   - item                    bullet list
+ *   ![Figure 1 – caption](https://example.com/diagram.png)
+ *   > Note text               instructional note / callout
+ *   ```cli                    CLI example (terminal style)
+ *   SW1# show vlan brief
+ *   ```
+ *   ```correction             hidden behind a "Show correction" button
+ *   SW1# show interfaces status
+ *   ```
+ *   ? Question = answer | other accepted answer      short-answer check
+ *   ? Question                                       multiple choice, then
+ *   ( ) wrong option                                 one option per line,
+ *   (x) correct option                               (x) marks the answer
+ *   [task 2]                  live status card for task 2 of the lesson's lab
+ */
+
+export type Inline = { kind: "text" | "bold" | "code"; text: string };
+
+export type Block =
+  | { type: "heading"; text: string }
+  | { type: "paragraph"; lines: Inline[][] }
+  | { type: "list"; items: Inline[][] }
+  | { type: "image"; src: string; caption: string }
+  | { type: "note"; lines: Inline[][] }
+  | { type: "cli"; text: string; label: string }
+  | { type: "correction"; id: string; text: string; label: string }
+  | { type: "short"; id: string; question: string; answers: string[] }
+  | { type: "choice"; id: string; question: string; options: { text: string; correct: boolean }[] }
+  | { type: "task"; index: number };
+
+export type Section = { title: string | null; blocks: Block[] };
+
+export type QuestionBlock = Extract<Block, { type: "short" | "choice" }>;
+
+export function parseInline(text: string): Inline[] {
+  const out: Inline[] = [];
+  const pattern = /(\*\*([^*]+)\*\*|`([^`]+)`)/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index! > last) out.push({ kind: "text", text: text.slice(last, match.index) });
+    if (match[2] !== undefined) out.push({ kind: "bold", text: match[2] });
+    else out.push({ kind: "code", text: match[3] });
+    last = match.index! + match[0].length;
+  }
+  if (last < text.length) out.push({ kind: "text", text: text.slice(last) });
+  return out;
+}
+
+const SAFE_URL = /^(https?:\/\/|\/)[^\s"'<>]+$/i;
+
+/** Turn lesson content into sections of blocks. Never throws: unknown lines are text. */
+export function parseLesson(content: string): Section[] {
+  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const sections: Section[] = [{ title: null, blocks: [] }];
+  let questionCount = 0;
+  let correctionCount = 0;
+  let paragraph: string[] = [];
+
+  const current = () => sections[sections.length - 1];
+  const flush = () => {
+    if (paragraph.length) current().blocks.push({ type: "paragraph", lines: paragraph.map(parseInline) });
+    paragraph = [];
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const line = raw.trim();
+
+    const fence = line.match(/^```\s*([a-z]*)\s*(.*)$/i);
+    if (fence) {
+      flush();
+      const kind = fence[1].toLowerCase();
+      const body: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) body.push(lines[i++]);
+      const text = body.join("\n").replace(/\s+$/, "");
+      if (kind === "correction" || kind === "solution") current().blocks.push({ type: "correction", id: `c${++correctionCount}`, text, label: fence[2] || "Show correction" });
+      else current().blocks.push({ type: "cli", text, label: fence[2] });
+      continue;
+    }
+
+    if (!line) {
+      flush();
+      continue;
+    }
+
+    const section = line.match(/^##\s+(.+)$/);
+    if (section && !line.startsWith("###")) {
+      flush();
+      sections.push({ title: section[1].trim(), blocks: [] });
+      continue;
+    }
+
+    const heading = line.match(/^###\s+(.+)$/);
+    if (heading) {
+      flush();
+      current().blocks.push({ type: "heading", text: heading[1].trim() });
+      continue;
+    }
+
+    const image = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+    if (image && SAFE_URL.test(image[2])) {
+      flush();
+      current().blocks.push({ type: "image", caption: image[1].trim(), src: image[2] });
+      continue;
+    }
+
+    const task = line.match(/^\[task\s+(\d+)\]$/i);
+    if (task) {
+      flush();
+      current().blocks.push({ type: "task", index: Number(task[1]) - 1 });
+      continue;
+    }
+
+    if (line.startsWith(">")) {
+      flush();
+      const note: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) note.push(lines[i++].trim().replace(/^>\s?/, ""));
+      i--;
+      current().blocks.push({ type: "note", lines: note.map(parseInline) });
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(line)) {
+      flush();
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) items.push(lines[i++].trim().replace(/^[-*]\s+/, ""));
+      i--;
+      current().blocks.push({ type: "list", items: items.map(parseInline) });
+      continue;
+    }
+
+    const question = line.match(/^\?\s+(.+)$/);
+    if (question) {
+      flush();
+      const id = `q${++questionCount}`;
+      const [prompt, answerText] = splitAnswer(question[1]);
+      if (answerText !== null) {
+        const answers = answerText.split("|").map((item) => item.trim()).filter(Boolean);
+        current().blocks.push({ type: "short", id, question: prompt, answers });
+        continue;
+      }
+      const options: { text: string; correct: boolean }[] = [];
+      while (i + 1 < lines.length && /^\(\s*[xX]?\s*\)\s+/.test(lines[i + 1].trim())) {
+        const option = lines[++i].trim();
+        options.push({ correct: /^\(\s*[xX]\s*\)/.test(option), text: option.replace(/^\(\s*[xX]?\s*\)\s+/, "") });
+      }
+      if (options.some((option) => option.correct)) current().blocks.push({ type: "choice", id, question: prompt, options });
+      else paragraph.push(raw.trimEnd());
+      continue;
+    }
+
+    paragraph.push(raw.trimEnd());
+  }
+  flush();
+
+  // Drop an empty untitled lead-in when the lesson starts with a section.
+  return sections.filter((section, index) => index > 0 || section.blocks.length > 0 || sections.length === 1);
+}
+
+/** "Which device? = switch | a switch" → ["Which device?", "switch | a switch"]. */
+function splitAnswer(text: string): [string, string | null] {
+  const at = text.lastIndexOf(" = ");
+  if (at < 0) return [text.trim(), null];
+  return [text.slice(0, at).trim(), text.slice(at + 3)];
+}
+
+export function normaliseAnswer(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+}
+
+export function isShortAnswerCorrect(block: Extract<Block, { type: "short" }>, value: string) {
+  const given = normaliseAnswer(value);
+  return given.length > 0 && block.answers.some((answer) => normaliseAnswer(answer) === given);
+}
+
+export function lessonQuestions(sections: Section[]): QuestionBlock[] {
+  return sections.flatMap((section) => section.blocks.filter((block): block is QuestionBlock => block.type === "short" || block.type === "choice"));
+}
+
+export function referencedTasks(sections: { blocks: { type: string; index?: number }[] }[]) {
+  return new Set(sections.flatMap((section) => section.blocks.flatMap((block) => (block.type === "task" && block.index !== undefined ? [block.index] : []))));
+}
+
+/** Lesson lab settings stored on the lesson (labTasks is a JSON list of task numbers, 1-based). */
+export function parseLabTasks(value: string | null | undefined, taskCount: number): number[] {
+  const all = Array.from({ length: taskCount }, (_, index) => index);
+  if (!value) return all;
+  try {
+    const list = JSON.parse(value);
+    if (!Array.isArray(list)) return all;
+    const picked = [...new Set(list.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= taskCount).map((n) => n - 1))].sort((a, b) => a - b);
+    return picked.length ? picked : all;
+  } catch {
+    return all;
+  }
+}
+
+/* ---------- What students receive ----------
+ * Answers, correct options and correction text never leave the server. The
+ * browser gets the questions and a placeholder for each correction; checking an
+ * answer or revealing a correction is an API call that re-reads the lesson.
+ */
+
+export type PublicBlock =
+  | Exclude<Block, { type: "short" | "choice" | "correction" }>
+  | { type: "short"; id: string; question: string }
+  | { type: "choice"; id: string; question: string; options: string[] }
+  | { type: "correction"; id: string; label: string };
+
+export type PublicSection = { title: string | null; blocks: PublicBlock[] };
+
+export function publicSections(sections: Section[]): PublicSection[] {
+  return sections.map((section) => ({
+    title: section.title,
+    blocks: section.blocks.map((block): PublicBlock => {
+      if (block.type === "short") return { type: "short", id: block.id, question: block.question };
+      if (block.type === "choice") return { type: "choice", id: block.id, question: block.question, options: block.options.map((option) => option.text) };
+      if (block.type === "correction") return { type: "correction", id: block.id, label: block.label };
+      return block;
+    }),
+  }));
+}
+
+export type LessonFormat = "plain" | "rich";
+
+export const lessonFormat = (value: string | null | undefined): LessonFormat => (value === "rich" ? "rich" : "plain");
+
+/** Server-side check of one knowledge-check answer. */
+export function checkLessonAnswer(content: string, questionId: string, value: string): boolean | null {
+  for (const block of parseLesson(content).flatMap((section) => section.blocks)) {
+    if (block.type === "short" && block.id === questionId) return isShortAnswerCorrect(block, value);
+    if (block.type === "choice" && block.id === questionId) return block.options.some((option) => option.correct && option.text === value);
+  }
+  return null;
+}
+
+export function lessonCorrection(content: string, correctionId: string): string | null {
+  for (const block of parseLesson(content).flatMap((section) => section.blocks)) {
+    if (block.type === "correction" && block.id === correctionId) return block.text;
+  }
+  return null;
+}
+
+export type ClientLesson = {
+  id: string;
+  title: string;
+  description: string | null;
+  position: number;
+  format: LessonFormat;
+  /** Plain lessons only: shown exactly as before. */
+  content?: string;
+  /** Rich lessons only: content without answers or solutions. */
+  sections?: PublicSection[];
+  labId: string | null;
+  labObjectives: string | null;
+  labTasks: string | null;
+};
+
+type StoredLesson = {
+  id: string;
+  title: string;
+  description: string | null;
+  content: string;
+  position: number;
+  contentFormat?: string | null;
+  labId?: string | null;
+  labObjectives?: string | null;
+  labTasks?: string | null;
+};
+
+/** Shape a database lesson for the browser. */
+export function toClientLesson(lesson: StoredLesson): ClientLesson {
+  const format = lessonFormat(lesson.contentFormat);
+  return {
+    id: lesson.id,
+    title: lesson.title,
+    description: lesson.description,
+    position: lesson.position,
+    format,
+    ...(format === "rich" ? { sections: publicSections(parseLesson(lesson.content)) } : { content: lesson.content }),
+    labId: lesson.labId ?? null,
+    labObjectives: lesson.labObjectives ?? null,
+    labTasks: lesson.labTasks ?? null,
+  };
+}
+
+/** Every knowledge-check id in a lesson (used to validate saved progress). */
+export function questionIds(content: string) {
+  return lessonQuestions(parseLesson(content)).map((question) => question.id);
+}

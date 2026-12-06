@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { toClientLesson } from "@/lib/lessons/content";
 import { LessonWorkspace } from "@/components/learning/lesson-workspace";
 
 export const instant = false;
 
 export default async function CoursePreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ courseId: string }>;
+  searchParams: Promise<{ lesson?: string }>;
 }) {
   const { courseId } = await params;
+  // ?lesson=<id> opens the preview at a specific lesson (used by the lesson editor).
+  const { lesson: previewLessonId } = await searchParams;
   const course = await prisma.course.findUnique({
     where: { id: courseId },
     select: {
@@ -24,6 +29,7 @@ export default async function CoursePreviewPage({
             select: {
               id: true, title: true, description: true,
               content: true, position: true,
+              contentFormat: true, labId: true, labObjectives: true, labTasks: true,
             },
           },
         },
@@ -50,7 +56,8 @@ export default async function CoursePreviewPage({
         previewBackHref={`/admin/courses/${courseId}`}
         courseName={course.name}
         courseFullName={course.fullName}
-        modules={course.modules}
+        modules={course.modules.map((module) => ({ ...module, lessons: module.lessons.map(toClientLesson) }))}
+        initialLastLessonId={typeof previewLessonId === "string" ? previewLessonId : null}
         previewMode
       />
     </main>
