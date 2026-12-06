@@ -1,0 +1,633 @@
+[
+  {
+    "id": "m07-q01",
+    "lesson": "7.1",
+    "topic": "Routing table",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.1.a"
+    ],
+    "question": "In the routing table, what does the code C mean?",
+    "options": [
+      {
+        "text": "A connected network",
+        "correct": true
+      },
+      {
+        "text": "A Cisco proprietary route",
+        "correct": false
+      },
+      {
+        "text": "A candidate default",
+        "correct": false
+      },
+      {
+        "text": "A static route",
+        "correct": false
+      }
+    ],
+    "explanation": "C marks a directly connected network; L marks the router's own address on it (/32 for IPv4)."
+  },
+  {
+    "id": "m07-q02",
+    "lesson": "7.1",
+    "topic": "Routing table",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.1.a"
+    ],
+    "question": "What does the code L mean in an IPv4 routing table?",
+    "options": [
+      {
+        "text": "A learned route",
+        "correct": false
+      },
+      {
+        "text": "A local route for the router's own interface address",
+        "correct": true
+      },
+      {
+        "text": "A link-state route",
+        "correct": false
+      },
+      {
+        "text": "A loopback interface",
+        "correct": false
+      }
+    ],
+    "explanation": "Local routes are /32 host routes for the router's own interface addresses."
+  },
+  {
+    "id": "m07-q03",
+    "lesson": "7.1",
+    "topic": "Routing table",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.1.e"
+    ],
+    "question": "In the entry O 10.1.1.0/24 [110/20] via 10.0.0.2, what is 20?",
+    "options": [
+      {
+        "text": "The administrative distance",
+        "correct": false
+      },
+      {
+        "text": "The metric",
+        "correct": true
+      },
+      {
+        "text": "The hop count",
+        "correct": false
+      },
+      {
+        "text": "The age of the route",
+        "correct": false
+      }
+    ],
+    "explanation": "Inside the brackets, the first number is the AD and the second is the metric."
+  },
+  {
+    "id": "m07-q04",
+    "lesson": "7.1",
+    "topic": "Routing table",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.1.d"
+    ],
+    "question": "What is the default administrative distance of OSPF?",
+    "options": [
+      {
+        "text": "90",
+        "correct": false
+      },
+      {
+        "text": "100",
+        "correct": false
+      },
+      {
+        "text": "110",
+        "correct": true
+      },
+      {
+        "text": "120",
+        "correct": false
+      }
+    ],
+    "explanation": "OSPF 110, EIGRP 90, RIP 120, static 1, eBGP 20."
+  },
+  {
+    "id": "m07-q05",
+    "lesson": "7.1",
+    "topic": "Routing table",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.1.g"
+    ],
+    "question": "What does 'Gateway of last resort is 10.0.0.1 to network 0.0.0.0' mean?",
+    "options": [
+      {
+        "text": "10.0.0.1 is the router's own address",
+        "correct": false
+      },
+      {
+        "text": "Packets with no more specific match are sent to 10.0.0.1",
+        "correct": true
+      },
+      {
+        "text": "OSPF is disabled",
+        "correct": false
+      },
+      {
+        "text": "All traffic goes to 10.0.0.1",
+        "correct": false
+      }
+    ],
+    "explanation": "The gateway of last resort is the next hop of the default route, used when no more specific route matches."
+  },
+  {
+    "id": "m07-q06",
+    "lesson": "7.1",
+    "topic": "Routing table",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.1.c"
+    ],
+    "question": "Which part of a route entry tells the router where to send the packet?",
+    "options": [
+      {
+        "text": "The prefix length",
+        "correct": false
+      },
+      {
+        "text": "The next hop or exit interface",
+        "correct": true
+      },
+      {
+        "text": "The AD",
+        "correct": false
+      },
+      {
+        "text": "The route code",
+        "correct": false
+      }
+    ],
+    "explanation": "The next-hop address or exit interface says where the packet is forwarded."
+  },
+  {
+    "id": "m07-q07",
+    "lesson": "7.2",
+    "topic": "Forwarding decisions",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.2.a"
+    ],
+    "question": "A router has routes to 10.0.0.0/8, 10.1.0.0/16 and 10.1.1.0/24. Which is used for 10.1.1.5?",
+    "options": [
+      {
+        "text": "10.0.0.0/8",
+        "correct": false
+      },
+      {
+        "text": "10.1.0.0/16",
+        "correct": false
+      },
+      {
+        "text": "10.1.1.0/24",
+        "correct": true
+      },
+      {
+        "text": "All three, load-balanced",
+        "correct": false
+      }
+    ],
+    "explanation": "Longest prefix match: the most specific matching route always wins."
+  },
+  {
+    "id": "m07-q08",
+    "lesson": "7.2",
+    "topic": "Forwarding decisions",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.2.b"
+    ],
+    "question": "A router learns 172.16.0.0/16 from OSPF and the same prefix from EIGRP. Which is installed?",
+    "options": [
+      {
+        "text": "OSPF, because its metric is lower",
+        "correct": false
+      },
+      {
+        "text": "EIGRP, because its AD (90) is lower than OSPF (110)",
+        "correct": true
+      },
+      {
+        "text": "Both",
+        "correct": false
+      },
+      {
+        "text": "Neither",
+        "correct": false
+      }
+    ],
+    "explanation": "For the same prefix from different sources, the lowest AD wins."
+  },
+  {
+    "id": "m07-q09",
+    "lesson": "7.2",
+    "topic": "Forwarding decisions",
+    "difficulty": "Advanced",
+    "domain": "3.0",
+    "objectives": [
+      "3.2.a",
+      "3.2.b"
+    ],
+    "question": "Routes: S 10.1.0.0/16 [1/0] and O 10.1.5.0/24 [110/30]. Which is used for 10.1.5.9?",
+    "options": [
+      {
+        "text": "The static route, because AD 1 is lower",
+        "correct": false
+      },
+      {
+        "text": "The OSPF route, because /24 is a longer match",
+        "correct": true
+      },
+      {
+        "text": "Both",
+        "correct": false
+      },
+      {
+        "text": "Neither",
+        "correct": false
+      }
+    ],
+    "explanation": "Longest match is checked first; AD only compares routes to the same prefix."
+  },
+  {
+    "id": "m07-q10",
+    "lesson": "7.2",
+    "topic": "Forwarding decisions",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.2.c"
+    ],
+    "question": "When does a routing protocol's metric decide between routes?",
+    "options": [
+      {
+        "text": "Between routes from different protocols",
+        "correct": false
+      },
+      {
+        "text": "Between routes to the same prefix from the same protocol",
+        "correct": true
+      },
+      {
+        "text": "Always before the prefix length",
+        "correct": false
+      },
+      {
+        "text": "Only for static routes",
+        "correct": false
+      }
+    ],
+    "explanation": "Metrics compare paths within one protocol; AD compares between protocols."
+  },
+  {
+    "id": "m07-q11",
+    "lesson": "7.2",
+    "topic": "Forwarding decisions",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.2"
+    ],
+    "question": "What does a router do with a packet that matches no route and has no default route?",
+    "options": [
+      {
+        "text": "Floods it",
+        "correct": false
+      },
+      {
+        "text": "Drops it and may send an ICMP unreachable",
+        "correct": true
+      },
+      {
+        "text": "Sends it back",
+        "correct": false
+      },
+      {
+        "text": "Broadcasts it",
+        "correct": false
+      }
+    ],
+    "explanation": "With no matching route the router drops the packet and can reply with ICMP destination unreachable."
+  },
+  {
+    "id": "m07-q12",
+    "lesson": "7.3",
+    "topic": "Static routes",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.a"
+    ],
+    "question": "Which command creates an IPv4 default route via 203.0.113.1?",
+    "options": [
+      {
+        "text": "ip route 0.0.0.0 255.255.255.255 203.0.113.1",
+        "correct": false
+      },
+      {
+        "text": "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+        "correct": true
+      },
+      {
+        "text": "ip default-route 203.0.113.1",
+        "correct": false
+      },
+      {
+        "text": "ip route default 203.0.113.1",
+        "correct": false
+      }
+    ],
+    "explanation": "A default route matches 0.0.0.0 with mask 0.0.0.0."
+  },
+  {
+    "id": "m07-q13",
+    "lesson": "7.3",
+    "topic": "Static routes",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.b"
+    ],
+    "question": "Which command is a network route to 192.168.20.0/24 via 10.0.0.2?",
+    "options": [
+      {
+        "text": "ip route 192.168.20.0 255.255.255.0 10.0.0.2",
+        "correct": true
+      },
+      {
+        "text": "ip route 10.0.0.2 255.255.255.0 192.168.20.0",
+        "correct": false
+      },
+      {
+        "text": "ip route 192.168.20.1 255.255.255.255 10.0.0.2",
+        "correct": false
+      },
+      {
+        "text": "route add 192.168.20.0/24 10.0.0.2",
+        "correct": false
+      }
+    ],
+    "explanation": "The syntax is ip route NETWORK MASK NEXT-HOP."
+  },
+  {
+    "id": "m07-q14",
+    "lesson": "7.3",
+    "topic": "Static routes",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.b"
+    ],
+    "question": "Why is a static route with only an exit interface not recommended on Ethernet?",
+    "options": [
+      {
+        "text": "It has a higher AD",
+        "correct": false
+      },
+      {
+        "text": "The router must ARP for every destination and relies on proxy ARP",
+        "correct": true
+      },
+      {
+        "text": "It is not supported",
+        "correct": false
+      },
+      {
+        "text": "It disables CEF",
+        "correct": false
+      }
+    ],
+    "explanation": "With only an Ethernet exit interface, every destination is treated as directly connected, so the router ARPs for each one."
+  },
+  {
+    "id": "m07-q15",
+    "lesson": "7.3",
+    "topic": "Static routes",
+    "difficulty": "Advanced",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.b"
+    ],
+    "question": "R1 can ping R2's LAN but R2's PCs can't ping R1's LAN. Both static routes are configured on R1. What is the most likely problem?",
+    "options": [
+      {
+        "text": "R2 has no route back to R1's LAN",
+        "correct": true
+      },
+      {
+        "text": "R1's AD is too high",
+        "correct": false
+      },
+      {
+        "text": "ARP is disabled",
+        "correct": false
+      },
+      {
+        "text": "The PCs need OSPF",
+        "correct": false
+      }
+    ],
+    "explanation": "Routing must work in both directions; R2 needs a route to R1's LAN for replies to return."
+  },
+  {
+    "id": "m07-q16",
+    "lesson": "7.4",
+    "topic": "Static routes",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.d"
+    ],
+    "question": "What makes a static route a floating static route?",
+    "options": [
+      {
+        "text": "Using an exit interface",
+        "correct": false
+      },
+      {
+        "text": "An AD higher than the primary route's",
+        "correct": true
+      },
+      {
+        "text": "A /32 mask",
+        "correct": false
+      },
+      {
+        "text": "The permanent keyword",
+        "correct": false
+      }
+    ],
+    "explanation": "A floating static has a higher AD, so it is only installed when the primary route disappears."
+  },
+  {
+    "id": "m07-q17",
+    "lesson": "7.4",
+    "topic": "Static routes",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.d"
+    ],
+    "question": "The primary route is learned by OSPF. Which AD would make a backup static route float correctly?",
+    "options": [
+      {
+        "text": "1",
+        "correct": false
+      },
+      {
+        "text": "90",
+        "correct": false
+      },
+      {
+        "text": "100",
+        "correct": false
+      },
+      {
+        "text": "120",
+        "correct": true
+      }
+    ],
+    "explanation": "The backup must have a higher AD than OSPF's 110, such as 120."
+  },
+  {
+    "id": "m07-q18",
+    "lesson": "7.4",
+    "topic": "Static routes",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.c"
+    ],
+    "question": "What mask does a host route use?",
+    "options": [
+      {
+        "text": "255.255.255.0",
+        "correct": false
+      },
+      {
+        "text": "255.255.255.252",
+        "correct": false
+      },
+      {
+        "text": "255.255.255.255",
+        "correct": true
+      },
+      {
+        "text": "0.0.0.0",
+        "correct": false
+      }
+    ],
+    "explanation": "A host route matches one address, so it uses /32 (255.255.255.255)."
+  },
+  {
+    "id": "m07-q19",
+    "lesson": "7.4",
+    "topic": "Static routes",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.3"
+    ],
+    "question": "Which command is an IPv6 default route via 2001:db8:12::2?",
+    "options": [
+      {
+        "text": "ipv6 route ::/0 2001:db8:12::2",
+        "correct": true
+      },
+      {
+        "text": "ipv6 route 0::0 0::0 2001:db8:12::2",
+        "correct": false
+      },
+      {
+        "text": "ip route ::/128 2001:db8:12::2",
+        "correct": false
+      },
+      {
+        "text": "ipv6 default-gateway 2001:db8:12::2",
+        "correct": false
+      }
+    ],
+    "explanation": "IPv6 static routes use prefix notation; ::/0 is the default route."
+  },
+  {
+    "id": "m07-q20",
+    "lesson": "7.4",
+    "topic": "Static routes",
+    "difficulty": "Advanced",
+    "domain": "3.0",
+    "objectives": [
+      "3.3"
+    ],
+    "question": "An IPv6 static route uses a link-local next hop. What else must it include?",
+    "options": [
+      {
+        "text": "The exit interface",
+        "correct": true
+      },
+      {
+        "text": "A /128 prefix",
+        "correct": false
+      },
+      {
+        "text": "An AD of 1",
+        "correct": false
+      },
+      {
+        "text": "The global unicast address",
+        "correct": false
+      }
+    ],
+    "explanation": "Link-local addresses are only unique per link, so the exit interface must be specified with them."
+  },
+  {
+    "id": "m07-q21",
+    "lesson": "7.4",
+    "topic": "Static routes",
+    "difficulty": "Advanced",
+    "domain": "3.0",
+    "objectives": [
+      "3.3.d"
+    ],
+    "question": "ip route 0.0.0.0 0.0.0.0 10.0.21.1 5 is configured as a backup. When is it used?",
+    "options": [
+      {
+        "text": "Always, alongside the primary",
+        "correct": false
+      },
+      {
+        "text": "When a default route with a lower AD is not in the table",
+        "correct": true
+      },
+      {
+        "text": "Only for IPv6",
+        "correct": false
+      },
+      {
+        "text": "Only after a reload",
+        "correct": false
+      }
+    ],
+    "explanation": "With AD 5 it stays out of the table while a default with AD 1 (or lower) exists."
+  }
+]

@@ -1,0 +1,662 @@
+[
+  {
+    "id": "m08-q01",
+    "lesson": "8.1",
+    "topic": "OSPF concepts",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.4"
+    ],
+    "question": "What type of routing protocol is OSPF?",
+    "options": [
+      {
+        "text": "Distance vector",
+        "correct": false
+      },
+      {
+        "text": "Link state",
+        "correct": true
+      },
+      {
+        "text": "Path vector",
+        "correct": false
+      },
+      {
+        "text": "Hybrid",
+        "correct": false
+      }
+    ],
+    "explanation": "OSPF is a link-state protocol: each router builds a map of the area (the LSDB) and runs SPF on it."
+  },
+  {
+    "id": "m08-q02",
+    "lesson": "8.1",
+    "topic": "OSPF concepts",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.4"
+    ],
+    "question": "What does OSPF use as its metric?",
+    "options": [
+      {
+        "text": "Hop count",
+        "correct": false
+      },
+      {
+        "text": "Cost based on bandwidth",
+        "correct": true
+      },
+      {
+        "text": "Delay and bandwidth",
+        "correct": false
+      },
+      {
+        "text": "Reliability",
+        "correct": false
+      }
+    ],
+    "explanation": "OSPF cost = reference bandwidth / interface bandwidth, summed along the path."
+  },
+  {
+    "id": "m08-q03",
+    "lesson": "8.1",
+    "topic": "OSPF concepts",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4"
+    ],
+    "question": "With the default reference bandwidth of 100 Mb/s, what is the OSPF cost of a GigabitEthernet interface?",
+    "options": [
+      {
+        "text": "1",
+        "correct": true
+      },
+      {
+        "text": "4",
+        "correct": false
+      },
+      {
+        "text": "10",
+        "correct": false
+      },
+      {
+        "text": "100",
+        "correct": false
+      }
+    ],
+    "explanation": "100/1000 rounds up to 1, so FastEthernet and faster all cost 1 unless the reference bandwidth is raised."
+  },
+  {
+    "id": "m08-q04",
+    "lesson": "8.1",
+    "topic": "OSPF concepts",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.a"
+    ],
+    "question": "How often are OSPF hellos sent on a broadcast network by default?",
+    "options": [
+      {
+        "text": "Every 5 seconds",
+        "correct": false
+      },
+      {
+        "text": "Every 10 seconds",
+        "correct": true
+      },
+      {
+        "text": "Every 30 seconds",
+        "correct": false
+      },
+      {
+        "text": "Every 60 seconds",
+        "correct": false
+      }
+    ],
+    "explanation": "Hello 10 s and dead 40 s on broadcast and point-to-point networks."
+  },
+  {
+    "id": "m08-q05",
+    "lesson": "8.1",
+    "topic": "OSPF concepts",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.a"
+    ],
+    "question": "Which mismatch prevents two OSPF routers from becoming neighbors?",
+    "options": [
+      {
+        "text": "Different router IDs",
+        "correct": false
+      },
+      {
+        "text": "Different hello and dead timers",
+        "correct": true
+      },
+      {
+        "text": "Different interface costs",
+        "correct": false
+      },
+      {
+        "text": "Different process IDs",
+        "correct": false
+      }
+    ],
+    "explanation": "Hello and dead timers, area, subnet, authentication and stub flags must match; process IDs are local only."
+  },
+  {
+    "id": "m08-q06",
+    "lesson": "8.1",
+    "topic": "OSPF concepts",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.d"
+    ],
+    "question": "How does a router choose its OSPF router ID when router-id is not configured?",
+    "options": [
+      {
+        "text": "Lowest physical interface IP",
+        "correct": false
+      },
+      {
+        "text": "Highest loopback IP, otherwise highest active interface IP",
+        "correct": true
+      },
+      {
+        "text": "Its MAC address",
+        "correct": false
+      },
+      {
+        "text": "The process ID",
+        "correct": false
+      }
+    ],
+    "explanation": "Order: router-id command, highest loopback address, then highest active physical interface address."
+  },
+  {
+    "id": "m08-q07",
+    "lesson": "8.1",
+    "topic": "OSPF concepts",
+    "difficulty": "Advanced",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.a"
+    ],
+    "question": "Which neighbor state means two OSPF routers have synchronized their databases?",
+    "options": [
+      {
+        "text": "2-WAY",
+        "correct": false
+      },
+      {
+        "text": "EXSTART",
+        "correct": false
+      },
+      {
+        "text": "LOADING",
+        "correct": false
+      },
+      {
+        "text": "FULL",
+        "correct": true
+      }
+    ],
+    "explanation": "FULL means the LSDBs are synchronized; 2-WAY is normal between DROTHERs."
+  },
+  {
+    "id": "m08-q08",
+    "lesson": "8.2",
+    "topic": "OSPF configuration",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.4"
+    ],
+    "question": "Which command enables OSPF on interfaces in 10.1.1.0/24 for area 0?",
+    "options": [
+      {
+        "text": "network 10.1.1.0 255.255.255.0 area 0",
+        "correct": false
+      },
+      {
+        "text": "network 10.1.1.0 0.0.0.255 area 0",
+        "correct": true
+      },
+      {
+        "text": "ospf network 10.1.1.0/24 area 0",
+        "correct": false
+      },
+      {
+        "text": "network 10.1.1.0 area 0",
+        "correct": false
+      }
+    ],
+    "explanation": "The network command uses a wildcard mask."
+  },
+  {
+    "id": "m08-q09",
+    "lesson": "8.2",
+    "topic": "OSPF configuration",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4"
+    ],
+    "question": "Which interface command enables OSPF process 1 for area 0 directly?",
+    "options": [
+      {
+        "text": "ip ospf 1 area 0",
+        "correct": true
+      },
+      {
+        "text": "ospf 1 area 0",
+        "correct": false
+      },
+      {
+        "text": "network area 0",
+        "correct": false
+      },
+      {
+        "text": "router ospf 1 area 0",
+        "correct": false
+      }
+    ],
+    "explanation": "ip ospf PROCESS area AREA enables OSPF on that interface without a network statement."
+  },
+  {
+    "id": "m08-q10",
+    "lesson": "8.2",
+    "topic": "OSPF configuration",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4"
+    ],
+    "question": "What does passive-interface g0/0 do under router ospf?",
+    "options": [
+      {
+        "text": "Removes the network from OSPF",
+        "correct": false
+      },
+      {
+        "text": "Stops hellos on G0/0 but still advertises its network",
+        "correct": true
+      },
+      {
+        "text": "Shuts down G0/0",
+        "correct": false
+      },
+      {
+        "text": "Makes G0/0 the DR",
+        "correct": false
+      }
+    ],
+    "explanation": "A passive interface sends no hellos and forms no neighbors, but its subnet is still advertised."
+  },
+  {
+    "id": "m08-q11",
+    "lesson": "8.2",
+    "topic": "OSPF configuration",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4"
+    ],
+    "question": "Which command shares a router's default route with the rest of the OSPF area?",
+    "options": [
+      {
+        "text": "redistribute static",
+        "correct": false
+      },
+      {
+        "text": "default-information originate",
+        "correct": true
+      },
+      {
+        "text": "ip default-network",
+        "correct": false
+      },
+      {
+        "text": "network 0.0.0.0 255.255.255.255 area 0",
+        "correct": false
+      }
+    ],
+    "explanation": "default-information originate advertises the router's default route into OSPF."
+  },
+  {
+    "id": "m08-q12",
+    "lesson": "8.2",
+    "topic": "OSPF configuration",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.a"
+    ],
+    "question": "Which command lists OSPF neighbors and their states?",
+    "options": [
+      {
+        "text": "show ip ospf neighbor",
+        "correct": true
+      },
+      {
+        "text": "show ip ospf database",
+        "correct": false
+      },
+      {
+        "text": "show ip protocols",
+        "correct": false
+      },
+      {
+        "text": "show cdp neighbors",
+        "correct": false
+      }
+    ],
+    "explanation": "show ip ospf neighbor shows neighbor ID, priority, state, dead time and interface."
+  },
+  {
+    "id": "m08-q13",
+    "lesson": "8.3",
+    "topic": "DR/BDR",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.b"
+    ],
+    "question": "On which network type does OSPF elect a DR and BDR?",
+    "options": [
+      {
+        "text": "Point-to-point",
+        "correct": false
+      },
+      {
+        "text": "Broadcast (Ethernet)",
+        "correct": true
+      },
+      {
+        "text": "Loopback",
+        "correct": false
+      },
+      {
+        "text": "Serial HDLC",
+        "correct": false
+      }
+    ],
+    "explanation": "Multi-access networks such as Ethernet elect a DR and BDR; point-to-point links don't."
+  },
+  {
+    "id": "m08-q14",
+    "lesson": "8.3",
+    "topic": "DR/BDR",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.c"
+    ],
+    "question": "Which router becomes the DR?",
+    "options": [
+      {
+        "text": "Lowest priority, then lowest router ID",
+        "correct": false
+      },
+      {
+        "text": "Highest priority, then highest router ID",
+        "correct": true
+      },
+      {
+        "text": "The first router configured, always",
+        "correct": false
+      },
+      {
+        "text": "Highest IP address on the segment, always",
+        "correct": false
+      }
+    ],
+    "explanation": "Highest interface priority wins; a tie is broken by the highest router ID."
+  },
+  {
+    "id": "m08-q15",
+    "lesson": "8.3",
+    "topic": "DR/BDR",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.c"
+    ],
+    "question": "What does ip ospf priority 0 do?",
+    "options": [
+      {
+        "text": "Makes the router the DR",
+        "correct": false
+      },
+      {
+        "text": "Prevents the router from becoming DR or BDR",
+        "correct": true
+      },
+      {
+        "text": "Disables OSPF on the interface",
+        "correct": false
+      },
+      {
+        "text": "Sets the cost to 0",
+        "correct": false
+      }
+    ],
+    "explanation": "Priority 0 means the router never takes part as a DR or BDR candidate."
+  },
+  {
+    "id": "m08-q16",
+    "lesson": "8.3",
+    "topic": "DR/BDR",
+    "difficulty": "Advanced",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.c"
+    ],
+    "question": "A new router with priority 255 joins a segment where a DR already exists. What happens?",
+    "options": [
+      {
+        "text": "It immediately becomes DR",
+        "correct": false
+      },
+      {
+        "text": "Nothing changes until the current DR (and BDR) fail; the election is not pre-emptive",
+        "correct": true
+      },
+      {
+        "text": "It becomes BDR immediately",
+        "correct": false
+      },
+      {
+        "text": "OSPF restarts on all routers",
+        "correct": false
+      }
+    ],
+    "explanation": "DR elections are not pre-emptive; the existing DR keeps the role until it goes away."
+  },
+  {
+    "id": "m08-q17",
+    "lesson": "8.3",
+    "topic": "DR/BDR",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.b"
+    ],
+    "question": "Which neighbor state is normal between two DROTHER routers?",
+    "options": [
+      {
+        "text": "FULL",
+        "correct": false
+      },
+      {
+        "text": "2-WAY",
+        "correct": true
+      },
+      {
+        "text": "EXSTART",
+        "correct": false
+      },
+      {
+        "text": "INIT",
+        "correct": false
+      }
+    ],
+    "explanation": "DROTHERs form full adjacencies only with the DR and BDR; with each other they stay at 2-WAY."
+  },
+  {
+    "id": "m08-q18",
+    "lesson": "8.3",
+    "topic": "DR/BDR",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.4.b"
+    ],
+    "question": "Why configure ip ospf network point-to-point on an Ethernet link between two routers?",
+    "options": [
+      {
+        "text": "To raise the cost",
+        "correct": false
+      },
+      {
+        "text": "To skip the DR/BDR election and speed up adjacency",
+        "correct": true
+      },
+      {
+        "text": "To enable authentication",
+        "correct": false
+      },
+      {
+        "text": "To allow more than two routers",
+        "correct": false
+      }
+    ],
+    "explanation": "With only two routers, a DR is pointless; point-to-point removes the election and the wait."
+  },
+  {
+    "id": "m08-q19",
+    "lesson": "8.4",
+    "topic": "FHRP",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": [
+      "3.5"
+    ],
+    "question": "What problem does a first-hop redundancy protocol solve?",
+    "options": [
+      {
+        "text": "Routing loops",
+        "correct": false
+      },
+      {
+        "text": "A single point of failure at the hosts' default gateway",
+        "correct": true
+      },
+      {
+        "text": "Slow DHCP",
+        "correct": false
+      },
+      {
+        "text": "Duplicate IP addresses",
+        "correct": false
+      }
+    ],
+    "explanation": "FHRPs share a virtual gateway address between routers so hosts keep working if one router fails."
+  },
+  {
+    "id": "m08-q20",
+    "lesson": "8.4",
+    "topic": "FHRP",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.5"
+    ],
+    "question": "Which statement about HSRP is true?",
+    "options": [
+      {
+        "text": "It is an open standard",
+        "correct": false
+      },
+      {
+        "text": "Routers share a virtual IP and virtual MAC; one is active, one standby",
+        "correct": true
+      },
+      {
+        "text": "All routers forward traffic at once",
+        "correct": false
+      },
+      {
+        "text": "It requires OSPF",
+        "correct": false
+      }
+    ],
+    "explanation": "HSRP is Cisco proprietary with active/standby roles sharing a virtual IP and MAC."
+  },
+  {
+    "id": "m08-q21",
+    "lesson": "8.4",
+    "topic": "FHRP",
+    "difficulty": "Intermediate",
+    "domain": "3.0",
+    "objectives": [
+      "3.5"
+    ],
+    "question": "Which FHRP is an open standard?",
+    "options": [
+      {
+        "text": "HSRP",
+        "correct": false
+      },
+      {
+        "text": "GLBP",
+        "correct": false
+      },
+      {
+        "text": "VRRP",
+        "correct": true
+      },
+      {
+        "text": "CARP",
+        "correct": false
+      }
+    ],
+    "explanation": "VRRP is the IETF standard; HSRP and GLBP are Cisco proprietary."
+  },
+  {
+    "id": "m08-q22",
+    "lesson": "8.4",
+    "topic": "FHRP",
+    "difficulty": "Advanced",
+    "domain": "3.0",
+    "objectives": [
+      "3.5"
+    ],
+    "question": "R1 has HSRP priority 110 and R2 the default 100. R1 fails and later recovers, but stays standby. What is missing?",
+    "options": [
+      {
+        "text": "preempt on R1",
+        "correct": true
+      },
+      {
+        "text": "A higher priority on R2",
+        "correct": false
+      },
+      {
+        "text": "track on R2",
+        "correct": false
+      },
+      {
+        "text": "HSRP version 2",
+        "correct": false
+      }
+    ],
+    "explanation": "Without preempt, a recovered router with higher priority won't take back the active role."
+  }
+]

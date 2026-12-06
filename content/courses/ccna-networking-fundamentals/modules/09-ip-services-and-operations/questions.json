@@ -1,0 +1,722 @@
+[
+  {
+    "id": "m09-q01",
+    "lesson": "9.1",
+    "topic": "DHCP",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.3"
+    ],
+    "question": "What is the correct order of the DHCP exchange?",
+    "options": [
+      {
+        "text": "Request, Offer, Discover, Ack",
+        "correct": false
+      },
+      {
+        "text": "Discover, Offer, Request, Ack",
+        "correct": true
+      },
+      {
+        "text": "Discover, Request, Offer, Ack",
+        "correct": false
+      },
+      {
+        "text": "Offer, Discover, Ack, Request",
+        "correct": false
+      }
+    ],
+    "explanation": "DORA: Discover, Offer, Request, Acknowledge."
+  },
+  {
+    "id": "m09-q02",
+    "lesson": "9.1",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.6"
+    ],
+    "question": "Why is ip helper-address needed when the DHCP server is on another subnet?",
+    "options": [
+      {
+        "text": "Routers do not forward broadcasts, so the relay must forward them as unicast",
+        "correct": true
+      },
+      {
+        "text": "To encrypt DHCP",
+        "correct": false
+      },
+      {
+        "text": "To assign the default gateway",
+        "correct": false
+      },
+      {
+        "text": "To enable DNS",
+        "correct": false
+      }
+    ],
+    "explanation": "The helper address turns the client's broadcast into a unicast to the server, adding giaddr."
+  },
+  {
+    "id": "m09-q03",
+    "lesson": "9.1",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.6"
+    ],
+    "question": "On which interface is ip helper-address configured?",
+    "options": [
+      {
+        "text": "The interface facing the DHCP server",
+        "correct": false
+      },
+      {
+        "text": "The interface facing the clients",
+        "correct": true
+      },
+      {
+        "text": "Any loopback",
+        "correct": false
+      },
+      {
+        "text": "The WAN interface only",
+        "correct": false
+      }
+    ],
+    "explanation": "It goes on the interface that receives the client broadcasts, usually the clients' gateway interface."
+  },
+  {
+    "id": "m09-q04",
+    "lesson": "9.1",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.3"
+    ],
+    "question": "Which command makes a router interface get its address from an ISP's DHCP server?",
+    "options": [
+      {
+        "text": "ip address dhcp",
+        "correct": true
+      },
+      {
+        "text": "ip dhcp client",
+        "correct": false
+      },
+      {
+        "text": "ip helper-address dhcp",
+        "correct": false
+      },
+      {
+        "text": "dhcp enable",
+        "correct": false
+      }
+    ],
+    "explanation": "ip address dhcp makes the interface a DHCP client; IOS also installs the learned default route with AD 254."
+  },
+  {
+    "id": "m09-q05",
+    "lesson": "9.1",
+    "topic": "DNS",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.3"
+    ],
+    "question": "What does a DNS A record map?",
+    "options": [
+      {
+        "text": "A name to an IPv6 address",
+        "correct": false
+      },
+      {
+        "text": "A name to an IPv4 address",
+        "correct": true
+      },
+      {
+        "text": "An address to a name",
+        "correct": false
+      },
+      {
+        "text": "A domain to its mail server",
+        "correct": false
+      }
+    ],
+    "explanation": "A maps to IPv4, AAAA to IPv6, PTR from address to name, MX to mail servers."
+  },
+  {
+    "id": "m09-q06",
+    "lesson": "9.1",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.6"
+    ],
+    "question": "A client shows an address in 169.254.0.0/16. What does this mean?",
+    "options": [
+      {
+        "text": "The DHCP server assigned it",
+        "correct": false
+      },
+      {
+        "text": "The client could not reach a DHCP server and used APIPA",
+        "correct": true
+      },
+      {
+        "text": "The address is a public address",
+        "correct": false
+      },
+      {
+        "text": "DNS failed",
+        "correct": false
+      }
+    ],
+    "explanation": "169.254.x.x is self-assigned when no DHCP server answers."
+  },
+  {
+    "id": "m09-q07",
+    "lesson": "9.2",
+    "topic": "NAT",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "In NAT terms, what is the inside global address?",
+    "options": [
+      {
+        "text": "The inside host's private address",
+        "correct": false
+      },
+      {
+        "text": "The public address representing the inside host",
+        "correct": true
+      },
+      {
+        "text": "The outside host's real address",
+        "correct": false
+      },
+      {
+        "text": "The router's loopback",
+        "correct": false
+      }
+    ],
+    "explanation": "Inside local is private; inside global is the public address used for the inside host."
+  },
+  {
+    "id": "m09-q08",
+    "lesson": "9.2",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "Which keyword lets many inside hosts share one public address?",
+    "options": [
+      {
+        "text": "static",
+        "correct": false
+      },
+      {
+        "text": "pool",
+        "correct": false
+      },
+      {
+        "text": "overload",
+        "correct": true
+      },
+      {
+        "text": "extendable",
+        "correct": false
+      }
+    ],
+    "explanation": "overload enables PAT, separating sessions by port number."
+  },
+  {
+    "id": "m09-q09",
+    "lesson": "9.2",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "Which NAT type lets internet users reach an inside web server?",
+    "options": [
+      {
+        "text": "PAT",
+        "correct": false
+      },
+      {
+        "text": "Static NAT",
+        "correct": true
+      },
+      {
+        "text": "Dynamic NAT without overload",
+        "correct": false
+      },
+      {
+        "text": "None",
+        "correct": false
+      }
+    ],
+    "explanation": "Static NAT creates a permanent one-to-one mapping that works for inbound connections."
+  },
+  {
+    "id": "m09-q10",
+    "lesson": "9.2",
+    "topic": "NAT",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "PAT is configured but no translations appear. The ACL is access-list 1 permit 192.168.10.0 0.0.0.255 and the PCs are in 192.168.1.0/24. What is wrong?",
+    "options": [
+      {
+        "text": "The ACL does not match the inside hosts",
+        "correct": true
+      },
+      {
+        "text": "overload is missing",
+        "correct": false
+      },
+      {
+        "text": "The outside interface is wrong",
+        "correct": false
+      },
+      {
+        "text": "NAT needs OSPF",
+        "correct": false
+      }
+    ],
+    "explanation": "The NAT ACL selects which source addresses are translated; it must match the inside subnet."
+  },
+  {
+    "id": "m09-q11",
+    "lesson": "9.2",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "Which command shows the current NAT table?",
+    "options": [
+      {
+        "text": "show ip nat statistics",
+        "correct": false
+      },
+      {
+        "text": "show ip nat translations",
+        "correct": true
+      },
+      {
+        "text": "show nat",
+        "correct": false
+      },
+      {
+        "text": "show ip route nat",
+        "correct": false
+      }
+    ],
+    "explanation": "show ip nat translations lists inside/outside local and global addresses for each entry."
+  },
+  {
+    "id": "m09-q12",
+    "lesson": "9.3",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "A dynamic NAT pool has 2 addresses (no overload). What happens to a third host trying to connect?",
+    "options": [
+      {
+        "text": "It shares an address",
+        "correct": false
+      },
+      {
+        "text": "Its traffic is dropped until an address frees up",
+        "correct": true
+      },
+      {
+        "text": "It uses the interface address",
+        "correct": false
+      },
+      {
+        "text": "It is routed without NAT",
+        "correct": false
+      }
+    ],
+    "explanation": "Without overload each host needs its own pool address; extra hosts are dropped and counted as misses."
+  },
+  {
+    "id": "m09-q13",
+    "lesson": "9.3",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "Which command translates hosts matched by ACL 1 to pool PUBLIC with PAT?",
+    "options": [
+      {
+        "text": "ip nat inside source list 1 pool PUBLIC overload",
+        "correct": true
+      },
+      {
+        "text": "ip nat outside source list 1 pool PUBLIC",
+        "correct": false
+      },
+      {
+        "text": "ip nat pool PUBLIC list 1",
+        "correct": false
+      },
+      {
+        "text": "ip nat inside source static list 1 PUBLIC",
+        "correct": false
+      }
+    ],
+    "explanation": "Adding overload to the pool rule makes it PAT across the pool's addresses."
+  },
+  {
+    "id": "m09-q14",
+    "lesson": "9.4",
+    "topic": "NTP",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.2"
+    ],
+    "question": "Which port does NTP use?",
+    "options": [
+      {
+        "text": "TCP 123",
+        "correct": false
+      },
+      {
+        "text": "UDP 123",
+        "correct": true
+      },
+      {
+        "text": "UDP 161",
+        "correct": false
+      },
+      {
+        "text": "UDP 514",
+        "correct": false
+      }
+    ],
+    "explanation": "NTP uses UDP 123."
+  },
+  {
+    "id": "m09-q15",
+    "lesson": "9.4",
+    "topic": "NTP",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.2"
+    ],
+    "question": "R3 syncs from R2, which syncs from R1 configured with ntp master 2. What stratum is R3?",
+    "options": [
+      {
+        "text": "2",
+        "correct": false
+      },
+      {
+        "text": "3",
+        "correct": false
+      },
+      {
+        "text": "4",
+        "correct": true
+      },
+      {
+        "text": "5",
+        "correct": false
+      }
+    ],
+    "explanation": "Each client is one stratum higher than its server: R1 2, R2 3, R3 4."
+  },
+  {
+    "id": "m09-q16",
+    "lesson": "9.4",
+    "topic": "Syslog",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.5"
+    ],
+    "question": "Which syslog severity level is 'notifications'?",
+    "options": [
+      {
+        "text": "3",
+        "correct": false
+      },
+      {
+        "text": "4",
+        "correct": false
+      },
+      {
+        "text": "5",
+        "correct": true
+      },
+      {
+        "text": "6",
+        "correct": false
+      }
+    ],
+    "explanation": "0 emergencies, 1 alerts, 2 critical, 3 errors, 4 warnings, 5 notifications, 6 informational, 7 debugging."
+  },
+  {
+    "id": "m09-q17",
+    "lesson": "9.4",
+    "topic": "Syslog",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.5"
+    ],
+    "question": "After logging trap errors, which messages reach the syslog server?",
+    "options": [
+      {
+        "text": "Levels 0–3",
+        "correct": true
+      },
+      {
+        "text": "Level 3 only",
+        "correct": false
+      },
+      {
+        "text": "Levels 3–7",
+        "correct": false
+      },
+      {
+        "text": "All levels",
+        "correct": false
+      }
+    ],
+    "explanation": "The configured level and everything more severe (lower) are sent."
+  },
+  {
+    "id": "m09-q18",
+    "lesson": "9.4",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.4"
+    ],
+    "question": "Which SNMP message does an agent send to report an event without being asked?",
+    "options": [
+      {
+        "text": "Get",
+        "correct": false
+      },
+      {
+        "text": "Set",
+        "correct": false
+      },
+      {
+        "text": "Trap",
+        "correct": true
+      },
+      {
+        "text": "GetBulk",
+        "correct": false
+      }
+    ],
+    "explanation": "Traps (and informs) are sent by the agent to the manager, on UDP 162."
+  },
+  {
+    "id": "m09-q19",
+    "lesson": "9.4",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.4"
+    ],
+    "question": "Which SNMP version provides authentication and encryption?",
+    "options": [
+      {
+        "text": "v1",
+        "correct": false
+      },
+      {
+        "text": "v2c",
+        "correct": false
+      },
+      {
+        "text": "v3",
+        "correct": true
+      },
+      {
+        "text": "All versions",
+        "correct": false
+      }
+    ],
+    "explanation": "SNMPv3 adds user-based authentication and encryption; v1 and v2c use clear-text community strings."
+  },
+  {
+    "id": "m09-q20",
+    "lesson": "9.5",
+    "topic": "QoS",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.7"
+    ],
+    "question": "Which DSCP marking is normally used for voice?",
+    "options": [
+      {
+        "text": "AF41",
+        "correct": false
+      },
+      {
+        "text": "CS0",
+        "correct": false
+      },
+      {
+        "text": "EF (46)",
+        "correct": true
+      },
+      {
+        "text": "AF11",
+        "correct": false
+      }
+    ],
+    "explanation": "Voice is marked Expedited Forwarding, DSCP 46."
+  },
+  {
+    "id": "m09-q21",
+    "lesson": "9.5",
+    "topic": "QoS",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.7"
+    ],
+    "question": "What is the difference between policing and shaping?",
+    "options": [
+      {
+        "text": "Policing buffers excess traffic; shaping drops it",
+        "correct": false
+      },
+      {
+        "text": "Policing drops or re-marks excess traffic; shaping buffers it",
+        "correct": true
+      },
+      {
+        "text": "They are the same",
+        "correct": false
+      },
+      {
+        "text": "Shaping only works on input",
+        "correct": false
+      }
+    ],
+    "explanation": "Policers drop or re-mark immediately; shapers queue the excess and send it later."
+  },
+  {
+    "id": "m09-q22",
+    "lesson": "9.5",
+    "topic": "QoS",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [
+      "4.7"
+    ],
+    "question": "Which queuing method gives voice a strict priority queue while guaranteeing bandwidth to other classes?",
+    "options": [
+      {
+        "text": "FIFO",
+        "correct": false
+      },
+      {
+        "text": "WRED",
+        "correct": false
+      },
+      {
+        "text": "LLQ",
+        "correct": true
+      },
+      {
+        "text": "CBWFQ without priority",
+        "correct": false
+      }
+    ],
+    "explanation": "LLQ adds a policed strict priority queue to CBWFQ."
+  },
+  {
+    "id": "m09-q23",
+    "lesson": "9.6",
+    "topic": "File transfer",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.9"
+    ],
+    "question": "Which statement about TFTP is true?",
+    "options": [
+      {
+        "text": "It uses TCP 21 and requires a login",
+        "correct": false
+      },
+      {
+        "text": "It uses UDP 69 and has no authentication",
+        "correct": true
+      },
+      {
+        "text": "It encrypts files",
+        "correct": false
+      },
+      {
+        "text": "It supports directory listings",
+        "correct": false
+      }
+    ],
+    "explanation": "TFTP is simple: UDP 69, no login, no listing."
+  },
+  {
+    "id": "m09-q24",
+    "lesson": "9.6",
+    "topic": "File transfer",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [
+      "4.9"
+    ],
+    "question": "Which command backs up the running configuration to a TFTP server?",
+    "options": [
+      {
+        "text": "copy tftp: running-config",
+        "correct": false
+      },
+      {
+        "text": "copy running-config tftp:",
+        "correct": true
+      },
+      {
+        "text": "copy startup-config running-config",
+        "correct": false
+      },
+      {
+        "text": "write memory tftp",
+        "correct": false
+      }
+    ],
+    "explanation": "copy SOURCE DESTINATION: from running-config to tftp:."
+  }
+]
