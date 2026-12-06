@@ -87,6 +87,9 @@ labObjectives:
 - ```` ```cli ```` … ```` ``` ```` terminal example.
 - ```` ```correction Show correction ```` … ```` ``` ```` hidden until the student clicks.
 - `[task 2]` live status of lab task 2 (only in lessons with a lab).
+- `[drill mask, subnet-facts 5]` practice drill with freshly generated questions; 5 correct completes it.
+  Kinds: `binary`, `mask`, `subnet-facts`, `hosts-needed`, `same-subnet`, `borrow-bits`, `eui64`,
+  `link-local`, `compress`, `expand`, `ipv6-type`, or the groups `subnetting` and `ipv6`. Goal 1–20 (default 5).
 
 Knowledge checks:
 
