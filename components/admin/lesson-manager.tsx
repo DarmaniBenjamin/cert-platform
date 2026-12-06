@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DeleteContentButton } from "@/components/admin/delete-content-button";
 
 type LessonItem = {
   id: string;
@@ -266,6 +267,13 @@ export function LessonManager({
                           ? "Unpublish lesson"
                           : "Publish lesson"}
                     </button>
+                    <div className="mt-3">
+                      <DeleteContentButton
+                        endpoint={`/api/admin/modules/${moduleId}/lessons?lessonId=${encodeURIComponent(lesson.id)}`}
+                        confirmMessage={`Delete lesson "${lesson.title}"?`}
+                        onDeleted={() => setLessons((items) => items.filter((item) => item.id !== lesson.id))}
+                      />
+                    </div>
                   </div>
                 </div>
               </article>

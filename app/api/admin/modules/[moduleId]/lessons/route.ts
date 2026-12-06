@@ -116,3 +116,27 @@ export async function PATCH(
     );
   }
 }
+
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ moduleId: string }> }
+) {
+  try {
+    const { moduleId } = await params;
+    const lessonId = new URL(request.url).searchParams.get("lessonId");
+    if (!lessonId) {
+      return NextResponse.json({ error: "Lesson ID is required." }, { status: 400 });
+    }
+    const result = await prisma.lesson.deleteMany({
+      where: { id: lessonId, moduleId },
+    });
+    if (!result.count) {
+      return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Lesson deletion error:", error);
+    return NextResponse.json({ error: "Unable to delete lesson." }, { status: 500 });
+  }
+}

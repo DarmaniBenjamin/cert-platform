@@ -1,6 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ courseId: string }> }
+) {
+  try {
+    const { courseId } = await params;
+    const result = await prisma.course.deleteMany({ where: { id: courseId } });
+    if (!result.count) {
+      return NextResponse.json({ error: "Course not found." }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Course deletion error:", error);
+    return NextResponse.json({ error: "Unable to delete course." }, { status: 500 });
+  }
+}
+
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> }

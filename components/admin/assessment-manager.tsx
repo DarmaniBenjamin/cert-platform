@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DeleteContentButton } from "@/components/admin/delete-content-button";
 
 type LessonItem = {
   id: string;
@@ -563,6 +564,14 @@ export function AssessmentManager({
                     Module: {assessment.module.title}
                   </p>
                 )}
+
+                <div className="mt-4">
+                  <DeleteContentButton
+                    endpoint={`/api/admin/assessments/${assessment.id}`}
+                    confirmMessage={`Delete assessment "${assessment.title}"?`}
+                    onDeleted={() => setAssessments((items) => items.filter((item) => item.id !== assessment.id))}
+                  />
+                </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4">
                   <div>

@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import { DeleteContentButton } from "@/components/admin/delete-content-button";
 import { prisma } from "@/lib/prisma";
 
 export const instant = false;
@@ -135,6 +136,12 @@ export default async function AdminCoursesPage() {
                         >
                           Manage →
                         </Link>
+                        <div className="mt-3">
+                          <DeleteContentButton
+                            endpoint={`/api/admin/courses/${course.id}`}
+                            confirmMessage={`Delete course "${course.name}"?`}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))}

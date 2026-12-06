@@ -2,6 +2,29 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ courseId: string }> }
+) {
+  try {
+    const { courseId } = await params;
+    const moduleId = new URL(request.url).searchParams.get("moduleId");
+    if (!moduleId) {
+      return NextResponse.json({ error: "Module ID is required." }, { status: 400 });
+    }
+    const result = await prisma.module.deleteMany({
+      where: { id: moduleId, courseId },
+    });
+    if (!result.count) {
+      return NextResponse.json({ error: "Module not found." }, { status: 404 });
+    }
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Module deletion error:", error);
+    return NextResponse.json({ error: "Unable to delete module." }, { status: 500 });
+  }
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ courseId: string }> }

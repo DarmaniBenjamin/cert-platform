@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { DeleteContentButton } from "@/components/admin/delete-content-button";
 import { useState, type FormEvent } from "react";
 
 type ModuleItem = {
@@ -58,7 +59,7 @@ export function ModuleManager({
       setModules((previous) => [
         ...previous,
         {
-          ...result.module,
+          ...result.courseModule,
           _count: { lessons: 0 },
         },
       ]);
@@ -176,6 +177,11 @@ export function ModuleManager({
                   >
                     Manage →
                   </Link>
+                  <DeleteContentButton
+                    endpoint={`/api/admin/courses/${courseId}/modules?moduleId=${encodeURIComponent(module.id)}`}
+                    confirmMessage={`Delete module "${module.title}"?`}
+                    onDeleted={() => setModules((items) => items.filter((item) => item.id !== module.id))}
+                  />
                 </div>
               </article>
             ))}

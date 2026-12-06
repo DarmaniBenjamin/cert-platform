@@ -67,7 +67,7 @@ export default async function DashboardPage() {
 
   const stats = [
     { label: "Enrolled courses", value: enrollments.length, icon: "▤", color: "text-sky-500 bg-sky-500/10" },
-    { label: "Lessons completed", value: completedLessons, icon: "✓", color: "text-emerald-500 bg-emerald-500/10" },
+    { label: "Lessons completed", value: completedLessonCount, icon: "✓", color: "text-emerald-500 bg-emerald-500/10" },
     { label: "Labs completed", value: completedLabs, icon: "⌘", color: "text-violet-500 bg-violet-500/10" },
     { label: "Exams taken", value: examCount, icon: "◈", color: "text-amber-500 bg-amber-500/10" },
   ];

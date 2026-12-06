@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { DeleteContentButton } from "@/components/admin/delete-content-button";
 
 type LessonItem = {
   id: string;
@@ -387,6 +388,14 @@ export function QuestionManager({
                       {option.isCorrect && " ✓"}
                     </div>
                   ))}
+                </div>
+
+                <div className="mt-4">
+                  <DeleteContentButton
+                    endpoint={`/api/admin/questions/${question.id}`}
+                    confirmMessage="Delete this question from the question bank?"
+                    onDeleted={() => setQuestions((items) => items.filter((item) => item.id !== question.id))}
+                  />
                 </div>
 
                 <div className="mt-4 rounded-xl bg-surface-secondary p-4">
