@@ -121,4 +121,4 @@ The VRF's routing table is viewed separately from the main (global) table with `
 - **Containers** package an application and share the host's kernel, so they are lighter and faster than VMs but less isolated. **Kubernetes** orchestrates them at scale.
 - **VRFs** give one router several independent routing tables, keeping networks separate and allowing overlapping addresses.
 
-This completes Module 1. In Module 2 you will look inside Ethernet and IPv4, and configure your first Cisco devices.
+In the next lesson you will put Module 1 into practice: a guided, hands-on tour of a real working network in the simulator.

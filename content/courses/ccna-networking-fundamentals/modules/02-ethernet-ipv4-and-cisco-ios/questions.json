@@ -1,0 +1,632 @@
+[
+  {
+    "id": "m02-q01",
+    "lesson": "2.1",
+    "topic": "Switching",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.13.a"
+    ],
+    "question": "How does a switch build its MAC address table?",
+    "options": [
+      {
+        "text": "It learns the source MAC address of each frame and the port it arrived on",
+        "correct": true
+      },
+      {
+        "text": "It learns the destination MAC address of each frame",
+        "correct": false
+      },
+      {
+        "text": "It sends ARP requests to every port",
+        "correct": false
+      },
+      {
+        "text": "An administrator must enter every address",
+        "correct": false
+      }
+    ],
+    "explanation": "Switches learn by reading the source MAC address of incoming frames and recording the port they arrived on."
+  },
+  {
+    "id": "m02-q02",
+    "lesson": "2.1",
+    "topic": "Switching",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.13.c"
+    ],
+    "question": "A switch receives a frame whose destination MAC address is not in its MAC address table. What does it do?",
+    "options": [
+      {
+        "text": "Returns the frame to the sender",
+        "correct": false
+      },
+      {
+        "text": "Drops the frame",
+        "correct": false
+      },
+      {
+        "text": "Floods the frame out of all ports in the VLAN except the incoming port",
+        "correct": true
+      },
+      {
+        "text": "Forwards the frame to the default gateway",
+        "correct": false
+      }
+    ],
+    "explanation": "An unknown unicast is flooded out of every port in the VLAN except the one it arrived on, so it reaches the destination wherever it is."
+  },
+  {
+    "id": "m02-q03",
+    "lesson": "2.1",
+    "topic": "Switching",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.13.b"
+    ],
+    "question": "A frame arrives on port Fa0/5 and the switch's table shows the destination MAC address is also on Fa0/5. What happens?",
+    "options": [
+      {
+        "text": "The switch updates the entry to a different port",
+        "correct": false
+      },
+      {
+        "text": "The switch filters (drops) the frame",
+        "correct": true
+      },
+      {
+        "text": "The switch forwards it back out of Fa0/5",
+        "correct": false
+      },
+      {
+        "text": "The switch floods the frame",
+        "correct": false
+      }
+    ],
+    "explanation": "If the destination is on the same port the frame arrived on, the destination has already received it, so the switch filters it."
+  },
+  {
+    "id": "m02-q04",
+    "lesson": "2.1",
+    "topic": "Switching",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.13.a"
+    ],
+    "question": "How long does a dynamically learned MAC address stay in a Cisco switch's table by default if no frames are received from it?",
+    "options": [
+      {
+        "text": "30 seconds",
+        "correct": false
+      },
+      {
+        "text": "Until the switch reloads",
+        "correct": false
+      },
+      {
+        "text": "4 hours",
+        "correct": false
+      },
+      {
+        "text": "300 seconds",
+        "correct": true
+      }
+    ],
+    "explanation": "The default MAC address aging time on Cisco switches is 300 seconds. Each frame from the device resets the timer."
+  },
+  {
+    "id": "m02-q05",
+    "lesson": "2.1",
+    "topic": "Ethernet",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.13.d"
+    ],
+    "question": "Which Ethernet frame field allows the receiver to detect that the frame was corrupted?",
+    "options": [
+      {
+        "text": "Preamble",
+        "correct": false
+      },
+      {
+        "text": "FCS",
+        "correct": true
+      },
+      {
+        "text": "Source MAC address",
+        "correct": false
+      },
+      {
+        "text": "Type",
+        "correct": false
+      }
+    ],
+    "explanation": "The Frame Check Sequence carries a CRC value; the receiver recalculates it and discards the frame if they don't match."
+  },
+  {
+    "id": "m02-q06",
+    "lesson": "2.2",
+    "topic": "TCP and UDP",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "Which statement about UDP is correct?",
+    "options": [
+      {
+        "text": "It is connectionless and does not retransmit lost data",
+        "correct": true
+      },
+      {
+        "text": "It guarantees in-order delivery",
+        "correct": false
+      },
+      {
+        "text": "It uses a three-way handshake",
+        "correct": false
+      },
+      {
+        "text": "It uses windowing for flow control",
+        "correct": false
+      }
+    ],
+    "explanation": "UDP sends datagrams without setting up a connection and has no acknowledgments, retransmission or ordering."
+  },
+  {
+    "id": "m02-q07",
+    "lesson": "2.2",
+    "topic": "TCP and UDP",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "Which TCP mechanism ensures segments are reassembled in the correct order?",
+    "options": [
+      {
+        "text": "The FIN flag",
+        "correct": false
+      },
+      {
+        "text": "Port numbers",
+        "correct": false
+      },
+      {
+        "text": "Sequence numbers",
+        "correct": true
+      },
+      {
+        "text": "The checksum",
+        "correct": false
+      }
+    ],
+    "explanation": "Sequence numbers label the data so the receiver can reorder segments and detect missing ones."
+  },
+  {
+    "id": "m02-q08",
+    "lesson": "2.2",
+    "topic": "TCP and UDP",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "A network engineer is choosing a transport protocol for a live video stream. Which is the better fit and why?",
+    "options": [
+      {
+        "text": "UDP, because it guarantees delivery",
+        "correct": false
+      },
+      {
+        "text": "TCP, because it has a smaller header",
+        "correct": false
+      },
+      {
+        "text": "TCP, because every frame must be retransmitted",
+        "correct": false
+      },
+      {
+        "text": "UDP, because retransmitting late video frames would only add delay",
+        "correct": true
+      }
+    ],
+    "explanation": "Real-time media prefers UDP: a lost packet is better skipped than resent too late to be useful."
+  },
+  {
+    "id": "m02-q09",
+    "lesson": "2.2",
+    "topic": "TCP and UDP",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "Which pair of service and port is correct?",
+    "options": [
+      {
+        "text": "HTTPS, TCP 443",
+        "correct": true
+      },
+      {
+        "text": "NTP, TCP 161",
+        "correct": false
+      },
+      {
+        "text": "SSH, TCP 23",
+        "correct": false
+      },
+      {
+        "text": "DNS, UDP 69",
+        "correct": false
+      }
+    ],
+    "explanation": "HTTPS uses TCP 443. SSH is 22, Telnet 23, DNS 53, TFTP 69, NTP UDP 123 and SNMP UDP 161."
+  },
+  {
+    "id": "m02-q10",
+    "lesson": "2.3",
+    "topic": "IPv4 addressing",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "What is the broadcast address of 192.168.4.0/24?",
+    "options": [
+      {
+        "text": "192.168.4.0",
+        "correct": false
+      },
+      {
+        "text": "192.168.4.255",
+        "correct": true
+      },
+      {
+        "text": "255.255.255.255",
+        "correct": false
+      },
+      {
+        "text": "192.168.4.254",
+        "correct": false
+      }
+    ],
+    "explanation": "With a /24, the last octet is the host portion; setting all host bits to 1 gives 192.168.4.255."
+  },
+  {
+    "id": "m02-q11",
+    "lesson": "2.3",
+    "topic": "IPv4 addressing",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "A PC has the address 169.254.17.8. What does this most likely indicate?",
+    "options": [
+      {
+        "text": "The PC is using IPv4 multicast",
+        "correct": false
+      },
+      {
+        "text": "The PC has a private address from DHCP",
+        "correct": false
+      },
+      {
+        "text": "The PC is testing its loopback interface",
+        "correct": false
+      },
+      {
+        "text": "The PC failed to get an address from a DHCP server",
+        "correct": true
+      }
+    ],
+    "explanation": "169.254.0.0/16 is the link-local (APIPA) range a host assigns itself when DHCP fails."
+  },
+  {
+    "id": "m02-q12",
+    "lesson": "2.4",
+    "topic": "Subnetting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "What is the network address of host 172.16.77.130/21?",
+    "options": [
+      {
+        "text": "172.16.77.0",
+        "correct": false
+      },
+      {
+        "text": "172.16.76.0",
+        "correct": false
+      },
+      {
+        "text": "172.16.72.0",
+        "correct": true
+      },
+      {
+        "text": "172.16.64.0",
+        "correct": false
+      }
+    ],
+    "explanation": "/21 is 255.255.248.0, so the 3rd octet has block size 8. 77 is in the block 72–79, so the network is 172.16.72.0."
+  },
+  {
+    "id": "m02-q13",
+    "lesson": "2.4",
+    "topic": "Subnetting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "How many usable host addresses are in a /27 subnet?",
+    "options": [
+      {
+        "text": "30",
+        "correct": true
+      },
+      {
+        "text": "14",
+        "correct": false
+      },
+      {
+        "text": "62",
+        "correct": false
+      },
+      {
+        "text": "32",
+        "correct": false
+      }
+    ],
+    "explanation": "/27 leaves 5 host bits: 2^5 − 2 = 30 usable hosts."
+  },
+  {
+    "id": "m02-q14",
+    "lesson": "2.4",
+    "topic": "Subnetting",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "Which host address is in the same subnet as 10.1.1.100/26?",
+    "options": [
+      {
+        "text": "10.1.1.128",
+        "correct": false
+      },
+      {
+        "text": "10.1.1.70",
+        "correct": true
+      },
+      {
+        "text": "10.1.1.50",
+        "correct": false
+      },
+      {
+        "text": "10.1.1.130",
+        "correct": false
+      }
+    ],
+    "explanation": "/26 gives block size 64: 10.1.1.100 is in 10.1.1.64–10.1.1.127, so only 10.1.1.70 shares the subnet."
+  },
+  {
+    "id": "m02-q15",
+    "lesson": "2.5",
+    "topic": "Private addressing",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Which address is a private (RFC 1918) address?",
+    "options": [
+      {
+        "text": "192.169.0.1",
+        "correct": false
+      },
+      {
+        "text": "172.32.1.1",
+        "correct": false
+      },
+      {
+        "text": "172.31.200.5",
+        "correct": true
+      },
+      {
+        "text": "100.10.10.10",
+        "correct": false
+      }
+    ],
+    "explanation": "The private ranges are 10.0.0.0/8, 172.16.0.0/12 (172.16–172.31) and 192.168.0.0/16."
+  },
+  {
+    "id": "m02-q16",
+    "lesson": "2.5",
+    "topic": "Subnetting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "A LAN needs 110 hosts. Which is the smallest prefix that fits?",
+    "options": [
+      {
+        "text": "/24",
+        "correct": false
+      },
+      {
+        "text": "/27",
+        "correct": false
+      },
+      {
+        "text": "/26",
+        "correct": false
+      },
+      {
+        "text": "/25",
+        "correct": true
+      }
+    ],
+    "explanation": "/25 gives 2^7 − 2 = 126 hosts; /26 gives only 62."
+  },
+  {
+    "id": "m02-q17",
+    "lesson": "2.5",
+    "topic": "ARP",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "PC1 (192.168.1.10/24, gateway 192.168.1.1) sends a packet to 8.8.8.8. Which MAC address is the destination in the frame PC1 sends?",
+    "options": [
+      {
+        "text": "The MAC address of 8.8.8.8",
+        "correct": false
+      },
+      {
+        "text": "The MAC address of 192.168.1.1",
+        "correct": true
+      },
+      {
+        "text": "PC1's own MAC address",
+        "correct": false
+      },
+      {
+        "text": "FFFF.FFFF.FFFF",
+        "correct": false
+      }
+    ],
+    "explanation": "For a remote destination the frame is addressed to the default gateway's MAC address; the IP packet still carries 8.8.8.8."
+  },
+  {
+    "id": "m02-q18",
+    "lesson": "2.6",
+    "topic": "Cisco IOS",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.8"
+    ],
+    "question": "Which prompt indicates privileged EXEC mode?",
+    "options": [
+      {
+        "text": "Router#",
+        "correct": true
+      },
+      {
+        "text": "Router(config-if)#",
+        "correct": false
+      },
+      {
+        "text": "Router>",
+        "correct": false
+      },
+      {
+        "text": "Router(config)#",
+        "correct": false
+      }
+    ],
+    "explanation": "# without a mode in brackets is privileged EXEC; > is user EXEC."
+  },
+  {
+    "id": "m02-q19",
+    "lesson": "2.6",
+    "topic": "Cisco IOS",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "A console password is set but the router never prompts for it. What is missing?",
+    "options": [
+      {
+        "text": "The no shutdown command",
+        "correct": false
+      },
+      {
+        "text": "service password-encryption",
+        "correct": false
+      },
+      {
+        "text": "The enable secret command",
+        "correct": false
+      },
+      {
+        "text": "The login command under line console 0",
+        "correct": true
+      }
+    ],
+    "explanation": "The login command tells the line to check the configured password."
+  },
+  {
+    "id": "m02-q20",
+    "lesson": "2.6",
+    "topic": "Cisco IOS",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.8"
+    ],
+    "question": "After configuring a router, the administrator reloads it and every change is lost. What was not done?",
+    "options": [
+      {
+        "text": "configure terminal",
+        "correct": false
+      },
+      {
+        "text": "service password-encryption",
+        "correct": false
+      },
+      {
+        "text": "copy running-config startup-config",
+        "correct": true
+      },
+      {
+        "text": "show running-config",
+        "correct": false
+      }
+    ],
+    "explanation": "Changes go into the running configuration in RAM; they survive a reload only after being copied to the startup configuration in NVRAM."
+  },
+  {
+    "id": "m02-q21",
+    "lesson": "2.6",
+    "topic": "Cisco IOS",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.8"
+    ],
+    "question": "Which commands give a Layer 2 switch a management address that can be reached from other networks?",
+    "options": [
+      {
+        "text": "hostname and enable secret",
+        "correct": false
+      },
+      {
+        "text": "interface vlan 1, ip address, no shutdown, and ip default-gateway",
+        "correct": true
+      },
+      {
+        "text": "ip route 0.0.0.0 0.0.0.0 only",
+        "correct": false
+      },
+      {
+        "text": "interface fa0/1 and ip address",
+        "correct": false
+      }
+    ],
+    "explanation": "A Layer 2 switch is managed through an SVI with an address and no shutdown, and needs ip default-gateway to reply to other networks."
+  }
+]

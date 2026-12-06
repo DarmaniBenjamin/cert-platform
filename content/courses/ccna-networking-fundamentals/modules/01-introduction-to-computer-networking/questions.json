@@ -415,5 +415,65 @@
       }
     ],
     "explanation": "Each VRF has its own routing table, so overlapping address ranges can exist on one router while staying completely separate."
+  },
+  {
+    "id": "m01-q15",
+    "lesson": "1.8",
+    "topic": "Hands-on tools",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.10"
+    ],
+    "question": "Which Windows command shows a PC's IPv4 address, subnet mask and default gateway?",
+    "options": [
+      {
+        "text": "ping",
+        "correct": false
+      },
+      {
+        "text": "arp -d",
+        "correct": false
+      },
+      {
+        "text": "ipconfig",
+        "correct": true
+      },
+      {
+        "text": "show ip interface brief",
+        "correct": false
+      }
+    ],
+    "explanation": "ipconfig displays the PC's IP settings; ping tests reachability."
+  },
+  {
+    "id": "m01-q16",
+    "lesson": "1.8",
+    "topic": "Hands-on tools",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.b"
+    ],
+    "question": "Which command on a Cisco switch shows which MAC address is connected to which port?",
+    "options": [
+      {
+        "text": "show cdp neighbors",
+        "correct": false
+      },
+      {
+        "text": "show mac address-table",
+        "correct": true
+      },
+      {
+        "text": "show ip route",
+        "correct": false
+      },
+      {
+        "text": "ipconfig /all",
+        "correct": false
+      }
+    ],
+    "explanation": "The MAC address table maps learned MAC addresses to switch ports."
   }
 ]
