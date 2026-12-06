@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, hashToken, verifyPassword } from "@/lib/student-auth";
@@ -44,6 +45,8 @@ export async function createAdminSession(adminId: string, secure: boolean) {
 }
 
 export async function getAdmin(): Promise<AdminUser | null> {
+  // Session checks read the clock and the database, so they always run per request.
+  await io();
   const jar = await cookies();
   const token = jar.get(ADMIN_COOKIE)?.value;
   if (!token) return null;

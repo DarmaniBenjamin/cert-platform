@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 
 const scrypt = promisify(scryptCallback);
@@ -44,17 +45,21 @@ export async function createStudentSession(studentId: string) {
 }
 
 export async function getStudent() {
+  // Session checks read the clock and the database, so they always run per request.
+  await io();
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
 
   const session = await prisma.studentSession.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { student: { select: { id: true, name: true, email: true } } },
+    include: { student: { select: { id: true, name: true, email: true, deactivatedAt: true } } },
   });
 
-  if (!session || session.expiresAt <= new Date()) return null;
-  return session.student;
+  // Deactivated accounts are signed out everywhere, even with an old session cookie.
+  if (!session || session.expiresAt <= new Date() || session.student.deactivatedAt) return null;
+  const { id, name, email } = session.student;
+  return { id, name, email };
 }
 
 export async function destroyStudentSession() {

@@ -155,6 +155,8 @@ model Student {
   name         String
   email        String   @unique
   passwordHash String
+  /// Set when an admin deactivates the account: sign-in is refused, records are kept.
+  deactivatedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -298,6 +300,7 @@ model Admin {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   sessions     AdminSession[]
+  auditLogs    AdminAuditLog[]
 }
 
 model AdminSession {
@@ -311,4 +314,22 @@ model AdminSession {
 
   @@index([adminId])
   @@index([expiresAt])
+}
+
+/// Record of sensitive admin actions (who did what, to what, and when).
+/// adminEmail is copied so the entry stays readable if the admin is removed.
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String?
+  adminEmail String
+  action     String
+  targetType String
+  targetId   String
+  summary    String
+  createdAt  DateTime @default(now())
+
+  admin Admin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
 }

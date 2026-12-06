@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 
 export const instant = false;
@@ -10,6 +11,8 @@ export default async function CoursePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  // Course data is read per request (Prisma reads the clock), not at build time.
+  await io();
   const course = await prisma.course.findUnique({
     where: { slug },
     select: {

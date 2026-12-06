@@ -12,6 +12,10 @@ export async function POST(request: Request) {
     if (!student || !(await verifyPassword(password, student.passwordHash))) {
       return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401 });
     }
+    // Checked after the password so the message never reveals an account to someone who doesn't own it.
+    if (student.deactivatedAt) {
+      return NextResponse.json({ error: "This account has been deactivated. Contact support to restore access." }, { status: 403 });
+    }
 
     await createStudentSession(student.id);
     return NextResponse.json({ ok: true });
