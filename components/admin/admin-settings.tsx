@@ -76,7 +76,7 @@ export function AdminSettings({ meId, initialAdmins }: { meId: string; initialAd
   }
 
   return (
-    <div className="mt-10 grid gap-8 lg:grid-cols-2">
+    <div className="mt-6 grid gap-8 lg:grid-cols-2">
       <section className="rounded-2xl border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">Admins</h2>
         <ul className="mt-4 divide-y divide-border">

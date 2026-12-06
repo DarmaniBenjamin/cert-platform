@@ -1,55 +1,61 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { getEmailSettings, type EmailSettings } from "@/lib/settings";
 
 /**
  * Outgoing email over SMTP. Works with any provider that offers SMTP (Gmail or
- * Google Workspace with an app password, Zoho, Brevo, Resend, Mailgun, Amazon SES…).
+ * Google Workspace with an app password, Zoho, Outlook, Brevo, Resend,
+ * Mailgun, Amazon SES…). The server details are set in Admin → Settings → Email.
  *
- * .env settings:
- *   APP_URL=https://your-domain        public address used in email links
- *   SMTP_HOST=smtp.example.com
- *   SMTP_PORT=587                      465 for implicit TLS, 587 for STARTTLS
- *   SMTP_USER=...
- *   SMTP_PASS=...
- *   MAIL_FROM="CERTPATH <no-reply@your-domain>"
- *
- * Without SMTP settings, emails are not sent; in development the message and
- * its link are printed in the server terminal instead so you can still test.
+ * Without an email server, emails are not sent; in development the message
+ * and its link are printed in the server terminal instead so you can still test.
  */
 
-let transporter: Transporter | null = null;
+let cached: { signature: string; transporter: Transporter } | null = null;
 
-export function mailConfigured() {
-  return !!(process.env.SMTP_HOST && process.env.MAIL_FROM);
+export function mailReady(settings: EmailSettings) {
+  return !!(settings.host && settings.fromAddress);
 }
 
-function transport() {
-  if (!transporter) {
-    const port = Number(process.env.SMTP_PORT || 587);
-    transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS ?? "" } : undefined,
-    });
+function transport(settings: EmailSettings) {
+  const signature = JSON.stringify([settings.host, settings.port, settings.user, settings.password]);
+  if (cached?.signature !== signature) {
+    cached = {
+      signature,
+      transporter: nodemailer.createTransport({
+        host: settings.host,
+        port: settings.port,
+        secure: settings.port === 465,
+        auth: settings.user ? { user: settings.user, pass: settings.password } : undefined,
+        connectionTimeout: 15_000,
+        greetingTimeout: 15_000,
+        socketTimeout: 30_000,
+      }),
+    };
   }
-  return transporter;
+  return cached.transporter;
+}
+
+function fromHeader(settings: EmailSettings) {
+  const name = settings.fromName.replace(/["\r\n<>]/g, "").trim();
+  return name ? `"${name}" <${settings.fromAddress}>` : settings.fromAddress;
 }
 
 export type Mail = { to: string; subject: string; text: string; html: string };
 
 /** Send an email. Returns false (and logs why) when it couldn't be sent. */
 export async function sendMail(mail: Mail) {
-  if (!mailConfigured()) {
+  const settings = await getEmailSettings();
+  if (!mailReady(settings)) {
     if (process.env.NODE_ENV !== "production") {
-      console.info(`\n[mail not configured: printing instead of sending]\nTo: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n`);
+      console.info(`\n[email server not set up: printing instead of sending]\nTo: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n`);
       return true;
     }
-    console.error(`Email to ${mail.to} was not sent: SMTP_HOST and MAIL_FROM are not set in .env.`);
+    console.error(`Email to ${mail.to} was not sent: set up the email server in Admin → Settings.`);
     return false;
   }
   try {
-    await transport().sendMail({ from: process.env.MAIL_FROM, ...mail });
+    await transport(settings).sendMail({ from: fromHeader(settings), ...mail });
     return true;
   } catch (error) {
     console.error(`Email to ${mail.to} could not be sent:`, error);
@@ -57,14 +63,33 @@ export async function sendMail(mail: Mail) {
   }
 }
 
+/** Send a test email and report the server's exact answer, for the settings page. */
+export async function sendTestMail(to: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const settings = await getEmailSettings();
+  if (!mailReady(settings)) return { ok: false, error: "Save the email server and the sender address first." };
+  try {
+    await transport(settings).sendMail({
+      from: fromHeader(settings),
+      to,
+      subject: "CERTPATH test email",
+      text: "This is a test email from your CERTPATH site. If you can read it, email is set up correctly.",
+      html: "<p>This is a test email from your <b>CERTPATH</b> site. If you can read it, email is set up correctly.</p>",
+    });
+    return { ok: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, error: message.slice(0, 400) };
+  }
+}
+
 /**
- * The site's public address for links in emails. In production it must come
- * from APP_URL: building links from the request's Host header would let
- * someone make the site email a reset link that points to their own server.
+ * The site's public address for links in emails. In production it must be set
+ * (Admin → Settings → Email): building links from the request's Host header
+ * would let someone make the site email a reset link that points to their own server.
  */
-export function publicUrl(request: Request) {
-  const configured = process.env.APP_URL?.replace(/\/+$/, "");
-  if (configured) return configured;
+export async function publicUrl(request: Request) {
+  const { siteUrl } = await getEmailSettings();
+  if (siteUrl) return siteUrl;
   if (process.env.NODE_ENV === "production") return null;
   return new URL(request.url).origin;
 }

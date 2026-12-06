@@ -57,9 +57,9 @@ export async function consumeToken(token: string, purpose: TokenPurpose) {
 type Recipient = { id: string; name: string; email: string };
 
 export async function sendPasswordResetEmail(request: Request, student: Recipient) {
-  const base = publicUrl(request);
+  const base = await publicUrl(request);
   if (!base) {
-    console.error("Password reset email not sent: set APP_URL in .env (for example APP_URL=https://your-domain).");
+    console.error("Password reset email not sent: set the site address in Admin → Settings → Email.");
     return false;
   }
   const token = await issue(student.id, "reset");
@@ -77,9 +77,9 @@ export async function sendPasswordResetEmail(request: Request, student: Recipien
 }
 
 export async function sendVerificationEmail(request: Request, student: Recipient) {
-  const base = publicUrl(request);
+  const base = await publicUrl(request);
   if (!base) {
-    console.error("Verification email not sent: set APP_URL in .env (for example APP_URL=https://your-domain).");
+    console.error("Verification email not sent: set the site address in Admin → Settings → Email.");
     return false;
   }
   const token = await issue(student.id, "verify");

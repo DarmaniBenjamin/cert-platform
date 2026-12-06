@@ -1,17 +1,18 @@
 # Running CERTPATH on a server
 
-## Settings (.env)
+## Settings
 
-Copy `.env.example` to `.env` and fill it in.
+`.env` only needs `DATABASE_URL` (the SQLite database file). See `.env.example`.
 
-| Setting | What it is |
-|---|---|
-| `DATABASE_URL` | The SQLite database file. |
-| `APP_URL` | The public address, e.g. `https://certpath.example.com`. Links in emails use it. **Required in production**: without it, reset and confirmation emails are not sent. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Your email provider's SMTP details. Port 587 (STARTTLS) or 465 (TLS). |
-| `MAIL_FROM` | The sender, e.g. `CERTPATH <no-reply@your-domain>`. Use an address your provider allows you to send from. |
+Email is set up in **Admin → Settings → Email**:
 
-Without SMTP settings, `npm run dev` prints each email (with its link) in the terminal so you can test.
+- **Site address**: the address students use, e.g. `https://certpath.example.com`. Links in emails point here. On a live server, reset and confirmation emails are not sent until it is set.
+- **Email provider**: pick Gmail, Outlook, Zoho, Brevo or Resend to fill in the server and port, or enter your own SMTP details.
+- **Username and password**: your provider's SMTP login. For Gmail use an app password, not your normal password. The password is stored in the database and never shown again.
+- **Sender name and address**: what students see in the From line. Use an address your provider lets you send from.
+- **Send test**: sends an email with the saved settings and shows the email server's exact error if it fails.
+
+While no email server is set, `npm run dev` prints each email (with its link) in the terminal so you can test.
 
 ## HTTPS and the reverse proxy
 
@@ -38,6 +39,7 @@ Sign-in throttling is kept in the app's memory, which is right for a single app 
 - Every API write must come from this site (cross-site requests are refused).
 - Security headers on every page: Content-Security-Policy, X-Frame-Options, HSTS, nosniff, Referrer-Policy, Permissions-Policy.
 - Reset and confirmation links: single use, hashed in the database, 1 hour (reset) or 2 days (confirm).
+- Database backups contain the saved SMTP password, so keep backups private.
 
 ## Moving to another server
 

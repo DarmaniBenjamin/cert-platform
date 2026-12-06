@@ -396,3 +396,11 @@ model ContentImport {
 
   @@index([kind, recordId])
 }
+
+/// Site-wide settings edited in Admin → Settings (for example the email server).
+/// One row per setting; values are text.
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
