@@ -1,0 +1,5 @@
+{
+  "key": "m08",
+  "title": "Dynamic Routing and Gateway Redundancy",
+  "description": "Single-area OSPFv2 from neighbour adjacencies to DR/BDR election, and keeping the default gateway available with first-hop redundancy."
+}

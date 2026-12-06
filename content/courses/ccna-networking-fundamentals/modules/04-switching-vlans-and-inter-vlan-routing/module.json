@@ -1,0 +1,5 @@
+{
+  "key": "m04",
+  "title": "Switching, VLANs and Inter-VLAN Routing",
+  "description": "Segmenting networks with VLANs, connecting switches with 802.1Q trunks, and routing between VLANs with a Layer 3 switch or router-on-a-stick."
+}

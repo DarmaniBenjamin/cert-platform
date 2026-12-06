@@ -1,0 +1,419 @@
+[
+  {
+    "id": "m01-q01",
+    "lesson": "1.2",
+    "topic": "Network devices",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.a"
+    ],
+    "question": "A PC on 192.168.10.0/24 needs to reach a server on 192.168.20.0/24. Which device must forward the traffic between the two networks?",
+    "options": [
+      {
+        "text": "A router or Layer 3 switch",
+        "correct": true
+      },
+      {
+        "text": "A PoE injector",
+        "correct": false
+      },
+      {
+        "text": "A wireless access point",
+        "correct": false
+      },
+      {
+        "text": "A Layer 2 switch",
+        "correct": false
+      }
+    ],
+    "explanation": "Traffic between different IP networks must be routed. A router, or a Layer 3 switch, forwards packets between networks; a Layer 2 switch only forwards frames within one LAN."
+  },
+  {
+    "id": "m01-q02",
+    "lesson": "1.2",
+    "topic": "Network devices",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.b"
+    ],
+    "question": "How does a Layer 2 switch decide which port to send a frame out of?",
+    "options": [
+      {
+        "text": "It asks the default gateway",
+        "correct": false
+      },
+      {
+        "text": "It sends every frame out of every port",
+        "correct": false
+      },
+      {
+        "text": "It looks up the destination MAC address in its MAC address table",
+        "correct": true
+      },
+      {
+        "text": "It checks the destination IP address against its routing table",
+        "correct": false
+      }
+    ],
+    "explanation": "A Layer 2 switch learns which MAC address is reachable on which port and stores this in its MAC address table. It forwards each frame using the destination MAC address."
+  },
+  {
+    "id": "m01-q03",
+    "lesson": "1.2",
+    "topic": "Security devices",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.c"
+    ],
+    "question": "A security team wants a device that can detect and immediately drop traffic matching known attack signatures. Which should they deploy?",
+    "options": [
+      {
+        "text": "A wireless LAN controller",
+        "correct": false
+      },
+      {
+        "text": "An IPS placed inline",
+        "correct": true
+      },
+      {
+        "text": "An IDS connected to a mirror port",
+        "correct": false
+      },
+      {
+        "text": "A Layer 2 switch",
+        "correct": false
+      }
+    ],
+    "explanation": "An IPS sits inline in the traffic path, so it can drop malicious traffic. An IDS only receives a copy of the traffic, so it can alert but not block."
+  },
+  {
+    "id": "m01-q04",
+    "lesson": "1.2",
+    "topic": "Wireless devices",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.d",
+      "1.1.e"
+    ],
+    "question": "A hotel has 150 lightweight access points. Which device centrally manages their configuration, radio channels and client roaming?",
+    "options": [
+      {
+        "text": "A DNS server",
+        "correct": false
+      },
+      {
+        "text": "An NGFW",
+        "correct": false
+      },
+      {
+        "text": "A spine switch",
+        "correct": false
+      },
+      {
+        "text": "A wireless LAN controller",
+        "correct": true
+      }
+    ],
+    "explanation": "A wireless LAN controller (WLC) manages lightweight access points from one place, including configuration, radio management and roaming."
+  },
+  {
+    "id": "m01-q05",
+    "lesson": "1.3",
+    "topic": "Power over Ethernet",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.h"
+    ],
+    "question": "A new access point needs up to 25 W. What is the minimum PoE standard the switch port must support?",
+    "options": [
+      {
+        "text": "IEEE 802.1Q",
+        "correct": false
+      },
+      {
+        "text": "IEEE 802.3af (PoE)",
+        "correct": false
+      },
+      {
+        "text": "IEEE 802.3at (PoE+)",
+        "correct": true
+      },
+      {
+        "text": "IEEE 802.3ab",
+        "correct": false
+      }
+    ],
+    "explanation": "802.3af provides up to 15.4 W per port, which is not enough. 802.3at (PoE+) provides up to 30 W per port, covering a 25 W device."
+  },
+  {
+    "id": "m01-q06",
+    "lesson": "1.3",
+    "topic": "Endpoints and servers",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.f",
+      "1.1.g"
+    ],
+    "question": "Which statement about clients and servers is correct?",
+    "options": [
+      {
+        "text": "A client requests a service and a server provides it",
+        "correct": true
+      },
+      {
+        "text": "A server requests services and a client provides them",
+        "correct": false
+      },
+      {
+        "text": "Servers do not need IP addresses",
+        "correct": false
+      },
+      {
+        "text": "A device can only ever be a client or a server, never both",
+        "correct": false
+      }
+    ],
+    "explanation": "Client and server describe roles: a client requests a service and a server provides it. The same device can act as a client for one service and a server for another."
+  },
+  {
+    "id": "m01-q07",
+    "lesson": "1.4",
+    "topic": "OSI model",
+    "difficulty": "Beginner",
+    "objectives": [],
+    "question": "At which OSI layer do TCP and UDP operate?",
+    "options": [
+      {
+        "text": "Layer 3, Network",
+        "correct": false
+      },
+      {
+        "text": "Layer 2, Data Link",
+        "correct": false
+      },
+      {
+        "text": "Layer 7, Application",
+        "correct": false
+      },
+      {
+        "text": "Layer 4, Transport",
+        "correct": true
+      }
+    ],
+    "explanation": "TCP and UDP are transport protocols. They operate at Layer 4 and use port numbers to deliver data to the right application."
+  },
+  {
+    "id": "m01-q08",
+    "lesson": "1.4",
+    "topic": "Encapsulation",
+    "difficulty": "Intermediate",
+    "objectives": [],
+    "question": "A packet travels from a PC across three routers to a web server. Which addresses in the traffic stay the same from end to end?",
+    "options": [
+      {
+        "text": "Neither; all addresses change at every router",
+        "correct": false
+      },
+      {
+        "text": "Source and destination IP addresses",
+        "correct": true
+      },
+      {
+        "text": "Both the MAC and IP addresses",
+        "correct": false
+      },
+      {
+        "text": "Source and destination MAC addresses",
+        "correct": false
+      }
+    ],
+    "explanation": "IP addresses identify the original source and final destination and stay the same end to end (without NAT). Each router builds a new frame, so the MAC addresses change at every hop."
+  },
+  {
+    "id": "m01-q09",
+    "lesson": "1.5",
+    "topic": "Architectures",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.2.c"
+    ],
+    "question": "Which statement describes a spine-leaf architecture?",
+    "options": [
+      {
+        "text": "Every leaf switch connects to every spine switch, and spines do not connect to each other",
+        "correct": true
+      },
+      {
+        "text": "Spine switches connect directly to servers",
+        "correct": false
+      },
+      {
+        "text": "Leaf switches connect to each other in a full mesh",
+        "correct": false
+      },
+      {
+        "text": "It is designed mainly for small office networks",
+        "correct": false
+      }
+    ],
+    "explanation": "In spine-leaf, every leaf connects to every spine; leaves don't connect to leaves and spines don't connect to spines. Server-to-server traffic always crosses leaf, spine, leaf, giving predictable delay."
+  },
+  {
+    "id": "m01-q10",
+    "lesson": "1.5",
+    "topic": "Architectures",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.2.a",
+      "1.2.b"
+    ],
+    "question": "A single-building campus wants a structured design but doesn't need a separate core layer. Which design fits best?",
+    "options": [
+      {
+        "text": "Three-tier",
+        "correct": false
+      },
+      {
+        "text": "Full mesh",
+        "correct": false
+      },
+      {
+        "text": "Two-tier (collapsed core)",
+        "correct": true
+      },
+      {
+        "text": "Spine-leaf",
+        "correct": false
+      }
+    ],
+    "explanation": "A two-tier (collapsed core) design combines the core and distribution layers into one, which suits smaller campuses that don't need a dedicated core."
+  },
+  {
+    "id": "m01-q11",
+    "lesson": "1.6",
+    "topic": "Cabling",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.3.a"
+    ],
+    "question": "Which statement correctly compares single-mode and multimode fiber?",
+    "options": [
+      {
+        "text": "Multimode has a narrower core and reaches longer distances",
+        "correct": false
+      },
+      {
+        "text": "Multimode fiber carries electrical signals",
+        "correct": false
+      },
+      {
+        "text": "Single-mode fiber is limited to 100 meters",
+        "correct": false
+      },
+      {
+        "text": "Single-mode has a narrower core, uses lasers and reaches longer distances",
+        "correct": true
+      }
+    ],
+    "explanation": "Single-mode fiber has a very narrow core (about 9 microns) and uses lasers to reach tens of kilometers. Multimode has a wider core, cheaper optics and shorter reach."
+  },
+  {
+    "id": "m01-q12",
+    "lesson": "1.6",
+    "topic": "Cabling",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.3.b"
+    ],
+    "question": "Why don't modern switched Ethernet links experience collisions?",
+    "options": [
+      {
+        "text": "Switches only allow one device to transmit at a time",
+        "correct": false
+      },
+      {
+        "text": "Each link is point-to-point and runs full duplex",
+        "correct": true
+      },
+      {
+        "text": "They use CSMA/CD to prevent all collisions",
+        "correct": false
+      },
+      {
+        "text": "They use single-mode fiber",
+        "correct": false
+      }
+    ],
+    "explanation": "Each device connects to its own switch port over a point-to-point link. With full duplex both ends can send and receive simultaneously, so collisions cannot occur and CSMA/CD isn't needed."
+  },
+  {
+    "id": "m01-q13",
+    "lesson": "1.7",
+    "topic": "Virtualization",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.12"
+    ],
+    "question": "What is a key difference between containers and virtual machines?",
+    "options": [
+      {
+        "text": "Containers each run a complete guest operating system",
+        "correct": false
+      },
+      {
+        "text": "Virtual machines cannot run on a Type 1 hypervisor",
+        "correct": false
+      },
+      {
+        "text": "Containers share the host's kernel, so they are lighter and start faster",
+        "correct": true
+      },
+      {
+        "text": "Containers require a separate physical server each",
+        "correct": false
+      }
+    ],
+    "explanation": "A VM includes its own full operating system. Containers package only the application and its libraries and share the host kernel, making them smaller and faster to start, with less isolation."
+  },
+  {
+    "id": "m01-q14",
+    "lesson": "1.7",
+    "topic": "Virtualization",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.12"
+    ],
+    "question": "A service provider must route traffic for two customers who both use 10.0.0.0/24, on the same router, without the networks seeing each other. What should it use?",
+    "options": [
+      {
+        "text": "VRFs, one per customer",
+        "correct": true
+      },
+      {
+        "text": "Two VLANs on a Layer 2 switch",
+        "correct": false
+      },
+      {
+        "text": "A Type 2 hypervisor",
+        "correct": false
+      },
+      {
+        "text": "A larger subnet mask",
+        "correct": false
+      }
+    ],
+    "explanation": "Each VRF has its own routing table, so overlapping address ranges can exist on one router while staying completely separate."
+  }
+]
