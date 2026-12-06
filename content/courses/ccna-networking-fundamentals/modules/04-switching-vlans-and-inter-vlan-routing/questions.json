@@ -1,0 +1,692 @@
+[
+  {
+    "id": "m04-q01",
+    "lesson": "4.1",
+    "topic": "VLANs",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.1"
+    ],
+    "question": "What does each VLAN on a switch create?",
+    "options": [
+      {
+        "text": "A separate collision domain only",
+        "correct": false
+      },
+      {
+        "text": "A separate broadcast domain",
+        "correct": true
+      },
+      {
+        "text": "A separate routing table",
+        "correct": false
+      },
+      {
+        "text": "A separate spanning-tree root",
+        "correct": false
+      }
+    ],
+    "explanation": "Each VLAN is its own broadcast domain and normally its own IP subnet."
+  },
+  {
+    "id": "m04-q02",
+    "lesson": "4.1",
+    "topic": "VLANs",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.b"
+    ],
+    "question": "Which statement about VLAN 1 on a Cisco switch is true?",
+    "options": [
+      {
+        "text": "It can be deleted once other VLANs exist",
+        "correct": false
+      },
+      {
+        "text": "It is the default VLAN and every port starts in it",
+        "correct": true
+      },
+      {
+        "text": "It is only used for voice traffic",
+        "correct": false
+      },
+      {
+        "text": "It is in the extended range",
+        "correct": false
+      }
+    ],
+    "explanation": "VLAN 1 is the default VLAN; it cannot be deleted and all ports start in it."
+  },
+  {
+    "id": "m04-q03",
+    "lesson": "4.1",
+    "topic": "VLANs",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.a"
+    ],
+    "question": "A PC connects to an IP phone, which connects to switch port Fa0/5. How does the phone's traffic reach the switch?",
+    "options": [
+      {
+        "text": "Untagged in the access VLAN",
+        "correct": false
+      },
+      {
+        "text": "Tagged with the voice VLAN",
+        "correct": true
+      },
+      {
+        "text": "Over a separate cable",
+        "correct": false
+      },
+      {
+        "text": "Tagged with the native VLAN",
+        "correct": false
+      }
+    ],
+    "explanation": "The phone tags its frames with the voice VLAN; the PC's frames are untagged in the data VLAN."
+  },
+  {
+    "id": "m04-q04",
+    "lesson": "4.1",
+    "topic": "VLANs",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.1"
+    ],
+    "question": "Where does a Catalyst switch store normal-range VLANs?",
+    "options": [
+      {
+        "text": "In the running configuration only",
+        "correct": false
+      },
+      {
+        "text": "In the startup configuration",
+        "correct": false
+      },
+      {
+        "text": "In flash:vlan.dat",
+        "correct": true
+      },
+      {
+        "text": "In NVRAM as part of the IOS image",
+        "correct": false
+      }
+    ],
+    "explanation": "Normal-range VLANs (1-1005) are stored in vlan.dat in flash, so erasing the startup config does not remove them."
+  },
+  {
+    "id": "m04-q05",
+    "lesson": "4.2",
+    "topic": "VLANs",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.a"
+    ],
+    "question": "Which pair of commands makes Fa0/3 a static access port in VLAN 30?",
+    "options": [
+      {
+        "text": "switchport mode trunk / switchport trunk native vlan 30",
+        "correct": false
+      },
+      {
+        "text": "switchport mode access / switchport access vlan 30",
+        "correct": true
+      },
+      {
+        "text": "vlan 30 / name Fa0/3",
+        "correct": false
+      },
+      {
+        "text": "switchport voice vlan 30 / switchport mode access",
+        "correct": false
+      }
+    ],
+    "explanation": "switchport mode access makes the port a static access port, and switchport access vlan 30 chooses its VLAN."
+  },
+  {
+    "id": "m04-q06",
+    "lesson": "4.2",
+    "topic": "VLANs",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.1"
+    ],
+    "question": "An engineer deletes VLAN 40 while ports Fa0/10 and Fa0/11 are still assigned to it. What happens to those ports?",
+    "options": [
+      {
+        "text": "They move to VLAN 1",
+        "correct": false
+      },
+      {
+        "text": "They become trunks",
+        "correct": false
+      },
+      {
+        "text": "They stay assigned to VLAN 40 and stop forwarding traffic",
+        "correct": true
+      },
+      {
+        "text": "They are shut down by the switch",
+        "correct": false
+      }
+    ],
+    "explanation": "Ports keep their configured VLAN; with the VLAN deleted they are inactive until reassigned."
+  },
+  {
+    "id": "m04-q07",
+    "lesson": "4.2",
+    "topic": "VLANs",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.1"
+    ],
+    "question": "Which command shows every VLAN on a switch together with its access ports?",
+    "options": [
+      {
+        "text": "show interfaces trunk",
+        "correct": false
+      },
+      {
+        "text": "show vlan brief",
+        "correct": true
+      },
+      {
+        "text": "show ip interface brief",
+        "correct": false
+      },
+      {
+        "text": "show mac address-table",
+        "correct": false
+      }
+    ],
+    "explanation": "show vlan brief lists VLANs, names, status and access ports (trunk ports are not listed)."
+  },
+  {
+    "id": "m04-q08",
+    "lesson": "4.2",
+    "topic": "VLANs",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.a"
+    ],
+    "question": "Fa0/1 is configured with switchport access vlan 10 and switchport voice vlan 150. What does show interfaces fa0/1 switchport report as the operational mode?",
+    "options": [
+      {
+        "text": "trunk",
+        "correct": false
+      },
+      {
+        "text": "static access",
+        "correct": true
+      },
+      {
+        "text": "dynamic auto",
+        "correct": false
+      },
+      {
+        "text": "voice",
+        "correct": false
+      }
+    ],
+    "explanation": "A port with a voice VLAN is still an access port; the voice VLAN is carried tagged on it."
+  },
+  {
+    "id": "m04-q09",
+    "lesson": "4.3",
+    "topic": "Trunking",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.2.b"
+    ],
+    "question": "Where is the 802.1Q tag inserted in an Ethernet frame?",
+    "options": [
+      {
+        "text": "Before the destination MAC address",
+        "correct": false
+      },
+      {
+        "text": "Between the source MAC address and the Type field",
+        "correct": true
+      },
+      {
+        "text": "After the data",
+        "correct": false
+      },
+      {
+        "text": "In the FCS",
+        "correct": false
+      }
+    ],
+    "explanation": "The 4-byte 802.1Q tag is inserted after the source MAC address, before the Type/Length field."
+  },
+  {
+    "id": "m04-q10",
+    "lesson": "4.3",
+    "topic": "Trunking",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.2.c"
+    ],
+    "question": "Which frames are sent untagged on an 802.1Q trunk?",
+    "options": [
+      {
+        "text": "Frames in VLAN 1 only, always",
+        "correct": false
+      },
+      {
+        "text": "Frames in the native VLAN",
+        "correct": true
+      },
+      {
+        "text": "Frames in the voice VLAN",
+        "correct": false
+      },
+      {
+        "text": "Broadcast frames from any VLAN",
+        "correct": false
+      }
+    ],
+    "explanation": "Only the native VLAN is untagged; it is VLAN 1 by default but can be changed."
+  },
+  {
+    "id": "m04-q11",
+    "lesson": "4.3",
+    "topic": "Trunking",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.2.c"
+    ],
+    "question": "Why should the native VLAN be changed to an unused VLAN?",
+    "options": [
+      {
+        "text": "To speed up the trunk",
+        "correct": false
+      },
+      {
+        "text": "To prevent VLAN hopping attacks that use double tagging",
+        "correct": true
+      },
+      {
+        "text": "Because VLAN 1 cannot be carried on trunks",
+        "correct": false
+      },
+      {
+        "text": "To allow more than 4094 VLANs",
+        "correct": false
+      }
+    ],
+    "explanation": "An unused native VLAN defeats double-tagging attacks that rely on the attacker being in the native VLAN."
+  },
+  {
+    "id": "m04-q12",
+    "lesson": "4.3",
+    "topic": "Trunking",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [
+      "2.2.a"
+    ],
+    "question": "A trunk allows VLANs 10, 20 and 30. An engineer enters switchport trunk allowed vlan 40. Which VLANs does the trunk now allow?",
+    "options": [
+      {
+        "text": "10, 20, 30 and 40",
+        "correct": false
+      },
+      {
+        "text": "Only 40",
+        "correct": true
+      },
+      {
+        "text": "10, 20 and 30",
+        "correct": false
+      },
+      {
+        "text": "All VLANs",
+        "correct": false
+      }
+    ],
+    "explanation": "Without the add keyword, the command replaces the whole allowed list."
+  },
+  {
+    "id": "m04-q13",
+    "lesson": "4.3",
+    "topic": "Trunking",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.2.a"
+    ],
+    "question": "Two switch ports are both left in their default dynamic auto mode. What happens on the link between them?",
+    "options": [
+      {
+        "text": "It becomes a trunk",
+        "correct": false
+      },
+      {
+        "text": "It becomes an access link",
+        "correct": true
+      },
+      {
+        "text": "It err-disables",
+        "correct": false
+      },
+      {
+        "text": "It negotiates ISL",
+        "correct": false
+      }
+    ],
+    "explanation": "Dynamic auto only trunks if the other end asks; two auto ports never ask, so the link stays access."
+  },
+  {
+    "id": "m04-q14",
+    "lesson": "4.3",
+    "topic": "Trunking",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.2.a"
+    ],
+    "question": "In show interfaces trunk, a VLAN appears in Vlans allowed on trunk but not in Vlans allowed and active in management domain. What is the cause?",
+    "options": [
+      {
+        "text": "Spanning tree blocks it",
+        "correct": false
+      },
+      {
+        "text": "The VLAN does not exist on that switch",
+        "correct": true
+      },
+      {
+        "text": "The native VLAN is wrong",
+        "correct": false
+      },
+      {
+        "text": "DTP is disabled",
+        "correct": false
+      }
+    ],
+    "explanation": "The third block lists allowed VLANs that also exist on the switch; a missing VLAN must be created."
+  },
+  {
+    "id": "m04-q15",
+    "lesson": "4.3",
+    "topic": "Trunking",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.2.c"
+    ],
+    "question": "Which message warns that the two ends of a trunk use different native VLANs?",
+    "options": [
+      {
+        "text": "%CDP-4-DUPLEX_MISMATCH",
+        "correct": false
+      },
+      {
+        "text": "%CDP-4-NATIVE_VLAN_MISMATCH",
+        "correct": true
+      },
+      {
+        "text": "%SPANTREE-2-BLOCK_BPDUGUARD",
+        "correct": false
+      },
+      {
+        "text": "%LINK-3-UPDOWN",
+        "correct": false
+      }
+    ],
+    "explanation": "CDP compares native VLANs on trunks and logs NATIVE_VLAN_MISMATCH."
+  },
+  {
+    "id": "m04-q16",
+    "lesson": "4.4",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.c"
+    ],
+    "question": "In a router-on-a-stick design, how is the router's interface configured?",
+    "options": [
+      {
+        "text": "As an access port in VLAN 1",
+        "correct": false
+      },
+      {
+        "text": "As multiple subinterfaces, each with encapsulation dot1Q for one VLAN",
+        "correct": true
+      },
+      {
+        "text": "With one IP address for all VLANs",
+        "correct": false
+      },
+      {
+        "text": "As an EtherChannel",
+        "correct": false
+      }
+    ],
+    "explanation": "Each subinterface is tied to one VLAN with encapsulation dot1Q and holds that VLAN's gateway address."
+  },
+  {
+    "id": "m04-q17",
+    "lesson": "4.4",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.c"
+    ],
+    "question": "R1(config-subif)# ip address 192.168.30.1 255.255.255.0 is rejected on G0/0.30. What must be configured first?",
+    "options": [
+      {
+        "text": "no shutdown",
+        "correct": false
+      },
+      {
+        "text": "encapsulation dot1Q 30",
+        "correct": true
+      },
+      {
+        "text": "ip routing",
+        "correct": false
+      },
+      {
+        "text": "switchport mode trunk",
+        "correct": false
+      }
+    ],
+    "explanation": "IOS requires the subinterface's VLAN (encapsulation dot1Q) before it accepts an IP address."
+  },
+  {
+    "id": "m04-q18",
+    "lesson": "4.4",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.c"
+    ],
+    "question": "The switch port connected to a router-on-a-stick must be configured as what?",
+    "options": [
+      {
+        "text": "An access port in the native VLAN",
+        "correct": false
+      },
+      {
+        "text": "A trunk",
+        "correct": true
+      },
+      {
+        "text": "A routed port",
+        "correct": false
+      },
+      {
+        "text": "A port-channel",
+        "correct": false
+      }
+    ],
+    "explanation": "The router needs tagged frames for every VLAN, so the switch port must be a trunk."
+  },
+  {
+    "id": "m04-q19",
+    "lesson": "4.4",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.c"
+    ],
+    "question": "Which DHCP pool command sets the default gateway that clients receive?",
+    "options": [
+      {
+        "text": "network",
+        "correct": false
+      },
+      {
+        "text": "dns-server",
+        "correct": false
+      },
+      {
+        "text": "default-router",
+        "correct": true
+      },
+      {
+        "text": "ip helper-address",
+        "correct": false
+      }
+    ],
+    "explanation": "default-router gives clients their default gateway address."
+  },
+  {
+    "id": "m04-q20",
+    "lesson": "4.5",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.c"
+    ],
+    "question": "Which command enables routing between SVIs on a Catalyst Layer 3 switch?",
+    "options": [
+      {
+        "text": "ip routing",
+        "correct": true
+      },
+      {
+        "text": "ipv6 unicast-routing",
+        "correct": false
+      },
+      {
+        "text": "router ospf 1",
+        "correct": false
+      },
+      {
+        "text": "switchport mode trunk",
+        "correct": false
+      }
+    ],
+    "explanation": "IPv4 routing is disabled by default on Catalyst switches; ip routing turns it on."
+  },
+  {
+    "id": "m04-q21",
+    "lesson": "4.5",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [
+      "2.1.c"
+    ],
+    "question": "interface vlan 30 has an IP address and no shutdown, but stays down/down. What is the most likely cause?",
+    "options": [
+      {
+        "text": "ip routing is missing",
+        "correct": false
+      },
+      {
+        "text": "No port in VLAN 30 is up, or VLAN 30 does not exist",
+        "correct": true
+      },
+      {
+        "text": "The SVI needs a MAC address",
+        "correct": false
+      },
+      {
+        "text": "The switch has no default gateway",
+        "correct": false
+      }
+    ],
+    "explanation": "An SVI is up only if its VLAN exists and at least one port carrying that VLAN is up."
+  },
+  {
+    "id": "m04-q22",
+    "lesson": "4.5",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.b"
+    ],
+    "question": "Which command turns a Layer 3 switch port into a routed port?",
+    "options": [
+      {
+        "text": "switchport mode routed",
+        "correct": false
+      },
+      {
+        "text": "no switchport",
+        "correct": true
+      },
+      {
+        "text": "ip routing",
+        "correct": false
+      },
+      {
+        "text": "encapsulation dot1Q",
+        "correct": false
+      }
+    ],
+    "explanation": "no switchport removes Layer 2 behaviour so the port can take an IP address like a router interface."
+  },
+  {
+    "id": "m04-q23",
+    "lesson": "4.5",
+    "topic": "Inter-VLAN routing",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.1.b"
+    ],
+    "question": "What advantage does a Layer 3 switch with SVIs have over router-on-a-stick?",
+    "options": [
+      {
+        "text": "It doesn't need VLANs",
+        "correct": false
+      },
+      {
+        "text": "It routes in hardware without sending inter-VLAN traffic over one router link",
+        "correct": true
+      },
+      {
+        "text": "It doesn't need IP addresses on the gateways",
+        "correct": false
+      },
+      {
+        "text": "It works without spanning tree",
+        "correct": false
+      }
+    ],
+    "explanation": "Layer 3 switches route at wire speed in ASICs, avoiding the single trunk bottleneck of router-on-a-stick."
+  }
+]

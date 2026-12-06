@@ -1,0 +1,752 @@
+[
+  {
+    "id": "m03-q01",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "How many bits are in an IPv6 address?",
+    "options": [
+      {
+        "text": "32",
+        "correct": false
+      },
+      {
+        "text": "64",
+        "correct": false
+      },
+      {
+        "text": "96",
+        "correct": false
+      },
+      {
+        "text": "128",
+        "correct": true
+      }
+    ],
+    "explanation": "IPv6 addresses are 128 bits, written as eight 16-bit groups of hex digits."
+  },
+  {
+    "id": "m03-q02",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "Which is the correctly compressed form of 2001:0DB8:0000:0000:0000:00A0:0000:0001?",
+    "options": [
+      {
+        "text": "2001:DB8::A0::1",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8::A0:0:1",
+        "correct": true
+      },
+      {
+        "text": "2001:DB8:0:0:0:A::1",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8::A:0:1",
+        "correct": false
+      }
+    ],
+    "explanation": "Drop leading zeros (00A0 becomes A0, not A) and replace the longest run of zero groups (three groups) with :: once."
+  },
+  {
+    "id": "m03-q03",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "A company receives 2001:DB8:ACAD::/48 from its ISP. How many bits are available for subnet IDs if every LAN uses /64?",
+    "options": [
+      {
+        "text": "8",
+        "correct": false
+      },
+      {
+        "text": "16",
+        "correct": true
+      },
+      {
+        "text": "32",
+        "correct": false
+      },
+      {
+        "text": "64",
+        "correct": false
+      }
+    ],
+    "explanation": "From /48 to /64 there are 16 bits, the fourth group, giving 65,536 subnets."
+  },
+  {
+    "id": "m03-q04",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "Which IPv6 prefix contains the address 2001:DB8:CAFE:A1:20C:29FF:FE4F:8E35/64?",
+    "options": [
+      {
+        "text": "2001:DB8:CAFE::/64",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8:CAFE:A1::/64",
+        "correct": true
+      },
+      {
+        "text": "2001:DB8:CAFE:A1:20C::/64",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8::/64",
+        "correct": false
+      }
+    ],
+    "explanation": "A /64 keeps the first four groups and sets the interface ID (last 64 bits) to zero."
+  },
+  {
+    "id": "m03-q05",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.9.a"
+    ],
+    "question": "Which address range is used for IPv6 link-local addresses?",
+    "options": [
+      {
+        "text": "FC00::/7",
+        "correct": false
+      },
+      {
+        "text": "FE80::/10",
+        "correct": true
+      },
+      {
+        "text": "FF00::/8",
+        "correct": false
+      },
+      {
+        "text": "2000::/3",
+        "correct": false
+      }
+    ],
+    "explanation": "Link-local addresses come from FE80::/10 and exist on every IPv6-enabled interface."
+  },
+  {
+    "id": "m03-q06",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.9.a"
+    ],
+    "question": "Which type of IPv6 address is similar to an RFC 1918 private IPv4 address?",
+    "options": [
+      {
+        "text": "Global unicast",
+        "correct": false
+      },
+      {
+        "text": "Link-local",
+        "correct": false
+      },
+      {
+        "text": "Unique local",
+        "correct": true
+      },
+      {
+        "text": "Multicast",
+        "correct": false
+      }
+    ],
+    "explanation": "Unique local addresses (FC00::/7, in practice FD00::/8) are used inside an organization and not routed on the internet."
+  },
+  {
+    "id": "m03-q07",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.9.c"
+    ],
+    "question": "Which multicast group does a Cisco router join only after ipv6 unicast-routing is configured?",
+    "options": [
+      {
+        "text": "FF02::1",
+        "correct": false
+      },
+      {
+        "text": "FF02::2",
+        "correct": true
+      },
+      {
+        "text": "FF02::1:FF00:1",
+        "correct": false
+      },
+      {
+        "text": "FF02::1:2",
+        "correct": false
+      }
+    ],
+    "explanation": "FF02::2 is the all-routers group. All nodes, including routers, are in FF02::1."
+  },
+  {
+    "id": "m03-q08",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.9.c"
+    ],
+    "question": "What is the solicited-node multicast address of 2001:DB8:ACAD:1::4A:BC12?",
+    "options": [
+      {
+        "text": "FF02::1:FF4A:BC12",
+        "correct": true
+      },
+      {
+        "text": "FF02::1:FFBC:12",
+        "correct": false
+      },
+      {
+        "text": "FF02::1:FF00:BC12",
+        "correct": false
+      },
+      {
+        "text": "FF02::4A:BC12",
+        "correct": false
+      }
+    ],
+    "explanation": "Take FF02::1:FF and add the last 24 bits (six hex digits) of the unicast address: 4A:BC12."
+  },
+  {
+    "id": "m03-q09",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.9.b"
+    ],
+    "question": "Which statement describes an IPv6 anycast address?",
+    "options": [
+      {
+        "text": "It is delivered to every device in a group",
+        "correct": false
+      },
+      {
+        "text": "It is an address in FF00::/8",
+        "correct": false
+      },
+      {
+        "text": "It is a unicast address assigned to several devices, and packets go to the nearest one",
+        "correct": true
+      },
+      {
+        "text": "It can only be used on one link",
+        "correct": false
+      }
+    ],
+    "explanation": "Anycast uses ordinary unicast addresses configured in several places; routing delivers each packet to the nearest."
+  },
+  {
+    "id": "m03-q10",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.9"
+    ],
+    "question": "What is the IPv6 loopback address?",
+    "options": [
+      {
+        "text": "::",
+        "correct": false
+      },
+      {
+        "text": "::1",
+        "correct": true
+      },
+      {
+        "text": "FE80::1",
+        "correct": false
+      },
+      {
+        "text": "127.0.0.1",
+        "correct": false
+      }
+    ],
+    "explanation": "::1 is the loopback address. :: (all zeros) is the unspecified address."
+  },
+  {
+    "id": "m03-q11",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.9.d"
+    ],
+    "question": "Using modified EUI-64, what interface ID is built from MAC address 00:1A:2B:3C:4D:5E?",
+    "options": [
+      {
+        "text": "001A:2BFF:FE3C:4D5E",
+        "correct": false
+      },
+      {
+        "text": "021A:2BFF:FE3C:4D5E",
+        "correct": true
+      },
+      {
+        "text": "021A:2BFE:FF3C:4D5E",
+        "correct": false
+      },
+      {
+        "text": "001A:2BFE:FF3C:4D5E",
+        "correct": false
+      }
+    ],
+    "explanation": "Split the MAC, insert FFFE in the middle, and flip the 7th bit of the first byte: 00 becomes 02."
+  },
+  {
+    "id": "m03-q12",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "Which command configures R1 G0/0 to build its IPv6 interface ID from its MAC address?",
+    "options": [
+      {
+        "text": "ipv6 address 2001:db8:1::/64 eui-64",
+        "correct": true
+      },
+      {
+        "text": "ipv6 address autoconfig",
+        "correct": false
+      },
+      {
+        "text": "ipv6 enable",
+        "correct": false
+      },
+      {
+        "text": "ipv6 address 2001:db8:1::1/64 link-local",
+        "correct": false
+      }
+    ],
+    "explanation": "The eui-64 keyword with a /64 prefix tells IOS to build the interface ID from the MAC address."
+  },
+  {
+    "id": "m03-q13",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "A router has IPv6 addresses on two interfaces, but hosts on the LANs receive no router advertisements and IPv6 traffic is not routed. What is missing?",
+    "options": [
+      {
+        "text": "ipv6 enable",
+        "correct": false
+      },
+      {
+        "text": "ipv6 unicast-routing",
+        "correct": true
+      },
+      {
+        "text": "ip routing",
+        "correct": false
+      },
+      {
+        "text": "ipv6 address autoconfig",
+        "correct": false
+      }
+    ],
+    "explanation": "Without ipv6 unicast-routing, a Cisco router neither forwards IPv6 packets nor sends router advertisements."
+  },
+  {
+    "id": "m03-q14",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "Which NDP message does a host send to find the MAC address of a neighbor?",
+    "options": [
+      {
+        "text": "Router Solicitation",
+        "correct": false
+      },
+      {
+        "text": "Router Advertisement",
+        "correct": false
+      },
+      {
+        "text": "Neighbor Solicitation",
+        "correct": true
+      },
+      {
+        "text": "Neighbor Advertisement",
+        "correct": false
+      }
+    ],
+    "explanation": "A Neighbor Solicitation to the target's solicited-node group replaces the ARP request; the Neighbor Advertisement is the reply."
+  },
+  {
+    "id": "m03-q15",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "With SLAAC, where does a host learn its /64 prefix?",
+    "options": [
+      {
+        "text": "From a DHCPv6 server",
+        "correct": false
+      },
+      {
+        "text": "From the router advertisement",
+        "correct": true
+      },
+      {
+        "text": "From its own MAC address",
+        "correct": false
+      },
+      {
+        "text": "From the DNS server",
+        "correct": false
+      }
+    ],
+    "explanation": "The router advertisement carries the prefix; the host adds its own interface ID."
+  },
+  {
+    "id": "m03-q16",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.8"
+    ],
+    "question": "Which information does a stateful DHCPv6 server NOT provide to clients?",
+    "options": [
+      {
+        "text": "An IPv6 address",
+        "correct": false
+      },
+      {
+        "text": "DNS server addresses",
+        "correct": false
+      },
+      {
+        "text": "A domain name",
+        "correct": false
+      },
+      {
+        "text": "The default gateway",
+        "correct": true
+      }
+    ],
+    "explanation": "IPv6 hosts always learn their default gateway from router advertisements, even when DHCPv6 assigns the address."
+  },
+  {
+    "id": "m03-q17",
+    "lesson": "3.4",
+    "topic": "Client OS",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.10"
+    ],
+    "question": "Which Windows command displays the MAC address, DHCP server and DNS servers of an adapter?",
+    "options": [
+      {
+        "text": "ipconfig",
+        "correct": false
+      },
+      {
+        "text": "ipconfig /all",
+        "correct": true
+      },
+      {
+        "text": "netstat -r",
+        "correct": false
+      },
+      {
+        "text": "arp -a",
+        "correct": false
+      }
+    ],
+    "explanation": "ipconfig /all adds the physical address, DHCP details and DNS servers to the basic output."
+  },
+  {
+    "id": "m03-q18",
+    "lesson": "3.4",
+    "topic": "Client OS",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.10"
+    ],
+    "question": "Which Linux command shows an interface's IPv4 and IPv6 addresses?",
+    "options": [
+      {
+        "text": "ip address",
+        "correct": true
+      },
+      {
+        "text": "ip route",
+        "correct": false
+      },
+      {
+        "text": "ipconfig",
+        "correct": false
+      },
+      {
+        "text": "netstat -rn",
+        "correct": false
+      }
+    ],
+    "explanation": "ip address (ip addr or ip a) lists each interface's addresses; ip route shows routes and the gateway."
+  },
+  {
+    "id": "m03-q19",
+    "lesson": "3.4",
+    "topic": "Client OS",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.10"
+    ],
+    "question": "A Windows PC has the address 169.254.10.20 and cannot reach the internet. What is the most likely cause?",
+    "options": [
+      {
+        "text": "The DNS server is down",
+        "correct": false
+      },
+      {
+        "text": "The PC could not reach a DHCP server",
+        "correct": true
+      },
+      {
+        "text": "The default gateway is shut down",
+        "correct": false
+      },
+      {
+        "text": "The PC has a duplicate static address",
+        "correct": false
+      }
+    ],
+    "explanation": "169.254.0.0/16 is APIPA, assigned when a DHCP client gets no answer."
+  },
+  {
+    "id": "m03-q20",
+    "lesson": "3.4",
+    "topic": "Client OS",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.10"
+    ],
+    "question": "On macOS, ifconfig shows netmask 0xfffffe00. Which prefix length is that?",
+    "options": [
+      {
+        "text": "/22",
+        "correct": false
+      },
+      {
+        "text": "/23",
+        "correct": true
+      },
+      {
+        "text": "/24",
+        "correct": false
+      },
+      {
+        "text": "/25",
+        "correct": false
+      }
+    ],
+    "explanation": "0xfffffe00 is 255.255.254.0, which is /23."
+  },
+  {
+    "id": "m03-q21",
+    "lesson": "3.5",
+    "topic": "Interfaces",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which interface counter increases when frames arrive with a failed FCS check?",
+    "options": [
+      {
+        "text": "Giants",
+        "correct": false
+      },
+      {
+        "text": "CRC",
+        "correct": true
+      },
+      {
+        "text": "Collisions",
+        "correct": false
+      },
+      {
+        "text": "Output drops",
+        "correct": false
+      }
+    ],
+    "explanation": "A CRC error means the frame check sequence did not match: the frame was damaged."
+  },
+  {
+    "id": "m03-q22",
+    "lesson": "3.5",
+    "topic": "Interfaces",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "SW1 Gi0/1 is configured with speed 100 and duplex full. The router port it connects to is left on auto. What is the result?",
+    "options": [
+      {
+        "text": "The link stays down",
+        "correct": false
+      },
+      {
+        "text": "Both ends run 100 Mb/s full duplex",
+        "correct": false
+      },
+      {
+        "text": "The router runs half duplex, causing a duplex mismatch",
+        "correct": true
+      },
+      {
+        "text": "Both ends run 1000 Mb/s full duplex",
+        "correct": false
+      }
+    ],
+    "explanation": "The router senses the speed but cannot negotiate duplex, so it falls back to half duplex at 100 Mb/s."
+  },
+  {
+    "id": "m03-q23",
+    "lesson": "3.5",
+    "topic": "Interfaces",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which counters rise on the half-duplex end of a duplex mismatch?",
+    "options": [
+      {
+        "text": "Runts and CRC errors",
+        "correct": false
+      },
+      {
+        "text": "Collisions and late collisions",
+        "correct": true
+      },
+      {
+        "text": "Giants",
+        "correct": false
+      },
+      {
+        "text": "Input queue drops",
+        "correct": false
+      }
+    ],
+    "explanation": "The half-duplex side sees the other side transmitting while it sends and counts collisions, including late collisions."
+  },
+  {
+    "id": "m03-q24",
+    "lesson": "3.5",
+    "topic": "Interfaces",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Two switch ports are connected with a good cable, but both show notconnect. One is configured with speed 10 and the other with speed 100. How do you fix it?",
+    "options": [
+      {
+        "text": "Configure duplex half on both",
+        "correct": false
+      },
+      {
+        "text": "Set both ports to the same speed or back to auto",
+        "correct": true
+      },
+      {
+        "text": "Replace the cable with a crossover cable",
+        "correct": false
+      },
+      {
+        "text": "Enable PortFast",
+        "correct": false
+      }
+    ],
+    "explanation": "Two different hard-coded speeds keep the link down; make them match, ideally with auto on both ends."
+  },
+  {
+    "id": "m03-q25",
+    "lesson": "3.5",
+    "topic": "Interfaces",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.3.b"
+    ],
+    "question": "Why should a switch port connected to a single PC show no collisions?",
+    "options": [
+      {
+        "text": "Switches discard collided frames",
+        "correct": false
+      },
+      {
+        "text": "Each switch port is a point-to-point full-duplex link",
+        "correct": true
+      },
+      {
+        "text": "Switches use CSMA/CA",
+        "correct": false
+      },
+      {
+        "text": "PCs never send at the same time as switches",
+        "correct": false
+      }
+    ],
+    "explanation": "A switch port is a point-to-point link that runs full duplex, so collisions can't happen."
+  }
+]
