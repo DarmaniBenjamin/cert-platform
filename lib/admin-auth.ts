@@ -6,6 +6,8 @@ import { io } from "next/cache";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, hashToken, verifyPassword } from "@/lib/student-auth";
+import { isSameOrigin } from "@/lib/request-security";
+import { clearAttempts, countAttempt, isLimited, type Rule } from "@/lib/rate-limit";
 
 /**
  * Admin authentication. Admins are a separate table from students with their
@@ -82,59 +84,26 @@ export async function adminGuard(): Promise<Response | null> {
   const admin = await getAdmin();
   if (!admin) return NextResponse.json({ error: "Admin sign-in required." }, { status: 401 });
   const head = await headers();
-  if (!sameOrigin(head)) return NextResponse.json({ error: "Cross-site request blocked." }, { status: 403 });
+  if (!isSameOrigin(head)) return NextResponse.json({ error: "Cross-site request blocked." }, { status: 403 });
   return null;
 }
 
-/** Writes must come from this site (cookies are SameSite=strict too; this is a second layer). */
-function sameOrigin(head: Headers) {
-  const origin = head.get("origin");
-  if (!origin) return true; // same-origin GETs and non-browser tools send no Origin
-  const host = head.get("x-forwarded-host") ?? head.get("host");
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 /* ---------- sign-in throttling ----------
- * Best effort, per server process. 5 failed attempts for the same email from
- * the same address, or 20 from one address for any email, lock sign-in there
- * for 15 minutes.
+ * 5 failed attempts for the same email from the same address, or 20 from one
+ * address for any email, lock sign-in there for 15 minutes.
  */
-const failures = new Map<string, { count: number; until: number }>();
 const WINDOW_MS = 15 * 60 * 1000;
 
-export function signInKeys(email: string, address: string) {
+export function signInKeys(email: string, address: string): Rule[] {
   return [
-    { key: `pair:${email}|${address}`, limit: 5 },
-    { key: `ip:${address}`, limit: 20 },
+    { key: `admin-pair:${email}|${address}`, limit: 5, windowMs: WINDOW_MS },
+    { key: `admin-ip:${address}`, limit: 20, windowMs: WINDOW_MS },
   ];
 }
 
-type Key = ReturnType<typeof signInKeys>[number];
-
-export function signInBlocked(keys: Key[]) {
-  const now = Date.now();
-  return keys.some(({ key, limit }) => {
-    const entry = failures.get(key);
-    return !!entry && entry.count >= limit && entry.until > now;
-  });
-}
-
-export function recordSignInFailure(keys: Key[]) {
-  const now = Date.now();
-  for (const { key } of keys) {
-    const entry = failures.get(key);
-    const fresh = !entry || entry.until <= now;
-    failures.set(key, { count: fresh ? 1 : entry.count + 1, until: now + WINDOW_MS });
-  }
-}
-
-export function clearSignInFailures(keys: Key[]) {
-  for (const { key } of keys) if (key.startsWith("pair:")) failures.delete(key);
-}
+export const signInBlocked = (keys: Rule[]) => isLimited(keys);
+export const recordSignInFailure = (keys: Rule[]) => countAttempt(keys);
+export const clearSignInFailures = (keys: Rule[]) => clearAttempts(keys.filter((rule) => rule.key.startsWith("admin-pair:")).map((rule) => rule.key));
 
 export async function checkAdminPassword(email: string, password: string) {
   const admin = await prisma.admin.findUnique({ where: { email: email.trim().toLowerCase() } });

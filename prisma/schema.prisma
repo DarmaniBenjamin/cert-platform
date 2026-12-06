@@ -161,10 +161,13 @@ model Student {
   passwordHash String
   /// Set when an admin deactivates the account: sign-in is refused, records are kept.
   deactivatedAt DateTime?
+  /// Set when the student follows the link in their verification email (or resets their password).
+  emailVerifiedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   sessions     StudentSession[]
+  tokens       StudentToken[]
   enrollments  Enrollment[]
   courseProgress StudentCourseProgress[]
 
@@ -185,6 +188,23 @@ model StudentSession {
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
+  @@index([expiresAt])
+}
+
+/// One-time links sent by email: password reset ("reset", 1 hour) and email
+/// verification ("verify", 2 days). Only a hash of the token is stored.
+model StudentToken {
+  id        String    @id @default(cuid())
+  studentId String
+  purpose   String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, purpose])
   @@index([expiresAt])
 }
 

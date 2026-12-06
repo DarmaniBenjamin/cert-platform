@@ -5,6 +5,7 @@ import { requireAdminPage } from "@/lib/admin-auth";
 import { hasErrors, listPackages, loadPackage, objectiveCoverage } from "@/lib/content/package";
 import { previewImport, summarise, type ItemAction, type PlanItem } from "@/lib/content/importer";
 import { ImportButton } from "@/components/admin/import-button";
+import { BundleImport } from "@/components/admin/bundle-import";
 
 export const instant = false;
 
@@ -187,6 +188,9 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
           records are never touched.
         </p>
 
+        <BundleImport />
+
+        <h2 className="mt-12 text-lg font-semibold">Course packages in content/courses</h2>
         {slugs.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted">
             No course packages found in content/courses.

@@ -76,13 +76,21 @@ export default async function AdminCourseDetailPage({
 
         <CourseAdminNav courseId={course.id} active="overview" />
 
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href={`/admin/courses/${course.id}/preview`}
             className="inline-flex rounded-full border border-emerald-500/40 px-5 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-500/10 dark:text-emerald-400"
           >
             Preview student experience →
           </Link>
+          {/* A plain link: the browser downloads the file. Import it on another server from Admin → Import. */}
+          <a
+            href={`/api/admin/courses/${course.id}/export`}
+            download
+            className="inline-flex rounded-full border border-border px-5 py-2.5 text-sm font-semibold transition hover:bg-surface"
+          >
+            Download course file
+          </a>
         </div>
 
         <CoursePublicationControl

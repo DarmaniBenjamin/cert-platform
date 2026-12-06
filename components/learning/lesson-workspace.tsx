@@ -138,9 +138,9 @@ export function LessonWorkspace({
         </div>
       )}
 
-      <div className="border-b border-border bg-surface/80 px-6 py-4 backdrop-blur-xl">
-        <div className={`mx-auto flex items-center justify-between gap-4 ${hasLab ? "max-w-[1700px]" : "max-w-7xl"}`}>
-          <div>
+      <div className="border-b border-border bg-surface/80 px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4">
+        <div className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${hasLab ? "max-w-[1700px]" : "max-w-7xl"}`}>
+          <div className="min-w-0 flex-1">
             {previewMode ? (
               <Link
                 href={previewBackHref}
@@ -149,43 +149,40 @@ export function LessonWorkspace({
                 ← Back to course editor
               </Link>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.history.length > 1) {
-                    window.history.back();
-                  } else {
-                    window.location.assign("/dashboard/courses");
-                  }
-                }}
+              <Link
+                href="/dashboard/courses"
                 className="inline-flex items-center gap-2 text-xs font-medium text-muted transition hover:text-primary"
               >
-                ← Back
-              </button>
+                ← My courses
+              </Link>
             )}
 
-            <p className="mt-2 text-sm font-semibold">
+            <p className="mt-1.5 truncate text-sm font-semibold sm:mt-2">
               {courseName} Learning Workspace
             </p>
-            <p className="mt-1 text-xs text-muted">{courseFullName}</p>
+            <p className="mt-1 hidden truncate text-xs text-muted sm:block">{courseFullName}</p>
           </div>
 
-          {!previewMode && (
-            <Link
-              href={`/courses/${courseSlug}/assessments`}
-              className="rounded-full border border-border px-4 py-2 text-xs font-medium transition hover:border-emerald-500/40"
-            >
-              Assessments & Practice
-            </Link>
-          )}
+          <div className="flex shrink-0 items-center gap-2">
+            {!previewMode && (
+              <Link
+                href={`/courses/${courseSlug}/assessments`}
+                className="rounded-full border border-border px-3 py-2 text-xs font-medium transition hover:border-emerald-500/40 sm:px-4"
+              >
+                <span className="sm:hidden">Quizzes</span>
+                <span className="hidden sm:inline">Assessments & Practice</span>
+              </Link>
+            )}
 
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className={`rounded-full border border-border px-4 py-2 text-xs font-medium ${hasLab ? "" : "lg:hidden"}`}
-          >
-            {sidebarOpen ? "Hide lessons" : "Show lessons"}
-          </button>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              aria-expanded={sidebarOpen}
+              className={`rounded-full border border-border px-3 py-2 text-xs font-medium sm:px-4 ${hasLab ? "" : "lg:hidden"}`}
+            >
+              {sidebarOpen ? "Hide lessons" : "Show lessons"}
+            </button>
+          </div>
         </div>
       </div>
 

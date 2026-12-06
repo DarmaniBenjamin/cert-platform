@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { AssessmentRunner } from "@/components/learning/assessment-runner";
 
@@ -10,6 +11,8 @@ export default async function StudentAssessmentPage({
   params: Promise<{ slug: string; assessmentId: string }>;
 }) {
   const { slug, assessmentId } = await params;
+  // Reads the database per request.
+  await io();
 
   const assessment = await prisma.assessment.findFirst({
     where: {

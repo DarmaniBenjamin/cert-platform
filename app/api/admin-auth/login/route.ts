@@ -7,12 +7,13 @@ import {
   signInBlocked,
   signInKeys,
 } from "@/lib/admin-auth";
+import { clientAddress, isHttps } from "@/lib/request-security";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase().slice(0, 200) : "";
   const password = typeof body?.password === "string" ? body.password.slice(0, 200) : "";
-  const address = (request.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
+  const address = clientAddress(request.headers);
   const keys = signInKeys(email, address);
 
   if (signInBlocked(keys)) {
@@ -31,9 +32,7 @@ export async function POST(request: Request) {
     }
 
     clearSignInFailures(keys);
-    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
-    const secure = (forwardedProto ?? new URL(request.url).protocol.replace(":", "")) === "https";
-    await createAdminSession(admin.id, secure);
+    await createAdminSession(admin.id, isHttps(request));
     return NextResponse.json({ ok: true });
   } catch (error) {
     // Usually the database is missing the Admin tables (run `npx prisma migrate deploy`)

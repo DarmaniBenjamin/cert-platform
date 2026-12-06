@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { ActiveScroller } from "@/components/ui/active-scroller";
 import { usePathname, useRouter } from "next/navigation";
+import { VerifyBanner } from "@/components/student/account-forms";
 
 const items = [
   ["/dashboard", "Overview"],
@@ -10,7 +12,9 @@ const items = [
   ["/dashboard/exams", "Exams"],
 ] as const;
 
-export function StudentShell({ name, children }: { name: string; children: React.ReactNode }) {
+type ShellProps = { name: string; email: string; emailVerified: boolean; children: React.ReactNode };
+
+export function StudentShell({ name, email, emailVerified, children }: ShellProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -53,16 +57,24 @@ export function StudentShell({ name, children }: { name: string; children: React
                 </Link>
               );
             })}
+            <ActiveScroller />
           </nav>
 
           <div className="flex min-w-0 items-center justify-self-end gap-2 sm:gap-3 lg:col-start-3">
-            <div className="hidden min-w-0 text-right sm:block">
-              <p className="max-w-36 truncate text-sm font-semibold">{name}</p>
-              <p className="text-[10px] uppercase tracking-widest text-muted">Student account</p>
-            </div>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/10 text-sm font-bold text-emerald-500">
-              {name.trim().charAt(0).toUpperCase() || "S"}
-            </div>
+            <Link
+              href="/dashboard/account"
+              aria-label="Your account"
+              aria-current={pathname === "/dashboard/account" ? "page" : undefined}
+              className="group flex min-w-0 items-center gap-2 rounded-full sm:gap-3"
+            >
+              <span className="hidden min-w-0 text-right sm:block">
+                <span className="block max-w-36 truncate text-sm font-semibold group-hover:text-emerald-500">{name}</span>
+                <span className="block text-[10px] uppercase tracking-widest text-muted">Account</span>
+              </span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/10 text-sm font-bold text-emerald-500 group-hover:border-emerald-400">
+                {name.trim().charAt(0).toUpperCase() || "S"}
+              </span>
+            </Link>
             <button
               type="button"
               onClick={logout}
@@ -74,7 +86,8 @@ export function StudentShell({ name, children }: { name: string; children: React
         </div>
       </header>
 
-      <main className="mx-auto min-w-0 max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      <main className="mx-auto min-w-0 max-w-[1500px] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
+        {!emailVerified && <VerifyBanner email={email} />}
         {children}
       </main>
     </div>

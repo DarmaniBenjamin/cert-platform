@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { toClientLesson } from "@/lib/lessons/content";
 import { LessonWorkspace } from "@/components/learning/lesson-workspace";
 import { getStudent } from "@/lib/student-auth";
+import { ensureEnrollments } from "@/lib/enrollment";
 import { toQuiz } from "@/lib/lessons/quiz";
 
 export const instant = false;
@@ -48,6 +49,7 @@ export default async function LearnPage({
   if (!course || !course.isPublished) notFound();
 
   const student = await getStudent();
+  if (student) await ensureEnrollments(student.id);
   const [savedLessons, savedCourseProgress] = student
     ? await Promise.all([
         prisma.lessonProgress.findMany({

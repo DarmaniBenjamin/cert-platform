@@ -55,11 +55,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </label>
       <label className="block text-sm">
         Password
-        <input name="password" type="password" required minLength={register ? 10 : 1}
+        <input name="password" type="password" required minLength={register ? 10 : 1} maxLength={128}
           autoComplete={register ? "new-password" : "current-password"}
           className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3" />
         {register && <span className="mt-1 block text-xs text-muted">Use at least 10 characters.</span>}
       </label>
+      {!register && (
+        <p className="-mt-2 text-right text-sm">
+          <Link className="text-emerald-500 underline" href="/forgot-password">Forgot your password?</Link>
+        </p>
+      )}
       {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
       <button disabled={busy} className="w-full rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50">
         {busy ? "Please wait…" : register ? "Create account" : "Log in"}

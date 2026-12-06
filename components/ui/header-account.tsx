@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+/**
+ * Sign-in links for the public header. The public pages are prerendered for
+ * everyone, so this asks the server once whether this browser is signed in
+ * and then shows a link to the dashboard instead.
+ */
+export function HeaderAccount() {
+  const [name, setName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/student/session")
+      .then((response) => response.json())
+      .then((data) => active && data.signedIn && setName(data.name))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (name) {
+    return (
+      <Link
+        href="/dashboard"
+        className="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5"
+      >
+        My dashboard
+      </Link>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1 sm:gap-3">
+      <Link href="/login" className="rounded-full px-3 py-2 text-sm text-muted transition hover:text-foreground sm:px-4">
+        Log in
+      </Link>
+      <Link
+        href="/register"
+        className="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5"
+      >
+        Get started
+      </Link>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ActiveScroller } from "@/components/ui/active-scroller";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -61,7 +62,8 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
               </Link>
             );
           })}
-        </nav>
+          <ActiveScroller />
+          </nav>
 
         <div className="flex shrink-0 items-center gap-2 justify-self-end lg:col-start-3">
           {adminName && <span className="hidden text-xs text-muted xl:inline">{adminName}</span>}

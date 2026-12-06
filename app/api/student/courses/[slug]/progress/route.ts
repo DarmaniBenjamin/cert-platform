@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
+import { ensureEnrollments } from "@/lib/enrollment";
 
 export async function POST(
   request: Request,
@@ -21,6 +22,7 @@ export async function POST(
       return NextResponse.json({ error: "A lesson is required." }, { status: 400 });
     }
 
+    await ensureEnrollments(student.id);
     const course = await prisma.course.findFirst({
       where: {
         slug,

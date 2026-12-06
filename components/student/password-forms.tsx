@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { FormStatus, buttonClass, inputClass, useJsonForm } from "@/components/student/form-kit";
+
+export function ForgotPasswordForm() {
+  const [sent, setSent] = useState(false);
+  const { busy, error, message, submit } = useJsonForm("/api/student/password/forgot", "POST", () => setSent(true));
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(event) => submit(event, { email: String(new FormData(event.currentTarget).get("email") || "") })}
+    >
+      <label className="block text-sm">
+        Email address
+        <input name="email" type="email" required autoComplete="email" maxLength={200} className={inputClass} />
+      </label>
+      <FormStatus error={error} message={message} />
+      <button disabled={busy || sent} className={buttonClass}>{busy ? "Sending…" : sent ? "Link sent" : "Email me a reset link"}</button>
+      <p className="text-center text-sm text-muted">
+        Remembered it? <Link className="text-emerald-500 underline" href="/login">Log in</Link>
+      </p>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [done, setDone] = useState(false);
+  const [mismatch, setMismatch] = useState("");
+  const { busy, error, message, submit } = useJsonForm("/api/student/password/reset", "POST", () => setDone(true));
+
+  if (done) {
+    return (
+      <div className="space-y-5">
+        <FormStatus error="" message={message} />
+        <Link href="/login" className={`${buttonClass} block text-center`}>Log in</Link>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(event) => {
+        const form = new FormData(event.currentTarget);
+        const password = String(form.get("password") || "");
+        if (password !== String(form.get("confirm") || "")) {
+          event.preventDefault();
+          setMismatch("The two passwords don't match.");
+          return;
+        }
+        setMismatch("");
+        submit(event, { token, password });
+      }}
+    >
+      <label className="block text-sm">
+        New password
+        <input name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={inputClass} />
+        <span className="mt-1 block text-xs text-muted">Use at least 10 characters.</span>
+      </label>
+      <label className="block text-sm">
+        Type it again
+        <input name="confirm" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={inputClass} />
+      </label>
+      <FormStatus error={mismatch || error} message="" />
+      <button disabled={busy} className={buttonClass}>{busy ? "Saving…" : "Set new password"}</button>
+    </form>
+  );
+}
+
+export function VerifyEmailButton({ token }: { token: string }) {
+  const [done, setDone] = useState(false);
+  const { busy, error, message, submit } = useJsonForm("/api/student/email/verify", "POST", () => setDone(true));
+  return (
+    <form className="space-y-5" onSubmit={(event) => submit(event, { token })}>
+      <FormStatus error={error} message={message} />
+      {done ? (
+        <Link href="/dashboard" className={`${buttonClass} block text-center`}>Go to my dashboard</Link>
+      ) : (
+        <button disabled={busy} className={buttonClass}>{busy ? "Confirming…" : "Confirm my email"}</button>
+      )}
+    </form>
+  );
+}

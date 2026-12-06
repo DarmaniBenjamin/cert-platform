@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ActiveScroller } from "@/components/ui/active-scroller";
 
 type CourseAdminNavProps = {
   courseId: string;
@@ -41,6 +42,7 @@ export function CourseAdminNav({
           <Link
             key={tab.key}
             href={tab.href}
+            aria-current={selected ? "page" : undefined}
             className={`shrink-0 border-b-2 px-4 py-3 text-sm font-medium transition ${
               selected
                 ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
@@ -51,6 +53,7 @@ export function CourseAdminNav({
           </Link>
         );
       })}
+      <ActiveScroller />
     </nav>
   );
 }
