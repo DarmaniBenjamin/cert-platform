@@ -62,6 +62,7 @@ export function describeBlock(block: string) {
   if (first.startsWith("```")) return { kind: "CLI", text: block.split("\n")[1] ?? "" };
   if (/^!\[/.test(first)) return { kind: "Image", text: first.match(/^!\[([^\]]*)\]/)?.[1] || "Image" };
   if (/^\[task\s+\d+\]$/i.test(first)) return { kind: "Lab task", text: first };
+  if (/^\[drill\b/i.test(first)) return { kind: "Drill", text: first };
   if (first.startsWith(">")) return { kind: "Note", text: first.replace(/^>\s?/, "") };
   if (first.startsWith("? ")) return { kind: "Question", text: first.replace(/^\?\s+(\[[^\]]*\]\s+)?/, "").replace(/\s=\s.*$/, "") };
   if (/^[-*]\s/.test(first)) return { kind: "List", text: first.replace(/^[-*]\s+/, "") };
@@ -77,5 +78,6 @@ export const SNIPPETS: { label: string; text: string }[] = [
   { label: "CLI example", text: "```cli\nSW1# show interfaces status\n```" },
   { label: "Show correction", text: "```correction\nSW1# show interfaces status\n```" },
   { label: "Short answer", text: "? [question-id] Which device forwards frames inside a LAN? = switch | a switch" },
+  { label: "Practice drill", text: "[drill subnet-facts 5]" },
   { label: "Multiple choice", text: "? [question-id] At which OSI layer does a switch forward frames?\n( ) Layer 1\n(x) Layer 2\n( ) Layer 3" },
 ];

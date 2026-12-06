@@ -40,7 +40,7 @@ import {
   showIpIntBrief,
   showIpProtocols,
   showIpRoute,
-  showMacTable,
+  showMacTable, showMacCount, showMacAging,
   showProtocols,
   showRunning,
   showRunningInterface,
@@ -527,7 +527,16 @@ const showNode: Node = k("show", "Show running system information", {
     }),
     k("mac", "MAC configuration", {
       only: "switch",
-      children: [k("address-table", "MAC forwarding table", { run: (c) => c.out.push(...showMacTable(c.dev)) })],
+      children: [
+        k("address-table", "MAC forwarding table", {
+          run: (c) => c.out.push(...showMacTable(c.dev)),
+          children: [
+            k("dynamic", "dynamic entry type", { run: (c) => c.out.push(...showMacTable(c.dev)) }),
+            k("count", "Count the number of MAC addresses", { run: (c) => c.out.push(...showMacCount(c.dev)) }),
+            k("aging-time", "aging-time keyword", { run: (c) => c.out.push(...showMacAging()) }),
+          ],
+        }),
+      ],
     }),
     k("port-security", "Show secure port information", {
       only: "switch",

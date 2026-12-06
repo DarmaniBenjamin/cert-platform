@@ -310,6 +310,65 @@ const GENERATORS = {
   ipv6: [slaac, slaac, linkLocal, compressQ, expandQ, typeQ],
 };
 
+/** Decimal to binary (8 bits) or binary to decimal for one octet. */
+function binaryOctet(): Question {
+  const value = pick([rand(1, 255), pick([128, 192, 224, 240, 248, 252, 254, 255]), rand(0, 63)]);
+  const bits = binary(value);
+  const places = [128, 64, 32, 16, 8, 4, 2, 1];
+  const used = places.filter((_, index) => bits[index] === "1");
+  const working = used.length ? `${used.join(" + ")} = ${value}` : "0";
+  if (Math.random() < 0.5) {
+    return {
+      topic: "subnetting",
+      title: "Decimal to binary",
+      prompt: `Convert ${value} to an 8-bit binary number.`,
+      fields: [{ label: "8-bit binary", kind: "int", answer: bits, placeholder: "e.g. 10101100" }],
+      explanation: [`Place values: 128 64 32 16 8 4 2 1.`, `${working}, so the bits are ${bits}.`],
+    };
+  }
+  return {
+    topic: "subnetting",
+    title: "Binary to decimal",
+    prompt: `Convert ${bits} to decimal.`,
+    fields: [{ label: "Decimal value", kind: "int", answer: String(value) }],
+    explanation: [`Place values: 128 64 32 16 8 4 2 1.`, `Add the place values where the bit is 1: ${working}.`],
+  };
+}
+
+/**
+ * Named question types, so a lesson can embed a drill on one skill:
+ * "[drill mask, subnet-facts 5]" in lesson content.
+ */
+export const DRILL_KINDS = {
+  binary: binaryOctet,
+  "subnet-facts": subnetFacts,
+  mask: maskConversion,
+  "hosts-needed": hostsNeeded,
+  "same-subnet": sameSubnet,
+  "borrow-bits": borrowBits,
+  eui64: slaac,
+  "link-local": linkLocal,
+  compress: compressQ,
+  expand: expandQ,
+  "ipv6-type": typeQ,
+} as const;
+
+export type DrillKind = keyof typeof DRILL_KINDS;
+
+/** Groups usable in "[drill ...]" as shorthand for several kinds. */
+const DRILL_GROUPS: Record<string, DrillKind[]> = {
+  subnetting: ["subnet-facts", "subnet-facts", "mask", "hosts-needed", "same-subnet", "borrow-bits"],
+  ipv6: ["eui64", "eui64", "link-local", "compress", "expand", "ipv6-type"],
+};
+
+export const isDrillName = (name: string) => name in DRILL_KINDS || name in DRILL_GROUPS;
+
+/** A random question from the given kinds or groups (unknown names are ignored). */
+export function drillQuestion(names: string[]): Question {
+  const pool = names.flatMap((name) => (name in DRILL_GROUPS ? DRILL_GROUPS[name] : name in DRILL_KINDS ? [name as DrillKind] : []));
+  return DRILL_KINDS[pick(pool.length ? pool : (["subnet-facts"] as DrillKind[]))]();
+}
+
 export type DrillMode = "subnetting" | "ipv6" | "mixed";
 
 export function nextQuestion(mode: DrillMode): Question {

@@ -329,6 +329,10 @@ export function pcSubmit(t: Topology, dev: Device, line: string) {
   const [command, ...args] = trimmed.split(/\s+/);
   const name = command.toLowerCase();
   let out: string[];
+  // Remember what the student ran, so labs can check it ("ipconfig /all", "ping 192.168.1.1").
+  dev.ran ??= [];
+  dev.ran.push([name, ...args.map((arg) => arg.toLowerCase())].join(" ").slice(0, 200));
+  if (dev.ran.length > 300) dev.ran.splice(0, dev.ran.length - 300);
 
   switch (name) {
     case "ipconfig": {

@@ -38,6 +38,7 @@ import {
   ospfRoute,
   trunk,
   vlan,
+  ran,
   type Check,
 } from "./checks";
 
@@ -866,6 +867,186 @@ export const LABS: LabSpec[] = [
     ],
     start: "r1",
   },
+  {
+    id: "network-tour",
+    title: "Explore your first network",
+    level: "CCNA",
+    topic: "Fundamentals",
+    difficulty: "Easy",
+    minutes: 15,
+    summary: "Two PCs, a switch and a router that are already working. Look around with real commands.",
+    scenario:
+      "You have just joined the IT team at a small office. The network is already set up and working: two PCs, a Catalyst 2960 switch and a Cisco 2911 router on 192.168.10.0/24. Before you change anything, take a guided tour: check a PC's settings, test connectivity, and see what the switch and router know about the network.",
+    flagWord: "first_look",
+    tasks: [
+      {
+        title: "Check PC1's IP settings",
+        detail: "On PC1, run ipconfig and find its IPv4 address, subnet mask and default gateway.",
+        check: ran("pc1", /^ipconfig/),
+      },
+      {
+        title: "Test the LAN",
+        detail: "From PC1, ping PC2 (192.168.10.12) and the router R1 (192.168.10.1).",
+        check: all(ran("pc1", /^ping .*192\.168\.10\.12$/), ran("pc1", /^ping .*192\.168\.10\.1$/)),
+      },
+      {
+        title: "Read the switch's MAC address table",
+        detail: "On S1, enter privileged EXEC mode and run show mac address-table. Find which port each device is connected to.",
+        check: ran("s1", /^show mac address-table/),
+      },
+      {
+        title: "Discover neighbors with CDP",
+        detail: "On S1, run show cdp neighbors to see which Cisco device is connected to the switch, and on which ports.",
+        check: ran("s1", /^show cdp neighbors/),
+      },
+      {
+        title: "Check the router's interfaces",
+        detail: "On R1, enter privileged EXEC mode and run show ip interface brief. Which interface is up, and what is its address?",
+        check: ran("r1", /^show ip interface brief/),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.11", "192.168.10.1"),
+      pc("pc2", "PC2", "192.168.10.12", "192.168.10.1"),
+      {
+        id: "s1",
+        label: "S1",
+        model: "2960",
+        preset: ["hostname S1", "interface vlan 1", "ip address 192.168.10.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.10.1"],
+      },
+      {
+        id: "r1",
+        label: "R1",
+        model: "2911",
+        preset: ["hostname R1", "interface GigabitEthernet0/0", "ip address 192.168.10.1 255.255.255.0", "no shutdown"],
+      },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+    ],
+    start: "pc1",
+  },
+  {
+    id: "mac-learning",
+    title: "How a switch learns MAC addresses",
+    level: "CCNA",
+    topic: "Switching",
+    difficulty: "Easy",
+    minutes: 15,
+    summary: "Watch a switch's MAC address table fill up, then clear it and see it learn again.",
+    scenario:
+      "Switch S1 has just been powered on, so its MAC address table is empty. Three PCs and a router are connected to it on 192.168.20.0/24. Generate traffic and watch how the switch learns where each device is, then clear the table and watch it learn again.",
+    flagWord: "mac_learner",
+    tasks: [
+      {
+        title: "Look at the empty table",
+        detail: "On S1, enter privileged EXEC mode and run show mac address-table. Nothing has sent a frame yet, so the table is empty.",
+        check: ran("s1", /^show mac address-table/),
+      },
+      {
+        title: "Generate traffic",
+        detail: "From PC1, ping PC2 (192.168.20.12). The switch learns MAC addresses from the frames this creates.",
+        check: ran("pc1", /^ping .*192\.168\.20\.12$/),
+      },
+      {
+        title: "Count what the switch learned",
+        detail: "On S1, run show mac address-table count to see how many dynamic addresses the switch has learned in VLAN 1.",
+        check: ran("s1", /^show mac address-table count$/),
+      },
+      {
+        title: "Clear the table and relearn",
+        detail: "On S1, run clear mac address-table dynamic. Then from PC1, ping PC3 (192.168.20.13) and look at the table again.",
+        check: all(ran("s1", /^clear mac address-table dynamic$/), ran("pc1", /^ping .*192\.168\.20\.13$/)),
+      },
+      {
+        title: "Check the aging timer",
+        detail: "On S1, run show mac address-table aging-time to see how long an unused entry stays in the table.",
+        check: ran("s1", /^show mac address-table aging-time$/),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.20.11", "192.168.20.1"),
+      pc("pc2", "PC2", "192.168.20.12", "192.168.20.1"),
+      pc("pc3", "PC3", "192.168.20.13", "192.168.20.1"),
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      { id: "r1", label: "R1", model: "2911", preset: ["hostname R1", "interface GigabitEthernet0/0", "ip address 192.168.20.1 255.255.255.0", "no shutdown"] },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+      ["pc3", "FastEthernet0", "s1", "FastEthernet0/3"],
+    ],
+    start: "s1",
+  },
+  {
+    id: "arp-explorer",
+    title: "ARP on the local network and beyond",
+    level: "CCNA",
+    topic: "Fundamentals",
+    difficulty: "Easy",
+    minutes: 15,
+    summary: "See which MAC address a PC resolves for a local neighbor, and which one it resolves for a remote server.",
+    scenario:
+      "PC1 and PC2 share the LAN 192.168.30.0/24. A server sits on a different network, 10.0.0.0/24, behind router R1. Use ARP to discover how PC1 finds the MAC address it needs, both for a local neighbor and for the remote server.",
+    flagWord: "who_has",
+    tasks: [
+      {
+        title: "Check the empty ARP cache",
+        detail: "On PC1, run arp -a. PC1 hasn't talked to anyone yet, so its ARP cache is empty.",
+        check: ran("pc1", /^arp -a$/),
+      },
+      {
+        title: "Resolve a local neighbor",
+        detail: "From PC1, ping PC2 (192.168.30.12), then run arp -a again. PC1 now knows PC2's MAC address.",
+        check: ran("pc1", /^ping .*192\.168\.30\.12$/),
+      },
+      {
+        title: "Reach the remote server",
+        detail: "From PC1, ping the server (10.0.0.100), then run arp -a. Notice which IP address PC1 resolved this time.",
+        check: ran("pc1", /^ping .*10\.0\.0\.100$/),
+      },
+      {
+        title: "See the router's ARP table",
+        detail: "On R1, enter privileged EXEC mode and run show ip arp. The router has an entry on each of its networks.",
+        check: ran("r1", /^show (ip )?arp$/),
+      },
+      {
+        title: "Clear the cache",
+        detail: "On PC1, run arp -d to delete the ARP cache, then run arp -a to confirm it is empty again.",
+        check: ran("pc1", /^arp -d/),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.30.11", "192.168.30.1"),
+      pc("pc2", "PC2", "192.168.30.12", "192.168.30.1"),
+      pc("srv", "Server", "10.0.0.100", "10.0.0.1"),
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      {
+        id: "r1",
+        label: "R1",
+        model: "2911",
+        preset: [
+          "hostname R1",
+          "interface GigabitEthernet0/0",
+          "ip address 192.168.30.1 255.255.255.0",
+          "no shutdown",
+          "interface GigabitEthernet0/1",
+          "ip address 10.0.0.1 255.255.255.0",
+          "no shutdown",
+        ],
+      },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+      ["srv", "FastEthernet0", "r1", "GigabitEthernet0/1"],
+    ],
+    start: "pc1",
+  },
 ];
 
 export function findLab(id: string) {
@@ -880,6 +1061,57 @@ const enterConfig = (host: string): Hint => [
 ];
 
 const HINTS: Record<string, Hint[]> = {
+  "mac-learning": [
+    [
+      ["S1>", "enable"],
+      ["S1#", "show mac address-table"],
+    ],
+    [["C:\\>", "ping 192.168.20.12"]],
+    [["S1#", "show mac address-table count"]],
+    [
+      ["S1#", "clear mac address-table dynamic"],
+      ["", "— on PC1 —"],
+      ["C:\\>", "ping 192.168.20.13"],
+      ["", "— on S1 —"],
+      ["S1#", "show mac address-table"],
+    ],
+    [["S1#", "show mac address-table aging-time"]],
+  ],
+  "arp-explorer": [
+    [["C:\\>", "arp -a"]],
+    [
+      ["C:\\>", "ping 192.168.30.12"],
+      ["C:\\>", "arp -a"],
+    ],
+    [
+      ["C:\\>", "ping 10.0.0.100"],
+      ["C:\\>", "arp -a"],
+    ],
+    [
+      ["R1>", "enable"],
+      ["R1#", "show ip arp"],
+    ],
+    [
+      ["C:\\>", "arp -d"],
+      ["C:\\>", "arp -a"],
+    ],
+  ],
+  "network-tour": [
+    [["C:\\>", "ipconfig"]],
+    [
+      ["C:\\>", "ping 192.168.10.12"],
+      ["C:\\>", "ping 192.168.10.1"],
+    ],
+    [
+      ["S1>", "enable"],
+      ["S1#", "show mac address-table"],
+    ],
+    [["S1#", "show cdp neighbors"]],
+    [
+      ["R1>", "enable"],
+      ["R1#", "show ip interface brief"],
+    ],
+  ],
   "nat-pat": [
     [
       ...enterConfig("Router"),

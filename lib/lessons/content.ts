@@ -23,6 +23,7 @@
  *   ( ) wrong option                                 one option per line,
  *   (x) correct option                               (x) marks the answer
  *   [task 2]                  live status card for task 2 of the lesson's lab
+ *   [drill mask, subnet-facts 5]  practice drill; 5 correct answers completes it
  */
 
 export type Inline = { kind: "text" | "bold" | "code"; text: string };
@@ -37,7 +38,8 @@ export type Block =
   | { type: "correction"; id: string; text: string; label: string }
   | { type: "short"; id: string; question: string; answers: string[] }
   | { type: "choice"; id: string; question: string; options: { text: string; correct: boolean }[] }
-  | { type: "task"; index: number };
+  | { type: "task"; index: number }
+  | { type: "drill"; kinds: string[]; goal: number };
 
 export type Section = { title: string | null; blocks: Block[] };
 
@@ -121,6 +123,15 @@ export function parseLesson(content: string): Section[] {
     if (task) {
       flush();
       current().blocks.push({ type: "task", index: Number(task[1]) - 1 });
+      continue;
+    }
+
+    // "[drill mask, subnet-facts 5]": practice questions of those kinds; 5 correct completes it.
+    const drill = line.match(/^\[drill\s+([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)(?:\s+(\d+))?\]$/i);
+    if (drill) {
+      flush();
+      const goal = Math.min(20, Math.max(1, Number(drill[2] ?? 5)));
+      current().blocks.push({ type: "drill", kinds: drill[1].split(",").map((kind) => kind.trim().toLowerCase()), goal });
       continue;
     }
 

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { LabTask } from "@/lib/netsim/labs";
 import type { Inline, PublicBlock, PublicSection } from "@/lib/lessons/content";
 import { playSound } from "@/components/ui/sounds";
+import { LessonDrill } from "@/components/learning/lesson-drill";
 
 const MONO = {
   fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -347,6 +348,8 @@ function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock
       return <ChoiceQuestion block={block} done={answers.includes(block.id)} api={api} onCorrect={onCorrect} />;
     case "task":
       return lab ? <TaskCard index={block.index} lab={lab} /> : null;
+    case "drill":
+      return <LessonDrill kinds={block.kinds} goal={block.goal} />;
   }
 }
 

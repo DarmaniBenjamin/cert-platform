@@ -56,7 +56,7 @@ function pcDevice(id: string, hostname: string, ip: string, mask: string, gatewa
   };
 }
 
-export type LabSnapshot = Record<string, { cfg?: IosConfig; startup?: IosConfig | null; pc?: PcConfig; dhcpBindings?: undefined }>;
+export type LabSnapshot = Record<string, { cfg?: IosConfig; startup?: IosConfig | null; pc?: PcConfig; dhcpBindings?: undefined; ran?: string[] }>;
 
 export class Lab implements Topology {
   spec: LabSpec;
@@ -88,6 +88,7 @@ export class Lab implements Topology {
       const dev = this.devices[item.id];
       dev.ios!.startup = clone(dev.ios!.cfg);
       dev.ios!.session.history = [];
+      dev.ran = [];
       dev.screen = ["", `${dev.ios!.cfg.hostname} has been preconfigured for this lab.`, ""];
     }
   }
@@ -162,7 +163,8 @@ export class Lab implements Topology {
     return Object.fromEntries(
       this.order.map((id) => {
         const dev = this.devices[id];
-        return [id, dev.ios ? { cfg: dev.ios.cfg, startup: dev.ios.startup } : { pc: dev.pc, dhcpBindings: undefined }];
+        const ran = dev.ran?.length ? { ran: dev.ran } : {};
+        return [id, dev.ios ? { cfg: dev.ios.cfg, startup: dev.ios.startup, ...ran } : { pc: dev.pc, dhcpBindings: undefined, ...ran }];
       })
     );
   }
@@ -180,6 +182,7 @@ export class Lab implements Topology {
       } else if (dev.pc && item.pc) {
         dev.pc = { ...dev.pc, ip: String(item.pc.ip ?? ""), mask: String(item.pc.mask ?? ""), gateway: String(item.pc.gateway ?? ""), dhcp: !!item.pc.dhcp };
       }
+      if (Array.isArray(item.ran)) dev.ran = item.ran.filter((cmd): cmd is string => typeof cmd === "string").slice(-300).map((cmd) => cmd.slice(0, 200));
     }
     converge(lab, false);
     return lab;

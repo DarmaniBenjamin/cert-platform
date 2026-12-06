@@ -251,6 +251,19 @@ function splitPipe(line: string, caretOffset: number, out: string[]) {
   return { command, filter };
 }
 
+const MAX_RAN = 300;
+
+/**
+ * Remember a command that ran, in its full spelled-out form. "do <command>" is
+ * skipped here because the exec command it runs is recorded on its own.
+ */
+export function recordRan(dev: Device, path: string[]) {
+  if (!path.length || path[0] === "do") return;
+  dev.ran ??= [];
+  dev.ran.push(path.join(" ").slice(0, 200));
+  if (dev.ran.length > MAX_RAN) dev.ran.splice(0, dev.ran.length - MAX_RAN);
+}
+
 function runLine(
   t: Topology,
   dev: Device,
@@ -288,6 +301,7 @@ function runLine(
     ctx.args = result.args;
     ctx.neg = result.neg;
     handler(ctx);
+    recordRan(dev, result.path);
     return;
   }
 
@@ -300,6 +314,7 @@ function runLine(
       ctx.args = global.args;
       ctx.neg = global.neg;
       handler(ctx);
+      recordRan(dev, global.path);
       return;
     }
   }

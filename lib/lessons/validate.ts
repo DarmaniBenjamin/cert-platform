@@ -1,3 +1,5 @@
+import { isDrillName } from "@/lib/drills/questions";
+
 /**
  * Strict checks for lesson content written by people or AI tools.
  *
@@ -121,6 +123,18 @@ export function lintLesson(content: string, options: LintOptions): { issues: Les
       if (options.labTaskCount === null) error(n, `[task ${number}] is used but the lesson has no lab.`);
       else if (number < 1 || number > options.labTaskCount) error(n, `[task ${number}] doesn't exist; the lab has ${options.labTaskCount} tasks.`);
       else if (options.labTasks && !options.labTasks.includes(number)) error(n, `[task ${number}] isn't one of this lesson's lab tasks (${options.labTasks.join(", ")}).`);
+      continue;
+    }
+
+    if (/^\[drill\b/i.test(line)) {
+      const drill = line.match(/^\[drill\s+([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)(?:\s+(\d+))?\]$/i);
+      if (!drill) error(n, 'Drill must look like "[drill mask, subnet-facts 5]".');
+      else {
+        for (const name of drill[1].split(",").map((item) => item.trim().toLowerCase())) {
+          if (!isDrillName(name)) error(n, `Unknown drill type "${name}".`);
+        }
+        if (drill[2] && (Number(drill[2]) < 1 || Number(drill[2]) > 20)) error(n, "A drill's goal must be between 1 and 20 correct answers.");
+      }
       continue;
     }
 

@@ -146,7 +146,7 @@ function matchParam(dev: Device, param: Param, tokens: Token[], index: number, r
 /* ---------- tree walking ---------- */
 
 export type WalkResult =
-  | { ok: true; node: Node | null; args: string[]; neg: boolean }
+  | { ok: true; node: Node | null; args: string[]; neg: boolean; path: string[] }
   | { ok: false; kind: "invalid" | "ambiguous" | "unknown" | "incomplete"; pos: number };
 
 function usable(node: Node, dev: Device, s: IosSession) {
@@ -162,6 +162,7 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
   let neg = false;
   let lastPos = 0;
   const args: string[] = [];
+  const path: string[] = [];
 
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
@@ -179,6 +180,7 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
         if (matched) {
           chosen = item;
           args.push(matched.value);
+          path.push(matched.value);
           index += matched.consumed - 1;
           break;
         }
@@ -186,6 +188,7 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
     }
 
     if (!chosen) return { ok: false, kind: node ? "invalid" : "unknown", pos: token.start };
+    if (chosen.kw) path.push(chosen.kw);
     if (!node && chosen.kw === "no") neg = true;
     node = chosen;
     lastPos = token.start;
@@ -196,7 +199,7 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
   // (e.g. "no switchport" on a 2960), while its longer children still work.
   if (neg && node?.noOnly && !capabilities(dev).includes(node.noOnly)) return { ok: false, kind: "invalid", pos: lastPos };
 
-  return { ok: true, node, args, neg };
+  return { ok: true, node, args, neg, path };
 }
 
 export function runnable(result: Extract<WalkResult, { ok: true }>) {

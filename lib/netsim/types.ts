@@ -268,6 +268,12 @@ export interface Device {
   screen: string[];
   pending: Pending | null;
   bootedAt: number;
+  /**
+   * Commands the student ran successfully, spelled out in full
+   * ("show ip interface brief" even if they typed "sh ip int br"), so labs can
+   * check that something was looked at, not only configured.
+   */
+  ran?: string[];
 }
 
 export interface LinkEnd {

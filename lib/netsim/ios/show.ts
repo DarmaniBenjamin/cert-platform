@@ -406,13 +406,35 @@ export function showMacTable(dev: Device) {
     "",
     "Vlan    Mac Address       Type        Ports",
     "----    -----------       --------    -----",
-    "",
   ];
   const entries = [...dev.macTable].sort((a, b) => a.vlan - b.vlan || a.mac.localeCompare(b.mac));
-  for (const entry of entries) {
-    out.splice(out.length - 1, 0, `${String(entry.vlan).padStart(4)}    ${entry.mac}    DYNAMIC     ${entry.port}`);
-  }
+  for (const entry of entries) out.push(`${String(entry.vlan).padStart(4)}    ${entry.mac}    DYNAMIC     ${entry.port}`);
+  out.push(`Total Mac Addresses for this criterion: ${entries.length}`, "");
   return out;
+}
+
+/** show mac address-table count: learned addresses per VLAN. */
+export function showMacCount(dev: Device) {
+  const vlans = [...new Set([1, ...dev.macTable.map((entry) => entry.vlan)])].sort((a, b) => a - b);
+  const out: string[] = [];
+  for (const vlan of vlans) {
+    const count = dev.macTable.filter((entry) => entry.vlan === vlan).length;
+    out.push(
+      `Mac Entries for Vlan ${vlan}:`,
+      "---------------------------",
+      `Dynamic Address Count  : ${count}`,
+      "Static  Address Count  : 0",
+      `Total Mac Addresses    : ${count}`,
+      ""
+    );
+  }
+  out.push(`Total Mac Address Space Available: ${8192 - dev.macTable.length}`, "");
+  return out;
+}
+
+/** show mac address-table aging-time: the default 300 seconds. */
+export function showMacAging() {
+  return ["Global Aging Time:  300", "Vlan    Aging Time", "----    ----------", ""];
 }
 
 export function showArp(t: Topology, dev: Device) {

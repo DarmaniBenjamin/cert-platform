@@ -19,6 +19,16 @@ export type Check = (t: Topology) => boolean;
 const dev = (t: Topology, id: string) => t.devices[id];
 const ifc = (t: Topology, id: string, name: string): Iface | undefined => (dev(t, id) ? findIface(dev(t, id), name) : undefined);
 
+/**
+ * The student ran a command on a device. Commands are matched in their full
+ * spelled-out form, so "sh ip int br" counts as "show ip interface brief".
+ */
+export const ran = (id: string, pattern: RegExp): Check => (t) => !!dev(t, id)?.ran?.some((cmd) => pattern.test(cmd));
+
+/*
+ * Note: ARP caches and MAC tables are not part of a lab snapshot, so the server
+ * can't re-grade checks on them. Labs check the commands that were run instead.
+ */
 export const hostname = (id: string, name: string): Check => (t) => dev(t, id)?.ios?.cfg.hostname === name;
 
 export const ifaceUp = (id: string, name: string): Check => (t) => {
