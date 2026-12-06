@@ -6,6 +6,7 @@ import { sandbox } from "./checks";
 import { shortName } from "./net";
 import { converge } from "./converge";
 import { PC_PROMPT, pcSubmit } from "./pc";
+import { remoteComplete, remoteHelp, remoteOf, remotePrompt, remoteSecret } from "./remote";
 import { clone } from "./util";
 
 const SERIALS: Record<ModelId, string> = {
@@ -103,16 +104,19 @@ export class Lab implements Topology {
 
   prompt(id: string) {
     const dev = this.devices[id];
-    return dev.kind === "pc" ? PC_PROMPT : iosPrompt(dev);
+    if (dev.kind !== "pc") return iosPrompt(dev);
+    if (dev.pending) return dev.pending.prompt;
+    return remoteOf(dev) ? remotePrompt(this, dev) : PC_PROMPT;
   }
 
   isSecret(id: string) {
-    return !!this.devices[id].pending?.secret;
+    const dev = this.devices[id];
+    return !!dev.pending?.secret || (dev.kind === "pc" && remoteSecret(this, dev));
   }
 
   submit(id: string, line: string) {
     const dev = this.devices[id];
-    if (dev.kind === "pc") pcSubmit(this, dev, line);
+    if (dev.kind === "pc") pcSubmit(this, dev, line, performance.now());
     else iosSubmit(this, dev, line, performance.now());
     converge(this);
   }
@@ -120,14 +124,15 @@ export class Lab implements Topology {
   /** IOS "?" help. Returns false for devices without context help. */
   help(id: string, input: string) {
     const dev = this.devices[id];
-    if (dev.kind === "pc" || dev.pending) return false;
+    if (dev.pending) return false;
+    if (dev.kind === "pc") return !!remoteOf(dev) && remoteHelp(this, dev, input);
     iosHelp(this, dev, input);
     return true;
   }
 
   complete(id: string, input: string) {
     const dev = this.devices[id];
-    if (dev.kind === "pc") return input;
+    if (dev.kind === "pc") return remoteOf(dev) ? remoteComplete(this, dev, input) : input;
     return iosComplete(dev, input);
   }
 

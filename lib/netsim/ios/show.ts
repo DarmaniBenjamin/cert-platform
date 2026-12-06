@@ -3,6 +3,7 @@ import { MODELS, routesPackets } from "../catalog";
 import { entryConfig } from "../acl";
 import { natConfigLines } from "../nat";
 import { ipv6IfaceConfig, ipv6RouteConfig } from "../ipv6";
+import { servicesConfigLines } from "../services";
 import { securityConfig } from "../portsec";
 import {
   allowedVlans,
@@ -11,6 +12,7 @@ import {
   isTrunk,
   l3Ifaces,
   linkMode,
+  lookup,
   peerOf,
   physUp,
   routingTable,
@@ -58,8 +60,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   out.push(
     "!",
     `version ${MODELS[ios.modelId].iosVersion}`,
-    "no service timestamps log datetime msec",
-    "no service timestamps debug datetime msec",
+    `${cfg.services?.timestampsLog ? "" : "no "}service timestamps log datetime msec`,
+    `${cfg.services?.timestampsDebug ? "" : "no "}service timestamps debug datetime msec`,
     cfg.servicePasswordEncryption ? "service password-encryption" : "no service password-encryption",
     "!",
     `hostname ${cfg.hostname}`,
@@ -83,6 +85,13 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     out.push("!");
   }
   if (ios.family === "l3switch" && cfg.ipRouting) out.push("ip routing", "!");
+  if (cfg.snooping) {
+    if (cfg.snooping.vlans.length) out.push(`ip dhcp snooping vlan ${cfg.snooping.vlans.join(",")}`);
+    if (!cfg.snooping.option82) out.push("no ip dhcp snooping information option");
+    if (cfg.snooping.enabled) out.push("ip dhcp snooping");
+    if (cfg.snooping.dai.length) out.push(`ip arp inspection vlan ${cfg.snooping.dai.join(",")}`);
+    out.push("!");
+  }
   if (cfg.ipv6Routing) out.push("ipv6 unicast-routing", "!");
 
   for (const user of cfg.users) {
@@ -125,6 +134,9 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.speed !== "auto") out.push(` speed ${ifc.speed}`);
       if (ifc.channel) out.push(` channel-group ${ifc.channel.group} mode ${ifc.channel.mode}`);
       if (sp.security) out.push(...securityConfig(sp.security));
+      if (sp.snoopTrust) out.push(" ip dhcp snooping trust");
+      if (sp.snoopRate) out.push(` ip dhcp snooping limit rate ${sp.snoopRate}`);
+      if (sp.daiTrust) out.push(" ip arp inspection trust");
       if (sp.portfast) out.push(" spanning-tree portfast");
       if (sp.bpduGuard) out.push(" spanning-tree bpduguard enable");
       if (sp.bpduFilter) out.push(" spanning-tree bpdufilter enable");
@@ -134,7 +146,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     } else {
       if (dev.kind === "switch" && ifc.kind === "ethernet") out.push(" no switchport");
       if (ifc.kind === "subif" && ifc.dot1q !== undefined) out.push(` encapsulation dot1Q ${ifc.dot1q}${ifc.dot1qNative ? " native" : ""}`);
-      if (ifc.ip && ifc.mask) out.push(` ip address ${ifc.ip} ${ifc.mask}`);
+      if (ifc.dhcpClient) out.push(" ip address dhcp");
+      else if (ifc.ip && ifc.mask) out.push(` ip address ${ifc.ip} ${ifc.mask}`);
       else out.push(" no ip address");
       out.push(...ipv6IfaceConfig(ifc));
       for (const helper of ifc.helpers ?? []) out.push(` ip helper-address ${helper}`);
@@ -144,6 +157,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.ospfArea) out.push(` ip ospf ${ifc.ospfArea.pid} area ${ifc.ospfArea.area}`);
       if (ifc.ospfCost) out.push(` ip ospf cost ${ifc.ospfCost}`);
       if (ifc.ospfPriority !== undefined) out.push(` ip ospf priority ${ifc.ospfPriority}`);
+      if (ifc.ospfNetwork) out.push(` ip ospf network ${ifc.ospfNetwork}`);
       if (ifc.hsrpVersion === 2) out.push(" standby version 2");
       for (const group of ifc.hsrp ?? []) {
         const id = group.group === 0 ? "" : `${group.group} `;
@@ -194,6 +208,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     }
   }
   if (cfg.acls.length) out.push("!");
+  out.push(...servicesConfigLines(cfg));
   if (router) out.push("ip flow-export version 9", "!");
 
   if (cfg.bannerMotd !== undefined) {
@@ -490,6 +505,26 @@ export function showArp(t: Topology, dev: Device) {
 
   rows.sort((a, b) => ipToInt(a.ip) - ipToInt(b.ip));
   return [...out, ...rows.map((row) => row.line)];
+}
+
+/** show ip route A.B.C.D: the route the router would use for that address. */
+export function showRouteEntry(t: Topology, dev: Device, address: string) {
+  if (!routesPackets(dev)) return ["% Network not in table"];
+  const route = lookup(routingTable(t, dev), address);
+  if (!route) return ["% Network not in table"];
+  const source =
+    route.code === "C" || route.code === "L"
+      ? `Known via "connected", distance 0, metric 0 (connected, via interface)`
+      : route.code.startsWith("O")
+        ? `Known via "ospf ${dev.ios!.cfg.ospf[0]?.pid ?? 1}", distance ${route.distance}, metric ${route.metric ?? 0}`
+        : `Known via "static", distance ${route.distance}, metric 0${route.prefix === 0 ? ", candidate default path" : ""}`;
+  const out = [`Routing entry for ${route.network}/${route.prefix}${route.prefix === 0 ? ", supernet" : ""}`, `  ${source}`];
+  if (route.code.startsWith("O")) out.push(`  Last update from ${route.nextHop} on ${route.iface}, 00:01:12 ago`);
+  out.push("  Routing Descriptor Blocks:");
+  if (route.nextHop) out.push(`  * ${route.nextHop}${route.iface ? `, via ${route.iface}` : ""}`, `      Route metric is ${route.metric ?? 0}, traffic share count is 1`);
+  else out.push(`  * directly connected, via ${route.iface}`, "      Route metric is 0, traffic share count is 1");
+  out.push("");
+  return out;
 }
 
 export function showIpRoute(t: Topology, dev: Device, filter?: "connected" | "static" | "ospf") {
@@ -825,14 +860,16 @@ export function showFlash(dev: Device) {
   ];
 }
 
-export function showClock(now: number, bootedAt: number) {
-  return [iosClock(now - bootedAt)];
+export function showClock(now: number, bootedAt: number, synced = false) {
+  const text = iosClock(now - bootedAt);
+  return [synced ? text.replace(/^\*/, "") : text];
 }
 
-export function showUsers() {
+export function showUsers(vty?: { user?: string; from?: string }) {
   return [
     "    Line       User       Host(s)              Idle       Location",
-    "*  0 con 0                idle                 00:00:00 ",
+    `${vty ? " " : "*"}  0 con 0                idle                 00:00:00 `,
+    ...(vty ? [`*  2 vty 0     ${(vty.user ?? "").padEnd(11)}idle                 00:00:00 ${vty.from ?? ""}`] : []),
     "",
     "  Interface    User               Mode         Idle     Peer Address",
   ];

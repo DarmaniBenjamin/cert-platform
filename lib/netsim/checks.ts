@@ -1,8 +1,9 @@
 import type { Device, Iface, Topology } from "./types";
 import { allowedVlans, findIface, ifState, isTrunk, linkMode, lookup, ping, routingTable } from "./net";
 import { format6, ifaces6, parse6, ping6 } from "./ipv6";
+import { ntpState } from "./services";
 import { routesPackets } from "./catalog";
-import { networkOf } from "./util";
+import { ipToInt, networkOf } from "./util";
 
 /**
  * Grading helpers. Checks run against a throwaway copy of the lab so that
@@ -74,6 +75,9 @@ export const routeTo = (id: string, ip: string): Check => (t) => {
   const route = lookup(routingTable(t, device), ip);
   return !!route && route.code !== "C" && route.code !== "L";
 };
+
+/** A default route is in the routing table (static, DHCP-learned or OSPF). */
+export const hasDefaultRoute = (id: string): Check => (t) => !!dev(t, id) && routingTable(t, dev(t, id)).some((route) => route.prefix === 0);
 
 export const defaultRoute = (id: string): Check => (t) =>
   !!dev(t, id)?.ios?.cfg.routes.some((route) => route.network === "0.0.0.0" && route.mask === "0.0.0.0");
@@ -256,3 +260,89 @@ export const stpGuard = (id: string, name: string, guard: "root" | "loop"): Chec
 export const errDisabled = (id: string, name: string): Check => (t) => !!ifc(t, id, name)?.errDisabled;
 
 export const rootInconsistent = (id: string, name: string, vlan: number): Check => (t) => !!dev(t, id)?.stp?.[vlan]?.ports[name]?.rootInconsistent;
+
+/* ---------- Device management (SSH) ---------- */
+
+export const domainAndKeys = (id: string): Check => (t) => {
+  const cfg = dev(t, id)?.ios?.cfg;
+  return !!cfg?.domainName && (cfg.rsaBits ?? 0) >= 1024;
+};
+
+export const localUser = (id: string, name: string): Check => (t) => !!dev(t, id)?.ios?.cfg.users.some((user) => user.name === name && !!user.secret);
+
+export const enableSecretSet = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.enableSecret;
+
+export const vtySshOnly = (id: string): Check => (t) => {
+  const vty = dev(t, id)?.ios?.cfg.vty;
+  return vty?.login === "local" && vty.transportInput === "ssh";
+};
+
+export const sshV2 = (id: string): Check => (t) => dev(t, id)?.ios?.cfg.sshVersion === 2;
+
+/* ---------- Static routes ---------- */
+
+export const staticRoute = (id: string, network: string, mask: string, nextHop: string, distance = 1): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.routes.some((route) => route.network === network && route.mask === mask && route.nextHop === nextHop && route.distance === distance);
+
+export const ipv6Route = (id: string, network: string, prefix: number, nextHop: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.ipv6Routes?.some((route) => parse6(route.network) === parse6(network) && route.prefix === prefix && !!route.nextHop && parse6(route.nextHop) === parse6(nextHop));
+
+/* ---------- OSPF DR/BDR ---------- */
+
+export const ospfPriorityIs = (id: string, name: string, priority: number): Check => (t) => (ifc(t, id, name)?.ospfPriority ?? 1) === priority;
+
+/** The interface's current DR/BDR/DROTHER role (the election is not pre-emptive). */
+export const ospfRole = (id: string, name: string, role: "DR" | "BDR" | "DROTHER"): Check => (t) => dev(t, id)?.proto?.[`ospfrole:${name}`] === role;
+
+export const ospfP2p = (id: string, name: string): Check => (t) => ifc(t, id, name)?.ospfNetwork === "point-to-point";
+
+export const ospfNeighborState = (id: string, pattern: RegExp): Check => (t) => !!dev(t, id)?.ospfNbrs?.some((nbr) => pattern.test(nbr.state));
+
+/* ---------- IP services ---------- */
+
+export const ntpMaster = (id: string, stratum: number): Check => (t) => dev(t, id)?.ios?.cfg.services?.ntpMaster === stratum;
+export const ntpSynced = (id: string): Check => (t) => !!dev(t, id) && ntpState(t, dev(t, id)).synced;
+export const loggingHost = (id: string, ip: string): Check => (t) => !!dev(t, id)?.ios?.cfg.services?.loggingHosts.includes(ip);
+export const loggingTrap = (id: string, level: number): Check => (t) => (dev(t, id)?.ios?.cfg.services?.loggingTrap ?? 6) === level;
+export const logTimestamps = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.services?.timestampsLog;
+export const snmpCommunity = (id: string, name: string, access: "ro" | "rw"): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.services?.snmpCommunities.some((item) => item.name === name && item.access === access);
+export const snmpLocation = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.services?.snmpLocation;
+
+export const helperAddress = (id: string, name: string, ip: string): Check => (t) => !!ifc(t, id, name)?.helpers?.includes(ip);
+
+/** "ip address dhcp" on the interface, and it has received an address. */
+export const dhcpClientBound = (id: string, name: string): Check => (t) => {
+  const item = ifc(t, id, name);
+  return !!item?.dhcpClient && !!item.ip;
+};
+
+export const dhcpPoolDns = (id: string, network: string, dns: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.dhcpPools.some((pool) => pool.network === network && pool.dns === dns);
+
+export const dhcpExcludes = (id: string, ip: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.dhcpExcluded.some(([low, high]) => ipToInt(ip) >= ipToInt(low) && ipToInt(ip) <= ipToInt(high));
+
+export const pcGateway = (id: string, gateway: string): Check => (t) => !!dev(t, id)?.pc?.dhcp && dev(t, id)?.pc?.gateway === gateway;
+
+export const natPoolIs = (id: string, name: string, start: string, end: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.nat?.pools.some((pool) => pool.name === name && pool.start === start && pool.end === end);
+
+export const natPoolRule = (id: string, pool: string, overload: boolean): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.nat?.dynamics.some((rule) => rule.pool === pool && rule.overload === overload);
+
+export const aclPermitsNet = (id: string, name: string, network: string, wildcard: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.acls.some(
+    (acl) => acl.name === name && acl.entries.some((entry) => entry.action === "permit" && entry.src?.addr === network && entry.src.wild === wildcard)
+  );
+
+/* ---------- Layer 2 security ---------- */
+
+export const snoopingOn = (id: string, vlanId: number): Check => (t) => {
+  const cfg = dev(t, id)?.ios?.cfg.snooping;
+  return !!cfg?.enabled && cfg.vlans.includes(vlanId);
+};
+export const snoopOption82Off = (id: string): Check => (t) => dev(t, id)?.ios?.cfg.snooping?.option82 === false;
+export const snoopTrusted = (id: string, name: string): Check => (t) => !!ifc(t, id, name)?.switchport?.snoopTrust;
+export const daiOn = (id: string, vlanId: number): Check => (t) => !!dev(t, id)?.ios?.cfg.snooping?.dai.includes(vlanId);
+export const daiTrusted = (id: string, name: string): Check => (t) => !!ifc(t, id, name)?.switchport?.daiTrust;

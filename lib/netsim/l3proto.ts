@@ -232,6 +232,8 @@ interface Segment {
   members: OspfIf[];
   dr?: OspfIf;
   bdr?: OspfIf;
+  /** Both ends configured with ip ospf network point-to-point: no DR or BDR. */
+  p2p?: boolean;
 }
 
 function recomputeOspf(t: Topology, log: boolean) {
@@ -254,6 +256,11 @@ function recomputeOspf(t: Topology, log: boolean) {
   }
 
   for (const seg of segments) {
+    if (seg.members.length === 2 && seg.members.every((item) => item.iface.ospfNetwork === "point-to-point")) {
+      seg.p2p = true;
+      for (const item of seg.members) if (item.dev.proto) delete item.dev.proto[`ospfrole:${item.ifc.name}`];
+      continue;
+    }
     if (seg.members.length < 2) {
       for (const item of seg.members) if (item.dev.proto) delete item.dev.proto[`ospfrole:${item.ifc.name}`];
       continue;
@@ -275,14 +282,14 @@ function recomputeOspf(t: Topology, log: boolean) {
   }
 
   // Neighbour tables and adjacency logging.
-  const role = (seg: Segment, item: OspfIf) => (item === seg.dr ? "DR" : item === seg.bdr ? "BDR" : "DROTHER");
+  const role = (seg: Segment, item: OspfIf) => (seg.p2p ? "  -" : item === seg.dr ? "DR" : item === seg.bdr ? "BDR" : "DROTHER");
   for (const dev of Object.values(t.devices)) {
     if (!dev.ios) continue;
     const nbrs: OspfNeighbor[] = [];
     for (const seg of segments) {
       for (const mine of seg.members.filter((item) => item.dev === dev)) {
         for (const other of seg.members.filter((item) => item.dev !== dev && item.pid !== undefined)) {
-          const full = seg.dr === mine || seg.bdr === mine || seg.dr === other || seg.bdr === other;
+          const full = seg.p2p || seg.dr === mine || seg.bdr === mine || seg.dr === other || seg.bdr === other;
           nbrs.push({
             pid: mine.pid,
             routerId: other.rid,
@@ -313,7 +320,7 @@ function recomputeOspf(t: Topology, log: boolean) {
 
   // Shortest-path first over routers and transit segments.
   const routers = [...new Set(ifs.map((item) => item.dev))];
-  const transit = segments.filter((seg) => seg.members.length >= 2 && seg.dr);
+  const transit = segments.filter((seg) => seg.members.length >= 2 && (seg.dr || seg.p2p));
 
   for (const self of routers) {
     const dist = new Map<string, number>([[`r:${self.id}`, 0]]);
@@ -409,7 +416,7 @@ export function showOspfInterfaceBrief(t: Topology, dev: Device) {
   for (const item of ospfInterfaces(t).filter((entry) => entry.dev === dev)) {
     const nbrs = (dev.ospfNbrs ?? []).filter((nbr) => nbr.iface === item.ifc.name);
     const full = nbrs.filter((nbr) => nbr.state.startsWith("FULL")).length;
-    const state = item.iface.kind === "loopback" ? "LOOP" : !nbrs.length ? (item.passive ? "DR" : "DR") : dev.proto?.[`ospfrole:${item.ifc.name}`] ?? "DR";
+    const state = item.iface.kind === "loopback" ? "LOOP" : item.iface.ospfNetwork === "point-to-point" ? "P2P" : !nbrs.length ? (item.passive ? "DR" : "DR") : dev.proto?.[`ospfrole:${item.ifc.name}`] ?? "DR";
     const label = state === "DROTHER" ? "DROTH" : state;
     out.push(
       `${short(item.ifc.name).padEnd(13)}${String(item.pid).padEnd(6)}${item.area.padEnd(16)}${`${item.ifc.ip}/${maskToPrefix(item.ifc.mask)}`.padEnd(19)}${String(item.cost).padEnd(6)}${label.padEnd(6)}${full}/${nbrs.length}`
@@ -441,6 +448,51 @@ export function showIpOspf(t: Topology, dev: Device) {
         `        Number of interfaces in this area is ${mine.filter((item) => item.area === area).length}`,
         "        Area has no authentication",
       ]),
+      ""
+    );
+  }
+  return out;
+}
+
+/** show ip ospf interface [name]: network type, state and the DR/BDR on each OSPF interface. */
+export function showOspfInterface(t: Topology, dev: Device, only?: string) {
+  const out: string[] = [];
+  const ifs = ospfInterfaces(t).filter((entry) => entry.dev === dev && (!only || entry.ifc.name === only));
+  const rid = (name: string) => ifs.find((item) => item.ifc.name === name)?.rid ?? "0.0.0.0";
+  for (const item of ifs) {
+    const loop = item.iface.kind === "loopback";
+    const p2p = item.iface.ospfNetwork === "point-to-point";
+    const nbrs = (dev.ospfNbrs ?? []).filter((nbr) => nbr.iface === item.ifc.name);
+    const role = dev.proto?.[`ospfrole:${item.ifc.name}`] ?? (nbrs.length ? "DROTHER" : "DR");
+    const dr = role === "DR" ? { id: rid(item.ifc.name), ip: item.ifc.ip } : (() => {
+      const nbr = nbrs.find((entry) => entry.state.endsWith("/DR"));
+      return nbr ? { id: nbr.routerId, ip: nbr.address } : null;
+    })();
+    const bdr = role === "BDR" ? { id: rid(item.ifc.name), ip: item.ifc.ip } : (() => {
+      const nbr = nbrs.find((entry) => entry.state.endsWith("/BDR"));
+      return nbr ? { id: nbr.routerId, ip: nbr.address } : null;
+    })();
+    out.push(
+      `${item.ifc.name} is up, line protocol is up`,
+      `  Internet Address ${item.ifc.ip}/${maskToPrefix(item.ifc.mask)}, Area ${item.area}, Attached via Network Statement`,
+      `  Process ID ${item.pid}, Router ID ${item.rid}, Network Type ${loop ? "LOOPBACK" : p2p ? "POINT_TO_POINT" : "BROADCAST"}, Cost: ${item.cost}`
+    );
+    if (loop) {
+      out.push("  Loopback interface is treated as a stub Host", "");
+      continue;
+    }
+    if (p2p) out.push(`  Transmit Delay is 1 sec, State POINT_TO_POINT`);
+    else {
+      out.push(`  Transmit Delay is 1 sec, State ${role}, Priority ${item.priority}`);
+      if (dr) out.push(`  Designated Router (ID) ${dr.id}, Interface address ${dr.ip}`);
+      else out.push("  No designated router on this network");
+      if (bdr) out.push(`  Backup Designated router (ID) ${bdr.id}, Interface address ${bdr.ip}`);
+      else out.push("  No backup designated router on this network");
+    }
+    out.push(
+      "  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5",
+      ...(item.passive ? ["  No Hellos (Passive interface)"] : ["    Hello due in 00:00:04"]),
+      `  Neighbor Count is ${nbrs.length}, Adjacent neighbor count is ${nbrs.filter((nbr) => nbr.state.startsWith("FULL")).length}`,
       ""
     );
   }

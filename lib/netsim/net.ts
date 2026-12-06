@@ -408,6 +408,13 @@ export function routingTable(t: Topology, dev: Device): RouteEntry[] {
     });
   }
 
+  // A default route learned with "ip address dhcp" (administrative distance 254).
+  for (const ifc of dev.ios?.cfg.ifaces ?? []) {
+    if (!ifc.dhcpClient || !ifc.dhcpGateway || !ifaces.some((item) => item.name === ifc.name)) continue;
+    if (entries.some((entry) => entry.prefix === 0 && entry.distance <= 254)) continue;
+    entries.push({ code: "S*", network: "0.0.0.0", prefix: 0, nextHop: ifc.dhcpGateway, distance: 254 });
+  }
+
   // OSPF routes (computed by the control plane) lose to connected and static routes.
   for (const route of dev.ospfRoutes ?? []) {
     if (entries.some((entry) => entry.network === route.network && entry.prefix === route.prefix)) continue;
@@ -527,7 +534,7 @@ export function forward(
     }
   }
 
-  if (!owner || owner.dev.id === dev.id || !l2Reach(t, { dev, ifc: eg.ifc }, owner)) {
+  if (!owner || owner.dev.id === dev.id || arpDenied(t, dev, eg.ifc) || arpDenied(t, owner.dev, owner.ifc) || !l2Reach(t, { dev, ifc: eg.ifc }, owner)) {
     return { ok: false, reason: depth === 0 ? "firsthop" : "drop", hops: [], arpMiss: false, srcIp: eg.ifc.ip };
   }
 
@@ -641,24 +648,76 @@ function poolFor(server: Device, ip: string) {
 
 /** DHCP DISCOVER from a PC: local server on the segment, or a relay (ip helper-address). */
 export function dhcpLease(t: Topology, pc: Device): Lease | null {
-  const start = entry(t, pc, pc.pc!.ifaceName, pc.pc!.mac);
+  return leaseFor(t, pc, pc.pc!.ifaceName, pc.pc!.mac);
+}
+
+/** The switch port a device's interface is cabled to (subinterfaces use their parent). */
+export function attachedPort(t: Topology, dev: Device, ifaceName: string) {
+  const own = dev.ios ? findIface(dev, ifaceName) : undefined;
+  const physical = own?.kind === "subif" ? own.parent! : ifaceName;
+  const end = peerOf(t, dev.id, physical);
+  const sw = end ? t.devices[end.device] : undefined;
+  const port = sw?.kind === "switch" && sw.ios ? findIface(sw, end!.iface) : undefined;
+  return sw && port?.switchport ? { sw, port, vlan: untaggedVlan(port) } : null;
+}
+
+/** DHCP snooping drops server messages (offers) that arrive on an untrusted port. */
+function snoopingDrops(t: Topology, server: Device, ifaceName: string) {
+  const at = attachedPort(t, server, ifaceName);
+  const snoop = at?.sw.ios!.cfg.snooping;
+  return !!at && !!snoop?.enabled && snoop.vlans.includes(at.vlan) && !at.port.switchport!.snoopTrust;
+}
+
+/**
+ * Dynamic ARP inspection: on an untrusted port in an inspected VLAN, ARP from
+ * an address with no DHCP snooping binding is dropped. A PC has a binding
+ * when it got its current address from DHCP.
+ */
+export function arpDenied(t: Topology, dev: Device, ifc: L3If) {
+  const at = attachedPort(t, dev, ifc.name);
+  const snoop = at?.sw.ios!.cfg.snooping;
+  if (!at || !snoop?.dai.includes(at.vlan) || at.port.switchport!.daiTrust) return false;
+  const bound = !!dev.pc?.dhcp && dev.pc.ip === ifc.ip && !!snoop.enabled && snoop.vlans.includes(at.vlan);
+  if (bound) return false;
+  at.sw.proto ??= {};
+  const key = `dai:${at.port.name}`;
+  if (!at.sw.proto[key]) {
+    at.sw.proto[key] = "1";
+    at.sw.screen?.push(
+      `%SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Req) on ${shortName(at.port.name)}, vlan ${at.vlan}.([${ifc.mac}/${ifc.ip}/0000.0000.0000/0.0.0.0/00:00:00 UTC Mon Mar 1 1993])`
+    );
+  }
+  return true;
+}
+
+/** A DHCP DISCOVER sent out of (dev, ifaceName): from a PC, or a router interface with ip address dhcp. */
+export function leaseFor(t: Topology, client: Device, ifaceName: string, mac: string): Lease | null {
+  const start = entry(t, client, ifaceName, mac);
   if (!start) return null;
-  const endpoints = start.kind === "direct" ? new Set([`${start.peer.device}|${start.peer.iface}`]) : flood(t, start, pc.pc!.mac);
+  const endpoints = start.kind === "direct" ? new Set([`${start.peer.device}|${start.peer.iface}`]) : flood(t, start, mac);
+  // A snooping switch inserts option 82 by default. An IOS DHCP server on the
+  // same LAN (not a relay) drops requests with option 82 and an empty giaddr.
+  const at = attachedPort(t, client, ifaceName);
+  const snoop = at?.sw.ios!.cfg.snooping;
+  const option82 = !!at && !!snoop?.enabled && snoop.vlans.includes(at.vlan) && snoop.option82;
 
   for (const key of endpoints) {
-    const [devId, ifaceName] = key.split("|");
+    const [devId, endpointName] = key.split("|");
     const dev = t.devices[devId];
-    const ifc = dev.ios ? findIface(dev, ifaceName) : undefined;
+    if (dev === client) continue;
+    const ifc = dev.ios ? findIface(dev, endpointName) : undefined;
     if (!ifc?.ip || ifState(t, dev, ifc).protocol !== "up") continue;
+    if (snoopingDrops(t, dev, endpointName)) continue;
 
     const local = poolFor(dev, ifc.ip);
-    if (local) return allocate(t, dev, local, pc.pc!.mac);
+    if (local && option82) continue;
+    if (local) return allocate(t, dev, local, mac);
 
     for (const helper of ifc.helpers ?? []) {
       const server = ownerOf(t, helper);
       if (!server || !forward(t, dev, helper).ok || !forward(t, server.dev, ifc.ip).ok) continue;
       const pool = poolFor(server.dev, ifc.ip);
-      if (pool) return allocate(t, server.dev, pool, pc.pc!.mac);
+      if (pool) return allocate(t, server.dev, pool, mac);
     }
   }
   return null;

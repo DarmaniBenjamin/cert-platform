@@ -37,7 +37,9 @@ import {
   showIpv6Neighbors,
   showIpv6Route,
 } from "../ipv6";
-import { showIpOspf, showOspfInterfaceBrief, showOspfNeighbor, showStandby, showStandbyBrief } from "../l3proto";
+import { showArpInspection, showArpInspectionInterfaces, showSnooping, showSnoopingBinding } from "../snooping";
+import { SEVERITIES, ntpState, services, showLogging, showNtpAssociations, showNtpStatus, showSnmp, showSnmpCommunity } from "../services";
+import { showIpOspf, showOspfInterface, showOspfInterfaceBrief, showOspfNeighbor, showStandby, showStandbyBrief } from "../l3proto";
 import type { ChannelMode, Hsrp } from "../types";
 import { defaultSecurity, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface } from "../portsec";
 import {
@@ -52,6 +54,7 @@ import {
   showIpIntBrief,
   showIpProtocols,
   showIpRoute,
+  showRouteEntry,
   showMacTable, showMacCount, showMacAging,
   showCdp, showLldp, showLldpNeighbors, showSwitchport,
   showProtocols,
@@ -376,6 +379,10 @@ function iosTraceroute(c: Ctx) {
 function enterEnable(c: Ctx) {
   if (c.s.mode !== "user") return;
   const secret = c.cfg.enableSecret ?? c.cfg.enablePassword;
+  if (!secret && c.s.vty) {
+    c.out.push("% No password set", "");
+    return;
+  }
   if (!secret) {
     c.s.mode = "priv";
     return;
@@ -523,7 +530,18 @@ const showNode: Node = k("show", "Show running system information", {
         }),
       ],
     }),
-    k("clock", "Display the system clock", { run: (c) => c.out.push(...showClock(c.now, c.dev.bootedAt)) }),
+    k("clock", "Display the system clock", { run: (c) => c.out.push(...showClock(c.now, c.dev.bootedAt, ntpState(c.t, c.dev).synced)) }),
+    k("logging", "Show the contents of logging buffers", { run: (c) => c.out.push(...showLogging(c.dev, ntpState(c.t, c.dev).synced)) }),
+    k("ntp", "Network time protocol", {
+      children: [
+        k("associations", "NTP associations", { run: (c) => c.out.push(...showNtpAssociations(c.t, c.dev)) }),
+        k("status", "NTP status", { run: (c) => c.out.push(...showNtpStatus(c.t, c.dev)) }),
+      ],
+    }),
+    k("snmp", "snmp statistics", {
+      run: (c) => c.out.push(...showSnmp(c.dev)),
+      children: [k("community", "show snmp communities", { run: (c) => c.out.push(...showSnmpCommunity(c.dev)) })],
+    }),
     k("flash:", "display information about flash: file system", { run: (c) => c.out.push(...showFlash(c.dev)) }),
     k("history", "Display the session command history", {
       run: (c) => c.out.push(...c.s.history.slice(-10).map((line) => `  ${line}`)),
@@ -549,16 +567,29 @@ const showNode: Node = k("show", "Show running system information", {
           run: (c) => c.out.push(...showAccessLists(c.cfg)),
           children: [p(WORD, "ACL name or number", { run: (c) => c.out.push(...showAccessLists(c.cfg, c.args[0])) })],
         }),
-        k("arp", "IP ARP table", { run: (c) => c.out.push(...showArp(c.t, c.dev)) }),
+        k("arp", "IP ARP table", {
+          run: (c) => c.out.push(...showArp(c.t, c.dev)),
+          children: [
+            k("inspection", "Show ARP Inspection", {
+              only: "switch",
+              run: (c) => c.out.push(...showArpInspection(c.dev)),
+              children: [k("interfaces", "Show ARP Inspection Interfaces", { run: (c) => c.out.push(...showArpInspectionInterfaces(c.dev)) })],
+            }),
+          ],
+        }),
         k("interface", "IP interface status and configuration", {
           run: showIpInterface,
           children: [k("brief", "Brief summary of IP status and configuration", { run: (c) => c.out.push(...showIpIntBrief(c.t, c.dev)) })],
         }),
         k("dhcp", "Show items in the DHCP database", {
-          only: "routing",
           children: [
-            k("binding", "DHCP address bindings", { run: showDhcpBinding }),
-            k("pool", "DHCP pools information", { run: showDhcpPool }),
+            k("binding", "DHCP address bindings", { only: "routing", run: showDhcpBinding }),
+            k("pool", "DHCP pools information", { only: "routing", run: showDhcpPool }),
+            k("snooping", "DHCP snooping", {
+              only: "switch",
+              run: (c) => c.out.push(...showSnooping(c.t, c.dev)),
+              children: [k("binding", "IP source bindings", { run: (c) => c.out.push(...showSnoopingBinding(c.t, c.dev)) })],
+            }),
           ],
         }),
         k("nat", "IP NAT information", {
@@ -579,7 +610,11 @@ const showNode: Node = k("show", "Show running system information", {
               },
             }),
             k("interface", "Interface information", {
-              children: [k("brief", "Brief summary of OSPF interfaces", { run: (c) => c.out.push(...showOspfInterfaceBrief(c.t, c.dev)) })],
+              run: (c) => c.out.push(...showOspfInterface(c.t, c.dev)),
+              children: [
+                k("brief", "Brief summary of OSPF interfaces", { run: (c) => c.out.push(...showOspfInterfaceBrief(c.t, c.dev)) }),
+                p(IFACE, "", { run: (c) => c.out.push(...showOspfInterface(c.t, c.dev, c.args[0])) }),
+              ],
             }),
           ],
         }),
@@ -592,7 +627,9 @@ const showNode: Node = k("show", "Show running system information", {
               ["ospf", "Open Shortest Path First (OSPF)"],
               ["static", "Static routes"],
             ] as const
-          ).map(([kw, help]) => k(kw, help, { run: (c) => c.out.push(...showIpRoute(c.t, c.dev, kw)) })),
+          )
+            .map(([kw, help]) => k(kw, help, { run: (c) => c.out.push(...showIpRoute(c.t, c.dev, kw)) }))
+            .concat([p(IP, "Network to display information about or host", { run: (c) => c.out.push(...showRouteEntry(c.t, c.dev, c.args[0])) })]),
         }),
         k("ssh", "Information on SSH", { run: (c) => c.out.push(...showSsh(c.dev)) }),
       ],
@@ -680,7 +717,7 @@ const showNode: Node = k("show", "Show running system information", {
       children: [k("summary", "One-line summary per channel-group", { run: (c) => c.out.push(...showEtherchannelSummary(c.dev)) })],
     }),
     k("startup-config", "Contents of startup configuration", { priv: true, run: (c) => c.out.push(...showStartup(c.dev)) }),
-    k("users", "Display information about terminal lines", { run: (c) => c.out.push(...showUsers()) }),
+    k("users", "Display information about terminal lines", { run: (c) => c.out.push(...showUsers(c.s.vty ? { user: c.s.vtyUser, from: c.s.vtyFrom } : undefined)) }),
     k("version", "System hardware and software status", { run: (c) => c.out.push(...showVersion(c.t, c.dev, c.now)) }),
     k("vlan", "VTP VLAN status", {
       only: "switch",
@@ -1256,7 +1293,142 @@ function route6Targets(): Node[] {
   ];
 }
 
+function snooping(c: Ctx) {
+  c.cfg.snooping ??= { enabled: false, vlans: [], dai: [], option82: true };
+  return c.cfg.snooping;
+}
+
+function setVlanList(c: Ctx, field: "vlans" | "dai") {
+  const list = parseVlanList(c.args[c.args.length - 1]);
+  if (!list) {
+    c.out.push("% Invalid input detected.");
+    return;
+  }
+  const cfg = snooping(c);
+  const set = new Set(cfg[field]);
+  for (const vlan of list) {
+    if (c.neg) set.delete(vlan);
+    else set.add(vlan);
+  }
+  cfg[field] = [...set].sort((a, b) => a - b);
+}
+
+function setTimestamps(c: Ctx, kind: "log" | "debug") {
+  const svc = services(c.cfg);
+  if (kind === "log") svc.timestampsLog = !c.neg;
+  else svc.timestampsDebug = !c.neg;
+}
+
+const severityNodes = (apply: (c: Ctx, level: number) => void): Node[] => [
+  p(num(0, 7), "Logging severity level", { run: (c) => apply(c, Number(c.args[c.args.length - 1])) }),
+  ...SEVERITIES.map((name, level) => k(name, `${name[0].toUpperCase()}${name.slice(1)} (severity=${level})`, { run: (c) => apply(c, level) })),
+];
+
+const addLogHost = (c: Ctx) => {
+  const svc = services(c.cfg);
+  const host = c.args[c.args.length - 1];
+  svc.loggingHosts = svc.loggingHosts.filter((item) => item !== host);
+  if (!c.neg) svc.loggingHosts.push(host);
+};
+
+const serviceRoots: Node[] = [
+  k("logging", "Modify message logging facilities", {
+    children: [
+      p(IP, "IP address of the logging host", { run: addLogHost }),
+      k("host", "Set syslog server IP address and parameters", { children: [p(IP, "IP address of the syslog server", { run: addLogHost })] }),
+      k("trap", "Set syslog server logging level", {
+        run: (c) => { services(c.cfg).loggingTrap = c.neg ? undefined : 6; },
+        runNo: (c) => { services(c.cfg).loggingTrap = undefined; },
+        children: severityNodes((c, level) => { services(c.cfg).loggingTrap = c.neg || level === 6 ? undefined : level; }),
+      }),
+      k("buffered", "Set buffered logging parameters", {
+        run: (c) => { services(c.cfg).loggingBuffered = c.neg ? false : undefined; },
+        children: [p(num(4096, 2147483647), "Logging buffer size", { run: (c) => { services(c.cfg).loggingBuffered = c.neg ? false : undefined; } })],
+      }),
+    ],
+  }),
+  k("ntp", "Configure NTP", {
+    children: [
+      k("master", "Act as NTP master clock", {
+        run: (c) => { services(c.cfg).ntpMaster = c.neg ? undefined : 8; },
+        children: [p(num(1, 15), "Stratum number", { run: (c) => { services(c.cfg).ntpMaster = c.neg ? undefined : Number(c.args[0]); } })],
+      }),
+      k("server", "Configure NTP server", {
+        children: [
+          p(IP, "IP address of peer", {
+            run: (c) => {
+              const svc = services(c.cfg);
+              svc.ntpServers = svc.ntpServers.filter((item) => item !== c.args[0]);
+              if (!c.neg) svc.ntpServers.push(c.args[0]);
+            },
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("snmp-server", "Modify SNMP engine parameters", {
+    children: [
+      k("community", "Enable SNMP; set community string and access privs", {
+        children: [
+          p(WORD, "SNMP community string", {
+            run: (c) => setCommunity(c, "ro"),
+            children: [
+              k("RO", "Read-only access with this community string", {
+                run: (c) => setCommunity(c, "ro"),
+                children: [p(WORD, "Std IP accesslist allowed access with this community string", { run: (c) => setCommunity(c, "ro", c.args[1]) })],
+              }),
+              k("RW", "Read-write access with this community string", {
+                run: (c) => setCommunity(c, "rw"),
+                children: [p(WORD, "Std IP accesslist allowed access with this community string", { run: (c) => setCommunity(c, "rw", c.args[1]) })],
+              }),
+            ],
+          }),
+        ],
+      }),
+      k("contact", "Text for mib object sysContact", {
+        runNo: (c) => { services(c.cfg).snmpContact = undefined; },
+        children: [p(LINE, "identification of the contact person for this managed node", { run: (c) => { services(c.cfg).snmpContact = c.neg ? undefined : c.args[0]; } })],
+      }),
+      k("location", "Text for mib object sysLocation", {
+        runNo: (c) => { services(c.cfg).snmpLocation = undefined; },
+        children: [p(LINE, "The physical location of this node", { run: (c) => { services(c.cfg).snmpLocation = c.neg ? undefined : c.args[0]; } })],
+      }),
+      k("host", "Specify hosts to receive SNMP notifications", {
+        children: [
+          p(IP, "IP address of SNMP notification host", {
+            children: [
+              k("version", "SNMP version to use for notification messages", {
+                children: (["1", "2c"] as const).map((version) =>
+                  k(version, `Use SNMPv${version}`, {
+                    children: [p(WORD, "SNMPv1/v2c community string", { run: (c) => setSnmpHost(c, version) })],
+                  })
+                ),
+              }),
+              p(WORD, "SNMPv1/v2c community string", { run: (c) => setSnmpHost(c, "1") }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+];
+
+function setCommunity(c: Ctx, access: "ro" | "rw", acl?: string) {
+  const svc = services(c.cfg);
+  svc.snmpCommunities = svc.snmpCommunities.filter((item) => item.name !== c.args[0]);
+  if (!c.neg) svc.snmpCommunities.push({ name: c.args[0], access, ...(acl ? { acl } : {}) });
+}
+
+function setSnmpHost(c: Ctx, version: "1" | "2c") {
+  const svc = services(c.cfg);
+  const address = c.args[0];
+  const community = c.args[c.args.length - 1];
+  svc.snmpHosts = svc.snmpHosts.filter((item) => item.address !== address);
+  if (!c.neg) svc.snmpHosts.push({ address, community, version });
+}
+
 const globalRoots: Node[] = [
+  ...serviceRoots,
   k("cdp", "Global CDP configuration subcommands", {
     children: [k("run", "Enable CDP", { run: (c) => { c.cfg.cdpRun = c.neg ? false : undefined; } })],
   }),
@@ -1550,10 +1722,30 @@ const globalRoots: Node[] = [
           }),
         ],
       }),
-      k("dhcp", "Configure DHCP server and relay parameters", {
-        only: "routing",
+      k("arp", "IP ARP global configuration", {
+        only: "switch",
         children: [
+          k("inspection", "Arp Inspection configuration", {
+            children: [k("vlan", "Enable/Disable ARP Inspection on vlans", { children: [p(WORD, "vlan range, example: 1,3-5,7,9-11", { run: (c) => setVlanList(c, "dai") })] })],
+          }),
+        ],
+      }),
+      k("dhcp", "Configure DHCP server and relay parameters", {
+        children: [
+          k("snooping", "DHCP Snooping", {
+            only: "switch",
+            run: (c) => { snooping(c).enabled = !c.neg; },
+            children: [
+              k("vlan", "DHCP Snooping vlan", {
+                children: [p(WORD, "DHCP Snooping vlan first number or vlan range, example: 1,3-5,7,9-11", { run: (c) => setVlanList(c, "vlans") })],
+              }),
+              k("information", "DHCP Snooping information", {
+                children: [k("option", "DHCP Snooping information option", { run: (c) => { snooping(c).option82 = !c.neg; } })],
+              }),
+            ],
+          }),
           k("excluded-address", "Prevent DHCP from assigning certain addresses", {
+            only: "routing",
             children: [
               p(IP, "Low IP address", {
                 run: (c) => setExcluded(c, c.args[0], c.args[0]),
@@ -1562,6 +1754,7 @@ const globalRoots: Node[] = [
             ],
           }),
           k("pool", "Configure DHCP address pools", {
+            only: "routing",
             children: [
               p(WORD, "Pool name", {
                 run: (c) => {
@@ -1660,7 +1853,22 @@ const globalRoots: Node[] = [
     ],
   }),
   k("service", "Modify use of network based services", {
-    children: [k("password-encryption", "Encrypt system passwords", { run: (c) => { c.cfg.servicePasswordEncryption = !c.neg; } })],
+    children: [
+      k("password-encryption", "Encrypt system passwords", { run: (c) => { c.cfg.servicePasswordEncryption = !c.neg; } }),
+      k("timestamps", "Timestamp debug/log messages", {
+        children: (["log", "debug"] as const).map((kind) =>
+          k(kind, kind === "log" ? "Timestamp log messages" : "Timestamp debug messages", {
+            run: (c) => { setTimestamps(c, kind); },
+            children: [
+              k("datetime", "Timestamp with date and time", {
+                run: (c) => { setTimestamps(c, kind); },
+                children: [k("msec", "Include milliseconds in timestamp", { run: (c) => { setTimestamps(c, kind); } })],
+              }),
+            ],
+          })
+        ),
+      }),
+    ],
   }),
   k("username", "Establish User Name Authentication", {
     children: [
@@ -1952,7 +2160,7 @@ const ifaceRoots: Node[] = [
     ],
   }),
   k("ip", "Interface Internet Protocol config commands", {
-    avail: (dev, s) => isL3(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
+    avail: (dev, s) => isL3(dev, s) || isSwitchport(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
     children: [
       k("ospf", "OSPF interface commands", {
         only: "routing",
@@ -1971,6 +2179,13 @@ const ifaceRoots: Node[] = [
           k("cost", "Interface cost", {
             runNo: (c) => { for (const ifc of selected(c)) ifc.ospfCost = undefined; },
             children: [p(num(1, 65535), "Cost", { run: (c) => { for (const ifc of selected(c)) ifc.ospfCost = c.neg ? undefined : Number(c.args[0]); } })],
+          }),
+          k("network", "Network type", {
+            runNo: (c) => { for (const ifc of selected(c)) ifc.ospfNetwork = undefined; },
+            children: [
+              k("broadcast", "Specify OSPF broadcast multi-access network", { run: (c) => { for (const ifc of selected(c)) ifc.ospfNetwork = undefined; } }),
+              k("point-to-point", "Specify OSPF point-to-point network", { run: (c) => { for (const ifc of selected(c)) ifc.ospfNetwork = c.neg ? undefined : "point-to-point"; } }),
+            ],
           }),
           k("priority", "Router priority", {
             runNo: (c) => { for (const ifc of selected(c)) ifc.ospfPriority = undefined; },
@@ -2024,7 +2239,48 @@ const ifaceRoots: Node[] = [
               ifc.mask = undefined;
             }
           }),
-        children: [p(IP, "IP address", { children: [p(IP, "IP subnet mask", { run: setIpAddress })] })],
+        children: [
+          p(IP, "IP address", { children: [p(IP, "IP subnet mask", { run: setIpAddress })] }),
+          k("dhcp", "IP Address negotiated via DHCP", {
+            run: (c) =>
+              changeState(c, () => {
+                for (const ifc of selected(c)) {
+                  if (ifc.switchport) continue;
+                  ifc.dhcpClient = !c.neg || undefined;
+                  ifc.ip = undefined;
+                  ifc.mask = undefined;
+                  ifc.dhcpGateway = undefined;
+                  ifc.method = c.neg ? "unset" : "DHCP";
+                }
+              }),
+          }),
+        ],
+      }),
+      k("dhcp", "DHCP snooping on this interface", {
+        avail: isSwitchport,
+        children: [
+          k("snooping", "DHCP Snooping configuration", {
+            children: [
+              k("trust", "DHCP Snooping trust config", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.snoopTrust = !c.neg || undefined; } }),
+              k("limit", "DHCP Snooping limit", {
+                children: [
+                  k("rate", "DHCP Snooping rate limit", {
+                    runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.snoopRate = undefined; },
+                    children: [p(num(1, 2048), "DHCP snooping rate limit", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.snoopRate = c.neg ? undefined : Number(c.args[0]); } })],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+      k("arp", "Configure ARP inspection on this interface", {
+        avail: isSwitchport,
+        children: [
+          k("inspection", "Arp Inspection configuration", {
+            children: [k("trust", "Configure Trust state", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.daiTrust = !c.neg || undefined; } })],
+          }),
+        ],
       }),
     ],
   }),

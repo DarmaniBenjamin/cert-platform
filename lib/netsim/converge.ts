@@ -1,5 +1,5 @@
 import type { Topology } from "./types";
-import { findIface, isTrunk, linkMode, physUp, recomputeDtp } from "./net";
+import { findIface, isTrunk, leaseFor, linkMode, physUp, recomputeDtp } from "./net";
 import { applyBpduGuard, recomputeEtherChannel, recomputeStp } from "./l2proto";
 import { recomputeL3 } from "./l3proto";
 
@@ -16,8 +16,30 @@ export function converge(t: Topology, log = true) {
   }
   recomputeStp(t);
   reportRootGuard(t, log);
+  dhcpClients(t, log);
   recomputeL3(t, log);
   reportDuplexMismatch(t, log);
+}
+
+/** Router interfaces with "ip address dhcp" request an address until they get one. */
+function dhcpClients(t: Topology, log: boolean) {
+  for (const dev of Object.values(t.devices)) {
+    for (const ifc of dev.ios?.cfg.ifaces ?? []) {
+      if (!ifc.dhcpClient || ifc.ip || !physUp(t, dev, ifc)) continue;
+      const lease = leaseFor(t, dev, ifc.name, ifc.mac);
+      if (!lease) continue;
+      ifc.ip = lease.ip;
+      ifc.mask = lease.mask;
+      ifc.method = "DHCP";
+      ifc.dhcpGateway = lease.gateway || undefined;
+      if (log) {
+        dev.screen.push(
+          `%DHCP-6-ADDRESS_ASSIGN: Interface ${ifc.name} assigned DHCP address ${lease.ip}, mask ${lease.mask}, hostname ${dev.ios!.cfg.hostname}`,
+          ""
+        );
+      }
+    }
+  }
 }
 
 /** Root guard logs when it blocks a port and when the port recovers. */

@@ -35,6 +35,10 @@ export interface Switchport {
   bpduGuard?: boolean;
   /** switchport voice vlan N: the VLAN an attached IP phone tags its traffic with. */
   voiceVlan?: number;
+  /** DHCP snooping / dynamic ARP inspection: trusted port. */
+  snoopTrust?: boolean;
+  snoopRate?: number;
+  daiTrust?: boolean;
   /** spanning-tree guard root | loop. */
   guard?: "root" | "loop";
   /** spanning-tree bpdufilter enable. */
@@ -100,7 +104,11 @@ export interface Iface {
   description?: string;
   ip?: string;
   mask?: string;
-  method: "unset" | "manual" | "NVRAM";
+  method: "unset" | "manual" | "NVRAM" | "DHCP";
+  /** "ip address dhcp": the router is a DHCP client on this interface. */
+  dhcpClient?: boolean;
+  /** Default gateway learned from DHCP (installed as a default route, AD 254). */
+  dhcpGateway?: string;
   duplex: "auto" | "full" | "half";
   speed: "auto" | "10" | "100" | "1000";
   switchport?: Switchport;
@@ -113,6 +121,8 @@ export interface Iface {
   hsrpVersion?: 1 | 2;
   ospfCost?: number;
   ospfPriority?: number;
+  /** "ip ospf network point-to-point": no DR/BDR election on this link. */
+  ospfNetwork?: "point-to-point";
   /** Interface-level "ip ospf <pid> area <area>". */
   ospfArea?: { pid: number; area: string };
   /** Subinterfaces: parent physical interface and 802.1Q VLAN. */
@@ -249,6 +259,10 @@ export interface IosConfig {
   /** CDP runs by default ("no cdp run" sets false); LLDP is off until "lldp run". */
   cdpRun?: boolean;
   lldpRun?: boolean;
+  /** DHCP snooping and dynamic ARP inspection (switches). */
+  snooping?: { enabled: boolean; vlans: number[]; dai: number[]; option82: boolean };
+  /** NTP, syslog and SNMP. */
+  services?: import("./services").ServicesConfig;
 }
 
 export interface Pending {
@@ -266,6 +280,10 @@ export interface IosSession {
   dhcpSel?: string;
   aclSel?: string;
   history: string[];
+  /** A remote (SSH/Telnet) session: enable needs a configured enable secret. */
+  vty?: boolean;
+  vtyUser?: string;
+  vtyFrom?: string;
 }
 
 export interface IosDevice {

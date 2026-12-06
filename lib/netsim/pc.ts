@@ -2,6 +2,7 @@ import type { Device, Topology } from "./types";
 import { dhcpLease, findIface, peerOf, physUp, ping } from "./net";
 import { isIp, maskToPrefix } from "./util";
 import { format6, kindOf6, linkLocalFor, parse6, pcIpv6, ping6 } from "./ipv6";
+import { pcSsh, pcTelnet, remoteOf, remoteSubmit } from "./remote";
 
 export const PC_PROMPT = "C:\\>";
 
@@ -361,7 +362,18 @@ function release(t: Topology, dev: Device) {
   return ipconfig(t, dev, false);
 }
 
-export function pcSubmit(t: Topology, dev: Device, line: string) {
+export function pcSubmit(t: Topology, dev: Device, line: string, now = 0) {
+  if (dev.pending) {
+    const pending = dev.pending;
+    dev.pending = null;
+    dev.screen.push(pending.prompt + (pending.secret ? "" : line));
+    dev.screen.push(...(pending.handle(line) ?? []));
+    return;
+  }
+  if (remoteOf(dev)) {
+    remoteSubmit(t, dev, line, now);
+    return;
+  }
   dev.screen.push(PC_PROMPT + line);
   const trimmed = line.trim();
   if (!trimmed) return;
@@ -385,6 +397,12 @@ export function pcSubmit(t: Topology, dev: Device, line: string) {
     }
     case "ping":
       out = windowsPing(t, dev, args);
+      break;
+    case "ssh":
+      out = pcSsh(t, dev, args);
+      break;
+    case "telnet":
+      out = pcTelnet(t, dev, args);
       break;
     case "tracert":
       out = tracert(t, dev, args.find((arg) => !arg.startsWith("-")));
