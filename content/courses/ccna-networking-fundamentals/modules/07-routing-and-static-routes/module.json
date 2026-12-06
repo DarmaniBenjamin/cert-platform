@@ -1,0 +1,5 @@
+{
+  "key": "m07",
+  "title": "Routing Fundamentals and Static Routing",
+  "description": "How routers forward packets, how to read a routing table, how a router picks the best route, and IPv4 and IPv6 static routing."
+}

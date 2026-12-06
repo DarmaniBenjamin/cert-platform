@@ -1,0 +1,5 @@
+{
+  "key": "m05",
+  "title": "Advanced Switching and Redundancy",
+  "description": "Discovering neighbours with CDP and LLDP, bundling links with EtherChannel, and preventing loops with Rapid PVST+ and its protection features."
+}
