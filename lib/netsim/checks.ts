@@ -1,5 +1,6 @@
 import type { Device, Iface, Topology } from "./types";
-import { findIface, ifState, isTrunk, lookup, ping, routingTable } from "./net";
+import { allowedVlans, findIface, ifState, isTrunk, linkMode, lookup, ping, routingTable } from "./net";
+import { format6, ifaces6, parse6, ping6 } from "./ipv6";
 import { routesPackets } from "./catalog";
 import { networkOf } from "./util";
 
@@ -200,3 +201,58 @@ export const ospfPassive = (id: string, name: string): Check => (t) => !!dev(t, 
 
 export const ospfRoute = (id: string, network: string, prefix: number, code?: string): Check => (t) =>
   !!dev(t, id)?.ospfRoutes?.some((route) => route.network === network && route.prefix === prefix && (!code || route.code === code));
+
+/* ---------- IPv6 ---------- */
+
+export const ipv6Routing = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.ipv6Routing;
+
+/** A manually configured IPv6 address (or EUI-64 prefix with eui64 set). */
+export const ipv6Addr = (id: string, name: string, addr: string, prefix: number, eui64 = false): Check => (t) => {
+  const want = parse6(addr);
+  return !!ifc(t, id, name)?.ipv6?.addrs.some((item) => !item.linkLocal && parse6(item.addr) === want && item.prefix === prefix && !!item.eui64 === eui64);
+};
+
+export const ipv6LinkLocal = (id: string, name: string, addr: string): Check => (t) => {
+  const want = parse6(addr);
+  return !!ifc(t, id, name)?.ipv6?.addrs.some((item) => item.linkLocal && parse6(item.addr) === want);
+};
+
+/** Device id can ping the first global IPv6 address of device targetId. */
+export const reaches6 = (id: string, targetId: string): Check => (t) => {
+  const target = dev(t, targetId) ? ifaces6(t, dev(t, targetId)).flatMap((item) => item.globals)[0] : undefined;
+  return !!target && !!dev(t, id) && ping6(t, dev(t, id), target.value).ok;
+};
+
+export const ipv6Text = format6;
+
+/* ---------- Interfaces / Layer 2 ---------- */
+
+/** The link on this port is up and both ends run full duplex. */
+export const duplexOk = (id: string, name: string): Check => (t) => {
+  const item = ifc(t, id, name);
+  if (!item || ifState(t, dev(t, id), item).protocol !== "up") return false;
+  const mode = linkMode(t, dev(t, id), item);
+  return !!mode && !mode.mismatch && mode.duplex === "full";
+};
+
+export const voiceVlan = (id: string, name: string, vlanId: number): Check => (t) => ifc(t, id, name)?.switchport?.voiceVlan === vlanId;
+
+export const nativeVlan = (id: string, name: string, vlanId: number): Check => (t) => ifc(t, id, name)?.switchport?.nativeVlan === vlanId;
+
+/** The trunk allows exactly these VLANs (order and ranges don't matter). */
+export const allowedExactly = (id: string, name: string, vlans: number[]): Check => (t) => {
+  const sp = ifc(t, id, name)?.switchport;
+  if (!sp) return false;
+  const list = allowedVlans(sp.allowed);
+  return list !== "all" && list.length === vlans.length && vlans.every((value) => list.includes(value));
+};
+
+export const cdpDisabledOn = (id: string, name: string): Check => (t) => ifc(t, id, name)?.cdp === false;
+export const cdpRunOff = (id: string): Check => (t) => dev(t, id)?.ios?.cfg.cdpRun === false;
+export const lldpRunning = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.lldpRun;
+
+export const stpGuard = (id: string, name: string, guard: "root" | "loop"): Check => (t) => ifc(t, id, name)?.switchport?.guard === guard;
+
+export const errDisabled = (id: string, name: string): Check => (t) => !!ifc(t, id, name)?.errDisabled;
+
+export const rootInconsistent = (id: string, name: string, vlan: number): Check => (t) => !!dev(t, id)?.stp?.[vlan]?.ports[name]?.rootInconsistent;

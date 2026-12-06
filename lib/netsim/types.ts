@@ -33,17 +33,26 @@ export interface Switchport {
   stpCost?: number;
   stpPriority?: number;
   bpduGuard?: boolean;
+  /** switchport voice vlan N: the VLAN an attached IP phone tags its traffic with. */
+  voiceVlan?: number;
+  /** spanning-tree guard root | loop. */
+  guard?: "root" | "loop";
+  /** spanning-tree bpdufilter enable. */
+  bpduFilter?: boolean;
 }
 
 export type ChannelMode = "on" | "active" | "passive" | "desirable" | "auto";
 
 export interface StpPort {
   role: "Root" | "Desg" | "Altn" | "Back";
-  state: "FWD" | "BLK";
+  /** BKN: broken (root guard has put the port in the root-inconsistent state). */
+  state: "FWD" | "BLK" | "BKN";
   cost: number;
   priority: number;
   number: number;
   edge: boolean;
+  /** Root guard blocked this port because it received a superior BPDU. */
+  rootInconsistent?: boolean;
 }
 
 export interface StpVlan {
@@ -114,6 +123,37 @@ export interface Iface {
   aclIn?: string;
   aclOut?: string;
   nat?: "inside" | "outside";
+  /** IPv6 addresses configured on the interface. */
+  ipv6?: Ipv6IfConfig;
+  /** "no cdp enable" sets this to false. */
+  cdp?: boolean;
+  /** "no lldp transmit" / "no lldp receive" set these to false. */
+  lldpTx?: boolean;
+  lldpRx?: boolean;
+}
+
+export interface Ipv6Address {
+  /** The address (or, with eui64, the prefix) as configured, in compressed lowercase form. */
+  addr: string;
+  prefix: number;
+  eui64?: boolean;
+  linkLocal?: boolean;
+}
+
+export interface Ipv6IfConfig {
+  addrs: Ipv6Address[];
+  /** "ipv6 enable": a link-local address without any global address. */
+  enabled?: boolean;
+  /** "ipv6 address autoconfig": learn a /64 prefix from a router advertisement (SLAAC). */
+  autoconfig?: boolean;
+}
+
+export interface Ipv6StaticRoute {
+  network: string;
+  prefix: number;
+  nextHop?: string;
+  exitIface?: string;
+  distance: number;
 }
 
 export interface AclAddress {
@@ -200,6 +240,15 @@ export interface IosConfig {
   ipRouting: boolean;
   stpMode?: "pvst" | "rapid-pvst";
   stpPriority?: Record<number, number>;
+  /** "spanning-tree portfast default" and "spanning-tree portfast bpduguard default". */
+  portfastDefault?: boolean;
+  bpduGuardDefault?: boolean;
+  /** "ipv6 unicast-routing". */
+  ipv6Routing?: boolean;
+  ipv6Routes?: Ipv6StaticRoute[];
+  /** CDP runs by default ("no cdp run" sets false); LLDP is off until "lldp run". */
+  cdpRun?: boolean;
+  lldpRun?: boolean;
 }
 
 export interface Pending {
@@ -261,6 +310,8 @@ export interface Device {
   natTable?: import("./nat").NatEntry[];
   natId?: number;
   stp?: Record<number, StpVlan>;
+  /** IPv6 neighbor cache: address -> "MAC interface", filled by pings like the ARP cache. */
+  nd?: Record<string, string>;
   /** Last converged protocol state, used to log changes (adjacencies, HSRP, port-channels). */
   proto?: Record<string, string>;
   ospfNbrs?: OspfNeighbor[];

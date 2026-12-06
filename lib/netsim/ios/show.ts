@@ -2,6 +2,7 @@ import type { Device, Iface, IosConfig, LineConfig, Topology } from "../types";
 import { MODELS, routesPackets } from "../catalog";
 import { entryConfig } from "../acl";
 import { natConfigLines } from "../nat";
+import { ipv6IfaceConfig, ipv6RouteConfig } from "../ipv6";
 import { securityConfig } from "../portsec";
 import {
   allowedVlans,
@@ -9,6 +10,7 @@ import {
   ifState,
   isTrunk,
   l3Ifaces,
+  linkMode,
   peerOf,
   physUp,
   routingTable,
@@ -68,7 +70,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   if (cfg.enablePassword) out.push(`enable password ${enc(cfg, cfg.enablePassword)}`);
   if (cfg.enableSecret || cfg.enablePassword) out.push("!");
 
-  if (router) out.push("!", "!", "ip cef", "no ipv6 cef", "!");
+  if (router) out.push("!", "!", "ip cef", cfg.ipv6Routing ? "ipv6 cef" : "no ipv6 cef", "!");
   if (router && !cfg.ipRouting) out.push("no ip routing", "!");
   for (const [low, high] of cfg.dhcpExcluded) out.push(`ip dhcp excluded-address ${low}${high !== low ? ` ${high}` : ""}`);
   if (cfg.dhcpExcluded.length) out.push("!");
@@ -81,6 +83,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     out.push("!");
   }
   if (ios.family === "l3switch" && cfg.ipRouting) out.push("ip routing", "!");
+  if (cfg.ipv6Routing) out.push("ipv6 unicast-routing", "!");
 
   for (const user of cfg.users) {
     const privilege = user.privilege !== undefined ? ` privilege ${user.privilege}` : "";
@@ -94,7 +97,11 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   if (!cfg.domainLookup) out.push("no ip domain-lookup");
   if (cfg.domainName) out.push(`ip domain-name ${cfg.domainName}`);
   if (cfg.sshVersion) out.push(`ip ssh version ${cfg.sshVersion}`);
+  if (cfg.cdpRun === false) out.push("no cdp run");
+  if (cfg.lldpRun) out.push("lldp run");
   out.push("!", `spanning-tree mode ${cfg.stpMode ?? "pvst"}`);
+  if (cfg.portfastDefault) out.push("spanning-tree portfast default");
+  if (cfg.bpduGuardDefault) out.push("spanning-tree portfast bpduguard default");
   if (!router) out.push("spanning-tree extend system-id");
   for (const [vlan, priority] of Object.entries(cfg.stpPriority ?? {}).sort((a, b) => Number(a[0]) - Number(b[0]))) {
     out.push(`spanning-tree vlan ${vlan} priority ${priority}`);
@@ -111,6 +118,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.nativeVlan !== 1) out.push(` switchport trunk native vlan ${sp.nativeVlan}`);
       if (sp.allowed !== "all") out.push(` switchport trunk allowed vlan ${sp.allowed}`);
       if (sp.mode === "access" || sp.mode === "trunk") out.push(` switchport mode ${sp.mode}`);
+      if (sp.voiceVlan) out.push(` switchport voice vlan ${sp.voiceVlan}`);
       if (sp.mode === "dynamic desirable") out.push(" switchport mode dynamic desirable");
       if (sp.nonegotiate) out.push(" switchport nonegotiate");
       if (ifc.duplex !== "auto") out.push(` duplex ${ifc.duplex}`);
@@ -119,6 +127,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.security) out.push(...securityConfig(sp.security));
       if (sp.portfast) out.push(" spanning-tree portfast");
       if (sp.bpduGuard) out.push(" spanning-tree bpduguard enable");
+      if (sp.bpduFilter) out.push(" spanning-tree bpdufilter enable");
+      if (sp.guard) out.push(` spanning-tree guard ${sp.guard}`);
       if (sp.stpCost) out.push(` spanning-tree cost ${sp.stpCost}`);
       if (sp.stpPriority !== undefined) out.push(` spanning-tree port-priority ${sp.stpPriority}`);
     } else {
@@ -126,6 +136,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.kind === "subif" && ifc.dot1q !== undefined) out.push(` encapsulation dot1Q ${ifc.dot1q}${ifc.dot1qNative ? " native" : ""}`);
       if (ifc.ip && ifc.mask) out.push(` ip address ${ifc.ip} ${ifc.mask}`);
       else out.push(" no ip address");
+      out.push(...ipv6IfaceConfig(ifc));
       for (const helper of ifc.helpers ?? []) out.push(` ip helper-address ${helper}`);
       if (ifc.nat) out.push(` ip nat ${ifc.nat}`);
       if (ifc.aclIn) out.push(` ip access-group ${ifc.aclIn} in`);
@@ -146,6 +157,9 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       }
     }
 
+    if (ifc.cdp === false) out.push(" no cdp enable");
+    if (ifc.lldpTx === false) out.push(" no lldp transmit");
+    if (ifc.lldpRx === false) out.push(" no lldp receive");
     if (ifc.shutdown) out.push(" shutdown");
     out.push("!");
   }
@@ -169,6 +183,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       : route.exitIface ?? route.nextHop;
     out.push(`ip route ${route.network} ${route.mask} ${target}${route.distance !== 1 ? ` ${route.distance}` : ""}`);
   }
+  for (const route of cfg.ipv6Routes ?? []) out.push(ipv6RouteConfig(route));
   out.push("!");
   for (const acl of cfg.acls) {
     if (acl.numbered) {
@@ -258,10 +273,10 @@ export function showInterface(t: Topology, dev: Device, ifc: Iface) {
 
   if (ifc.kind === "ethernet") {
     out.push("  Keepalive set (10 sec)");
-    const gig = ifc.name.startsWith("Gigabit");
-    if (state.status === "up") {
-      const speed = ifc.speed !== "auto" ? ifc.speed : gig ? "1000" : "100";
-      const duplex = ifc.duplex === "half" ? "Half" : "Full";
+    const mode = linkMode(t, dev, ifc);
+    if (state.status === "up" && mode) {
+      const speed = String(mode.speed);
+      const duplex = mode.duplex === "half" ? "Half" : "Full";
       out.push(dev.kind === "router"
         ? `  ${duplex} Duplex, ${speed === "1000" ? "1Gbps" : `${speed}Mbps`}, media type is RJ45`
         : `  ${duplex}-duplex, ${speed}Mb/s`);
@@ -282,17 +297,34 @@ export function showInterface(t: Topology, dev: Device, ifc: Iface) {
     "  5 minute output rate 0 bits/sec, 0 packets/sec",
     "     0 packets input, 0 bytes, 0 no buffer",
     "     Received 0 broadcasts (0 IP multicasts)",
-    "     0 runts, 0 giants, 0 throttles",
-    "     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored, 0 abort",
-    "     0 watchdog, 0 multicast, 0 pause input",
-    "     0 packets output, 0 bytes, 0 underruns",
-    "     0 output errors, 0 collisions, 1 interface resets",
-    "     0 unknown protocol drops",
-    "     0 babbles, 0 late collision, 0 deferred",
+    ...errorCounters(t, dev, ifc, state.status === "up"),
     "     0 lost carrier, 0 no carrier, 0 pause output",
     "     0 output buffer failures, 0 output buffers swapped out"
   );
   return out;
+}
+
+/**
+ * Error counters. A duplex mismatch is the classic CCNA case: the half-duplex
+ * end counts late collisions, the full-duplex end counts runts and CRC errors.
+ */
+function errorCounters(t: Topology, dev: Device, ifc: Iface, up: boolean) {
+  const mode = up && ifc.kind === "ethernet" ? linkMode(t, dev, ifc) : null;
+  const half = mode?.mismatch && mode.duplex === "half";
+  const full = mode?.mismatch && mode.duplex === "full";
+  const runts = full ? 187 : 0;
+  const crc = full ? 412 : 0;
+  const late = half ? 96 : 0;
+  const collisions = half ? 233 : 0;
+  return [
+    `     ${runts} runts, 0 giants, 0 throttles`,
+    `     ${runts + crc} input errors, ${crc} CRC, ${full ? 64 : 0} frame, 0 overrun, 0 ignored, 0 abort`,
+    "     0 watchdog, 0 multicast, 0 pause input",
+    "     0 packets output, 0 bytes, 0 underruns",
+    `     ${late} output errors, ${collisions} collisions, 1 interface resets`,
+    "     0 unknown protocol drops",
+    `     0 babbles, ${late} late collision, ${half ? 41 : 0} deferred`,
+  ];
 }
 
 export function showInterfacesStatus(t: Topology, dev: Device) {
@@ -303,8 +335,9 @@ export function showInterfacesStatus(t: Topology, dev: Device) {
     const vlan = !ifc.switchport ? "routed" : isTrunk(ifc) ? "trunk" : String(ifc.switchport.accessVlan);
     const gig = ifc.name.startsWith("Gigabit");
     const up = state.status === "up";
-    const duplex = ifc.duplex !== "auto" ? ifc.duplex : up ? "a-full" : "auto";
-    const speed = ifc.speed !== "auto" ? ifc.speed : up ? (gig ? "a-1000" : "a-100") : "auto";
+    const mode = up && ifc.kind === "ethernet" ? linkMode(t, dev, ifc) : null;
+    const duplex = ifc.duplex !== "auto" ? ifc.duplex : mode ? `a-${mode.duplex}` : up ? "a-full" : "auto";
+    const speed = ifc.speed !== "auto" ? ifc.speed : mode ? `a-${mode.speed}` : up ? (gig ? "a-1000" : "a-100") : "auto";
     const type = ifc.kind === "portchannel" ? "" : dev.ios!.family === "l3switch" ? "10/100/1000BaseTX" : gig ? "10/100/1000BaseTX" : "10/100BaseTX";
     out.push(
       `${shortName(ifc.name).padEnd(10)}${(ifc.description ?? "").slice(0, 18).padEnd(19)}${status.padEnd(13)}${vlan.padEnd(11)}${duplex.padStart(6)}${speed.padStart(7)} ${type}`
@@ -353,7 +386,7 @@ function vlanRows(dev: Device) {
 
   for (const vlan of all) {
     const ports = cfg.ifaces
-      .filter((ifc) => ifc.kind === "ethernet" && !isTrunk(ifc) && ifc.switchport?.accessVlan === vlan.id)
+      .filter((ifc) => ifc.kind === "ethernet" && !isTrunk(ifc) && (ifc.switchport?.accessVlan === vlan.id || ifc.switchport?.voiceVlan === vlan.id))
       .map((ifc) => shortName(ifc.name));
     const chunks: string[] = [];
     for (let index = 0; index < ports.length; index += 4) chunks.push(ports.slice(index, index + 4).join(", "));
@@ -537,14 +570,37 @@ export function showVersion(t: Topology, dev: Device, now: number) {
   return MODELS[dev.ios!.modelId].version(dev, uptimeText(now - dev.bootedAt));
 }
 
-export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
-  const neighbors: { id: string; local: string; port: string; cap: string; platform: string; ip?: string; peer: Device }[] = [];
+const cdpOn = (dev: Device, ifc: Iface) => dev.ios!.cfg.cdpRun !== false && ifc.cdp !== false;
 
+/** Neighbors heard on cabled, up Ethernet ports (CDP, or LLDP with the given test). */
+function discovered(t: Topology, dev: Device, hears: (local: Iface, peerDev: Device, remote: Iface) => boolean) {
+  const out: { local: Iface; peerDev: Device; remote: Iface }[] = [];
   for (const ifc of dev.ios!.cfg.ifaces) {
     if (ifc.kind !== "ethernet" || !physUp(t, dev, ifc)) continue;
     const peer = peerOf(t, dev.id, ifc.name);
-    if (!peer) continue;
-    const peerDev = t.devices[peer.device];
+    const peerDev = peer ? t.devices[peer.device] : undefined;
+    const remote = peerDev?.ios ? peerDev.ios.cfg.ifaces.find((item) => item.name === peer!.iface) : undefined;
+    if (peerDev && remote && hears(ifc, peerDev, remote)) out.push({ local: ifc, peerDev, remote });
+  }
+  return out;
+}
+
+export function showCdp(dev: Device) {
+  if (dev.ios!.cfg.cdpRun === false) return ["% CDP is not enabled"];
+  return [
+    "Global CDP information:",
+    "        Sending CDP packets every 60 seconds",
+    "        Sending a holdtime value of 180 seconds",
+    "        Sending CDPv2 advertisements is  enabled",
+  ];
+}
+
+export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
+  if (dev.ios!.cfg.cdpRun === false) return ["% CDP is not enabled"];
+  const neighbors: { id: string; local: string; port: string; cap: string; platform: string; ip?: string; peer: Device; duplex: string }[] = [];
+
+  for (const { local: ifc, peerDev, remote } of discovered(t, dev, (local, peerDev, remote) => cdpOn(dev, local) && cdpOn(peerDev, remote))) {
+    const peer = { iface: remote.name };
     if (!peerDev.ios) continue;
     const peerIp = l3Ifaces(t, peerDev)[0]?.ip;
     neighbors.push({
@@ -555,6 +611,7 @@ export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
       platform: MODELS[peerDev.ios.modelId].platform,
       ip: peerIp,
       peer: peerDev,
+      duplex: linkMode(t, peerDev, remote)?.duplex ?? "full",
     });
   }
 
@@ -574,7 +631,7 @@ export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
         MODELS[item.peer.ios!.modelId].version(item.peer, "")[item.peer.ios!.modelId === "4331" || item.peer.ios!.modelId === "3650" ? 1 : 0],
         "",
         "advertisement version: 2",
-        "Duplex: full",
+        `Duplex: ${item.duplex}`,
         "---------------------------"
       );
     }
@@ -588,6 +645,108 @@ export function showCdpNeighbors(t: Topology, dev: Device, detail: boolean) {
   ];
   for (const item of neighbors) {
     out.push(`${item.id.padEnd(13)}${cdpName(item.local).padEnd(16)}${"166".padEnd(15)}${item.cap.padEnd(9)}${item.platform.padEnd(12)}${cdpName(item.port)}`);
+  }
+  return out;
+}
+
+const lldpRuns = (dev: Device) => !!dev.ios?.cfg.lldpRun;
+
+export function showLldp(dev: Device) {
+  if (!lldpRuns(dev)) return ["% LLDP is not enabled"];
+  return [
+    "",
+    "Global LLDP Information:",
+    "    Status: ACTIVE",
+    "    LLDP advertisements are sent every 30 seconds",
+    "    LLDP hold time advertised is 120 seconds",
+    "    LLDP interface reinitialisation delay is 2 seconds",
+  ];
+}
+
+export function showLldpNeighbors(t: Topology, dev: Device, detail: boolean) {
+  if (!lldpRuns(dev)) return ["% LLDP is not enabled"];
+  const found = discovered(
+    t,
+    dev,
+    (local, peerDev, remote) => local.lldpRx !== false && lldpRuns(peerDev) && remote.lldpTx !== false
+  );
+  const caps = (peer: Device) => (peer.ios!.family === "router" ? "R" : peer.ios!.family === "l3switch" ? "B,R" : "B");
+  if (detail) {
+    const out: string[] = ["------------------------------------------------"];
+    for (const { local, peerDev, remote } of found) {
+      const ip = l3Ifaces(t, peerDev)[0]?.ip;
+      out.push(
+        `Local Intf: ${shortName(local.name)}`,
+        `Chassis id: ${remote.mac}`,
+        `Port id: ${shortName(remote.name)}`,
+        `Port Description: ${remote.name}`,
+        `System Name: ${peerDev.ios!.cfg.hostname}`,
+        "",
+        "System Description: ",
+        `Cisco IOS Software, ${peerDev.ios!.model}`,
+        "",
+        "Time remaining: 109 seconds",
+        `System Capabilities: ${caps(peerDev)}`,
+        `Enabled Capabilities: ${caps(peerDev)}`,
+        "Management Addresses:",
+        ip ? `    IP: ${ip}` : "    (none)",
+        "Auto Negotiation - supported, enabled",
+        "------------------------------------------------"
+      );
+    }
+    out.push("", `Total entries displayed: ${found.length}`, "");
+    return out;
+  }
+  const out = [
+    "Capability codes:",
+    "    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device",
+    "    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other",
+    "",
+    "Device ID           Local Intf     Hold-time  Capability      Port ID",
+  ];
+  for (const { local, peerDev, remote } of found) {
+    out.push(`${peerDev.ios!.cfg.hostname.padEnd(20)}${shortName(local.name).padEnd(15)}${"120".padEnd(11)}${caps(peerDev).padEnd(16)}${shortName(remote.name)}`);
+  }
+  out.push("", `Total entries displayed: ${found.length}`, "");
+  return out;
+}
+
+/** show interfaces [x] switchport */
+export function showSwitchport(t: Topology, dev: Device, only?: string) {
+  const out: string[] = [];
+  for (const ifc of dev.ios!.cfg.ifaces) {
+    if (ifc.kind !== "ethernet" || (only && ifc.name !== only)) continue;
+    out.push(`Name: ${shortName(ifc.name)}`);
+    const sp = ifc.switchport;
+    if (!sp) {
+      out.push("Switchport: Disabled", "");
+      continue;
+    }
+    const trunk = isTrunk(ifc);
+    const admin = sp.mode === "access" ? "static access" : sp.mode === "trunk" ? "trunk" : sp.mode;
+    const oper = !physUp(t, dev, ifc) ? "down" : trunk ? "trunk" : "static access";
+    const vlanName = (id: number) => dev.ios!.cfg.vlans.find((item) => item.id === id)?.name ?? "Inactive";
+    out.push(
+      "Switchport: Enabled",
+      `Administrative Mode: ${admin}`,
+      `Operational Mode: ${oper}`,
+      "Administrative Trunking Encapsulation: dot1q",
+      ...(trunk ? ["Operational Trunking Encapsulation: dot1q"] : []),
+      `Negotiation of Trunking: ${sp.nonegotiate || sp.mode === "access" ? "Off" : "On"}`,
+      `Access Mode VLAN: ${sp.accessVlan} (${vlanName(sp.accessVlan)})`,
+      `Trunking Native Mode VLAN: ${sp.nativeVlan} (${vlanName(sp.nativeVlan)})`,
+      "Administrative Native VLAN tagging: enabled",
+      `Voice VLAN: ${sp.voiceVlan ? `${sp.voiceVlan} (${vlanName(sp.voiceVlan)})` : "none"}`,
+      "Administrative private-vlan host-association: none",
+      `Trunking VLANs Enabled: ${sp.allowed === "all" ? "ALL" : sp.allowed}`,
+      "Pruning VLANs Enabled: 2-1001",
+      "Capture Mode Disabled",
+      "Protected: false",
+      "Unknown unicast blocked: disabled",
+      "Unknown multicast blocked: disabled",
+      "Appliance trust: none",
+      ""
+    );
   }
   return out;
 }

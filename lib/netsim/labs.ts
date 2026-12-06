@@ -38,7 +38,21 @@ import {
   ospfRoute,
   trunk,
   vlan,
+  vlanNamed,
   ran,
+  ipv6Routing,
+  ipv6Addr,
+  ipv6LinkLocal,
+  reaches6,
+  duplexOk,
+  voiceVlan,
+  nativeVlan,
+  allowedExactly,
+  cdpDisabledOn,
+  cdpRunOff,
+  lldpRunning,
+  stpGuard,
+  errDisabled,
   type Check,
 } from "./checks";
 
@@ -1047,6 +1061,307 @@ export const LABS: LabSpec[] = [
     ],
     start: "pc1",
   },
+  {
+    id: "ipv6-addressing",
+    title: "IPv6 addressing on a router",
+    level: "CCNA",
+    topic: "Fundamentals",
+    difficulty: "Easy",
+    minutes: 20,
+    summary: "Turn on IPv6 routing, address two LANs (one manually, one with EUI-64), and watch the PCs configure themselves with SLAAC.",
+    scenario:
+      "The office is adding IPv6. Router R1 connects two LANs: 2001:db8:acad:1::/64 on G0/0 (behind S1) and 2001:db8:acad:2::/64 on G0/1 (behind S2). The PCs are IPv6-only and already set to obtain their addresses automatically, so as soon as R1 starts sending router advertisements they will build their own addresses with SLAAC.",
+    flagWord: "dual_stack",
+    tasks: [
+      {
+        title: "Turn on IPv6 routing",
+        detail: "On R1, enable IPv6 unicast routing so the router forwards IPv6 packets and sends router advertisements.",
+        check: ipv6Routing("r1"),
+      },
+      {
+        title: "Address the first LAN manually",
+        detail: "Give R1 G0/0 the address 2001:db8:acad:1::1/64 and bring the interface up.",
+        check: all(ipv6Addr("r1", "GigabitEthernet0/0", "2001:db8:acad:1::1", 64), ifaceUp("r1", "GigabitEthernet0/0")),
+      },
+      {
+        title: "Address the second LAN with EUI-64",
+        detail: "Give R1 G0/1 an address in 2001:db8:acad:2::/64 using the eui-64 keyword, and bring it up. Run show ipv6 interface brief to see the interface ID the router built from its MAC address.",
+        check: all(ipv6Addr("r1", "GigabitEthernet0/1", "2001:db8:acad:2::", 64, true), ifaceUp("r1", "GigabitEthernet0/1"), ran("r1", /^show ipv6 interface brief$/)),
+      },
+      {
+        title: "Use an easy-to-read link-local address",
+        detail: "Set the link-local address FE80::1 on both G0/0 and G0/1, so the PCs' default gateway is easy to recognise.",
+        check: all(ipv6LinkLocal("r1", "GigabitEthernet0/0", "fe80::1"), ipv6LinkLocal("r1", "GigabitEthernet0/1", "fe80::1")),
+      },
+      {
+        title: "Verify SLAAC and end-to-end IPv6",
+        detail: "On PC1, run ipconfig to see the IPv6 address it built and its default gateway. Then ping PC2's IPv6 address (find it with ipconfig on PC2).",
+        check: all(ran("pc1", /^ipconfig/), reaches6("pc1", "pc2"), ran("pc1", /^ping .*2001:db8:acad:2:/)),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "", "", ""),
+      pc("pc2", "PC2", "", "", ""),
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      { id: "s2", label: "S2", model: "2960", preset: ["hostname S2"] },
+      { id: "r1", label: "R1", model: "2911", preset: ["hostname R1"] },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["r1", "GigabitEthernet0/1", "s2", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s2", "FastEthernet0/1"],
+    ],
+    start: "r1",
+  },
+  {
+    id: "interface-troubleshoot",
+    title: "Troubleshoot interface and cable problems",
+    level: "CCNA",
+    topic: "Fundamentals",
+    difficulty: "Medium",
+    minutes: 25,
+    summary: "Three users are complaining. Find a disabled port, a speed mismatch and a duplex mismatch, and fix them.",
+    scenario:
+      "Users on 192.168.40.0/24 report problems. PC2 has no network at all, PC3 (on switch S2) can't reach anyone, and everyone says the connection to the router R1 (192.168.40.1) is slow. Someone has been changing port settings on S1. Use show commands to find each fault before you fix it.",
+    flagWord: "link_doctor",
+    tasks: [
+      {
+        title: "Survey the switch ports",
+        detail: "On S1, run show interfaces status and look at the Status, Duplex and Speed columns for every connected port.",
+        check: ran("s1", /^show interfaces status$/),
+      },
+      {
+        title: "Bring PC2 back online",
+        detail: "PC2 is on S1 Fa0/2. Find out why that port is down and fix it.",
+        check: ifaceUp("s1", "FastEthernet0/2"),
+      },
+      {
+        title: "Fix the link to S2",
+        detail: "The uplink between S1 G0/2 and S2 G0/1 is down even though the cable is fine. Compare the speed settings on both ends and fix the mismatch.",
+        check: all(ifaceUp("s1", "GigabitEthernet0/2"), ifaceUp("s2", "GigabitEthernet0/1")),
+      },
+      {
+        title: "Fix the slow link to R1",
+        detail: "Run show interfaces g0/1 on S1 and show interfaces g0/0 on R1. Compare the duplex on each end and the error counters, then fix the duplex mismatch.",
+        check: all(duplexOk("s1", "GigabitEthernet0/1"), ran("r1", /^show interfaces GigabitEthernet0\/0$/)),
+      },
+      {
+        title: "Verify every user",
+        detail: "From PC1, ping R1 (192.168.40.1), PC2 (192.168.40.12) and PC3 (192.168.40.13).",
+        check: all(reaches("pc1", "192.168.40.1"), reaches("pc1", "192.168.40.12"), reaches("pc1", "192.168.40.13")),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.40.11", "192.168.40.1"),
+      pc("pc2", "PC2", "192.168.40.12", "192.168.40.1"),
+      pc("pc3", "PC3", "192.168.40.13", "192.168.40.1"),
+      {
+        id: "s1",
+        label: "S1",
+        model: "2960",
+        preset: [
+          "hostname S1",
+          "interface FastEthernet0/2",
+          "shutdown",
+          "interface GigabitEthernet0/1",
+          "speed 100",
+          "duplex full",
+          "interface GigabitEthernet0/2",
+          "speed 100",
+        ],
+      },
+      { id: "s2", label: "S2", model: "2960", preset: ["hostname S2", "interface GigabitEthernet0/1", "speed 1000"] },
+      { id: "r1", label: "R1", model: "2911", preset: ["hostname R1", "interface GigabitEthernet0/0", "ip address 192.168.40.1 255.255.255.0", "no shutdown"] },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["s1", "GigabitEthernet0/2", "s2", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+      ["pc3", "FastEthernet0", "s2", "FastEthernet0/1"],
+    ],
+    start: "s1",
+  },
+  {
+    id: "vlans-trunks",
+    title: "VLANs and 802.1Q trunks across two switches",
+    level: "CCNA",
+    topic: "Switching",
+    difficulty: "Easy",
+    minutes: 25,
+    summary: "Create data and voice VLANs on two switches, assign access ports, and join the switches with a trunk that uses a dedicated native VLAN.",
+    scenario:
+      "Sales (VLAN 10, 192.168.10.0/24) and Engineering (VLAN 20, 192.168.20.0/24) have staff on both floors. S1 is on the first floor and S2 on the second, joined by G0/1. PC1 also has an IP phone, which needs voice VLAN 150. Security policy says the trunk's native VLAN must be an unused VLAN 99, and the trunk must carry only the VLANs that are needed.",
+    flagWord: "tagged_up",
+    tasks: [
+      {
+        title: "Create and name the VLANs",
+        detail: "On both S1 and S2, create VLAN 10 named SALES, VLAN 20 named ENGINEERING and VLAN 99 named NATIVE.",
+        check: all(
+          vlanNamed("s1", 10, "SALES"), vlanNamed("s1", 20, "ENGINEERING"), vlanNamed("s1", 99, "NATIVE"),
+          vlanNamed("s2", 10, "SALES"), vlanNamed("s2", 20, "ENGINEERING"), vlanNamed("s2", 99, "NATIVE")
+        ),
+      },
+      {
+        title: "Assign the access ports",
+        detail: "On each switch, make Fa0/1 a static access port in VLAN 10 and Fa0/2 a static access port in VLAN 20.",
+        check: all(
+          accessPort("s1", "FastEthernet0/1", 10), accessPort("s1", "FastEthernet0/2", 20),
+          accessPort("s2", "FastEthernet0/1", 10), accessPort("s2", "FastEthernet0/2", 20)
+        ),
+      },
+      {
+        title: "Add the voice VLAN",
+        detail: "PC1's desk has an IP phone between the PC and S1 Fa0/1. Configure voice VLAN 150 on that port, then check it with show interfaces fa0/1 switchport.",
+        check: all(voiceVlan("s1", "FastEthernet0/1", 150), ran("s1", /^show interfaces FastEthernet0\/1 switchport$/)),
+      },
+      {
+        title: "Build the trunk",
+        detail: "Make G0/1 on both switches a static 802.1Q trunk with native VLAN 99, allowing only VLANs 10, 20, 99 and 150.",
+        check: all(
+          trunk("s1", "GigabitEthernet0/1"), trunk("s2", "GigabitEthernet0/1"),
+          nativeVlan("s1", "GigabitEthernet0/1", 99), nativeVlan("s2", "GigabitEthernet0/1", 99),
+          allowedExactly("s1", "GigabitEthernet0/1", [10, 20, 99, 150]), allowedExactly("s2", "GigabitEthernet0/1", [10, 20, 99, 150])
+        ),
+      },
+      {
+        title: "Verify across the trunk",
+        detail: "Run show interfaces trunk on S1. Then from PC1 ping PC3 (192.168.10.13), and from PC2 ping PC4 (192.168.20.14).",
+        check: all(ran("s1", /^show interfaces trunk$/), reaches("pc1", "192.168.10.13"), reaches("pc2", "192.168.20.14")),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.11", "192.168.10.1"),
+      pc("pc2", "PC2", "192.168.20.12", "192.168.20.1"),
+      pc("pc3", "PC3", "192.168.10.13", "192.168.10.1"),
+      pc("pc4", "PC4", "192.168.20.14", "192.168.20.1"),
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      { id: "s2", label: "S2", model: "2960", preset: ["hostname S2"] },
+    ],
+    links: [
+      ["s1", "GigabitEthernet0/1", "s2", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+      ["pc3", "FastEthernet0", "s2", "FastEthernet0/1"],
+      ["pc4", "FastEthernet0", "s2", "FastEthernet0/2"],
+    ],
+    start: "s1",
+  },
+  {
+    id: "discovery-protocols",
+    title: "Map the network with CDP and LLDP",
+    level: "CCNA",
+    topic: "Switching",
+    difficulty: "Easy",
+    minutes: 20,
+    summary: "Discover neighbors with CDP, limit where CDP is sent, then turn on the open-standard LLDP.",
+    scenario:
+      "You have inherited a network with no diagram. Router R1 connects to switch S1, which connects to switch S2, which serves PC1. The new monitoring system only understands LLDP, and the security team wants discovery protocols turned off where they aren't needed: on user ports and on the router, which will soon face the internet.",
+    flagWord: "who_is_there",
+    tasks: [
+      {
+        title: "Map the neighbors with CDP",
+        detail: "On S1, run show cdp neighbors, then show cdp neighbors detail to find R1's IP address and IOS version.",
+        check: all(ran("s1", /^show cdp neighbors$/), ran("s1", /^show cdp neighbors detail$/)),
+      },
+      {
+        title: "Stop CDP on the user port",
+        detail: "On S2, disable CDP on Fa0/1 only, the port that connects to PC1.",
+        check: cdpDisabledOn("s2", "FastEthernet0/1"),
+      },
+      {
+        title: "Turn on LLDP everywhere",
+        detail: "Enable LLDP globally on R1, S1 and S2.",
+        check: all(lldpRunning("r1"), lldpRunning("s1"), lldpRunning("s2")),
+      },
+      {
+        title: "Check the LLDP neighbors",
+        detail: "On S1, run show lldp neighbors. You should see both R1 and S2.",
+        check: all(ran("s1", /^show lldp neighbors/), lldpRunning("r1"), lldpRunning("s2")),
+      },
+      {
+        title: "Turn CDP off on the router",
+        detail: "R1 will face the internet, so disable CDP globally on R1 and confirm with show cdp.",
+        check: all(cdpRunOff("r1"), ran("r1", /^show cdp$/)),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.50.11", "192.168.50.1"),
+      {
+        id: "s1",
+        label: "S1",
+        model: "2960",
+        preset: ["hostname S1", "interface vlan 1", "ip address 192.168.50.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.50.1"],
+      },
+      {
+        id: "s2",
+        label: "S2",
+        model: "2960",
+        preset: ["hostname S2", "interface vlan 1", "ip address 192.168.50.3 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.50.1"],
+      },
+      { id: "r1", label: "R1", model: "2911", preset: ["hostname R1", "interface GigabitEthernet0/0", "ip address 192.168.50.1 255.255.255.0", "no shutdown"] },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["s1", "GigabitEthernet0/2", "s2", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s2", "FastEthernet0/1"],
+    ],
+    start: "s1",
+  },
+  {
+    id: "stp-guards",
+    title: "Protect spanning tree from a rogue switch",
+    level: "CCNA",
+    topic: "Switching",
+    difficulty: "Medium",
+    minutes: 25,
+    summary: "A switch plugged into a desk port has taken over as root bridge. Contain it with root guard, then shut it out with PortFast and BPDU guard.",
+    scenario:
+      "S1 is the distribution switch and should always be the root bridge (priority 4096). S2 is an access switch for PC1 and PC2. Someone has plugged a small switch, ROGUE, into the desk port S2 Fa0/24, and it has priority 0, so it has become the root bridge for VLAN 1. Traffic between floors now flows through a cheap switch under someone's desk.",
+    flagWord: "root_guardian",
+    tasks: [
+      {
+        title: "Find the problem",
+        detail: "On S1, run show spanning-tree. Is S1 still the root bridge? Which port is now its root port?",
+        check: ran("s1", /^show spanning-tree$/),
+      },
+      {
+        title: "Put root guard on the downlink",
+        detail: "A superior BPDU should never arrive on S1's downlink to the access layer. Enable root guard on S1 G0/1.",
+        check: stpGuard("s1", "GigabitEthernet0/1", "root"),
+      },
+      {
+        title: "See root guard at work",
+        detail: "On S1, run show spanning-tree inconsistentports and show spanning-tree. G0/1 is now blocked as root-inconsistent and S1 is root again.",
+        check: ran("s1", /^show spanning-tree inconsistentports$/),
+      },
+      {
+        title: "Shut the rogue switch out",
+        detail: "On S2, enable PortFast and BPDU guard on the user ports Fa0/1, Fa0/2 and Fa0/24. The port to ROGUE should go err-disabled.",
+        check: all(edgeGuarded("s2", "FastEthernet0/1"), edgeGuarded("s2", "FastEthernet0/2"), edgeGuarded("s2", "FastEthernet0/24"), errDisabled("s2", "FastEthernet0/24")),
+      },
+      {
+        title: "Confirm the network has healed",
+        detail: "With the rogue switch gone, root guard lets G0/1 forward again by itself. Check with show spanning-tree on S2 that S1 is the root bridge, then ping PC2 (192.168.60.12) from PC1.",
+        check: all(stpRootIs("s2", 1, "s1"), ran("s2", /^show spanning-tree/), reaches("pc1", "192.168.60.12")),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.60.11", "192.168.60.1"),
+      pc("pc2", "PC2", "192.168.60.12", "192.168.60.1"),
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1", "spanning-tree vlan 1 priority 4096"] },
+      { id: "s2", label: "S2", model: "2960", preset: ["hostname S2"] },
+      { id: "rogue", label: "ROGUE", model: "2960", preset: ["hostname ROGUE", "spanning-tree vlan 1 priority 0"] },
+    ],
+    links: [
+      ["s1", "GigabitEthernet0/1", "s2", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s2", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s2", "FastEthernet0/2"],
+      ["rogue", "GigabitEthernet0/1", "s2", "FastEthernet0/24"],
+    ],
+    start: "s1",
+  },
 ];
 
 export function findLab(id: string) {
@@ -1061,6 +1376,144 @@ const enterConfig = (host: string): Hint => [
 ];
 
 const HINTS: Record<string, Hint[]> = {
+  "ipv6-addressing": [
+    [...enterConfig("R1"), ["R1(config)#", "ipv6 unicast-routing"]],
+    [
+      ["R1(config)#", "interface g0/0"],
+      ["R1(config-if)#", "ipv6 address 2001:db8:acad:1::1/64"],
+      ["R1(config-if)#", "no shutdown"],
+    ],
+    [
+      ["R1(config-if)#", "interface g0/1"],
+      ["R1(config-if)#", "ipv6 address 2001:db8:acad:2::/64 eui-64"],
+      ["R1(config-if)#", "no shutdown"],
+      ["R1(config-if)#", "do show ipv6 interface brief"],
+    ],
+    [
+      ["R1(config-if)#", "interface g0/0"],
+      ["R1(config-if)#", "ipv6 address fe80::1 link-local"],
+      ["R1(config-if)#", "interface g0/1"],
+      ["R1(config-if)#", "ipv6 address fe80::1 link-local"],
+    ],
+    [
+      ["C:\\>", "ipconfig"],
+      ["", "— on PC2, run ipconfig and note its IPv6 address —"],
+      ["C:\\>", "ping 2001:db8:acad:2:..."],
+    ],
+  ],
+  "interface-troubleshoot": [
+    [
+      ["S1>", "enable"],
+      ["S1#", "show interfaces status"],
+    ],
+    [
+      ["S1#", "configure terminal"],
+      ["S1(config)#", "interface fa0/2"],
+      ["S1(config-if)#", "no shutdown"],
+    ],
+    [
+      ["S1(config-if)#", "interface g0/2"],
+      ["S1(config-if)#", "no speed"],
+      ["", "— on S2 —"],
+      ["S2(config)#", "interface g0/1"],
+      ["S2(config-if)#", "no speed"],
+    ],
+    [
+      ["S1#", "show interfaces g0/1"],
+      ["R1#", "show interfaces g0/0"],
+      ["S1(config)#", "interface g0/1"],
+      ["S1(config-if)#", "no duplex"],
+      ["S1(config-if)#", "no speed"],
+    ],
+    [
+      ["C:\\>", "ping 192.168.40.1"],
+      ["C:\\>", "ping 192.168.40.12"],
+      ["C:\\>", "ping 192.168.40.13"],
+    ],
+  ],
+  "vlans-trunks": [
+    [
+      ...enterConfig("S1"),
+      ["S1(config)#", "vlan 10"],
+      ["S1(config-vlan)#", "name SALES"],
+      ["S1(config-vlan)#", "vlan 20"],
+      ["S1(config-vlan)#", "name ENGINEERING"],
+      ["S1(config-vlan)#", "vlan 99"],
+      ["S1(config-vlan)#", "name NATIVE"],
+      ["", "— repeat on S2 —"],
+    ],
+    [
+      ["S1(config)#", "interface fa0/1"],
+      ["S1(config-if)#", "switchport mode access"],
+      ["S1(config-if)#", "switchport access vlan 10"],
+      ["S1(config-if)#", "interface fa0/2"],
+      ["S1(config-if)#", "switchport mode access"],
+      ["S1(config-if)#", "switchport access vlan 20"],
+      ["", "— repeat on S2 —"],
+    ],
+    [
+      ["S1(config)#", "interface fa0/1"],
+      ["S1(config-if)#", "switchport voice vlan 150"],
+      ["S1(config-if)#", "do show interfaces fa0/1 switchport"],
+    ],
+    [
+      ["S1(config)#", "interface g0/1"],
+      ["S1(config-if)#", "switchport mode trunk"],
+      ["S1(config-if)#", "switchport trunk native vlan 99"],
+      ["S1(config-if)#", "switchport trunk allowed vlan 10,20,99,150"],
+      ["", "— repeat on S2 —"],
+    ],
+    [
+      ["S1#", "show interfaces trunk"],
+      ["C:\\>", "ping 192.168.10.13"],
+    ],
+  ],
+  "discovery-protocols": [
+    [
+      ["S1>", "enable"],
+      ["S1#", "show cdp neighbors"],
+      ["S1#", "show cdp neighbors detail"],
+    ],
+    [
+      ...enterConfig("S2"),
+      ["S2(config)#", "interface fa0/1"],
+      ["S2(config-if)#", "no cdp enable"],
+    ],
+    [
+      ["S1(config)#", "lldp run"],
+      ["", "— repeat on R1 and S2 —"],
+    ],
+    [["S1#", "show lldp neighbors"]],
+    [
+      ["R1(config)#", "no cdp run"],
+      ["R1#", "show cdp"],
+    ],
+  ],
+  "stp-guards": [
+    [
+      ["S1>", "enable"],
+      ["S1#", "show spanning-tree"],
+    ],
+    [
+      ["S1#", "configure terminal"],
+      ["S1(config)#", "interface g0/1"],
+      ["S1(config-if)#", "spanning-tree guard root"],
+    ],
+    [
+      ["S1#", "show spanning-tree inconsistentports"],
+      ["S1#", "show spanning-tree"],
+    ],
+    [
+      ...enterConfig("S2"),
+      ["S2(config)#", "interface range fa0/1 - 2, fa0/24"],
+      ["S2(config-if-range)#", "spanning-tree portfast"],
+      ["S2(config-if-range)#", "spanning-tree bpduguard enable"],
+    ],
+    [
+      ["S2#", "show spanning-tree"],
+      ["C:\\>", "ping 192.168.60.12"],
+    ],
+  ],
   "mac-learning": [
     [
       ["S1>", "enable"],

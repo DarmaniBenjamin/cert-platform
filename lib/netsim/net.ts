@@ -39,7 +39,67 @@ function endAdminUp(t: Topology, end: LinkEnd) {
 export function physUp(t: Topology, dev: Device, ifc: Iface) {
   if (ifc.shutdown || ifc.errDisabled) return false;
   const peer = peerOf(t, dev.id, ifc.name);
-  return !!peer && endAdminUp(t, peer);
+  return !!peer && endAdminUp(t, peer) && linkMode(t, dev, ifc) !== null;
+}
+
+/* ---------- speed and duplex ---------- */
+
+type EndSettings = { max: number; speed: "auto" | "10" | "100" | "1000"; duplex: "auto" | "full" | "half" };
+
+function endSettings(t: Topology, end: LinkEnd): EndSettings | null {
+  const dev = t.devices[end.device];
+  if (!dev) return null;
+  if (dev.kind === "pc") return { max: 100, speed: "auto", duplex: "auto" };
+  const ifc = findIface(dev, end.iface);
+  if (!ifc || ifc.kind !== "ethernet") return null;
+  return { max: ifc.name.startsWith("Gigabit") ? 1000 : 100, speed: ifc.speed, duplex: ifc.duplex };
+}
+
+/** A port negotiates (autonegotiation) only when neither speed nor duplex is hard-coded. */
+const negotiates = (end: EndSettings) => end.speed === "auto" && end.duplex === "auto";
+
+export interface LinkMode {
+  speed: number;
+  duplex: "full" | "half";
+  /** Speed or duplex was settled by autonegotiation / parallel detection rather than configured. */
+  autoSpeed: boolean;
+  autoDuplex: boolean;
+  /** The other end of the link ended up with a different duplex. */
+  mismatch: boolean;
+  peerDuplex: "full" | "half";
+}
+
+function resolveDuplex(own: EndSettings, other: EndSettings, speed: number): "full" | "half" {
+  if (own.duplex !== "auto") return own.duplex;
+  // Both ends negotiating: full duplex. Otherwise parallel detection senses the
+  // speed but can't learn the duplex, so it falls back to half at 10/100 Mb/s.
+  if (negotiates(own) && negotiates(other)) return "full";
+  return speed >= 1000 ? "full" : "half";
+}
+
+/**
+ * Speed and duplex of a cabled Ethernet port, or null when the link can't come
+ * up (two hard-coded speeds that differ, or a speed the other end can't do).
+ */
+export function linkMode(t: Topology, dev: Device, ifc: Iface): LinkMode | null {
+  if (ifc.kind !== "ethernet") return { speed: 1000, duplex: "full", autoSpeed: false, autoDuplex: false, mismatch: false, peerDuplex: "full" };
+  const peer = peerOf(t, dev.id, ifc.name);
+  const own = endSettings(t, { device: dev.id, iface: ifc.name });
+  const other = peer ? endSettings(t, peer) : null;
+  if (!own || !other) return { speed: own?.max ?? 100, duplex: "full", autoSpeed: true, autoDuplex: true, mismatch: false, peerDuplex: "full" };
+  let speed: number;
+  if (own.speed !== "auto" && other.speed !== "auto") {
+    if (own.speed !== other.speed) return null;
+    speed = Number(own.speed);
+  } else if (own.speed !== "auto" || other.speed !== "auto") {
+    speed = Number(own.speed !== "auto" ? own.speed : other.speed);
+  } else {
+    speed = Math.min(own.max, other.max);
+  }
+  if (speed > own.max || speed > other.max) return null;
+  const duplex = resolveDuplex(own, other, speed);
+  const peerDuplex = resolveDuplex(other, own, speed);
+  return { speed, duplex, autoSpeed: own.speed === "auto", autoDuplex: own.duplex === "auto", mismatch: duplex !== peerDuplex, peerDuplex };
 }
 
 export function vlanExists(dev: Device, vlan: number) {

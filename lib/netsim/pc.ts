@@ -1,6 +1,7 @@
 import type { Device, Topology } from "./types";
 import { dhcpLease, findIface, peerOf, physUp, ping } from "./net";
 import { isIp, maskToPrefix } from "./util";
+import { format6, kindOf6, linkLocalFor, parse6, pcIpv6, ping6 } from "./ipv6";
 
 export const PC_PROMPT = "C:\\>";
 
@@ -9,11 +10,7 @@ function dashedMac(mac: string) {
 }
 
 function linkLocal(mac: string) {
-  const hex = mac.replace(/\./g, "").toLowerCase();
-  const first = (parseInt(hex.slice(0, 2), 16) ^ 0x02).toString(16).padStart(2, "0");
-  const eui = `${first}${hex.slice(2, 6)}fffe${hex.slice(6)}`;
-  const groups = eui.match(/.{4}/g)!.map((group) => group.replace(/^0+(?=.)/, ""));
-  return `fe80::${groups.join(":")}%12`;
+  return `${format6(linkLocalFor(mac))}%12`;
 }
 
 function mediaConnected(t: Topology, dev: Device) {
@@ -69,10 +66,13 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
   }
 
   const preferred = all ? "(Preferred)" : "";
+  const v6 = pcIpv6(t, dev);
+  if (v6.address) out.push(`   IPv6 Address. . . . . . . . . . . : ${format6(v6.address.value)}${preferred}`);
   out.push(`   Link-local IPv6 Address . . . . . : ${linkLocal(pc.mac)}${preferred}`);
+  const gateway6 = v6.gateway !== null ? `${format6(v6.gateway)}%12` : null;
 
   if (!pc.ip) {
-    out.push(`   Default Gateway . . . . . . . . . : `);
+    out.push(`   Default Gateway . . . . . . . . . : ${gateway6 ?? ""}`);
     return out;
   }
   if (pc.ip.startsWith("169.254.")) {
@@ -82,7 +82,9 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
   }
   out.push(
     `   Subnet Mask . . . . . . . . . . . : ${pc.mask || "0.0.0.0"}`,
-    `   Default Gateway . . . . . . . . . : ${pc.gateway}`
+    ...(gateway6
+      ? [`   Default Gateway . . . . . . . . . : ${gateway6}`, ...(pc.gateway ? [`                                       ${pc.gateway}`] : [])]
+      : [`   Default Gateway . . . . . . . . . : ${pc.gateway}`])
   );
 
   if (all) {
@@ -120,6 +122,8 @@ function windowsPing(t: Topology, dev: Device, args: string[]) {
     ];
   }
 
+  // Windows accepts a zone index on link-local addresses: fe80::1%12.
+  if (parse6(host.replace(/%\d+$/, "")) !== null) return windowsPing6(t, dev, host.replace(/%\d+$/, ""), count);
   if (!isIp(host)) {
     return [`Ping request could not find host ${host}. Please check the name and try again.`];
   }
@@ -172,6 +176,32 @@ function windowsPing(t: Topology, dev: Device, args: string[]) {
   return out;
 }
 
+function windowsPing6(t: Topology, dev: Device, host: string, count: number) {
+  const dst = parse6(host)!;
+  const shown = format6(dst);
+  const out = ["", `Pinging ${shown} with 32 bytes of data:`];
+  const stats = (received: number) => [
+    "",
+    `Ping statistics for ${shown}:`,
+    `    Packets: Sent = ${count}, Received = ${received}, Lost = ${count - received} (${Math.round(((count - received) / count) * 100)}% loss),`,
+  ];
+  if (!mediaConnected(t, dev)) {
+    out.push(...Array(count).fill("PING: transmit failed. General failure."), ...stats(0));
+    return out;
+  }
+  const result = ping6(t, dev, dst, kindOf6(dst) === "link-local" ? dev.pc!.ifaceName : undefined);
+  if (result.ok) {
+    out.push(...Array(count).fill(`Reply from ${shown}: time<1ms`), ...stats(count), "Approximate round trip times in milli-seconds:", "    Minimum = 0ms, Maximum = 0ms, Average = 0ms");
+  } else if (result.reason === "noroute") {
+    out.push(...Array(count).fill("PING: transmit failed. General failure."), ...stats(0));
+  } else if (result.reason === "firsthop") {
+    out.push(...Array(count).fill("Destination host unreachable."), ...stats(count));
+  } else {
+    out.push(...Array(count).fill("Request timed out."), ...stats(0));
+  }
+  return out;
+}
+
 function tracert(t: Topology, dev: Device, host?: string) {
   if (!host) {
     return [
@@ -179,6 +209,16 @@ function tracert(t: Topology, dev: Device, host?: string) {
       "Usage: tracert [-d] [-h maximum_hops] [-j host-list] [-w timeout]",
       "               [-R] [-S srcaddr] [-4] [-6] target_name",
     ];
+  }
+  if (parse6(host) !== null) {
+    const dst = parse6(host)!;
+    const result = ping6(t, dev, dst);
+    if (result.reason === "noroute" || !mediaConnected(t, dev)) return ["Unable to contact IP driver. General failure."];
+    const out = ["", `Tracing route to ${format6(dst)} over a maximum of 30 hops`, ""];
+    result.hops.forEach((hop, index) => out.push(`  ${index + 1}    <1 ms    <1 ms    <1 ms  ${hop}`));
+    if (!result.ok) for (let hop = result.hops.length + 1; hop <= 30; hop++) out.push(`${String(hop).padStart(3)}     *        *        *     Request timed out.`);
+    out.push("", "Trace complete.");
+    return out;
   }
   if (!isIp(host)) return [`Unable to resolve target system name ${host}.`];
   if (!mediaConnected(t, dev) || !dev.pc!.ip) return ["Unable to contact IP driver. General failure."];

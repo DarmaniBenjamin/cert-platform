@@ -1,6 +1,7 @@
 import type { Device, IosConfig, IosDevice, IosSession, Pending, Topology } from "../types";
 import { MODELS, capabilities } from "../catalog";
 import { isIp } from "../util";
+import { isIpv6, parsePrefix6 } from "../ipv6";
 
 export interface Ctx {
   t: Topology;
@@ -33,6 +34,8 @@ export type Param =
   | { type: "word" }
   | { type: "line" }
   | { type: "ip" }
+  | { type: "ipv6" }
+  | { type: "ipv6prefix" }
   | { type: "num"; min: number; max: number }
   | { type: "iface"; create?: boolean };
 
@@ -115,6 +118,10 @@ function paramLabel(param: Param) {
       return "LINE";
     case "ip":
       return "A.B.C.D";
+    case "ipv6":
+      return "X:X:X:X::X";
+    case "ipv6prefix":
+      return "X:X:X:X::X/<0-128>";
     case "num":
       return `<${param.min}-${param.max}>`;
     case "iface":
@@ -131,6 +138,10 @@ function matchParam(dev: Device, param: Param, tokens: Token[], index: number, r
       return { value: raw.slice(tokens[index].start).trimEnd(), consumed: tokens.length - index };
     case "ip":
       return isIp(token) ? { value: token, consumed: 1 } : null;
+    case "ipv6":
+      return isIpv6(token) ? { value: token.toLowerCase(), consumed: 1 } : null;
+    case "ipv6prefix":
+      return parsePrefix6(token) ? { value: token.toLowerCase(), consumed: 1 } : null;
     case "num": {
       if (!/^\d+$/.test(token)) return null;
       const value = Number(token);

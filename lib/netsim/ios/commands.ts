@@ -24,7 +24,19 @@ import { parseIfaceName } from "./parser";
 import { defaultSwitchport } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
 import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
-import { members, poName, showEtherchannelSummary, showSpanningTree, showSpanningTreeRoot } from "../l2proto";
+import { members, poName, showEtherchannelSummary, showInconsistentPorts, showSpanningTree, showSpanningTreeRoot } from "../l2proto";
+import {
+  format6,
+  kindOf6,
+  parse6,
+  parsePrefix6,
+  networkOf6,
+  ping6,
+  showIpv6Interface,
+  showIpv6InterfaceBrief,
+  showIpv6Neighbors,
+  showIpv6Route,
+} from "../ipv6";
 import { showIpOspf, showOspfInterfaceBrief, showOspfNeighbor, showStandby, showStandbyBrief } from "../l3proto";
 import type { ChannelMode, Hsrp } from "../types";
 import { defaultSecurity, showPortSecurity, showPortSecurityAddress, showPortSecurityInterface } from "../portsec";
@@ -41,6 +53,7 @@ import {
   showIpProtocols,
   showIpRoute,
   showMacTable, showMacCount, showMacAging,
+  showCdp, showLldp, showLldpNeighbors, showSwitchport,
   showProtocols,
   showRunning,
   showRunningInterface,
@@ -59,6 +72,8 @@ const WORD: Param = { type: "word" };
 const LINE: Param = { type: "line" };
 const IP: Param = { type: "ip" };
 const IFACE: Param = { type: "iface" };
+const IPV6: Param = { type: "ipv6" };
+const IPV6_PREFIX: Param = { type: "ipv6prefix" };
 const num = (min: number, max: number): Param => ({ type: "num", min, max });
 
 /* ---------- helpers ---------- */
@@ -286,8 +301,33 @@ function unknownHost(c: Ctx, host: string) {
   c.out.push("% Unrecognized host or address, or protocol not running.", "");
 }
 
+function iosPing6(c: Ctx, target: string) {
+  const dst = parse6(target)!;
+  const shown = format6(dst, true);
+  c.out.push("Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${shown}, timeout is 2 seconds:`);
+  if (kindOf6(dst) === "link-local") {
+    c.out.push("% Link-local destination requires an output interface (not supported in this lab)", "");
+    return;
+  }
+  const result = ping6(c.t, c.dev, dst);
+  if (result.reason === "noroute") {
+    c.out.splice(c.out.length - 2, 2, "% No valid route for destination", "");
+    return;
+  }
+  if (result.ok) {
+    c.out.push(
+      result.ndMiss ? ".!!!!" : "!!!!!",
+      `Success rate is ${result.ndMiss ? "80 percent (4/5)" : "100 percent (5/5)"}, round-trip min/avg/max = 0/0/1 ms`,
+      ""
+    );
+  } else {
+    c.out.push(".....", "Success rate is 0 percent (0/5)", "");
+  }
+}
+
 function iosPing(c: Ctx) {
   const target = c.args[0];
+  if (parse6(target) !== null) return iosPing6(c, target);
   if (!isIp(target)) return unknownHost(c, target);
 
   const result = ping(c.t, c.dev, target);
@@ -310,6 +350,15 @@ function iosPing(c: Ctx) {
 
 function iosTraceroute(c: Ctx) {
   const target = c.args[0];
+  if (parse6(target) !== null) {
+    const dst = parse6(target)!;
+    const result = ping6(c.t, c.dev, dst);
+    c.out.push("Type escape sequence to abort.", `Tracing the route to ${format6(dst, true)}`, "");
+    result.hops.forEach((hop, index) => c.out.push(`  ${index + 1} ${parse6(hop) !== null ? format6(parse6(hop)!, true) : hop} 0 msec 0 msec 0 msec`));
+    if (!result.ok) for (let hop = result.hops.length + 1; hop <= 30; hop++) c.out.push(`  ${hop}  *  *  *`);
+    c.out.push("");
+    return;
+  }
   if (!isIp(target)) return unknownHost(c, target);
 
   const result = ping(c.t, c.dev, target);
@@ -448,7 +497,26 @@ const showNode: Node = k("show", "Show running system information", {
     }),
     k("arp", "ARP table", { run: (c) => c.out.push(...showArp(c.t, c.dev)) }),
     k("cdp", "CDP information", {
+      run: (c) => c.out.push(...showCdp(c.dev)),
       children: [
+        k("entry", "Information for specific neighbor entry", {
+          children: [
+            p(WORD, "Name of CDP neighbor entry, * for all", {
+              run: (c) => {
+                const all = showCdpNeighbors(c.t, c.dev, true);
+                if (all[0]?.startsWith("%")) return void c.out.push(...all);
+                const blocks: string[][] = [];
+                for (const line of all) {
+                  if (line.startsWith("Device ID:")) blocks.push([]);
+                  blocks[blocks.length - 1]?.push(line);
+                }
+                const name = c.args[0];
+                const match = blocks.filter((block) => name === "*" || block[0].slice(11).toLowerCase() === name.toLowerCase());
+                c.out.push(...match.flatMap((block) => ["", ...block]));
+              },
+            }),
+          ],
+        }),
         k("neighbors", "CDP neighbor entries", {
           run: (c) => c.out.push(...showCdpNeighbors(c.t, c.dev, false)),
           children: [k("detail", "Show detailed information", { run: (c) => c.out.push(...showCdpNeighbors(c.t, c.dev, true)) })],
@@ -465,8 +533,12 @@ const showNode: Node = k("show", "Show running system information", {
         for (const ifc of c.cfg.ifaces) c.out.push(...showInterface(c.t, c.dev, ifc));
       },
       children: [
-        p(IFACE, "", { run: (c) => c.out.push(...showInterface(c.t, c.dev, findIface(c.dev, c.args[0])!)) }),
+        p(IFACE, "", {
+          run: (c) => c.out.push(...showInterface(c.t, c.dev, findIface(c.dev, c.args[0])!)),
+          children: [k("switchport", "Show interface switchport information", { only: "switch", run: (c) => c.out.push(...showSwitchport(c.t, c.dev, c.args[0])) })],
+        }),
         k("status", "Show interface line status", { only: "switch", run: (c) => c.out.push(...showInterfacesStatus(c.t, c.dev)) }),
+        k("switchport", "Show interface switchport information", { only: "switch", run: (c) => c.out.push(...showSwitchport(c.t, c.dev)) }),
         k("trunk", "Show interface trunk information", { only: "switch", run: (c) => c.out.push(...showInterfacesTrunk(c.t, c.dev)) }),
       ],
     }),
@@ -565,10 +637,33 @@ const showNode: Node = k("show", "Show running system information", {
         }),
       ],
     }),
+    k("ipv6", "IPv6 information", {
+      children: [
+        k("interface", "IPv6 interface status and configuration", {
+          run: (c) => c.out.push(...showIpv6Interface(c.t, c.dev)),
+          children: [
+            k("brief", "Brief summary of IPv6 status and configuration", { run: (c) => c.out.push(...showIpv6InterfaceBrief(c.t, c.dev)) }),
+            p(IFACE, "", { run: (c) => c.out.push(...showIpv6Interface(c.t, c.dev, c.args[0])) }),
+          ],
+        }),
+        k("neighbors", "Show IPv6 neighbor cache entries", { run: (c) => c.out.push(...showIpv6Neighbors(c.dev)) }),
+        k("route", "Show IPv6 route table entries", { run: (c) => c.out.push(...showIpv6Route(c.t, c.dev)) }),
+      ],
+    }),
+    k("lldp", "LLDP information", {
+      run: (c) => c.out.push(...showLldp(c.dev)),
+      children: [
+        k("neighbors", "LLDP neighbor entries", {
+          run: (c) => c.out.push(...showLldpNeighbors(c.t, c.dev, false)),
+          children: [k("detail", "Show detailed information", { run: (c) => c.out.push(...showLldpNeighbors(c.t, c.dev, true)) })],
+        }),
+      ],
+    }),
     k("spanning-tree", "Spanning tree topology", {
       only: "switch",
       run: (c) => c.out.push(...showSpanningTree(c.dev)),
       children: [
+        k("inconsistentports", "Show inconsistent port state", { run: (c) => c.out.push(...showInconsistentPorts(c.dev)) }),
         k("root", "Report on the root bridge", { run: (c) => c.out.push(...showSpanningTreeRoot(c.dev)) }),
         k("vlan", "VLAN Switch Spanning Trees", {
           children: [p(num(1, 4094), "Spanning tree VLAN ID", { run: (c) => c.out.push(...showSpanningTree(c.dev, Number(c.args[0]))) })],
@@ -732,7 +827,10 @@ const execRoots: Node[] = [
   k("logout", "Exit from the EXEC", { run: (c) => c.logout() }),
   k("ping", "Send echo messages", {
     run: (c) => { c.out.push("% Incomplete command.", ""); },
-    children: [p(WORD, "Ping destination address or hostname", { run: iosPing })],
+    children: [
+      k("ipv6", "IPv6 echo", { children: [p(IPV6, "Ping destination address", { run: (c) => iosPing6(c, c.args[0]) })] }),
+      p(WORD, "Ping destination address or hostname", { run: iosPing }),
+    ],
   }),
   k("reload", "Halt and perform a cold restart", { priv: true, run: reload }),
   showNode,
@@ -1118,10 +1216,76 @@ function removeVlan(c: Ctx) {
 
 const aclNumber: Param = { type: "word" };
 
+function addRoute6(c: Ctx, target: { nextHop?: string; exitIface?: string }, distance = 1) {
+  const parsed = parsePrefix6(c.args[0])!;
+  const network = format6(networkOf6(parsed.value, parsed.prefix));
+  const routes = (c.cfg.ipv6Routes ??= []);
+  const same = (route: (typeof routes)[number]) =>
+    route.network === network && route.prefix === parsed.prefix && route.nextHop === target.nextHop && route.exitIface === target.exitIface;
+  if (c.neg) {
+    c.cfg.ipv6Routes = routes.filter((route) => !(route.network === network && route.prefix === parsed.prefix && (!target.nextHop || route.nextHop === target.nextHop)));
+    return;
+  }
+  if (target.nextHop && kindOf6(parse6(target.nextHop)!) === "link-local" && !target.exitIface) {
+    c.out.push("% Interface has to be specified for a link-local nexthop");
+    return;
+  }
+  const existing = routes.find(same);
+  if (existing) existing.distance = distance;
+  else routes.push({ network, prefix: parsed.prefix, ...target, distance });
+}
+
+function route6Targets(): Node[] {
+  const dist = (target: (c: Ctx) => { nextHop?: string; exitIface?: string }, index: number) =>
+    p(num(1, 254), "Administrative distance", { run: (c) => addRoute6(c, target(c), Number(c.args[index])) });
+  return [
+    p(IPV6, "IPv6 address of next-hop", {
+      run: (c) => addRoute6(c, { nextHop: format6(parse6(c.args[1])!) }),
+      children: [dist((c) => ({ nextHop: format6(parse6(c.args[1])!) }), 2)],
+    }),
+    p(IFACE, "Outgoing interface", {
+      run: (c) => addRoute6(c, { exitIface: c.args[1] }),
+      children: [
+        p(IPV6, "IPv6 address of next-hop", {
+          run: (c) => addRoute6(c, { exitIface: c.args[1], nextHop: format6(parse6(c.args[2])!) }),
+          children: [dist((c) => ({ exitIface: c.args[1], nextHop: format6(parse6(c.args[2])!) }), 3)],
+        }),
+        dist((c) => ({ exitIface: c.args[1] }), 2),
+      ],
+    }),
+  ];
+}
+
 const globalRoots: Node[] = [
+  k("cdp", "Global CDP configuration subcommands", {
+    children: [k("run", "Enable CDP", { run: (c) => { c.cfg.cdpRun = c.neg ? false : undefined; } })],
+  }),
+  k("lldp", "Global LLDP configuration subcommands", {
+    children: [k("run", "Enable LLDP", { run: (c) => { c.cfg.lldpRun = c.neg ? undefined : true; } })],
+  }),
+  k("ipv6", "Global IPv6 configuration commands", {
+    children: [
+      k("unicast-routing", "Enable unicast routing", {
+        only: "routing",
+        run: (c) => { c.cfg.ipv6Routing = c.neg ? undefined : true; },
+      }),
+      k("route", "Configure static routes", {
+        only: "routing",
+        children: [p(IPV6_PREFIX, "IPv6 prefix", { runNo: (c) => addRoute6(c, {}), children: route6Targets() })],
+      }),
+    ],
+  }),
   k("spanning-tree", "Spanning Tree Subsystem", {
     only: "switch",
     children: [
+      k("portfast", "Spanning tree portfast options", {
+        children: [
+          k("default", "Enable portfast by default on all access ports", { run: (c) => { c.cfg.portfastDefault = c.neg ? undefined : true; } }),
+          k("bpduguard", "Enable BPDU guard by default on all portfast ports", {
+            children: [k("default", "Enable bpdu guard by default on all portfast ports", { run: (c) => { c.cfg.bpduGuardDefault = c.neg ? undefined : true; } })],
+          }),
+        ],
+      }),
       k("mode", "Spanning tree operating mode", {
         runNo: (c) => { c.cfg.stpMode = undefined; },
         children: [
@@ -1585,6 +1749,48 @@ function setIpAddress(c: Ctx) {
   }
 }
 
+function setIpv6(c: Ctx, change: (v6: NonNullable<Iface["ipv6"]>, ifc: Iface) => void) {
+  for (const ifc of selected(c)) {
+    if (ifc.switchport) {
+      c.out.push("% IPv6 addresses may not be configured on L2 links.");
+      continue;
+    }
+    ifc.ipv6 ??= { addrs: [] };
+    change(ifc.ipv6, ifc);
+    if (!ifc.ipv6.addrs.length && !ifc.ipv6.enabled && !ifc.ipv6.autoconfig) ifc.ipv6 = undefined;
+  }
+}
+
+function setIpv6Address(c: Ctx, eui: boolean) {
+  const parsed = parsePrefix6(c.args[0])!;
+  const kind = kindOf6(parsed.value);
+  if (kind === "multicast" || kind === "unspecified" || kind === "loopback") {
+    c.out.push(`% Invalid address ${format6(parsed.value, true)}`);
+    return;
+  }
+  if (eui && parsed.prefix > 64) {
+    c.out.push("% Prefix length must be 64 or less for EUI-64 addresses");
+    return;
+  }
+  const addr = format6(eui ? networkOf6(parsed.value, parsed.prefix) : parsed.value);
+  setIpv6(c, (v6) => {
+    v6.addrs = v6.addrs.filter((item) => !(item.addr === addr && item.prefix === parsed.prefix && !item.linkLocal));
+    if (!c.neg) v6.addrs.push({ addr, prefix: parsed.prefix, ...(eui ? { eui64: true } : {}) });
+  });
+}
+
+function setIpv6LinkLocal(c: Ctx) {
+  const value = parse6(c.args[0])!;
+  if (kindOf6(value) !== "link-local") {
+    c.out.push("% Invalid link-local address");
+    return;
+  }
+  setIpv6(c, (v6) => {
+    v6.addrs = v6.addrs.filter((item) => !item.linkLocal);
+    if (!c.neg) v6.addrs.push({ addr: format6(value), prefix: 64, linkLocal: true });
+  });
+}
+
 function setSwitchportMode(c: Ctx, mode: "access" | "trunk" | "dynamic auto" | "dynamic desirable") {
   for (const ifc of selected(c)) {
     const sp = ifc.switchport!;
@@ -1822,6 +2028,36 @@ const ifaceRoots: Node[] = [
       }),
     ],
   }),
+  k("cdp", "CDP interface subcommands", {
+    avail: isEthernet,
+    children: [k("enable", "Enable CDP on interface", { run: (c) => { for (const ifc of selected(c)) ifc.cdp = c.neg ? false : undefined; } })],
+  }),
+  k("lldp", "LLDP interface subcommands", {
+    avail: isEthernet,
+    children: [
+      k("transmit", "Enable LLDP transmission on interface", { run: (c) => { for (const ifc of selected(c)) ifc.lldpTx = c.neg ? false : undefined; } }),
+      k("receive", "Enable LLDP reception on interface", { run: (c) => { for (const ifc of selected(c)) ifc.lldpRx = c.neg ? false : undefined; } }),
+    ],
+  }),
+  k("ipv6", "IPv6 interface subcommands", {
+    avail: isL3,
+    children: [
+      k("address", "Configure IPv6 address on interface", {
+        runNo: (c) => { for (const ifc of selected(c)) if (ifc.ipv6) ifc.ipv6.addrs = []; },
+        children: [
+          k("autoconfig", "Obtain address using autoconfiguration", { run: (c) => setIpv6(c, (v6) => { v6.autoconfig = c.neg ? undefined : true; }) }),
+          p(IPV6_PREFIX, "IPv6 prefix", {
+            run: (c) => setIpv6Address(c, false),
+            children: [k("eui-64", "Use eui-64 interface identifier", { run: (c) => setIpv6Address(c, true) })],
+          }),
+          p(IPV6, "IPv6 link-local address", {
+            children: [k("link-local", "Use link-local address", { run: setIpv6LinkLocal })],
+          }),
+        ],
+      }),
+      k("enable", "Enable IPv6 on interface", { run: (c) => setIpv6(c, (v6) => { v6.enabled = c.neg ? undefined : true; }) }),
+    ],
+  }),
   k("shutdown", "Shutdown the selected interface", { run: (c) => setShutdown(c, !c.neg) }),
   k("spanning-tree", "Spanning Tree Subsystem", {
     avail: isSwitchport,
@@ -1831,6 +2067,21 @@ const ifaceRoots: Node[] = [
         children: [
           k("disable", "Disable BPDU guard for this interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduGuard = false; } }),
           k("enable", "Enable BPDU guard for this interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduGuard = !c.neg; } }),
+        ],
+      }),
+      k("bpdufilter", "Don't send or receive BPDUs on this interface", {
+        runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduFilter = undefined; },
+        children: [
+          k("disable", "Disable BPDU filtering for this interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduFilter = undefined; } }),
+          k("enable", "Enable BPDU filtering for this interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.bpduFilter = c.neg ? undefined : true; } }),
+        ],
+      }),
+      k("guard", "Change an interface's spanning tree guard mode", {
+        runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.guard = undefined; },
+        children: [
+          k("loop", "Set guard mode to loop guard on interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.guard = c.neg ? undefined : "loop"; } }),
+          k("none", "Set guard mode to none", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.guard = undefined; } }),
+          k("root", "Set guard mode to root guard on interface", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.guard = c.neg ? undefined : "root"; } }),
         ],
       }),
       k("cost", "Change an interface's spanning tree port path cost", {
@@ -1907,6 +2158,25 @@ const ifaceRoots: Node[] = [
             ],
           }),
           k("trunk", "Set trunking mode to TRUNK unconditionally", { run: (c) => setSwitchportMode(c, "trunk") }),
+        ],
+      }),
+      k("voice", "Voice appliance attributes", {
+        children: [
+          k("vlan", "Vlan for voice traffic", {
+            runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.voiceVlan = undefined; },
+            children: [
+              p(num(1, 4094), "Vlan for voice traffic", {
+                run: (c) => {
+                  const id = Number(c.args[0]);
+                  if (!c.neg && !vlanExists(c.dev, id)) {
+                    c.out.push(`% Voice VLAN does not exist. Creating vlan ${id}`);
+                    ensureVlan(c, id);
+                  }
+                  for (const ifc of selected(c)) ifc.switchport!.voiceVlan = c.neg ? undefined : id;
+                },
+              }),
+            ],
+          }),
         ],
       }),
       k("nonegotiate", "Device will not engage in negotiation protocol on this interface", {

@@ -1,5 +1,5 @@
 import type { ChannelMode, Device, Iface, StpPort, StpVlan, Topology } from "./types";
-import { findIface, peerOf, physUp, portInVlan, vlanExists } from "./net";
+import { findIface, isTrunk, peerOf, physUp, portInVlan, vlanExists } from "./net";
 
 /* ---------- EtherChannel ---------- */
 
@@ -167,7 +167,8 @@ function logicalPortsInVlan(t: Topology, dev: Device, vlan: number): Lp[] {
     const peerDev = end ? t.devices[end.device] : undefined;
     const remote = peerDev?.ios ? findIface(peerDev, end!.iface) : undefined;
     let peer: Lp["peer"];
-    if (peerDev?.kind === "switch" && remote?.switchport && vlanExists(peerDev, vlan)) {
+    // BPDU filter on either end: no BPDUs cross the link, so STP doesn't see the neighbor.
+    if (peerDev?.kind === "switch" && remote?.switchport && vlanExists(peerDev, vlan) && !phys.switchport?.bpduFilter && !remote.switchport.bpduFilter) {
       const remoteLogical = logicalPort(peerDev, remote);
       if (portInVlan(remoteLogical, vlan)) peer = { dev: peerDev, port: remoteLogical };
     }
@@ -185,90 +186,128 @@ export function recomputeStp(t: Topology) {
 
   for (const vlan of vlans) {
     const nodes = switches.filter((sw) => vlanExists(sw, vlan));
-    const ports = new Map<string, Lp[]>(nodes.map((sw) => [sw.id, logicalPortsInVlan(t, sw, vlan)]));
     const bid = (dev: Device): Bid => [bridgePriority(dev, vlan) + vlan, bridgeMac(dev)];
+    // Root guard: a guarded port that would become a root port is cut off
+    // (root-inconsistent) and the election runs again without that link.
+    const inconsistent = new Set<string>();
+    const key = (dev: Device, port: Iface) => `${dev.id}|${port.name}`;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const all = new Map<string, Lp[]>(nodes.map((sw) => [sw.id, logicalPortsInVlan(t, sw, vlan)]));
+      const ports = new Map<string, Lp[]>(
+        nodes.map((sw) => [
+          sw.id,
+          all.get(sw.id)!.map((lp) => (lp.peer && (inconsistent.has(key(sw, lp.port)) || inconsistent.has(key(lp.peer.dev, lp.peer.port))) ? { ...lp, peer: undefined } : lp)),
+        ])
+      );
+      let violated = false;
 
-    // Components of switches joined by links in this VLAN.
-    const seen = new Set<string>();
-    for (const start of nodes) {
-      if (seen.has(start.id)) continue;
-      const component: Device[] = [];
-      const queue = [start];
-      seen.add(start.id);
-      while (queue.length) {
-        const sw = queue.shift()!;
-        component.push(sw);
-        for (const lp of ports.get(sw.id) ?? []) {
-          if (lp.peer && !seen.has(lp.peer.dev.id) && ports.has(lp.peer.dev.id)) {
-            seen.add(lp.peer.dev.id);
-            queue.push(lp.peer.dev);
-          }
-        }
-      }
-
-      const root = component.reduce((best, sw) => (cmpBid(bid(sw), bid(best)) < 0 ? sw : best));
-      const cost = new Map<string, number>(component.map((sw) => [sw.id, sw === root ? 0 : Infinity]));
-      for (let round = 0; round < component.length; round++) {
-        for (const sw of component) {
+      // Components of switches joined by links in this VLAN.
+      const seen = new Set<string>();
+      for (const start of nodes) {
+        if (seen.has(start.id)) continue;
+        const component: Device[] = [];
+        const queue = [start];
+        seen.add(start.id);
+        while (queue.length) {
+          const sw = queue.shift()!;
+          component.push(sw);
           for (const lp of ports.get(sw.id) ?? []) {
-            if (!lp.peer) continue;
-            const via = cost.get(lp.peer.dev.id)! + portCost(sw, lp.port);
-            if (via < cost.get(sw.id)!) cost.set(sw.id, via);
-          }
-        }
-      }
-
-      const rootPort = new Map<string, Lp>();
-      for (const sw of component) {
-        if (sw === root) continue;
-        let best: { lp: Lp; key: [number, Bid, number, number] } | null = null;
-        for (const lp of ports.get(sw.id) ?? []) {
-          if (!lp.peer) continue;
-          const key: [number, Bid, number, number] = [
-            cost.get(lp.peer.dev.id)! + portCost(sw, lp.port),
-            bid(lp.peer.dev),
-            portId(lp.peer.port, lp.peer.dev),
-            portId(lp.port, sw),
-          ];
-          const better =
-            !best ||
-            key[0] - best.key[0] ||
-            cmpBid(key[1], best.key[1]) ||
-            key[2] - best.key[2] ||
-            key[3] - best.key[3];
-          if (!best || (better as number) < 0) best = { lp, key };
-        }
-        if (best) rootPort.set(sw.id, best.lp);
-      }
-
-      for (const sw of component) {
-        const record: StpVlan = {
-          rootPriority: bid(root)[0],
-          rootMac: bid(root)[1],
-          rootCost: cost.get(sw.id)!,
-          rootPort: rootPort.get(sw.id)?.port.name,
-          priority: bid(sw)[0],
-          mac: bid(sw)[1],
-          ports: {},
-        };
-        for (const lp of ports.get(sw.id) ?? []) {
-          const base = { cost: portCost(sw, lp.port), priority: portPriority(lp.port), number: portNumber(sw, lp.port), edge: !!lp.phys.switchport?.portfast };
-          let role: StpPort["role"] = "Desg";
-          if (lp.peer) {
-            if (rootPort.get(sw.id) === lp) role = "Root";
-            else {
-              const mine: [number, Bid, number] = [cost.get(sw.id)!, bid(sw), portId(lp.port, sw)];
-              const theirs: [number, Bid, number] = [cost.get(lp.peer.dev.id)!, bid(lp.peer.dev), portId(lp.peer.port, lp.peer.dev)];
-              const order = mine[0] - theirs[0] || cmpBid(mine[1], theirs[1]) || mine[2] - theirs[2];
-              if (order > 0) role = lp.peer.dev === sw ? "Back" : "Altn";
+            if (lp.peer && !seen.has(lp.peer.dev.id) && ports.has(lp.peer.dev.id)) {
+              seen.add(lp.peer.dev.id);
+              queue.push(lp.peer.dev);
             }
           }
-          record.ports[lp.port.name] = { ...base, role, state: role === "Altn" || role === "Back" ? "BLK" : "FWD" };
         }
-        sw.stp![vlan] = record;
+
+        const root = component.reduce((best, sw) => (cmpBid(bid(sw), bid(best)) < 0 ? sw : best));
+        const cost = new Map<string, number>(component.map((sw) => [sw.id, sw === root ? 0 : Infinity]));
+        for (let round = 0; round < component.length; round++) {
+          for (const sw of component) {
+            for (const lp of ports.get(sw.id) ?? []) {
+              if (!lp.peer) continue;
+              const via = cost.get(lp.peer.dev.id)! + portCost(sw, lp.port);
+              if (via < cost.get(sw.id)!) cost.set(sw.id, via);
+            }
+          }
+        }
+
+        const rootPort = new Map<string, Lp>();
+        for (const sw of component) {
+          if (sw === root) continue;
+          let best: { lp: Lp; key: [number, Bid, number, number] } | null = null;
+          for (const lp of ports.get(sw.id) ?? []) {
+            if (!lp.peer) continue;
+            const key: [number, Bid, number, number] = [
+              cost.get(lp.peer.dev.id)! + portCost(sw, lp.port),
+              bid(lp.peer.dev),
+              portId(lp.peer.port, lp.peer.dev),
+              portId(lp.port, sw),
+            ];
+            const better =
+              !best ||
+              key[0] - best.key[0] ||
+              cmpBid(key[1], best.key[1]) ||
+              key[2] - best.key[2] ||
+              key[3] - best.key[3];
+            if (!best || (better as number) < 0) best = { lp, key };
+          }
+          if (best) rootPort.set(sw.id, best.lp);
+        }
+
+        for (const sw of component) {
+          const lp = rootPort.get(sw.id);
+          if (lp && portGuard(sw, lp) === "root") {
+            inconsistent.add(key(sw, lp.port));
+            violated = true;
+          }
+        }
+        if (violated) continue;
+
+        for (const sw of component) {
+          const record: StpVlan = {
+            rootPriority: bid(root)[0],
+            rootMac: bid(root)[1],
+            rootCost: cost.get(sw.id)!,
+            rootPort: rootPort.get(sw.id)?.port.name,
+            priority: bid(sw)[0],
+            mac: bid(sw)[1],
+            ports: {},
+          };
+          for (const lp of ports.get(sw.id) ?? []) {
+            const base = { cost: portCost(sw, lp.port), priority: portPriority(lp.port), number: portNumber(sw, lp.port), edge: isEdge(sw, lp.phys) };
+            if (inconsistent.has(key(sw, lp.port))) {
+              record.ports[lp.port.name] = { ...base, role: "Desg", state: "BKN", rootInconsistent: true };
+              continue;
+            }
+            let role: StpPort["role"] = "Desg";
+            if (lp.peer) {
+              if (rootPort.get(sw.id) === lp) role = "Root";
+              else {
+                const mine: [number, Bid, number] = [cost.get(sw.id)!, bid(sw), portId(lp.port, sw)];
+                const theirs: [number, Bid, number] = [cost.get(lp.peer.dev.id)!, bid(lp.peer.dev), portId(lp.peer.port, lp.peer.dev)];
+                const order = mine[0] - theirs[0] || cmpBid(mine[1], theirs[1]) || mine[2] - theirs[2];
+                if (order > 0) role = lp.peer.dev === sw ? "Back" : "Altn";
+              }
+            }
+            record.ports[lp.port.name] = { ...base, role, state: role === "Altn" || role === "Back" ? "BLK" : "FWD" };
+          }
+          sw.stp![vlan] = record;
+        }
       }
+      if (!violated) break;
     }
   }
+}
+
+/** PortFast: configured on the port, or "spanning-tree portfast default" on an access port. */
+export function isEdge(dev: Device, port: Iface) {
+  const sp = port.switchport;
+  if (!sp) return false;
+  return sp.portfast || (!!dev.ios?.cfg.portfastDefault && !isTrunk(port));
+}
+
+function portGuard(dev: Device, lp: Lp) {
+  return lp.phys.switchport?.guard ?? lp.port.switchport?.guard;
 }
 
 /** False when STP has this (logical) port blocking in the VLAN. */
@@ -283,7 +322,8 @@ export function applyBpduGuard(t: Topology) {
   for (const dev of Object.values(t.devices)) {
     if (dev.kind !== "switch" || !dev.ios) continue;
     for (const port of dev.ios.cfg.ifaces) {
-      if (!port.switchport?.bpduGuard || port.errDisabled || !physUp(t, dev, port)) continue;
+      const guarded = port.switchport?.bpduGuard || (dev.ios.cfg.bpduGuardDefault && isEdge(dev, port));
+      if (!guarded || port.switchport?.bpduFilter || port.errDisabled || !physUp(t, dev, port)) continue;
       const end = peerOf(t, dev.id, port.name);
       const peerDev = end ? t.devices[end.device] : undefined;
       const remote = peerDev?.ios ? findIface(peerDev, end!.iface) : undefined;
@@ -347,12 +387,29 @@ export function showSpanningTree(dev: Device, only?: number) {
     for (const port of order) {
       const p = record.ports[port.name];
       out.push(
-        `${short(port.name).padEnd(20)}${p.role} ${p.state} ${String(p.cost).padEnd(10)}${`${p.priority}.${p.number}`.padEnd(9)}P2p${p.edge ? " Edge" : ""}`
+        `${short(port.name).padEnd(20)}${p.role} ${p.state === "BKN" ? "BKN*" : `${p.state} `}${String(p.cost).padEnd(p.state === "BKN" ? 9 : 10)}${`${p.priority}.${p.number}`.padEnd(9)}P2p${p.edge ? " Edge" : ""}${p.rootInconsistent ? " *ROOT_Inc" : ""}`
       );
     }
     out.push("");
   }
   if (!out.length) return only === undefined ? ["No spanning tree instance exists."] : [`Spanning tree instance(s) for vlan ${only} does not exist.`];
+  return out;
+}
+
+export function showInconsistentPorts(dev: Device) {
+  const out = [
+    "Name                 Interface                Inconsistency",
+    "-------------------- ------------------------ ------------------",
+  ];
+  let count = 0;
+  for (const vlan of Object.keys(dev.stp ?? {}).map(Number).sort((a, b) => a - b)) {
+    for (const [name, port] of Object.entries(dev.stp![vlan].ports)) {
+      if (!port.rootInconsistent) continue;
+      count++;
+      out.push(`${vlanLabel(vlan).padEnd(21)}${name.padEnd(25)}Root Inconsistent`);
+    }
+  }
+  out.push("", `Number of inconsistent ports (segments) in the system : ${count}`, "");
   return out;
 }
 
