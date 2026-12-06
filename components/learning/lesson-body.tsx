@@ -6,6 +6,7 @@ import { parseLabTasks, referencedTasks, type ClientLesson, type PublicSection }
 import { LessonContent, TaskCard, type Answers, type LessonApi, type LessonLabView } from "@/components/learning/lesson-content";
 import { LessonLabPanel, useLessonLab, type LessonLabState, type LessonMode, type SavedLab } from "@/components/learning/lesson-lab";
 import { answersKey, useStored, writeStored } from "@/components/learning/lesson-store";
+import { SoundToggle } from "@/components/ui/sounds";
 
 export type LessonData = ClientLesson;
 
@@ -93,8 +94,11 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
   const percent = Math.round((done / total) * 100);
   return (
     <div className="mt-6">
-      <div className="flex items-center justify-between text-xs text-muted">
-        <span>Lesson checkpoints</span>
+      <div className="flex items-center justify-between gap-3 text-xs text-muted">
+        <span className="flex items-center gap-3">
+          Lesson checkpoints
+          <SoundToggle />
+        </span>
         <span className="font-semibold text-foreground">
           {done}/{total}
         </span>

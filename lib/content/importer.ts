@@ -1,0 +1,290 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import type { AdminUser } from "@/lib/admin-auth";
+import { recordAudit } from "@/lib/admin/audit";
+import { hasErrors, type CoursePackage, type PackageLesson, type PackageQuestion, type Problem } from "@/lib/content/package";
+
+/**
+ * Imports a course package as drafts. Rules:
+ *  - New courses, modules, lessons and questions are created unpublished.
+ *  - Something imported earlier is updated only if nobody has edited it in the
+ *    admin since (its current state still matches what was imported) and, for
+ *    lessons, it isn't published. Everything else is left exactly as it is.
+ *  - Something imported and later deleted in the admin is not re-created.
+ *  - Student records are never read or written.
+ *  - Everything happens in one transaction: an error saves nothing.
+ */
+
+export type ItemAction = "create" | "update" | "unchanged" | "keep-edited" | "keep-published" | "deleted";
+export type PlanItem = { kind: "course" | "objective" | "module" | "lesson" | "question"; key: string; label: string; action: ItemAction };
+export type ImportResult = { courseId: string | null; items: PlanItem[]; problems: Problem[]; applied: boolean };
+
+type Db = Prisma.TransactionClient | PrismaClient;
+
+const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+
+const moduleHash = (m: { title: string; description: string | null }) => hash([m.title, m.description ?? null]);
+const lessonHash = (l: { title: string; description: string | null; content: string; contentFormat: string | null; labId: string | null; labObjectives: string | null; labTasks: string | null }) =>
+  hash([l.title, l.description ?? null, l.content, l.contentFormat, l.labId, l.labObjectives, l.labTasks]);
+const questionHash = (q: { text: string; explanation: string; topic: string; difficulty: string; options: { text: string; correct: boolean }[] }) =>
+  hash([q.text, q.explanation, q.topic, q.difficulty, [...q.options].sort((a, b) => a.text.localeCompare(b.text)).map((o) => [o.text, o.correct])]);
+
+function lessonData(lesson: PackageLesson) {
+  return {
+    title: lesson.title,
+    description: lesson.description,
+    content: lesson.content,
+    contentFormat: "rich",
+    labId: lesson.labId,
+    labObjectives: lesson.labObjectives,
+    labTasks: lesson.labTasks ? JSON.stringify(lesson.labTasks) : null,
+  };
+}
+
+const questionData = (question: PackageQuestion) => ({
+  text: question.text,
+  explanation: question.explanation,
+  topic: question.topic,
+  difficulty: question.difficulty,
+  options: question.options,
+});
+
+/** Work out (and, with apply, perform) what an import would do. */
+async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportResult> {
+  const items: PlanItem[] = [];
+  const problems: Problem[] = [...pkg.problems];
+  const note = (item: PlanItem) => items.push(item);
+  const keyOf = (kind: string, key: string) => `${pkg.slug}/${kind}/${key}`;
+  const records = new Map(
+    (await db.contentImport.findMany({ where: { key: { startsWith: `${pkg.slug}/` } } })).map((record) => [record.key, record])
+  );
+  const remember = async (kind: string, key: string, recordId: string, contentHash: string) => {
+    if (!apply) return;
+    const fullKey = keyOf(kind, key);
+    await db.contentImport.upsert({
+      where: { key: fullKey },
+      create: { key: fullKey, kind, recordId, contentHash },
+      update: { recordId, contentHash },
+    });
+  };
+
+  // Images must already be uploaded.
+  const mediaIds = [...new Set(pkg.modules.flatMap((m) => m.lessons.flatMap((l) => l.mediaIds)))];
+  if (mediaIds.length) {
+    const found = new Set((await db.mediaAsset.findMany({ where: { id: { in: mediaIds } }, select: { id: true } })).map((m) => m.id));
+    for (const mod of pkg.modules) {
+      for (const lesson of mod.lessons) {
+        for (const id of lesson.mediaIds) {
+          if (!found.has(id)) problems.push({ file: `${pkg.slug}/modules/${mod.dir}/lessons/${lesson.file}`, level: "error", message: `Image /media/${id} hasn't been uploaded.` });
+        }
+      }
+    }
+  }
+
+  // Course: created once; never overwritten afterwards (edit details in the admin).
+  const existingCourse = await db.course.findUnique({ where: { slug: pkg.slug }, select: { id: true, name: true } });
+  const courseRecord = records.get(keyOf("course", "course"));
+  let courseId: string | null = existingCourse?.id ?? null;
+  if (existingCourse && courseRecord?.recordId !== existingCourse.id) {
+    problems.push({
+      file: `${pkg.slug}/course.json`,
+      level: "error",
+      message: `A course with the URL slug "${pkg.slug}" already exists and wasn't created by the importer. Change one of the slugs first.`,
+    });
+  } else if (!existingCourse && courseRecord) {
+    note({ kind: "course", key: pkg.slug, label: pkg.details.name, action: "deleted" });
+    problems.push({ file: `${pkg.slug}/course.json`, level: "error", message: "This course was imported before and then deleted in the admin, so it won't be re-created." });
+  } else {
+    note({ kind: "course", key: pkg.slug, label: pkg.details.name, action: existingCourse ? "unchanged" : "create" });
+  }
+
+  const blocked = problems.some((problem) => problem.level === "error");
+  if (blocked && apply) return { courseId, items, problems, applied: false };
+
+  if (apply && !courseId) {
+    const course = await db.course.create({
+      data: { ...pkg.details, slug: pkg.slug, price: 0, isPublished: false },
+      select: { id: true },
+    });
+    courseId = course.id;
+    await remember("course", "course", course.id, hash(pkg.details));
+  }
+
+  // Objectives: missing codes are added; existing ones are left alone.
+  const objectiveIds = new Map<string, string>();
+  if (courseId) {
+    for (const objective of await db.certificationObjective.findMany({ where: { courseId }, select: { id: true, code: true } })) objectiveIds.set(objective.code, objective.id);
+  }
+  for (const [index, objective] of pkg.objectives.entries()) {
+    if (objectiveIds.has(objective.code)) continue;
+    note({ kind: "objective", key: objective.code, label: `${objective.code} ${objective.title}`, action: "create" });
+    if (apply && courseId) {
+      const created = await db.certificationObjective.create({
+        data: { courseId, code: objective.code, title: objective.title, description: objective.description, position: index + 1 },
+        select: { id: true },
+      });
+      objectiveIds.set(objective.code, created.id);
+    }
+  }
+  const linkObjectives = (codes: string[]) => codes.map((code) => objectiveIds.get(code)).filter((id): id is string => !!id);
+
+  // Modules, lessons and questions.
+  const lessonIds = new Map<string, string>();
+  for (const [moduleIndex, mod] of pkg.modules.entries()) {
+    const record = records.get(keyOf("module", mod.key));
+    const fileHash = moduleHash(mod);
+    let moduleId: string | null = null;
+    let moduleAction: ItemAction = "create";
+    if (record) {
+      const current = courseId ? await db.module.findFirst({ where: { id: record.recordId, courseId }, select: { id: true, title: true, description: true } }) : null;
+      if (!current) moduleAction = "deleted";
+      else {
+        moduleId = current.id;
+        const edited = moduleHash(current) !== record.contentHash;
+        moduleAction = edited ? "keep-edited" : record.contentHash === fileHash ? "unchanged" : "update";
+      }
+    }
+    note({ kind: "module", key: mod.key, label: mod.title, action: moduleAction });
+    if (moduleAction === "deleted") continue; // its lessons are skipped too
+    if (apply && courseId) {
+      if (moduleAction === "create") {
+        const created = await db.module.create({
+          data: { courseId, title: mod.title, description: mod.description, position: moduleIndex + 1 },
+          select: { id: true },
+        });
+        moduleId = created.id;
+        await remember("module", mod.key, created.id, fileHash);
+      } else if (moduleAction === "update" && moduleId) {
+        await db.module.update({ where: { id: moduleId }, data: { title: mod.title, description: mod.description } });
+        await remember("module", mod.key, moduleId, fileHash);
+      }
+    }
+
+    for (const [lessonIndex, lesson] of mod.lessons.entries()) {
+      const data = lessonData(lesson);
+      const fileHashLesson = lessonHash(data);
+      const lessonRecord = records.get(keyOf("lesson", lesson.key));
+      let action: ItemAction = "create";
+      let lessonId: string | null = null;
+      if (lessonRecord) {
+        const current = await db.lesson.findUnique({
+          where: { id: lessonRecord.recordId },
+          select: { id: true, title: true, description: true, content: true, contentFormat: true, labId: true, labObjectives: true, labTasks: true, isPublished: true },
+        });
+        if (!current) action = "deleted";
+        else {
+          lessonId = current.id;
+          if (lessonHash(current) !== lessonRecord.contentHash) action = "keep-edited";
+          else if (lessonRecord.contentHash === fileHashLesson) action = "unchanged";
+          else action = current.isPublished ? "keep-published" : "update";
+        }
+      }
+      note({ kind: "lesson", key: lesson.key, label: `${lesson.key} ${lesson.title}`, action });
+      if (lessonId) lessonIds.set(lesson.key, lessonId);
+      if (!apply || !moduleId) continue;
+      if (action === "create") {
+        const created = await db.lesson.create({
+          data: { ...data, moduleId, position: lessonIndex + 1, isPublished: false },
+          select: { id: true },
+        });
+        lessonIds.set(lesson.key, created.id);
+        const objectiveLinks = linkObjectives(lesson.objectives);
+        if (objectiveLinks.length) await db.lessonObjective.createMany({ data: objectiveLinks.map((objectiveId) => ({ lessonId: created.id, objectiveId })) });
+        await remember("lesson", lesson.key, created.id, fileHashLesson);
+      } else if (action === "update" && lessonId) {
+        await db.lesson.update({ where: { id: lessonId }, data });
+        await db.lessonObjective.deleteMany({ where: { lessonId } });
+        const objectiveLinks = linkObjectives(lesson.objectives);
+        if (objectiveLinks.length) await db.lessonObjective.createMany({ data: objectiveLinks.map((objectiveId) => ({ lessonId: lessonId!, objectiveId })) });
+        await remember("lesson", lesson.key, lessonId, fileHashLesson);
+      }
+    }
+  }
+
+  // Questions run after all lessons so they can point at lessons in any module.
+  for (const mod of pkg.modules) {
+    if (items.some((item) => item.kind === "module" && item.key === mod.key && item.action === "deleted")) continue;
+    for (const question of mod.questions) {
+      const data = questionData(question);
+      const fileHashQuestion = questionHash(data);
+      const record = records.get(keyOf("question", question.id));
+      let action: ItemAction = "create";
+      let questionId: string | null = null;
+      if (record) {
+        const current = await db.question.findUnique({
+          where: { id: record.recordId },
+          select: { id: true, text: true, explanation: true, topic: true, difficulty: true, options: { select: { text: true, isCorrect: true } } },
+        });
+        if (!current) action = "deleted";
+        else {
+          questionId = current.id;
+          const currentHash = questionHash({ ...current, options: current.options.map((o) => ({ text: o.text, correct: o.isCorrect })) });
+          action = currentHash !== record.contentHash ? "keep-edited" : record.contentHash === fileHashQuestion ? "unchanged" : "update";
+        }
+      }
+      note({ kind: "question", key: question.id, label: question.text.slice(0, 90), action });
+      if (!apply || !courseId) continue;
+      const lessonId = question.lessonKey ? (lessonIds.get(question.lessonKey) ?? null) : null;
+      const fields = { text: data.text, explanation: data.explanation, topic: data.topic, difficulty: data.difficulty, lessonId };
+      if (action === "create") {
+        const created = await db.question.create({
+          data: { ...fields, courseId, options: { create: data.options.map((o) => ({ text: o.text, isCorrect: o.correct })) } },
+          select: { id: true },
+        });
+        const links = linkObjectives(question.objectives);
+        if (links.length) await db.questionObjective.createMany({ data: links.map((objectiveId) => ({ questionId: created.id, objectiveId })) });
+        await remember("question", question.id, created.id, fileHashQuestion);
+      } else if (action === "update" && questionId) {
+        await db.question.update({ where: { id: questionId }, data: fields });
+        await db.answerOption.deleteMany({ where: { questionId } });
+        await db.answerOption.createMany({ data: data.options.map((o) => ({ questionId: questionId!, text: o.text, isCorrect: o.correct })) });
+        await db.questionObjective.deleteMany({ where: { questionId } });
+        const links = linkObjectives(question.objectives);
+        if (links.length) await db.questionObjective.createMany({ data: links.map((objectiveId) => ({ questionId: questionId!, objectiveId })) });
+        await remember("question", question.id, questionId, fileHashQuestion);
+      }
+    }
+  }
+
+  return { courseId, items, problems, applied: apply };
+}
+
+/** Preview: what an import would do, plus every problem found. Writes nothing. */
+export function previewImport(pkg: CoursePackage) {
+  return sync(prisma, pkg, false);
+}
+
+export function summarise(items: PlanItem[]) {
+  const count = (kind: PlanItem["kind"], action: ItemAction) => items.filter((item) => item.kind === kind && item.action === action).length;
+  return (["course", "objective", "module", "lesson", "question"] as const).map((kind) => ({
+    kind,
+    create: count(kind, "create"),
+    update: count(kind, "update"),
+    kept: count(kind, "keep-edited") + count(kind, "keep-published") + count(kind, "deleted"),
+    unchanged: count(kind, "unchanged"),
+  }));
+}
+
+/** Import for real, in one transaction. Refuses if the package has errors. */
+export async function runImport(pkg: CoursePackage, admin: AdminUser): Promise<ImportResult> {
+  if (hasErrors(pkg)) return { courseId: null, items: [], problems: pkg.problems, applied: false };
+  return prisma.$transaction(
+    async (tx) => {
+      const result = await sync(tx, pkg, true);
+      if (!result.applied || !result.courseId) return result;
+      const changed = summarise(result.items).filter((t) => t.create || t.update);
+      if (!changed.length) return result;
+      const line = changed.map((t) => `${t.kind}s: ${t.create} new${t.update ? `, ${t.update} updated` : ""}`).join("; ");
+      await recordAudit(tx, admin, {
+        action: "content.import",
+        targetType: "course",
+        targetId: result.courseId,
+        summary: `Imported course package "${pkg.slug}" as drafts (${line}).`,
+      });
+      return result;
+    },
+    { timeout: 120_000, maxWait: 10_000 }
+  );
+}

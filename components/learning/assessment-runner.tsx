@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { playSound } from "@/components/ui/sounds";
 
 type AssessmentQuestion = {
   id: string;
@@ -105,6 +106,7 @@ export function AssessmentRunner({
       }
 
       setResult(data.result as Result);
+      if ((data.result as Result).passed) playSound("complete");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to submit assessment.");
     } finally {

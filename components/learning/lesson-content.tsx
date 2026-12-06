@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import type { LabTask } from "@/lib/netsim/labs";
 import type { Inline, PublicBlock, PublicSection } from "@/lib/lessons/content";
+import { playSound } from "@/components/ui/sounds";
 
 const MONO = {
   fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -149,8 +150,12 @@ function ShortQuestion({ block, done, api, onCorrect }: { block: Extract<PublicB
           if (correct === null) setState("error");
           else if (correct) {
             setState("idle");
+            playSound("correct");
             onCorrect(block.id);
-          } else setState("wrong");
+          } else {
+            playSound("wrong");
+            setState("wrong");
+          }
         }}
       >
         <input
@@ -206,6 +211,7 @@ function ChoiceQuestion({ block, done, api, onCorrect }: { block: Extract<Public
                 if (correct === null) setResult("error");
                 else {
                   setResult(correct ? "right" : "wrong");
+                  playSound(correct ? "correct" : "wrong");
                   if (correct) onCorrect(block.id);
                 }
               }}

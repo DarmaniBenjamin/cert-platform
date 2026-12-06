@@ -6,6 +6,7 @@ import { Lab } from "@/lib/netsim/lab";
 import { findLab } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
 import { LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
+import { SoundToggle } from "@/components/ui/sounds";
 
 const MONO = {
   fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -37,9 +38,12 @@ export function LabWorkspace({ labId }: { labId: string }) {
     <div className="grid gap-6 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
       <aside className="space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
         <div className="rounded-2xl border border-border bg-surface p-5">
-          <Link href="/labs" className="text-xs text-muted transition hover:text-primary">
-            ← All labs
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/labs" className="text-xs text-muted transition hover:text-primary">
+              ← All labs
+            </Link>
+            <SoundToggle />
+          </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-semibold tracking-widest">
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-600 dark:text-emerald-300">{spec.level}</span>
             <span className="rounded-full border border-border px-2.5 py-1 text-muted">{spec.topic.toUpperCase()}</span>

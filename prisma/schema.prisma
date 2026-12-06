@@ -69,6 +69,7 @@ model Lesson {
   progress     LessonProgress[]
   activity     LessonActivity[]
   lastOpenedFor StudentCourseProgress[] @relation("LastOpenedLesson")
+  objectives   LessonObjective[]
 
 }
 
@@ -87,6 +88,7 @@ model Question {
   lesson      Lesson?              @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   options     AnswerOption[]
   assessments AssessmentQuestion[]
+  objectives  QuestionObjective[]
 }
 
 model AnswerOption {
@@ -144,6 +146,8 @@ model CertificationObjective {
   updatedAt   DateTime @updatedAt
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   LessonObjective[]
+  questions QuestionObjective[]
 
   @@unique([courseId, code])
   @@index([courseId, position])
@@ -332,4 +336,43 @@ model AdminAuditLog {
 
   @@index([createdAt])
   @@index([targetType, targetId])
+}
+
+/// Which certification objectives a lesson covers.
+model LessonObjective {
+  lessonId    String
+  objectiveId String
+
+  lesson    Lesson                 @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  objective CertificationObjective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, objectiveId])
+  @@index([objectiveId])
+}
+
+/// Which certification objectives a question tests.
+model QuestionObjective {
+  questionId  String
+  objectiveId String
+
+  question  Question               @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  objective CertificationObjective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, objectiveId])
+  @@index([objectiveId])
+}
+
+/// One row per course, module, lesson or question created by the course importer.
+/// contentHash is the record as imported, so a later import can tell whether an
+/// admin has edited it (edited records are never overwritten).
+model ContentImport {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  kind        String
+  recordId    String
+  contentHash String
+  importedAt  DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([kind, recordId])
 }

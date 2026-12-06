@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Lab } from "@/lib/netsim/lab";
 import type { LabSpec } from "@/lib/netsim/labs";
 import { markCompleted } from "@/components/labs/progress-store";
+import { playSound } from "@/components/ui/sounds";
 
 const MONO = {
   fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -79,8 +80,12 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
           });
         }
         setFlagResult("correct");
+        playSound("complete");
         onAccepted?.();
-      } else setFlagResult("wrong");
+      } else {
+        playSound("wrong");
+        setFlagResult("wrong");
+      }
     } catch {
       setFlagResult("error");
     }
@@ -106,8 +111,24 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
 export type LabFlag = ReturnType<typeof useLabFlag>;
 
 /** The flag bar shown directly above the lab terminal. */
+/**
+ * Plays a chime when the student's own commands complete a task. Progress that
+ * appears right after the page opens is restored work, so it stays quiet.
+ */
+function useTaskSounds(doneCount: number, taskCount: number) {
+  const previous = useRef(doneCount);
+  const mountedAt = useRef<number | null>(null);
+  useEffect(() => {
+    mountedAt.current ??= Date.now();
+    const settled = Date.now() - mountedAt.current > 2500;
+    if (settled && doneCount > previous.current) playSound(doneCount === taskCount ? "complete" : "task");
+    previous.current = doneCount;
+  }, [doneCount, taskCount]);
+}
+
 export function LabFlagPanel({ flag, doneCount, taskCount }: { flag: LabFlag; doneCount: number; taskCount: number }) {
   const { reveal, flagInput, setFlagInput, flagResult, setFlagResult, copied, submitFlag, copyFlag } = flag;
+  useTaskSounds(doneCount, taskCount);
 
   return (
     <section className="rounded-2xl border border-white/10 bg-[#111a17] p-4 text-white shadow-xl">
