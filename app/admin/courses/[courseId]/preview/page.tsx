@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { toClientLesson } from "@/lib/lessons/content";
 import { LessonWorkspace } from "@/components/learning/lesson-workspace";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { toQuiz } from "@/lib/lessons/quiz";
 
 export const instant = false;
 
@@ -26,6 +27,12 @@ export default async function CoursePreviewPage({
         orderBy: { position: "asc" },
         select: {
           id: true, title: true, position: true,
+          assessments: {
+            where: { type: "PRACTICE" },
+            orderBy: { createdAt: "asc" },
+            take: 1,
+            select: { id: true, title: true, questionCount: true, _count: { select: { questions: true } } },
+          },
           lessons: {
             orderBy: { position: "asc" },
             select: {
@@ -58,7 +65,7 @@ export default async function CoursePreviewPage({
         previewBackHref={`/admin/courses/${courseId}`}
         courseName={course.name}
         courseFullName={course.fullName}
-        modules={course.modules.map((module) => ({ ...module, lessons: module.lessons.map(toClientLesson) }))}
+        modules={course.modules.map(({ assessments, ...module }) => ({ ...module, quiz: toQuiz(assessments[0]), lessons: module.lessons.map(toClientLesson) }))}
         initialLastLessonId={typeof previewLessonId === "string" ? previewLessonId : null}
         previewMode
       />

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/admin-auth";
-import { hasErrors, listPackages, loadPackage } from "@/lib/content/package";
+import { hasErrors, listPackages, loadPackage, objectiveCoverage } from "@/lib/content/package";
 import { previewImport, summarise, type ItemAction, type PlanItem } from "@/lib/content/importer";
 import { ImportButton } from "@/components/admin/import-button";
 
@@ -61,6 +61,8 @@ async function PackageCard({ slug, justImported }: { slug: string; justImported:
   const lessons = pkg.modules.reduce((sum, mod) => sum + mod.lessons.length, 0);
   const questions = pkg.modules.reduce((sum, mod) => sum + mod.questions.length, 0);
   const visible = preview.items.filter((item) => item.kind !== "objective");
+  const coverage = objectiveCoverage(pkg);
+  const percent = coverage.total ? Math.round((coverage.covered / coverage.total) * 100) : 0;
 
   return (
     <section className="mt-8 rounded-2xl border border-border bg-surface">
@@ -77,10 +79,10 @@ async function PackageCard({ slug, justImported }: { slug: string; justImported:
 
       {justImported && <ImportedNotice slug={slug} />}
 
-      <div className="grid gap-3 border-b border-border px-6 py-5 text-sm sm:grid-cols-5">
+      <div className="grid gap-3 border-b border-border px-6 py-5 text-sm sm:grid-cols-3 lg:grid-cols-6">
         {totals.map((row) => (
           <div key={row.kind} className="rounded-xl bg-background/60 p-3">
-            <p className="text-xs capitalize text-muted">{row.kind}s</p>
+            <p className="text-xs capitalize text-muted">{row.kind === "quiz" ? "Module quizzes" : `${row.kind}s`}</p>
             <p className="mt-1 font-semibold">
               {row.create} new{row.update ? ` · ${row.update} update` : ""}
             </p>
@@ -94,6 +96,27 @@ async function PackageCard({ slug, justImported }: { slug: string; justImported:
           </div>
         ))}
       </div>
+
+      {coverage.total > 0 && (
+        <details className="border-b border-border px-6 py-4">
+          <summary className="cursor-pointer text-sm">
+            <span className="font-semibold">Exam objective coverage: {coverage.covered} of {coverage.total} ({percent}%)</span>
+            <span className="text-muted"> · objectives taught by at least one lesson in this package</span>
+          </summary>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-background">
+            <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
+          </div>
+          {coverage.missing.length > 0 && (
+            <ul className="mt-3 grid gap-x-6 gap-y-1 text-xs text-muted sm:grid-cols-2">
+              {coverage.missing.map((objective) => (
+                <li key={objective.code}>
+                  <span className="font-mono text-foreground">{objective.code}</span> {objective.title}
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
 
       {errors.length > 0 && (
         <div className="border-b border-border px-6 py-5">

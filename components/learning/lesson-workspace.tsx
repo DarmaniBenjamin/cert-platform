@@ -12,6 +12,8 @@ type CourseModule = {
   title: string;
   position: number;
   lessons: Lesson[];
+  /** The module's practice quiz, shown after its lessons. */
+  quiz?: { id: string; title: string; questionCount: number } | null;
 };
 
 type LessonWorkspaceProps = {
@@ -51,6 +53,8 @@ export function LessonWorkspace({
   const [selectedLesson, setSelectedLesson] = useState(savedLocation?.lessonIndex ?? 0);
   const [completedLessons, setCompletedLessons] = useState<string[]>(initialCompletedLessonIds);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Only one module is expanded at a time, so the lesson list stays short.
+  const [openModule, setOpenModule] = useState<number | null>(savedLocation?.moduleIndex ?? 0);
 
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
@@ -85,7 +89,9 @@ export function LessonWorkspace({
   function selectLesson(moduleIndex: number, lessonIndex: number) {
     setSelectedModule(moduleIndex);
     setSelectedLesson(lessonIndex);
+    setOpenModule(moduleIndex);
     setSidebarOpen(false);
+    window.scrollTo({ top: 0 });
   }
 
   function markComplete() {
@@ -187,7 +193,7 @@ export function LessonWorkspace({
         <aside
           className={`${
             sidebarOpen ? "block" : "hidden"
-          } border-b border-border bg-surface p-5 ${hasLab ? "" : "lg:block"} lg:min-h-[calc(100vh-150px)] lg:border-b-0 lg:border-r`}
+          } border-b border-border bg-surface p-5 ${hasLab ? "" : "lg:block"} lg:sticky lg:top-0 lg:h-screen lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:border-b-0 lg:border-r`}
         >
           <div className="mb-6">
             <p className="text-xs font-semibold tracking-wider text-muted">
@@ -216,59 +222,89 @@ export function LessonWorkspace({
               {previewMode ? "No lessons have been added to this course yet." : "No published lessons are available yet."}
             </p>
           ) : (
-            <div className="space-y-6">
-              {modules.map((module, moduleIndex) => (
-                <div key={module.id}>
-                  <p className="mb-3 text-xs font-semibold text-muted">
-                    MODULE {String(moduleIndex + 1).padStart(2, "0")}
-                  </p>
+            <nav aria-label="Course modules" className="space-y-2">
+              {modules.map((module, moduleIndex) => {
+                const open = openModule === moduleIndex;
+                const done = module.lessons.filter((lesson) => completedLessons.includes(lesson.id)).length;
+                const current = selectedModule === moduleIndex;
+                return (
+                  <div key={module.id} className={`rounded-xl border ${current ? "border-emerald-500/40" : "border-border"}`}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenModule(open ? null : moduleIndex)}
+                      aria-expanded={open}
+                      className="flex w-full items-start gap-3 px-3 py-3 text-left"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[10px] font-semibold tracking-wider text-muted">
+                          MODULE {String(moduleIndex + 1).padStart(2, "0")} · {done}/{module.lessons.length}
+                        </span>
+                        <span className={`mt-1 block text-sm font-semibold leading-5 ${current ? "text-primary" : ""}`}>{module.title}</span>
+                      </span>
+                      <span aria-hidden className={`mt-1 text-xs text-muted transition ${open ? "rotate-180" : ""}`}>
+                        ▾
+                      </span>
+                    </button>
 
-                  <h3 className="mb-3 text-sm font-semibold">
-                    {module.title}
-                  </h3>
+                    {open && (
+                      <div className="space-y-1 px-2 pb-2">
+                        {module.lessons.map((lesson, lessonIndex) => {
+                          const completed = completedLessons.includes(lesson.id);
+                          const active = selectedModule === moduleIndex && selectedLesson === lessonIndex;
 
-                  <div className="space-y-1">
-                    {module.lessons.map((lesson, lessonIndex) => {
-                      const completed = completedLessons.includes(lesson.id);
-                      const active =
-                        selectedModule === moduleIndex &&
-                        selectedLesson === lessonIndex;
+                          return (
+                            <button
+                              key={lesson.id}
+                              type="button"
+                              onClick={() => selectLesson(moduleIndex, lessonIndex)}
+                              aria-current={active ? "page" : undefined}
+                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs transition ${
+                                active ? "bg-emerald-500/10 text-primary" : "text-muted hover:bg-surface-secondary hover:text-foreground"
+                              }`}
+                            >
+                              <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${
+                                  completed
+                                    ? "border-emerald-500 bg-emerald-500 text-white"
+                                    : active
+                                      ? "border-emerald-500 text-emerald-500"
+                                      : "border-border"
+                                }`}
+                              >
+                                {completed ? "✓" : lessonIndex + 1}
+                              </span>
+                              <span className="flex-1 leading-5">{lesson.title}</span>
+                              {lesson.labId && (
+                                <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
+                                  LAB
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
 
-                      return (
-                        <button
-                          key={lesson.id}
-                          type="button"
-                          onClick={() =>
-                            selectLesson(moduleIndex, lessonIndex)
-                          }
-                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs transition ${
-                            active
-                              ? "bg-emerald-500/10 text-primary"
-                              : "text-muted hover:bg-surface-secondary hover:text-foreground"
-                          }`}
-                        >
-                          <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${
-                              completed
-                                ? "border-emerald-500 bg-emerald-500 text-white"
-                                : active
-                                  ? "border-emerald-500 text-emerald-500"
-                                  : "border-border"
-                            }`}
-                          >
-                            {completed ? "✓" : lessonIndex + 1}
-                          </span>
-
-                          <span className="flex-1 leading-5">
-                            {lesson.title}
-                          </span>
-                        </button>
-                      );
-                    })}
+                        {module.quiz &&
+                          (previewMode ? (
+                            <p className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-muted">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-[10px]">?</span>
+                              <span className="flex-1">Module quiz · {module.quiz.questionCount} questions (opens for students)</span>
+                            </p>
+                          ) : (
+                            <Link
+                              href={`/courses/${courseSlug}/assessments/${module.quiz.id}`}
+                              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-foreground transition hover:bg-surface-secondary"
+                            >
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-500/60 text-[10px] text-emerald-500">?</span>
+                              <span className="flex-1">Module quiz · {module.quiz.questionCount} questions</span>
+                              <span aria-hidden className="text-muted">→</span>
+                            </Link>
+                          ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
-            </div>
+                );
+              })}
+            </nav>
           )}
         </aside>
 

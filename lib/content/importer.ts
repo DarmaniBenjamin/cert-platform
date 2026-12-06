@@ -13,12 +13,14 @@ import { hasErrors, type CoursePackage, type PackageLesson, type PackageQuestion
  *    admin since (its current state still matches what was imported) and, for
  *    lessons, it isn't published. Everything else is left exactly as it is.
  *  - Something imported and later deleted in the admin is not re-created.
+ *  - Each module's question bank becomes an unpublished module practice quiz;
+ *    new bank questions are added to that quiz on later imports.
  *  - Student records are never read or written.
  *  - Everything happens in one transaction: an error saves nothing.
  */
 
 export type ItemAction = "create" | "update" | "unchanged" | "keep-edited" | "keep-published" | "deleted";
-export type PlanItem = { kind: "course" | "objective" | "module" | "lesson" | "question"; key: string; label: string; action: ItemAction };
+export type PlanItem = { kind: "course" | "objective" | "module" | "lesson" | "question" | "quiz"; key: string; label: string; action: ItemAction };
 export type ImportResult = { courseId: string | null; items: PlanItem[]; problems: Problem[]; applied: boolean };
 
 type Db = Prisma.TransactionClient | PrismaClient;
@@ -132,6 +134,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
 
   // Modules, lessons and questions.
   const lessonIds = new Map<string, string>();
+  const moduleIds = new Map<string, string>();
   for (const [moduleIndex, mod] of pkg.modules.entries()) {
     const record = records.get(keyOf("module", mod.key));
     const fileHash = moduleHash(mod);
@@ -147,6 +150,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
       }
     }
     note({ kind: "module", key: mod.key, label: mod.title, action: moduleAction });
+    if (moduleId) moduleIds.set(mod.key, moduleId);
     if (moduleAction === "deleted") continue; // its lessons are skipped too
     if (apply && courseId) {
       if (moduleAction === "create") {
@@ -155,6 +159,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
           select: { id: true },
         });
         moduleId = created.id;
+        moduleIds.set(mod.key, created.id);
         await remember("module", mod.key, created.id, fileHash);
       } else if (moduleAction === "update" && moduleId) {
         await db.module.update({ where: { id: moduleId }, data: { title: mod.title, description: mod.description } });
@@ -204,8 +209,11 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
   }
 
   // Questions run after all lessons so they can point at lessons in any module.
+  const bank = new Map<string, { all: string[]; created: string[] }>();
   for (const mod of pkg.modules) {
     if (items.some((item) => item.kind === "module" && item.key === mod.key && item.action === "deleted")) continue;
+    const moduleBank = { all: [] as string[], created: [] as string[] };
+    bank.set(mod.key, moduleBank);
     for (const question of mod.questions) {
       const data = questionData(question);
       const fileHashQuestion = questionHash(data);
@@ -225,6 +233,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
         }
       }
       note({ kind: "question", key: question.id, label: question.text.slice(0, 90), action });
+      if (questionId) moduleBank.all.push(questionId);
       if (!apply || !courseId) continue;
       const lessonId = question.lessonKey ? (lessonIds.get(question.lessonKey) ?? null) : null;
       const fields = { text: data.text, explanation: data.explanation, topic: data.topic, difficulty: data.difficulty, lessonId };
@@ -236,6 +245,8 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
         const links = linkObjectives(question.objectives);
         if (links.length) await db.questionObjective.createMany({ data: links.map((objectiveId) => ({ questionId: created.id, objectiveId })) });
         await remember("question", question.id, created.id, fileHashQuestion);
+        moduleBank.all.push(created.id);
+        moduleBank.created.push(created.id);
       } else if (action === "update" && questionId) {
         await db.question.update({ where: { id: questionId }, data: fields });
         await db.answerOption.deleteMany({ where: { questionId } });
@@ -245,6 +256,53 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
         if (links.length) await db.questionObjective.createMany({ data: links.map((objectiveId) => ({ questionId: questionId!, objectiveId })) });
         await remember("question", question.id, questionId, fileHashQuestion);
       }
+    }
+  }
+
+  // Module practice quizzes, built from each module's question bank.
+  for (const [moduleIndex, mod] of pkg.modules.entries()) {
+    const moduleBank = bank.get(mod.key);
+    if (!moduleBank || mod.questions.length === 0) continue;
+    const title = `Module ${moduleIndex + 1} quiz: ${mod.title}`;
+    const record = records.get(keyOf("quiz", mod.key));
+    if (!record) {
+      note({ kind: "quiz", key: mod.key, label: title, action: "create" });
+      const moduleId = moduleIds.get(mod.key);
+      if (!apply || !courseId || !moduleId) continue;
+      const pool = [...new Set(moduleBank.all)];
+      const quiz = await db.assessment.create({
+        data: {
+          title,
+          description: `Practice questions covering ${mod.title}. Each attempt draws a fresh mix from the module's question bank.`,
+          type: "PRACTICE",
+          passingScore: 80,
+          questionCount: Math.min(10, pool.length),
+          shuffleQuestions: true,
+          shuffleAnswers: true,
+          isPublished: false,
+          courseId,
+          moduleId,
+          questions: { create: pool.map((questionId, position) => ({ questionId, position })) },
+        },
+        select: { id: true },
+      });
+      await remember("quiz", mod.key, quiz.id, "module-quiz");
+      continue;
+    }
+    const quiz = await db.assessment.findUnique({ where: { id: record.recordId }, select: { id: true, questions: { select: { questionId: true, position: true } } } });
+    if (!quiz) {
+      note({ kind: "quiz", key: mod.key, label: title, action: "deleted" });
+      continue;
+    }
+    // New bank questions join the quiz; questions you removed from it stay removed.
+    const newQuestions = apply ? moduleBank.created : mod.questions.filter((q) => !records.has(keyOf("question", q.id))).map((q) => q.id);
+    note({ kind: "quiz", key: mod.key, label: title, action: newQuestions.length ? "update" : "unchanged" });
+    if (!apply || !newQuestions.length) continue;
+    let position = Math.max(-1, ...quiz.questions.map((q) => q.position));
+    const linked = new Set(quiz.questions.map((q) => q.questionId));
+    for (const questionId of newQuestions) {
+      if (linked.has(questionId)) continue;
+      await db.assessmentQuestion.create({ data: { assessmentId: quiz.id, questionId, position: ++position } });
     }
   }
 
@@ -258,7 +316,7 @@ export function previewImport(pkg: CoursePackage) {
 
 export function summarise(items: PlanItem[]) {
   const count = (kind: PlanItem["kind"], action: ItemAction) => items.filter((item) => item.kind === kind && item.action === action).length;
-  return (["course", "objective", "module", "lesson", "question"] as const).map((kind) => ({
+  return (["course", "objective", "module", "lesson", "question", "quiz"] as const).map((kind) => ({
     kind,
     create: count(kind, "create"),
     update: count(kind, "update"),
@@ -276,7 +334,7 @@ export async function runImport(pkg: CoursePackage, admin: AdminUser): Promise<I
       if (!result.applied || !result.courseId) return result;
       const changed = summarise(result.items).filter((t) => t.create || t.update);
       if (!changed.length) return result;
-      const line = changed.map((t) => `${t.kind}s: ${t.create} new${t.update ? `, ${t.update} updated` : ""}`).join("; ");
+      const line = changed.map((t) => `${t.kind === "quiz" ? "quizze" : t.kind}s: ${t.create} new${t.update ? `, ${t.update} updated` : ""}`).join("; ");
       await recordAudit(tx, admin, {
         action: "content.import",
         targetType: "course",

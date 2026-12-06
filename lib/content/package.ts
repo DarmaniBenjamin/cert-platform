@@ -312,3 +312,23 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
 }
 
 export const hasErrors = (pkg: CoursePackage) => pkg.problems.some((problem) => problem.level === "error");
+
+/**
+ * Which exam objectives the lessons cover. Only the most specific objectives
+ * are counted (1.1.a rather than 1.1, never the 1.0 domains); linking a lesson
+ * to a parent objective covers all of its sub-objectives.
+ */
+export function objectiveCoverage(pkg: CoursePackage) {
+  const codes = pkg.objectives.map((objective) => objective.code);
+  const leaves = pkg.objectives.filter(
+    (objective) => !/^\d+\.0$/.test(objective.code) && !codes.some((code) => code.startsWith(`${objective.code}.`))
+  );
+  const linked = new Set(pkg.modules.flatMap((mod) => mod.lessons.flatMap((lesson) => lesson.objectives)));
+  const isCovered = (code: string) => {
+    const parts = code.split(".");
+    for (let length = parts.length; length >= 2; length--) if (linked.has(parts.slice(0, length).join("."))) return true;
+    return false;
+  };
+  const missing = leaves.filter((objective) => !isCovered(objective.code));
+  return { total: leaves.length, covered: leaves.length - missing.length, missing };
+}
