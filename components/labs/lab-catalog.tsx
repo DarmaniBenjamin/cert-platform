@@ -22,7 +22,15 @@ function readCompleted() {
 const LEVELS = ["All", "CCNA", "CCNP"] as const;
 const TOPICS = ["All topics", ...Array.from(new Set(LABS.map((lab) => lab.topic)))];
 
-export function LabCatalog({ completedIds }: { completedIds?: string[] }) {
+type CatalogProps = {
+  completedIds?: string[];
+  /** Labs this student can open; leave out when every lab is open. */
+  openIds?: string[] | null;
+  /** Labs included in the free trial (badge). */
+  freeIds?: string[];
+};
+
+export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: CatalogProps) {
   const raw = useSyncExternalStore(subscribe, readCompleted, () => "[]");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("All");
   const [topic, setTopic] = useState("All topics");
@@ -74,6 +82,7 @@ export function LabCatalog({ completedIds }: { completedIds?: string[] }) {
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {labs.map((lab) => {
           const done = completed.includes(lab.id);
+          const locked = openIds !== null && !openIds.includes(lab.id);
           return (
             <Link
               key={lab.id}
@@ -84,11 +93,17 @@ export function LabCatalog({ completedIds }: { completedIds?: string[] }) {
                 <span className="text-[10px] font-semibold tracking-widest text-emerald-500">
                   {lab.level} · {lab.topic.toUpperCase()}
                 </span>
-                {done && (
+                {done ? (
                   <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
                     ✓ COMPLETED
                   </span>
-                )}
+                ) : locked ? (
+                  <span className="text-[11px] text-muted" aria-label="Locked">🔒</span>
+                ) : freeIds.includes(lab.id) ? (
+                  <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                    FREE TRIAL
+                  </span>
+                ) : null}
               </div>
               <h2 className="mt-3 text-base font-semibold">{lab.title}</h2>
               <p className="mt-2 flex-1 text-sm leading-6 text-muted">{lab.summary}</p>
@@ -96,8 +111,8 @@ export function LabCatalog({ completedIds }: { completedIds?: string[] }) {
                 <span>
                   {lab.difficulty} · ~{lab.minutes} min · {lab.tasks.length} tasks
                 </span>
-                <span className="font-semibold text-emerald-600 transition group-hover:translate-x-0.5 dark:text-emerald-300">
-                  Open lab →
+                <span className={`font-semibold transition group-hover:translate-x-0.5 ${locked ? "text-muted" : "text-emerald-600 dark:text-emerald-300"}`}>
+                  {locked ? "Full plan" : "Open lab →"}
                 </span>
               </div>
             </Link>

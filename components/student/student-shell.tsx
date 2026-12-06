@@ -4,17 +4,19 @@ import Link from "next/link";
 import { ActiveScroller } from "@/components/ui/active-scroller";
 import { usePathname, useRouter } from "next/navigation";
 import { VerifyBanner } from "@/components/student/account-forms";
+import type { BillingNotice } from "@/lib/billing/access";
 
 const items = [
   ["/dashboard", "Overview"],
   ["/dashboard/courses", "Courses"],
   ["/dashboard/labs", "Labs"],
   ["/dashboard/exams", "Exams"],
+  ["/dashboard/billing", "Billing"],
 ] as const;
 
-type ShellProps = { name: string; email: string; emailVerified: boolean; children: React.ReactNode };
+type ShellProps = { name: string; email: string; emailVerified: boolean; billing?: BillingNotice | null; children: React.ReactNode };
 
-export function StudentShell({ name, email, emailVerified, children }: ShellProps) {
+export function StudentShell({ name, email, emailVerified, billing = null, children }: ShellProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -88,6 +90,20 @@ export function StudentShell({ name, email, emailVerified, children }: ShellProp
 
       <main className="mx-auto min-w-0 max-w-[1500px] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
         {!emailVerified && <VerifyBanner email={email} />}
+        {billing && pathname !== "/dashboard/billing" && (
+          <div
+            className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
+              billing.tone === "warn"
+                ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
+                : "border-emerald-500/25 bg-emerald-500/5 text-foreground"
+            }`}
+          >
+            <span className="min-w-0">{billing.text}</span>
+            <Link href="/dashboard/billing" className="shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
+              {billing.cta}
+            </Link>
+          </div>
+        )}
         {children}
       </main>
     </div>

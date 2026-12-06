@@ -6,6 +6,8 @@ import { LabWorkspace } from "@/components/labs/lab-workspace";
 import { getStudent } from "@/lib/student-auth";
 import { StudentShell } from "@/components/student/student-shell";
 import { LABS, findLab } from "@/lib/netsim/labs";
+import { billingNotice, canUseLab, getAccess, lockFor } from "@/lib/billing/access";
+import { LockedPanel } from "@/components/billing/locked-panel";
 
 type PageProps = {
   params: Promise<{ labId: string }>;
@@ -21,9 +23,18 @@ export async function generateMetadata({ params }: PageProps) {
   return { title: lab ? `${lab.title} · Lab` : "Lab not found" };
 }
 
-async function LabContent({ params }: PageProps) {
+async function LabContent({ params, studentId }: PageProps & { studentId: string }) {
   const { labId } = await params;
-  if (!findLab(labId)) notFound();
+  const lab = findLab(labId);
+  if (!lab) notFound();
+  const access = await getAccess(studentId);
+  if (!(await canUseLab(access, labId))) {
+    return (
+      <div className="mx-auto max-w-2xl py-6">
+        <LockedPanel lock={lockFor(access, true)} title={lab.title} />
+      </div>
+    );
+  }
   return <LabWorkspace labId={labId} />;
 }
 
@@ -31,10 +42,10 @@ export default async function LabPage({ params }: PageProps) {
   const student = await getStudent();
   if (!student) redirect("/login");
   return (
-    <StudentShell name={student.name} email={student.email} emailVerified={student.emailVerified}>
+    <StudentShell name={student.name} email={student.email} emailVerified={student.emailVerified} billing={billingNotice(await getAccess(student.id))}>
       <section className="mx-auto max-w-[1500px]">
         <Suspense fallback={<p className="py-20 text-center text-sm text-muted">Loading lab…</p>}>
-          <LabContent params={params} />
+          <LabContent params={params} studentId={student.id} />
         </Suspense>
       </section>
     </StudentShell>

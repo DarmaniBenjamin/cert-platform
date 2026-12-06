@@ -5,6 +5,7 @@ import { LABS } from "@/lib/netsim/labs";
 import { getStudent } from "@/lib/student-auth";
 import { prisma } from "@/lib/prisma";
 import { LabCatalog } from "@/components/labs/lab-catalog";
+import { getAccess, openLabs } from "@/lib/billing/access";
 
 export default async function StudentLabsPage() {
   const student = await getStudent();
@@ -16,6 +17,11 @@ export default async function StudentLabsPage() {
   });
 
   const completedIds = completed.map((item) => item.labId);
+  const access = await getAccess(student.id);
+  const open = await openLabs(access);
+  const openIds = open === "all" ? null : [...open];
+  // While billing is on, the labs a free trial includes get a badge.
+  const freeIds = access.billingOn ? [...((await openLabs({ ...access, level: "trial" })) as Set<string>)] : [];
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -60,7 +66,7 @@ export default async function StudentLabsPage() {
           {completedIds.length}/{LABS.length} labs completed
         </div>
 
-        <LabCatalog completedIds={completedIds} />
+        <LabCatalog completedIds={completedIds} openIds={openIds} freeIds={freeIds} />
       </section>
     </div>
   );

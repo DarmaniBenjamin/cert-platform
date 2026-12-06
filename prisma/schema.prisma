@@ -36,6 +36,8 @@ model Module {
   description String?
   position    Int      @default(0)
   courseId    String
+  /// When billing is on, students on the free trial can open this module (its lessons, lesson labs and quiz).
+  freeInTrial Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -175,6 +177,8 @@ model Student {
   labProgress  LabProgress[]
   lessonActivity LessonActivity[]
   attempts     AssessmentAttempt[]
+  subscription Subscription?
+  payments     Payment[]
 
 }
 
@@ -403,4 +407,63 @@ model SiteSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// A student's plan: free trial, then a monthly charge to the saved card.
+/// status: "trialing" | "active" | "past_due" | "canceled" | "free" (access given by an admin).
+/// One row per student; it is kept (and reused) after cancelling, which is
+/// also how a second free trial is prevented. Only the card brand, last four
+/// digits and expiry are stored, never the card number.
+model Subscription {
+  id                     String    @id @default(cuid())
+  studentId              String    @unique
+  status                 String
+  /// Who charges the card: "test" (test mode, no real money) or a real provider later; "admin" for free access.
+  provider               String
+  providerCustomerId     String?
+  providerSubscriptionId String?
+  cardBrand              String?
+  cardLast4              String?
+  cardExpMonth           Int?
+  cardExpYear            Int?
+  /// Monthly price in cents, fixed when the student signed up.
+  priceCents             Int
+  currency               String    @default("USD")
+  trialEndsAt            DateTime?
+  /// End of the trial or of the paid month: the next charge happens then. For free access, null means no end.
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean   @default(false)
+  canceledAt             DateTime?
+  /// Set while a charge is in progress so two requests can't charge twice.
+  renewalLockedAt        DateTime?
+  note                   String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  student  Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([status, currentPeriodEnd])
+}
+
+/// Every charge attempt, successful or not. status: "paid" | "failed".
+model Payment {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  studentId      String
+  amountCents    Int
+  currency       String
+  status         String
+  description    String
+  provider       String
+  providerRef    String?
+  cardLast4      String?
+  failureReason  String?
+  createdAt      DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([createdAt])
 }

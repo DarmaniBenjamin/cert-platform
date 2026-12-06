@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { guardModule } from "@/lib/billing/access";
 
 type RouteParams = {
   params: Promise<{ slug: string; assessmentId: string }>;
@@ -13,6 +14,7 @@ async function getAssessment(slug: string, assessmentId: string) {
       course: { slug, isPublished: true },
     },
     include: {
+      module: { select: { freeInTrial: true } },
       questions: {
         orderBy: { position: "asc" },
         include: {
@@ -108,6 +110,9 @@ export async function GET(_: Request, { params }: RouteParams) {
     if (!assessment) {
       return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
     }
+    // Module quizzes follow their module; course-wide exams need the full plan.
+    const locked = await guardModule(assessment.module?.freeInTrial ?? false);
+    if (locked) return locked;
 
     const configurationError = validateAssessment(assessment);
     if (configurationError) {
@@ -144,6 +149,9 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (!assessment) {
       return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
     }
+    // Module quizzes follow their module; course-wide exams need the full plan.
+    const locked = await guardModule(assessment.module?.freeInTrial ?? false);
+    if (locked) return locked;
 
     const configurationError = validateAssessment(assessment);
     if (configurationError) {

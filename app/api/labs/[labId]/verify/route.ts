@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardLab } from "@/lib/billing/access";
 import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
 import { findLab } from "@/lib/netsim/labs";
 import { labFlag } from "@/lib/netsim/flag";
@@ -11,6 +12,8 @@ export async function POST(request: Request, { params }: RouteParams) {
   const { labId } = await params;
   const spec = findLab(labId);
   if (!spec) return NextResponse.json({ error: "Lab not found." }, { status: 404 });
+  const locked = await guardLab(spec.id);
+  if (locked) return locked;
 
   const raw = await request.text();
   if (raw.length > 2_000_000) return NextResponse.json({ error: "Submission too large." }, { status: 413 });

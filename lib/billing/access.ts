@@ -1,0 +1,128 @@
+import "server-only";
+import { cache } from "react";
+import { NextResponse } from "next/server";
+import type { Subscription } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getStudent } from "@/lib/student-auth";
+import { getBillingSettings, type BillingSettings } from "@/lib/billing/config";
+import { getSubscription } from "@/lib/billing/engine";
+import { lockStateFor } from "@/lib/billing/lock";
+
+/**
+ * What a visitor may open.
+ *   full:  everything (billing off, paid plan, or free access from an admin)
+ *   trial: modules marked "free in trial" and the trial labs
+ *   none:  course outlines only
+ */
+export type AccessLevel = "full" | "trial" | "none";
+
+export type Access = {
+  billingOn: boolean;
+  level: AccessLevel;
+  settings: BillingSettings;
+  subscription: Subscription | null;
+};
+
+function levelOf(sub: Subscription | null): AccessLevel {
+  if (!sub) return "none";
+  const now = new Date();
+  const current = !sub.currentPeriodEnd || sub.currentPeriodEnd > now;
+  if (sub.status === "free") return current ? "full" : "none";
+  if (sub.status === "active") return sub.currentPeriodEnd && current ? "full" : "none";
+  if (sub.status === "trialing") return sub.currentPeriodEnd && current ? "trial" : "none";
+  return "none";
+}
+
+async function accessFor(studentId: string | null): Promise<Access> {
+  const settings = await getBillingSettings();
+  if (settings.mode === "off") return { billingOn: false, level: "full", settings, subscription: null };
+  if (!studentId) return { billingOn: true, level: "none", settings, subscription: null };
+  const subscription = await getSubscription(studentId);
+  return { billingOn: true, level: levelOf(subscription), settings, subscription };
+}
+
+/** Access for a student id (or a guest), once per request. */
+export const getAccess = cache(accessFor);
+
+/** Access for whoever is signed in. */
+export async function currentAccess() {
+  const student = await getStudent();
+  return { student, access: await getAccess(student?.id ?? null) };
+}
+
+export function canOpenModule(access: Access, freeInTrial: boolean) {
+  return access.level === "full" || (access.level === "trial" && freeInTrial);
+}
+
+/** Labs a trial student may open: the chosen trial labs plus labs inside free modules. */
+async function trialLabSet(settings: BillingSettings) {
+  const lessons = await prisma.lesson.findMany({
+    where: { labId: { not: null }, isPublished: true, module: { freeInTrial: true, course: { isPublished: true } } },
+    select: { labId: true },
+  });
+  return new Set([...settings.trialLabIds, ...lessons.map((lesson) => lesson.labId!)]);
+}
+
+/** "all", or the set of lab ids this visitor may open. */
+export async function openLabs(access: Access): Promise<"all" | Set<string>> {
+  if (access.level === "full") return "all";
+  if (access.level === "none") return new Set();
+  return trialLabSet(access.settings);
+}
+
+export async function canUseLab(access: Access, labId: string) {
+  const open = await openLabs(access);
+  return open === "all" || open.has(labId);
+}
+
+/** The reply an API gives for locked content. */
+export function lockedResponse(access: Access) {
+  const error =
+    access.level === "trial"
+      ? "This is part of the full course. Your free trial includes the free modules and labs only."
+      : access.subscription
+        ? "Your plan isn't active. Open Billing to restart it."
+        : "Start your free trial to open lessons and labs.";
+  return NextResponse.json({ error, locked: true }, { status: 403 });
+}
+
+/** For lesson APIs: null when the lesson's module is open to this visitor, otherwise the locked reply. */
+export async function guardModule(freeInTrial: boolean) {
+  const { access } = await currentAccess();
+  return canOpenModule(access, freeInTrial) ? null : lockedResponse(access);
+}
+
+export async function guardLab(labId: string) {
+  const { access } = await currentAccess();
+  return (await canUseLab(access, labId)) ? null : lockedResponse(access);
+}
+
+/** Short status text for banners. */
+export function trialDaysLeft(sub: Subscription | null) {
+  if (!sub?.currentPeriodEnd || sub.status !== "trialing") return 0;
+  return Math.max(0, Math.ceil((sub.currentPeriodEnd.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
+/** Lock details for pages (plain data, safe to pass to the browser). */
+export function lockFor(access: Access, signedIn: boolean) {
+  return lockStateFor(access.level, signedIn, !!access.subscription, access.settings.trialDays, access.settings.priceCents);
+}
+
+export type BillingNotice = { tone: "info" | "warn"; text: string; cta: string };
+
+/** The strip shown above student pages, or null. */
+export function billingNotice(access: Access): BillingNotice | null {
+  if (!access.billingOn) return null;
+  const sub = access.subscription;
+  if (!sub) {
+    const days = access.settings.trialDays;
+    return { tone: "info", text: days > 0 ? `Start your ${days}-day free trial to open lessons and labs.` : "Subscribe to open lessons and labs.", cta: days > 0 ? "Start free trial" : "Subscribe" };
+  }
+  if (sub.status === "past_due") return { tone: "warn", text: "Your last payment failed, so lessons and labs are locked.", cta: "Update card" };
+  if (sub.status === "trialing" && !sub.cancelAtPeriodEnd) {
+    const days = trialDaysLeft(sub);
+    return { tone: "info", text: `Free trial: ${days} ${days === 1 ? "day" : "days"} left. The free modules and labs are open.`, cta: "Your plan" };
+  }
+  if (access.level === "none") return { tone: "warn", text: "Your plan has ended, so lessons and labs are locked.", cta: "Restart plan" };
+  return null;
+}

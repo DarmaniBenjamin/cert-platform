@@ -6,6 +6,7 @@ import { LessonWorkspace } from "@/components/learning/lesson-workspace";
 import { getStudent } from "@/lib/student-auth";
 import { ensureEnrollments } from "@/lib/enrollment";
 import { toQuiz } from "@/lib/lessons/quiz";
+import { canOpenModule, getAccess, lockFor } from "@/lib/billing/access";
 
 export const instant = false;
 
@@ -26,7 +27,7 @@ export default async function LearnPage({
       modules: {
         orderBy: { position: "asc" },
         select: {
-          id: true, title: true, position: true,
+          id: true, title: true, position: true, freeInTrial: true,
           assessments: {
             where: { type: "PRACTICE", isPublished: true }, orderBy: { createdAt: "asc" },
             take: 1,
@@ -50,6 +51,8 @@ export default async function LearnPage({
 
   const student = await getStudent();
   if (student) await ensureEnrollments(student.id);
+  const access = await getAccess(student?.id ?? null);
+  const lock = lockFor(access, !!student);
   const [savedLessons, savedCourseProgress] = student
     ? await Promise.all([
         prisma.lessonProgress.findMany({
@@ -81,7 +84,21 @@ export default async function LearnPage({
       courseFullName={course.fullName}
       modules={course.modules
         .filter((module) => module.lessons.length > 0)
-        .map(({ assessments, ...module }) => ({ ...module, quiz: toQuiz(assessments[0]), lessons: module.lessons.map(toClientLesson) }))}
+        .map(({ assessments, freeInTrial, ...module }) => {
+          const open = canOpenModule(access, freeInTrial);
+          return {
+            ...module,
+            free: access.billingOn && freeInTrial,
+            quiz: open ? toQuiz(assessments[0]) : null,
+            // Locked lessons are sent as titles only: their content never reaches the browser.
+            lessons: module.lessons.map((lesson) =>
+              open
+                ? toClientLesson(lesson)
+                : { ...toClientLesson({ ...lesson, content: "", contentFormat: null }), labObjectives: null, labTasks: null, locked: true }
+            ),
+          };
+        })}
+      lock={access.level === "full" ? null : lock}
       studentSignedIn={!!student}
       initialCompletedLessonIds={initialCompletedLessonIds}
       initialLastLessonId={initialLastLessonId}

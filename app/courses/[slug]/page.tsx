@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { getBillingSettings } from "@/lib/billing/config";
+import { formatMoney } from "@/lib/billing/money";
 
 export const instant = false;
 
@@ -25,7 +27,7 @@ export default async function CoursePage({
       modules: {
         orderBy: { position: "asc" },
         select: {
-          id: true, title: true, description: true,
+          id: true, title: true, description: true, freeInTrial: true,
           lessons: {
             where: { isPublished: true },
             select: { id: true },
@@ -36,6 +38,8 @@ export default async function CoursePage({
   });
 
   if (!course || !course.isPublished) notFound();
+  const billing = await getBillingSettings();
+  const billingOn = billing.mode !== "off";
 
   const lessonCount = course.modules.reduce(
     (total, module) => total + module.lessons.length, 0
@@ -57,6 +61,17 @@ export default async function CoursePage({
               <span className="rounded-full border border-border bg-surface px-4 py-2 text-xs text-muted">{course.modules.length} modules</span>
               <span className="rounded-full border border-border bg-surface px-4 py-2 text-xs text-muted">{lessonCount} published lessons</span>
             </div>
+            {billingOn && (
+              <p className="mt-6 text-sm text-muted">
+                {billing.trialDays > 0 ? (
+                  <>
+                    <strong className="text-foreground">{billing.trialDays}-day free trial</strong>, then {formatMoney(billing.priceCents)} a month for every course. Cancel any time.
+                  </>
+                ) : (
+                  <>{formatMoney(billing.priceCents)} a month for every course. Cancel any time.</>
+                )}
+              </p>
+            )}
             <div className="mt-10 flex flex-wrap gap-4">
               <Link href={`/courses/${slug}/learn`} className="rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Start learning →</Link>
               <Link href={`/courses/${slug}/assessments`} className="rounded-full border border-border px-7 py-3.5 text-sm font-medium transition hover:border-emerald-400/40">Assessments & Practice →</Link>
@@ -111,8 +126,15 @@ export default async function CoursePage({
             ) : course.modules.map((module, index) => (
               <article key={module.id} className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-start">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-sm font-semibold text-emerald-600 dark:text-emerald-300">{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <h3 className="font-semibold">{module.title}</h3>
+                <div className="min-w-0">
+                  <h3 className="font-semibold">
+                    {module.title}
+                    {billingOn && module.freeInTrial && (
+                      <span className="ml-2 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[10px] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
+                        FREE TRIAL
+                      </span>
+                    )}
+                  </h3>
                   <p className="mt-2 text-sm leading-7 text-muted">{module.description || "Explore the topics covered in this module."}</p>
                   <p className="mt-2 text-xs text-muted">{module.lessons.length} published {module.lessons.length === 1 ? "lesson" : "lessons"}</p>
                 </div>

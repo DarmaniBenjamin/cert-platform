@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardModule } from "@/lib/billing/access";
 import { getStudent } from "@/lib/student-auth";
 import { findStudentLesson, saveLessonLab } from "@/lib/lessons/server";
 
@@ -11,6 +12,8 @@ export async function PUT(request: Request, { params }: RouteParams) {
   const { lessonId } = await params;
   const lesson = await findStudentLesson(lessonId);
   if (!lesson) return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
+  const locked = await guardModule(lesson.module.freeInTrial);
+  if (locked) return locked;
 
   const raw = await request.text();
   if (raw.length > 2_000_000) return NextResponse.json({ error: "Submission too large." }, { status: 413 });

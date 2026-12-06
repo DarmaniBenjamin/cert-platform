@@ -11,6 +11,7 @@ const navigation = [
   { label: "Import", href: "/admin/import" },
   { label: "Interactive Labs", href: "/admin/labs" },
   { label: "Students", href: "/admin/students" },
+  { label: "Billing", href: "/admin/billing" },
   { label: "Settings", href: "/admin/settings" },
 ];
 

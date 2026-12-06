@@ -1,0 +1,71 @@
+export const instant = false;
+
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { getStudent } from "@/lib/student-auth";
+import { getAccess } from "@/lib/billing/access";
+import { BillingPanel, type BillingView } from "@/components/billing/billing-panel";
+
+export const metadata = { title: "Billing · CERTPATH" };
+
+export default async function BillingPage() {
+  const student = (await getStudent())!;
+  const access = await getAccess(student.id);
+
+  if (!access.billingOn) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Billing</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your plan</h1>
+        <div className="mt-8 rounded-2xl border border-border bg-surface p-6">
+          <h2 className="text-lg font-semibold">Everything is open</h2>
+          <p className="mt-2 text-sm leading-7 text-muted">Every course, lab and exam is free to use right now. Nothing to set up.</p>
+          <Link href="/dashboard/courses" className="mt-5 inline-block text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+            Go to your courses →
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const sub = access.subscription;
+  const payments = sub
+    ? await prisma.payment.findMany({ where: { studentId: student.id }, orderBy: { createdAt: "desc" }, take: 24 })
+    : [];
+
+  const now = new Date();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const view: BillingView = {
+    testMode: access.settings.mode === "test",
+    // Someone with a plan keeps the price they signed up at.
+    priceCents: sub && sub.status !== "canceled" ? sub.priceCents : access.settings.priceCents,
+    trialDays: sub ? 0 : access.settings.trialDays,
+    status: (sub?.status as BillingView["status"]) ?? "none",
+    cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
+    periodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
+    daysLeft: sub?.currentPeriodEnd ? Math.max(0, Math.ceil((sub.currentPeriodEnd.getTime() - now.getTime()) / dayMs)) : 0,
+    firstCharge: new Date(now.getTime() + access.settings.trialDays * dayMs).toISOString(),
+    card: sub?.cardLast4 ? { brand: sub.cardBrand ?? "Card", last4: sub.cardLast4, expMonth: sub.cardExpMonth ?? 0, expYear: sub.cardExpYear ?? 0 } : null,
+    payments: payments.map((payment) => ({
+      id: payment.id,
+      date: payment.createdAt.toISOString(),
+      amountCents: payment.amountCents,
+      currency: payment.currency,
+      status: payment.status,
+      description: payment.description,
+      cardLast4: payment.cardLast4,
+      failureReason: payment.failureReason,
+    })),
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Billing</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your plan</h1>
+      <p className="mt-2 text-sm text-muted">One plan for every course, lab and exam on CERTPATH.</p>
+      <div className="mt-8">
+        <BillingPanel view={view} />
+      </div>
+    </div>
+  );
+}

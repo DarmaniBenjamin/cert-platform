@@ -14,6 +14,17 @@ Email is set up in **Admin → Settings → Email**:
 
 While no email server is set, `npm run dev` prints each email (with its link) in the terminal so you can test.
 
+## Billing (free trial and monthly plan)
+
+Set in **Admin → Billing**. It starts **off**: everyone can open everything, exactly as before.
+
+- **Test mode** turns on the free trial and the monthly plan with test cards (`4242 4242 4242 4242` works). No real money moves, so keep billing off on the live site until a real payment provider is connected.
+- **Free during the trial**: tick the modules (their lessons, lesson labs and quiz) and extra catalogue labs that trial students can open. Course-wide exams need the paid plan.
+- New students save a card and the trial starts. When it ends the card is charged every month until they cancel. Cancelling keeps access until the end of the trial or paid month. A failed charge locks the course until the card is updated.
+- **Give free access** gives a student full access with no charge, until a date or with no end.
+- Only the card brand, last four digits and expiry are stored, never the card number.
+- In test mode, charges that are due are made when the student next visits or when an admin opens Admin → Billing.
+
 ## HTTPS and the reverse proxy
 
 Run the app behind nginx or Caddy with HTTPS. The proxy must pass the original host and scheme so sign-in cookies are marked Secure and cross-site checks work:

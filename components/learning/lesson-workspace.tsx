@@ -4,14 +4,19 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { findLab } from "@/lib/netsim/labs";
 import { LessonBody, type LessonData } from "@/components/learning/lesson-body";
+import { LockedPanel } from "@/components/billing/locked-panel";
+import type { LockState } from "@/lib/billing/lock";
 
-type Lesson = LessonData;
+/** locked: the visitor's plan doesn't include it; only the title is sent. */
+type Lesson = LessonData & { locked?: boolean };
 
 type CourseModule = {
   id: string;
   title: string;
   position: number;
   lessons: Lesson[];
+  /** Included in the free trial (shown as a badge while billing is on). */
+  free?: boolean;
   /** The module's practice quiz, shown after its lessons. */
   quiz?: { id: string; title: string; questionCount: number } | null;
 };
@@ -27,6 +32,8 @@ type LessonWorkspaceProps = {
   initialLastLessonId?: string | null;
   /** Signed-in students have answers and lesson labs saved to their account. */
   studentSignedIn?: boolean;
+  /** Set when some content is locked for this visitor. */
+  lock?: LockState | null;
 };
 
 export function LessonWorkspace({
@@ -39,15 +46,17 @@ export function LessonWorkspace({
   initialCompletedLessonIds = [],
   initialLastLessonId = null,
   studentSignedIn = false,
+  lock = null,
 }: LessonWorkspaceProps) {
-  const savedLocation = modules.reduce<{ moduleIndex: number; lessonIndex: number } | null>(
-    (found, module, moduleIndex) => {
+  const findLesson = (test: (lesson: Lesson) => boolean) =>
+    modules.reduce<{ moduleIndex: number; lessonIndex: number } | null>((found, module, moduleIndex) => {
       if (found) return found;
-      const lessonIndex = module.lessons.findIndex((lesson) => lesson.id === initialLastLessonId);
+      const lessonIndex = module.lessons.findIndex(test);
       return lessonIndex >= 0 ? { moduleIndex, lessonIndex } : null;
-    },
-    null
-  );
+    }, null);
+  // Resume where the student left off, else the first lesson they can open.
+  const savedLocation =
+    findLesson((lesson) => lesson.id === initialLastLessonId && !lesson.locked) ?? findLesson((lesson) => !lesson.locked);
 
   const [selectedModule, setSelectedModule] = useState(savedLocation?.moduleIndex ?? 0);
   const [selectedLesson, setSelectedLesson] = useState(savedLocation?.lessonIndex ?? 0);
@@ -74,17 +83,17 @@ export function LessonWorkspace({
     : false;
 
   // Lessons with an attached lab use a wide split screen; the lesson list becomes a toggle.
-  const hasLab = !!(currentLesson?.labId && findLab(currentLesson.labId));
+  const hasLab = !!(currentLesson?.labId && !currentLesson.locked && findLab(currentLesson.labId));
 
   useEffect(() => {
-    if (previewMode || !currentLesson) return;
+    if (previewMode || !currentLesson || currentLesson.locked || !studentSignedIn) return;
 
     fetch(`/api/student/courses/${courseSlug}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ lessonId: currentLesson.id }),
     }).catch((error) => console.error("Unable to save last lesson:", error));
-  }, [courseSlug, currentLesson?.id, previewMode]);
+  }, [courseSlug, currentLesson?.id, currentLesson?.locked, previewMode, studentSignedIn]);
 
   function selectLesson(moduleIndex: number, lessonIndex: number) {
     setSelectedModule(moduleIndex);
@@ -95,7 +104,7 @@ export function LessonWorkspace({
   }
 
   function markComplete() {
-    if (!currentLesson) return;
+    if (!currentLesson || currentLesson.locked) return;
 
     setCompletedLessons((previous) =>
       previous.includes(currentLesson.id)
@@ -237,6 +246,11 @@ export function LessonWorkspace({
                           MODULE {String(moduleIndex + 1).padStart(2, "0")} · {done}/{module.lessons.length}
                         </span>
                         <span className={`mt-1 block text-sm font-semibold leading-5 ${current ? "text-primary" : ""}`}>{module.title}</span>
+                        {module.free && (
+                          <span className="mt-1.5 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
+                            FREE TRIAL
+                          </span>
+                        )}
                       </span>
                       <span aria-hidden className={`mt-1 text-xs text-muted transition ${open ? "rotate-180" : ""}`}>
                         ▾
@@ -271,6 +285,9 @@ export function LessonWorkspace({
                                 {completed ? "✓" : lessonIndex + 1}
                               </span>
                               <span className="flex-1 leading-5">{lesson.title}</span>
+                              {lesson.locked && (
+                                <span aria-label="Locked" className="shrink-0 text-[11px] opacity-70">🔒</span>
+                              )}
                               {lesson.labId && (
                                 <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
                                   LAB
@@ -306,7 +323,27 @@ export function LessonWorkspace({
         </aside>
 
         <section className={`min-w-0 px-5 py-8 sm:py-12 ${hasLab ? "sm:px-8" : "sm:px-10 lg:px-14"}`}>
-          {currentLesson && currentModule ? (
+          {currentLesson && currentModule && currentLesson.locked && lock ? (
+            <div className="mx-auto max-w-3xl">
+              <div className="mb-8 flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span>Module {selectedModule + 1}</span>
+                <span>/</span>
+                <span>{currentModule.title}</span>
+              </div>
+              <h1 className="mb-8 text-3xl font-semibold tracking-tight sm:text-4xl">{currentLesson.title}</h1>
+              <LockedPanel lock={lock} />
+              <div className="mt-8 flex justify-end">
+                <button
+                  type="button"
+                  onClick={goToNextLesson}
+                  disabled={isLastLesson}
+                  className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-medium transition hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next lesson →
+                </button>
+              </div>
+            </div>
+          ) : currentLesson && currentModule ? (
             <div className={hasLab ? "" : "mx-auto max-w-3xl"}>
               <LessonBody
                 key={currentLesson.id}
