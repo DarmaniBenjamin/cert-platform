@@ -102,9 +102,20 @@ export async function publicUrl(request: Request) {
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** A plain, readable email with one button. */
-export function linkEmail(opts: { to: string; subject: string; greeting: string; lines: string[]; button: string; url: string; footer: string }): Mail {
-  const text = [opts.greeting, "", ...opts.lines, "", `${opts.button}: ${opts.url}`, "", opts.footer, "", "Packetwise"].join("\n");
+/** A plain, readable email with a code and/or one button. */
+export function linkEmail(opts: { to: string; subject: string; greeting: string; lines: string[]; code?: string; button?: string; url?: string; footer: string }): Mail {
+  const hasLink = !!(opts.button && opts.url);
+  const text = [
+    opts.greeting,
+    "",
+    ...opts.lines,
+    ...(opts.code ? ["", `Your code: ${opts.code}`] : []),
+    ...(hasLink ? ["", `${opts.button}: ${opts.url}`] : []),
+    "",
+    opts.footer,
+    "",
+    "Packetwise",
+  ].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#f4f6f5;font-family:Arial,Helvetica,sans-serif;color:#1b1f1d">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px">
@@ -112,8 +123,9 @@ export function linkEmail(opts: { to: string; subject: string; greeting: string;
 <tr><td style="padding-top:24px;font-size:15px;line-height:1.6">
 <p style="margin:0 0 12px">${escape(opts.greeting)}</p>
 ${opts.lines.map((line) => `<p style="margin:0 0 12px">${escape(line)}</p>`).join("")}
-<p style="margin:24px 0"><a href="${escape(opts.url)}" style="display:inline-block;background:#10b981;color:#04130d;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px">${escape(opts.button)}</a></p>
-<p style="margin:0 0 12px;font-size:13px;color:#5c6460">If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all">${escape(opts.url)}</span></p>
+${opts.code ? `<p style="margin:24px 0;text-align:center"><span style="display:inline-block;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px 22px;font-family:'SFMono-Regular',Consolas,'Courier New',monospace;font-size:32px;font-weight:700;letter-spacing:8px;color:#064e3b">${escape(opts.code)}</span></p>` : ""}
+${hasLink ? `<p style="margin:24px 0"><a href="${escape(opts.url!)}" style="display:inline-block;background:#10b981;color:#04130d;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px">${escape(opts.button!)}</a></p>
+<p style="margin:0 0 12px;font-size:13px;color:#5c6460">If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all">${escape(opts.url!)}</span></p>` : ""}
 <p style="margin:16px 0 0;font-size:13px;color:#5c6460">${escape(opts.footer)}</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { to: opts.to, subject: opts.subject, text, html };

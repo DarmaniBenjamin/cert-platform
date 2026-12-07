@@ -64,6 +64,8 @@ export default async function DashboardPage() {
     ? Math.min(100, Math.round(completedEnrolledLessons / totalLessons * 100))
     : 0;
   const firstName = student.name.trim().split(/\s+/)[0] || student.name;
+  // A student who hasn't started anything yet gets a first-visit welcome.
+  const isNew = completedLessonCount === 0 && completedLabs === 0 && examCount === 0;
 
   const stats = [
     { label: "Enrolled courses", value: enrollments.length, icon: "▤", color: "text-sky-500 bg-sky-500/10" },
@@ -80,10 +82,16 @@ export default async function DashboardPage() {
         <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="text-[10px] font-bold uppercase tracking-[.25em] text-emerald-300">Your learning hub</p>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome back, {firstName}.</h1>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-emerald-50/70">Your next skill is one lesson away. Pick up where you left off and keep moving toward your certification.</p>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+              {isNew ? `Welcome to Packetwise, ${firstName}!` : `Welcome back, ${firstName}.`}
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-7 text-emerald-50/70">
+              {isNew
+                ? "Your account is ready. Start with the first lesson: each one walks you through the topic, then lets you practise it in a hands-on lab."
+                : "Your next skill is one lesson away. Pick up where you left off and keep moving toward your certification."}
+            </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={enrollments[0] ? `/courses/${enrollments[0].course.slug}/learn` : "/dashboard/courses"} className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-[#062018] shadow-lg shadow-emerald-400/20 transition hover:-translate-y-0.5 hover:bg-emerald-300">Continue learning →</Link>
+              <Link href={enrollments[0] ? `/courses/${enrollments[0].course.slug}/learn` : "/dashboard/courses"} className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-[#062018] shadow-lg shadow-emerald-400/20 transition hover:-translate-y-0.5 hover:bg-emerald-300">{isNew ? "Start learning →" : "Continue learning →"}</Link>
               <Link href="/dashboard/labs" className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">Explore labs</Link>
             </div>
           </div>

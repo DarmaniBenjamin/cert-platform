@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     }
 
     await createStudentSession(student.id, isHttps(request));
-    await sendVerificationEmail(request, student);
+    await sendVerificationEmail(request, student, { welcome: true });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Student registration failed", error);

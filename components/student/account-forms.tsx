@@ -91,24 +91,60 @@ export function SessionsCard({ others }: { others: number }) {
 }
 
 export function VerifyBanner({ email }: { email: string }) {
-  const { busy, error, message, submit } = useJsonForm("/api/student/email/resend");
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const confirm = useJsonForm("/api/student/email/code", "POST", () => router.refresh());
+  const resend = useJsonForm("/api/student/email/resend");
+  // Show the answer to whichever button was pressed last.
+  const [last, setLast] = useState<"confirm" | "resend">("confirm");
+  const shown = last === "confirm" ? confirm : resend;
+  const status = shown.error || shown.message;
+  const failed = !!shown.error;
   return (
-    <form
-      onSubmit={(event) => submit(event, {})}
-      className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
-    >
+    <div className="mb-6 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-4 text-sm sm:px-5">
       <p className="min-w-0">
-        {message || error || (
-          <>
-            Please confirm your email address. We sent a link to <span className="font-semibold break-all">{email}</span>.
-          </>
-        )}
+        Confirm your email address: enter the 6-digit code we sent to <span className="break-all font-semibold">{email}</span>.
       </p>
-      {!message && (
-        <button disabled={busy} className="shrink-0 self-start rounded-full border border-amber-500/50 px-4 py-2 text-xs font-semibold disabled:opacity-50 sm:self-auto">
-          {busy ? "Sending…" : "Send a new link"}
+      <form
+        onSubmit={(event) => {
+          setLast("confirm");
+          confirm.submit(event, { code });
+        }}
+        className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"
+      >
+        <input
+          value={code}
+          onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="\d{6}"
+          required
+          placeholder="123456"
+          aria-label="6-digit code"
+          className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-center font-mono text-lg tracking-[0.4em] sm:w-44"
+        />
+        <button
+          disabled={confirm.busy || code.length !== 6}
+          className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        >
+          {confirm.busy ? "Checking…" : "Confirm"}
         </button>
+      </form>
+      <form
+        onSubmit={(event) => {
+          setLast("resend");
+          resend.submit(event, {});
+        }} className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="text-muted">Didn&apos;t get it? Check your spam folder, or</span>
+        <button disabled={resend.busy} className="font-semibold underline underline-offset-2 disabled:opacity-50">
+          {resend.busy ? "sending…" : "send a new code"}
+        </button>
+      </form>
+      {status && (
+        <p role={failed ? "alert" : "status"} className={`mt-3 text-xs font-medium ${failed ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
+          {status}
+        </p>
       )}
-    </form>
+    </div>
   );
 }
