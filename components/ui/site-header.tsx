@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { HeaderAccount } from "@/components/ui/header-account";
+import { NavMenu } from "@/components/ui/nav-menu";
 
 /** fixed: floats over the landing page hero. sticky: takes its own space at the top of other pages. */
 export function SiteHeader({ position = "fixed" }: { position?: "fixed" | "sticky" }) {
@@ -26,9 +27,26 @@ export function SiteHeader({ position = "fixed" }: { position?: "fixed" | "stick
           <Link href="/#features" className="transition hover:text-foreground">
             How it works
           </Link>
+
+          <Link href="/contact" className="transition hover:text-foreground">
+            Contact
+          </Link>
         </nav>
 
-        <HeaderAccount />
+        <div className="flex shrink-0 items-center gap-2">
+          <HeaderAccount />
+          <NavMenu
+            label="Site navigation"
+            wideFrom="md"
+            items={[
+              { href: "/courses", label: "Courses", active: false },
+              { href: "/labs", label: "Labs", active: false },
+              { href: "/#features", label: "How it works", active: false },
+              { href: "/contact", label: "Contact", active: false },
+            ]}
+            footer={<HeaderAccount place="menu" />}
+          />
+        </div>
       </div>
     </header>
   );

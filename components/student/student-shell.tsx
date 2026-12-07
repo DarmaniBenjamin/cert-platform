@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { usePathname, useRouter } from "next/navigation";
 import { VerifyBanner } from "@/components/student/account-forms";
+import { HelpButton } from "@/components/student/help-button";
 import type { BillingNotice } from "@/lib/billing/access";
 import { NavMenu } from "@/components/ui/nav-menu";
 
@@ -123,7 +124,7 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
         {children}
       </main>
 
-      <footer className="border-t border-border px-4 py-6 sm:px-8 lg:px-10">
+      <footer className="border-t border-border px-4 pb-24 pt-6 sm:px-8 sm:pb-6 lg:px-10">
         <div className="mx-auto flex max-w-[1500px] flex-col gap-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <nav aria-label="Help and policies" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href={`/contact?type=problem&from=${encodeURIComponent(pathname)}`} className="font-semibold text-foreground transition hover:text-emerald-500">
@@ -137,6 +138,7 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
           <span>© 2026 Packetwise</span>
         </div>
       </footer>
+      <HelpButton />
     </div>
   );
 }

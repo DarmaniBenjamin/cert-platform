@@ -26,7 +26,7 @@ export function NavMenu({
   footer?: ReactNode;
   label: string;
   /** The screen width from which the pill navigation is shown instead of this menu. */
-  wideFrom?: "lg" | "xl";
+  wideFrom?: "md" | "lg" | "xl";
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -56,7 +56,7 @@ export function NavMenu({
     };
   }, [open]);
 
-  const hidden = wideFrom === "xl" ? "xl:hidden" : "lg:hidden";
+  const hidden = wideFrom === "xl" ? "xl:hidden" : wideFrom === "md" ? "md:hidden" : "lg:hidden";
 
   return (
     <>
