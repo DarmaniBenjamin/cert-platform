@@ -17,3 +17,6 @@ prisma/*.db.backup*
 
 # database backups made by npm run db:backup
 prisma/backups/
+
+# whole-site exports made by npm run site:export (contain password hashes)
+exports/

@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "db:backup": "node scripts/backup-db.mjs",
-    "admin:create": "node scripts/create-admin.mjs"
+    "admin:create": "node scripts/create-admin.mjs",
+    "site:export": "node scripts/export-site.mjs",
+    "site:import": "node scripts/import-site.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

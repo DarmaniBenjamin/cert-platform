@@ -52,8 +52,29 @@ Sign-in throttling is kept in the app's memory, which is right for a single app 
 - Reset and confirmation links: single use, hashed in the database, 1 hour (reset) or 2 days (confirm).
 - Database backups contain the saved SMTP password, so keep backups private.
 
-## Moving to another server
+## Moving to a new server (Linode or any Ubuntu VPS)
 
-**Everything (students, progress, courses):** stop the app, run `npm run db:backup`, and copy the backup file from `prisma/backups/` to the new server as the file named in `DATABASE_URL`. Then run `npx prisma migrate deploy` there.
+Everything the site has lives in one SQLite database: students, progress, admins, courses, lessons, question banks, lesson images, billing and email settings. Moving is: export that one file, set up the new server with it.
+
+1. **On the current machine** (in the project folder): `npm run site:export`. It writes `exports/certpath-site-<date>.db.gz` and prints how many students, courses and lessons it holds. It is safe while the site runs. Keep the file private: it has password hashes and the saved email password.
+2. **Create the server**: Ubuntu 24.04 LTS, at least 2 GB of memory recommended (1 GB works; the setup adds swap for building).
+3. **Copy the export and the setup script to it**: `scp exports/certpath-site-<date>.db.gz deploy/linode-setup.sh root@<server-ip>:/root/`
+4. **Run the setup on the server**: `ssh root@<server-ip>` then `bash /root/linode-setup.sh`. It asks for the domain (optional), the branch and, for a private repository, a GitHub token; it finds the export in /root by itself. It installs Node.js 22, nginx, SQLite and the firewall, downloads the code, loads the export, creates or updates every table (`prisma migrate deploy`), builds, starts the site as the `certpath` service, sets up nginx (and HTTPS when the domain already points to the server) and daily database backups.
+5. **After it finishes**: sign in at `/admin-login` with your usual admin account and set **Admin → Settings → Email → Site address** to the new address.
+
+Without an export the same script sets up an empty site and asks you to create the first admin.
+
+**Where things are on the server**
+
+| What | Where |
+|---|---|
+| Code | `/opt/certpath/app` |
+| Database | `/var/lib/certpath/certpath.db` |
+| Daily backups (03:30, kept 14 days) | `/var/lib/certpath/backups` |
+| Service | `systemctl status certpath`, logs: `journalctl -u certpath -f` |
+
+**Installing new code** after you push to GitHub: `bash /opt/certpath/app/deploy/update.sh` on the server. It backs up the database, downloads the code, adds new tables, rebuilds and restarts.
+
+**Backup now**: `sudo -u certpath certpath-backup`. **Restore a backup**: `systemctl stop certpath`, then as the certpath user in `/opt/certpath/app`: `npm run site:import -- /var/lib/certpath/backups/<file>.db.gz && npx prisma migrate deploy`, then `systemctl start certpath`. The database it replaces is kept next to it.
 
 **One course only:** on the old server open the course in the admin area and press **Download course file**. On the new server go to **Admin → Import**, choose the file under **Import a course file**, check the summary and import. The course arrives exactly as it was (publish state, edits and lesson images included). Importing never deletes anything and never touches students; importing the same file again changes nothing.
