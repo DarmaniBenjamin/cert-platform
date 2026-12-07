@@ -7,11 +7,13 @@ import { prisma } from "@/lib/prisma";
  * mode "off":  billing is not used; everyone can open everything (the site's
  *              behaviour before billing existed, and the default).
  * mode "test": free trial and monthly plan are on, but cards are test cards
- *              and no real money moves. A real provider is added later as
- *              another mode.
+ *              and no real money moves.
+ * mode "stripe": same plan, but cards are collected and charged by Stripe
+ *              (lib/billing/stripe.ts). Whether that is Stripe's test mode or
+ *              live is decided by the kind of key saved in Admin → Billing.
  */
 
-export type BillingMode = "off" | "test";
+export type BillingMode = "off" | "test" | "stripe";
 
 export type BillingSettings = {
   mode: BillingMode;
@@ -45,7 +47,8 @@ function parseList(value: string | undefined) {
 export async function getBillingSettings(): Promise<BillingSettings> {
   const rows = await prisma.siteSetting.findMany({ where: { key: { in: Object.values(KEYS) } } });
   const saved = new Map(rows.map((row) => [row.key, row.value]));
-  const mode = saved.get(KEYS.mode) === "test" ? "test" : "off";
+  const savedMode = saved.get(KEYS.mode);
+  const mode: BillingMode = savedMode === "test" || savedMode === "stripe" ? savedMode : "off";
   const price = Number(saved.get(KEYS.priceCents));
   const days = Number(saved.get(KEYS.trialDays));
   return {

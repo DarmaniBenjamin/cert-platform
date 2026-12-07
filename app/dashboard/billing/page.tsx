@@ -4,12 +4,16 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
 import { getAccess } from "@/lib/billing/access";
+import { confirmCheckoutSession, getStripeConfig, keyMode } from "@/lib/billing/stripe";
 import { BillingPanel, type BillingView } from "@/components/billing/billing-panel";
 
 export const metadata = { title: "Billing · PassPath" };
 
-export default async function BillingPage() {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const student = (await getStudent())!;
+  const { session_id: checkoutSession } = await searchParams;
+  // Back from Stripe's payment page: record the new plan now instead of waiting for Stripe's webhook.
+  if (checkoutSession) await confirmCheckoutSession(student.id, checkoutSession).catch(() => false);
   const access = await getAccess(student.id);
 
   if (!access.billingOn) {
@@ -36,7 +40,8 @@ export default async function BillingPage() {
   const now = new Date();
   const dayMs = 24 * 60 * 60 * 1000;
   const view: BillingView = {
-    testMode: access.settings.mode === "test",
+    stripe: access.settings.mode === "stripe",
+    testMode: access.settings.mode === "test" || (access.settings.mode === "stripe" && keyMode((await getStripeConfig()).secretKey) === "test"),
     // Someone with a plan keeps the price they signed up at.
     priceCents: sub && sub.status !== "canceled" ? sub.priceCents : access.settings.priceCents,
     trialDays: sub ? 0 : access.settings.trialDays,

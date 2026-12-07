@@ -4,9 +4,10 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { formatDate, formatMoney } from "@/lib/billing/money";
 
-type Settings = { mode: "off" | "test"; price: string; trialDays: number; trialLabIds: string[]; freeModuleIds: string[] };
+type Settings = { mode: "off" | "test" | "stripe"; price: string; trialDays: number; trialLabIds: string[]; freeModuleIds: string[] };
 type CourseRow = { id: string; name: string; isPublished: boolean; modules: { id: string; title: string }[] };
 type LabRow = { id: string; title: string; level: string; topic: string };
+type StripeStatus = { keyMode: "test" | "live" | null; secretHint: string; webhookSaved: boolean; webhookUrl: string };
 type SubRow = { studentId: string; name: string; email: string; status: string; cancelAtPeriodEnd: boolean; periodEnd: string | null; priceCents: number; card: string | null; note: string | null };
 type PaymentRow = { id: string; date: string; email: string; amountCents: number; currency: string; status: string; description: string; failureReason: string | null };
 
@@ -61,6 +62,7 @@ export function BillingAdmin({
   subscriptions,
   payments,
   revenue30,
+  stripe,
 }: {
   initial: Settings;
   courses: CourseRow[];
@@ -68,6 +70,7 @@ export function BillingAdmin({
   subscriptions: SubRow[];
   payments: PaymentRow[];
   revenue30: number;
+  stripe: StripeStatus;
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
@@ -76,6 +79,8 @@ export function BillingAdmin({
   const free = useAction();
   const list = useAction();
   const [confirmEnd, setConfirmEnd] = useState<string | null>(null);
+  const stripeSave = useAction();
+  const stripeReady = !!stripe.keyMode && stripe.webhookSaved;
 
   const counts = subscriptions.reduce<Record<string, number>>((all, sub) => ({ ...all, [sub.status]: (all[sub.status] ?? 0) + 1 }), {});
   const shownLabs = labs.filter((lab) => `${lab.title} ${lab.topic} ${lab.level}`.toLowerCase().includes(labFilter.toLowerCase()));
@@ -83,6 +88,19 @@ export function BillingAdmin({
   async function submitSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (await save.run(() => send("/api/admin/billing/settings", "PUT", values))) router.refresh();
+  }
+
+  async function submitStripe(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const ok = await stripeSave.run(() =>
+      send("/api/admin/billing/stripe", "PUT", { secretKey: data.get("secretKey"), webhookSecret: data.get("webhookSecret") })
+    );
+    if (ok) {
+      form.reset();
+      router.refresh();
+    }
   }
 
   async function submitFree(event: FormEvent<HTMLFormElement>) {
@@ -124,21 +142,102 @@ export function BillingAdmin({
         ))}
       </div>
 
+      <section className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Stripe connection</h2>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              stripeReady
+                ? stripe.keyMode === "live"
+                  ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "bg-surface-secondary text-muted"
+            }`}
+          >
+            {stripeReady ? `Connected · ${stripe.keyMode} keys` : stripe.keyMode || stripe.webhookSaved ? "Not finished" : "Not connected"}
+          </span>
+        </div>
+        <p className="mt-1 text-sm text-muted">
+          Stripe takes the card on its own secure page, so card numbers never touch PassPath. Paste the two keys here; they are not shown again.
+        </p>
+
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted">
+          <li>
+            In Stripe open <strong className="text-foreground">Developers → API keys</strong> and copy the <strong className="text-foreground">Secret key</strong> (sk_test_… for testing).
+          </li>
+          <li>
+            Open <strong className="text-foreground">Developers → Webhooks → Add endpoint</strong>. Endpoint URL:{" "}
+            <code className="break-all rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">{stripe.webhookUrl}</code>. Select these events:{" "}
+            <code className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">checkout.session.completed</code>,{" "}
+            <code className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">customer.subscription.created</code>,{" "}
+            <code className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">customer.subscription.updated</code>,{" "}
+            <code className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">customer.subscription.deleted</code>,{" "}
+            <code className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">invoice.paid</code>,{" "}
+            <code className="rounded bg-surface-secondary px-1.5 py-0.5 text-xs text-foreground">invoice.payment_failed</code>. Then copy its <strong className="text-foreground">Signing secret</strong> (whsec_…).
+          </li>
+          <li>
+            Open <strong className="text-foreground">Settings → Billing → Customer portal</strong> and activate it, so students can change their card.
+          </li>
+        </ol>
+
+        <form onSubmit={submitStripe} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-medium">
+            Secret key
+            <input
+              name="secretKey"
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              className={input}
+              placeholder={stripe.secretHint ? `Saved: ${stripe.secretHint}` : "sk_test_…"}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Webhook signing secret
+            <input
+              name="webhookSecret"
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              className={input}
+              placeholder={stripe.webhookSaved ? "Saved" : "whsec_…"}
+            />
+          </label>
+          <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
+            <button type="submit" disabled={stripeSave.busy} className={primary}>
+              {stripeSave.busy ? "Checking with Stripe…" : "Save Stripe keys"}
+            </button>
+            <div className="min-w-0 flex-1">
+              <Notice error={stripeSave.error} message={stripeSave.message} />
+            </div>
+          </div>
+          <p className="text-xs text-muted sm:col-span-2">Leave a box empty to keep what is saved. After saving, choose <strong>Stripe</strong> under Plan below and save.</p>
+        </form>
+      </section>
+
       <form onSubmit={submitSettings} className="space-y-8">
         <section className={card}>
           <h2 className="text-lg font-semibold">Plan</h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
             {(
               [
                 ["off", "Off", "Everyone can open every course, lab and exam for free. Nothing is locked."],
                 ["test", "Test mode", "Trial and monthly plan are on, with test cards. No real money is charged."],
+                ["stripe", "Stripe", stripeReady ? `Trial and monthly plan are on. Cards are taken and charged by Stripe (${stripe.keyMode} keys).` : "Save your Stripe keys below to turn this on."],
               ] as const
             ).map(([mode, label, text]) => (
               <label
                 key={mode}
                 className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${values.mode === mode ? "border-emerald-500 bg-emerald-500/5" : "border-border hover:border-emerald-500/40"}`}
               >
-                <input type="radio" name="mode" checked={values.mode === mode} onChange={() => setValues({ ...values, mode })} className="mt-1 accent-emerald-500" />
+                <input
+                  type="radio"
+                  name="mode"
+                  checked={values.mode === mode}
+                  disabled={mode === "stripe" && !stripeReady}
+                  onChange={() => setValues({ ...values, mode })}
+                  className="mt-1 accent-emerald-500"
+                />
                 <span>
                   <span className="block text-sm font-semibold">{label}</span>
                   <span className="mt-1 block text-xs leading-5 text-muted">{text}</span>
@@ -150,6 +249,22 @@ export function BillingAdmin({
             <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-6 text-amber-800 dark:text-amber-300">
               Test mode is for trying the flow. On the live site anyone could unlock everything with a test card, so keep billing off there until a real
               payment provider is connected.
+            </p>
+          )}
+          {values.mode === "stripe" && stripe.keyMode === "live" && (
+            <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs leading-6 text-red-700 dark:text-red-300">
+              <strong>Live keys:</strong> real cards will be charged real money.
+            </p>
+          )}
+          {values.mode === "stripe" && stripe.keyMode === "test" && (
+            <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-6 text-amber-800 dark:text-amber-300">
+              Stripe test keys: students pay with Stripe test cards (4242 4242 4242 4242) and no real money moves. Anyone can unlock everything this way, so switch to live keys before you
+              announce it.
+            </p>
+          )}
+          {initial.mode === "stripe" && values.mode !== "stripe" && (
+            <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-6 text-amber-800 dark:text-amber-300">
+              Students who already pay through Stripe keep being charged by Stripe until they cancel or you end their access in the list below.
             </p>
           )}
           <div className="mt-6 grid gap-4 sm:grid-cols-2">

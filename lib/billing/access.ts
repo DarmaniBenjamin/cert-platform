@@ -23,10 +23,14 @@ export type Access = {
   subscription: Subscription | null;
 };
 
+// A Stripe renewal is charged a little before or after the period date; the webhook that moves the date can lag.
+const STRIPE_GRACE_MS = 2 * 24 * 60 * 60 * 1000;
+
 function levelOf(sub: Subscription | null): AccessLevel {
   if (!sub) return "none";
   const now = new Date();
-  const current = !sub.currentPeriodEnd || sub.currentPeriodEnd > now;
+  const grace = sub.provider === "stripe" && (sub.status === "active" || sub.status === "trialing") ? STRIPE_GRACE_MS : 0;
+  const current = !sub.currentPeriodEnd || sub.currentPeriodEnd.getTime() + grace > now.getTime();
   if (sub.status === "free") return current ? "full" : "none";
   if (sub.status === "active") return sub.currentPeriodEnd && current ? "full" : "none";
   if (sub.status === "trialing") return sub.currentPeriodEnd && current ? "trial" : "none";

@@ -1,7 +1,11 @@
+import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { getBillingSettings } from "@/lib/billing/config";
 import { runDueCharges } from "@/lib/billing/engine";
+import { getStripeConfig, keyHint, keyMode } from "@/lib/billing/stripe";
+import { getEmailSettings } from "@/lib/settings";
+import { requestHost } from "@/lib/request-security";
 import { LABS } from "@/lib/netsim/labs";
 import { BillingAdmin } from "@/components/admin/billing-admin";
 
@@ -10,6 +14,10 @@ export const instant = false;
 export default async function AdminBillingPage() {
   await requireAdminPage();
   const settings = await getBillingSettings();
+  const stripe = await getStripeConfig();
+  // The address Stripe should call: the site address saved in Admin → Settings, otherwise the one this page was opened on.
+  const requestHeaders = await headers();
+  const siteUrl = (await getEmailSettings()).siteUrl || `${requestHeaders.get("x-forwarded-proto")?.split(",")[0].trim() || "https"}://${requestHost(requestHeaders)}`;
   // In test mode charges happen when someone is seen; opening this page settles everyone who is due.
   if (settings.mode !== "off") await runDueCharges();
 
@@ -47,6 +55,7 @@ export default async function AdminBillingPage() {
           }}
           courses={courses.map((course) => ({ id: course.id, name: course.name, isPublished: course.isPublished, modules: course.modules.map(({ id, title }) => ({ id, title })) }))}
           labs={LABS.map((lab) => ({ id: lab.id, title: lab.title, level: lab.level, topic: lab.topic }))}
+          stripe={{ keyMode: keyMode(stripe.secretKey), secretHint: keyHint(stripe.secretKey), webhookSaved: !!stripe.webhookSecret, webhookUrl: `${siteUrl}/api/stripe/webhook` }}
           revenue30={paidLast30._sum.amountCents ?? 0}
           subscriptions={subscriptions.map((sub) => ({
             studentId: sub.studentId,

@@ -3,6 +3,7 @@ import type { Subscription } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getBillingSettings } from "@/lib/billing/config";
 import { formatMoney } from "@/lib/billing/money";
+import { cancelStripeNow, StripeError, syncStripeSubscription } from "@/lib/billing/stripe";
 
 /**
  * Free trial → monthly plan.
@@ -114,6 +115,19 @@ async function charge(sub: Subscription, description: string): Promise<{ ok: tru
 /** Bring a subscription up to date: end it, charge it, or leave it. */
 async function settle(sub: Subscription): Promise<Subscription> {
   const now = new Date();
+  if (sub.provider === "stripe") {
+    // Stripe charges on its own schedule and tells us through webhooks. If a webhook never arrived,
+    // ask Stripe for the truth once the period is clearly over.
+    const late = sub.currentPeriodEnd && now.getTime() - sub.currentPeriodEnd.getTime() > 10 * 60 * 1000;
+    if (late && (sub.status === "trialing" || sub.status === "active") && sub.providerSubscriptionId) {
+      try {
+        return (await syncStripeSubscription(sub.providerSubscriptionId)) ?? sub;
+      } catch {
+        return sub;
+      }
+    }
+    return sub;
+  }
   if (!sub.currentPeriodEnd || sub.currentPeriodEnd > now) return sub;
 
   if (sub.status === "free") {
@@ -155,7 +169,7 @@ export async function getSubscription(studentId: string) {
 /** Charge everything that is due (used by the admin Billing page). */
 export async function runDueCharges() {
   const due = await prisma.subscription.findMany({
-    where: { status: { in: ["trialing", "active", "free"] }, currentPeriodEnd: { lte: new Date() } },
+    where: { provider: { not: "stripe" }, status: { in: ["trialing", "active", "free"] }, currentPeriodEnd: { lte: new Date() } },
   });
   const counts = { charged: 0, failed: 0, ended: 0 };
   for (const sub of due) {
@@ -175,7 +189,7 @@ type Outcome = { ok: true; message: string } | { ok: false; error: string };
  */
 export async function subscribe(studentId: string, card: SavedCard): Promise<Outcome> {
   const settings = await getBillingSettings();
-  if (settings.mode === "off") return { ok: false, error: "Subscriptions are not open right now." };
+  if (settings.mode !== "test") return { ok: false, error: "Subscriptions are not open right now." };
   const existing = await getSubscription(studentId);
   const now = new Date();
 
@@ -267,9 +281,21 @@ export async function resume(studentId: string): Promise<Outcome> {
   return { ok: true, message: "Your plan continues. The next charge is on the date shown." };
 }
 
+/** Stop the Stripe subscription behind a plan, if there is one, so the card is never charged again. */
+async function stopStripePlan(sub: Subscription | null) {
+  if (sub?.provider !== "stripe" || !sub.providerSubscriptionId) return;
+  if (!["trialing", "active", "past_due"].includes(sub.status)) return;
+  try {
+    await cancelStripeNow(sub.providerSubscriptionId);
+  } catch (error) {
+    throw new Error(`Couldn't cancel the Stripe subscription (${error instanceof StripeError ? error.message : "no answer from Stripe"}). Nothing was changed; try again.`);
+  }
+}
+
 /** Admin: full access without paying, until a date or with no end. Any running plan stops charging. */
 export async function giveFreeAccess(studentId: string, until: Date | null, note: string) {
   const existing = await prisma.subscription.findUnique({ where: { studentId } });
+  await stopStripePlan(existing);
   const data = {
     status: "free",
     currentPeriodEnd: until,
@@ -278,13 +304,18 @@ export async function giveFreeAccess(studentId: string, until: Date | null, note
     renewalLockedAt: null,
     note: note || null,
   };
-  if (existing) return prisma.subscription.update({ where: { studentId }, data });
+  if (existing) {
+    // A Stripe plan that was just stopped must not be copied back over this by a late webhook.
+    const detach = existing.provider === "stripe" ? { provider: "admin", providerSubscriptionId: null } : {};
+    return prisma.subscription.update({ where: { studentId }, data: { ...data, ...detach } });
+  }
   const settings = await getBillingSettings();
   return prisma.subscription.create({ data: { studentId, provider: "admin", priceCents: settings.priceCents, ...data } });
 }
 
 /** Admin: end access now (free access or a plan). Nothing more is charged. */
 export async function endAccessNow(studentId: string) {
+  await stopStripePlan(await prisma.subscription.findUnique({ where: { studentId } }));
   return prisma.subscription.update({
     where: { studentId },
     data: { status: "canceled", cancelAtPeriodEnd: false, canceledAt: new Date(), currentPeriodEnd: new Date() },

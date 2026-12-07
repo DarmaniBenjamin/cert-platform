@@ -34,7 +34,11 @@ export async function POST(request: Request) {
       }
     }
     const note = typeof body?.note === "string" ? body.note.trim().slice(0, 200) : "";
-    await giveFreeAccess(student.id, until, note);
+    try {
+      await giveFreeAccess(student.id, until, note);
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : "Something went wrong." }, { status: 502 });
+    }
     await recordAudit(prisma, admin, {
       action: "billing.free",
       targetType: "student",
@@ -48,7 +52,11 @@ export async function POST(request: Request) {
     const studentId = typeof body?.studentId === "string" ? body.studentId : "";
     const sub = await prisma.subscription.findUnique({ where: { studentId }, include: { student: { select: { email: true } } } });
     if (!sub) return NextResponse.json({ error: "That student has no plan." }, { status: 404 });
-    await endAccessNow(studentId);
+    try {
+      await endAccessNow(studentId);
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : "Something went wrong." }, { status: 502 });
+    }
     await recordAudit(prisma, admin, {
       action: "billing.end",
       targetType: "student",

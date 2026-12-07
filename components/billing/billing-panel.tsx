@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { formatDate, formatMoney, TEST_CARDS } from "@/lib/billing/money";
 
 export type BillingView = {
+  /** Cards are taken on Stripe's own pages instead of the form on this page. */
+  stripe: boolean;
   testMode: boolean;
   priceCents: number;
   trialDays: number;
@@ -27,6 +29,30 @@ async function post(payload: Record<string, unknown>) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Something went wrong. Please try again.");
   return data.message as string;
+}
+
+/** Stripe mode: ask the server for a Stripe page (checkout, card, or paying an open invoice) and go there. */
+function StripeButton({ action, label, className, onError }: { action: "checkout" | "portal"; label: string; className: string; onError: (error: string) => void }) {
+  const [busy, setBusy] = useState(false);
+
+  async function go() {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/student/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.url) throw new Error(data.error || "Something went wrong. Please try again.");
+      window.location.assign(data.url);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Something went wrong.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" onClick={go} disabled={busy} className={className}>
+      {busy ? "Opening Stripe…" : label}
+    </button>
+  );
 }
 
 function Status({ error, message }: { error: string; message: string }) {
@@ -240,7 +266,10 @@ export function BillingPanel({ view }: { view: BillingView }) {
                 onError={failed}
               />
             )}
-            {canChangeCard && !cardOpen && (
+            {canChangeCard && !cardOpen && view.stripe && (
+              <StripeButton action="portal" label="Change card" className="text-sm font-medium text-emerald-600 hover:text-emerald-500 disabled:opacity-50 dark:text-emerald-400" onError={failed} />
+            )}
+            {canChangeCard && !cardOpen && !view.stripe && (
               <button type="button" onClick={() => setCardOpen(true)} className="text-sm font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
                 Change card
               </button>
@@ -264,17 +293,39 @@ export function BillingPanel({ view }: { view: BillingView }) {
               : `${price} is charged today, then every month.`}
           </p>
           <div className="mt-5">
-            <CardForm
-              action="subscribe"
-              submitLabel={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a month`}
-              note="Cancel any time from this page. Your card number is never stored on PassPath."
-              onDone={done}
-            />
+            {view.stripe ? (
+              <div className="space-y-4">
+                <StripeButton
+                  action="checkout"
+                  label={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a month`}
+                  className={`${primary} w-full sm:w-auto`}
+                  onError={failed}
+                />
+                <p className="text-xs leading-6 text-muted">You&apos;ll enter your card on Stripe&apos;s secure page. Cancel any time from this page. Your card number is never stored on PassPath.</p>
+              </div>
+            ) : (
+              <CardForm
+                action="subscribe"
+                submitLabel={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a month`}
+                note="Cancel any time from this page. Your card number is never stored on PassPath."
+                onDone={done}
+              />
+            )}
           </div>
         </section>
       )}
 
-      {(view.status === "past_due" || cardOpen) && (
+      {view.stripe && view.status === "past_due" && (
+        <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+          <h3 className="text-base font-semibold">Update your card</h3>
+          <p className="mt-1 text-sm text-muted">You&apos;ll pay the unpaid month on Stripe&apos;s secure page, and your access comes back.</p>
+          <div className="mt-5">
+            <StripeButton action="portal" label={`Update card and pay ${price}`} className={primary} onError={failed} />
+          </div>
+        </section>
+      )}
+
+      {!view.stripe && (view.status === "past_due" || cardOpen) && (
         <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-base font-semibold">{view.status === "past_due" ? "Update your card" : "Change card"}</h3>

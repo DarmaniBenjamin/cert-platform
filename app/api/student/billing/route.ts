@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { getStudent } from "@/lib/student-auth";
 import { getBillingSettings } from "@/lib/billing/config";
 import { cancel, checkTestCard, resume, subscribe, updateCard, upgradeNow, type CardInput } from "@/lib/billing/engine";
+import { stripeStudentAction } from "@/lib/billing/stripe-student";
 import { countAttempt, isLimited, type Rule } from "@/lib/rate-limit";
 
 /**
  * The signed-in student's plan.
  * { action: "subscribe" | "card", card: { number, expMonth, expYear, cvc, name } }
  * { action: "upgrade" | "cancel" | "resume" }
+ * With billing on Stripe: { action: "checkout" | "portal" | "upgrade" | "cancel" | "resume" } (checkout and portal answer { url }).
  */
 export async function POST(request: Request) {
   const student = await getStudent();
@@ -17,6 +19,14 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const action = typeof body?.action === "string" ? body.action : "";
+
+  if (settings.mode === "stripe") {
+    const rules: Rule[] = [{ key: `billing-stripe:${student.id}`, limit: 30, windowMs: 60 * 60 * 1000 }];
+    if (isLimited(rules)) return NextResponse.json({ error: "Too many attempts. Try again in a while." }, { status: 429 });
+    countAttempt(rules);
+    const result = await stripeStudentAction(request, student, settings, action);
+    return result.ok ? NextResponse.json({ message: result.message, url: result.url }) : NextResponse.json({ error: result.error }, { status: 400 });
+  }
 
   if (action === "subscribe" || action === "card") {
     // Card attempts are limited so the form can't be used to test stolen card numbers.
