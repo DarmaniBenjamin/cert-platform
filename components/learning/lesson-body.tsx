@@ -249,7 +249,7 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
   return (
     <div>
       {/* Small screens: switch between reading and the simulator. Both stay mounted. */}
-      <div className="sticky top-0 z-20 -mx-5 mb-5 flex gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur xl:hidden" role="tablist">
+      <div className="sticky top-[var(--learn-bar,0px)] z-20 -mx-5 mb-5 flex gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur xl:hidden" role="tablist">
         {(["lesson", "lab"] as const).map((item) => (
           <button
             key={item}
@@ -270,7 +270,7 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
         <div className={`min-w-0 ${pane === "lesson" ? "block" : "hidden xl:block"}`}>
           <Reading {...props} lab={view} labState={labState} />
         </div>
-        <div className={`min-w-0 ${pane === "lab" ? "block" : "hidden xl:block"} xl:sticky xl:top-4 xl:self-start`}>
+        <div className={`min-w-0 ${pane === "lab" ? "block" : "hidden xl:block"} xl:sticky xl:top-[calc(var(--learn-bar,0px)+1rem)] xl:self-start`}>
           <LessonLabPanel state={labState} />
         </div>
       </div>

@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export type NavItem = { href: string; label: string; active: boolean };
 
+const noop = () => () => {};
+
 /**
- * Phone and tablet navigation: a Menu button that opens every link as a full-width
- * list under the header. Wide screens show the pill navigation instead.
+ * Phone and tablet navigation: a menu button in the header that slides a panel
+ * in from the right with every link. Wide screens show the pill navigation instead.
+ * The panel is rendered at the end of <body>: the header's blur effect would
+ * otherwise trap it inside the header.
  */
 export function NavMenu({
   items,
@@ -24,9 +29,10 @@ export function NavMenu({
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [shownFor, setShownFor] = useState(pathname);
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
 
   // Close after navigating to another page.
   if (shownFor !== pathname) {
@@ -36,73 +42,101 @@ export function NavMenu({
 
   useEffect(() => {
     if (!open) return;
+    closeButton.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        button.current?.focus();
-      }
+      if (event.key === "Escape") setOpen(false);
     };
-    const onClick = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (!panel.current?.contains(target) && !button.current?.contains(target)) setOpen(false);
-    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClick);
     return () => {
+      document.body.style.overflow = overflow;
       window.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClick);
     };
   }, [open]);
 
-  const current = items.find((item) => item.active);
+  const hidden = wideFrom === "xl" ? "xl:hidden" : "lg:hidden";
 
   return (
-    <div className={wideFrom === "xl" ? "xl:hidden" : "lg:hidden"}>
+    <>
       <button
         ref={button}
         type="button"
         aria-expanded={open}
         aria-controls="nav-menu-panel"
-        onClick={() => setOpen((value) => !value)}
-        className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition ${
-          open ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-border text-foreground hover:border-emerald-500/40"
-        }`}
+        aria-label="Open menu"
+        onClick={() => setOpen(true)}
+        className={`${hidden} flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition hover:border-emerald-500/40`}
       >
-        <span aria-hidden className="flex w-4 flex-col gap-[3px]">
-          <span className={`h-0.5 rounded bg-current transition ${open ? "translate-y-[5px] rotate-45" : ""}`} />
-          <span className={`h-0.5 rounded bg-current transition ${open ? "opacity-0" : ""}`} />
-          <span className={`h-0.5 rounded bg-current transition ${open ? "-translate-y-[5px] -rotate-45" : ""}`} />
+        <span aria-hidden className="flex w-[18px] flex-col gap-[4px]">
+          <span className="h-0.5 rounded bg-current" />
+          <span className="h-0.5 rounded bg-current" />
+          <span className="h-0.5 rounded bg-current" />
         </span>
-        <span className="max-w-[7rem] truncate">{open ? "Close" : current?.label ?? "Menu"}</span>
       </button>
 
-      {open && (
-        <div
-          ref={panel}
-          id="nav-menu-panel"
-          className="absolute inset-x-0 top-full z-50 border-b border-border bg-background shadow-2xl shadow-black/10"
-        >
-          <nav aria-label={label} className="mx-auto grid max-w-[1600px] gap-1 px-4 py-3 sm:grid-cols-2 sm:px-8">
-            {items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={item.active ? "page" : undefined}
-                onClick={() => setOpen(false)}
-                className={`flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-medium transition ${
-                  item.active ? "bg-emerald-500 text-[#04130d]" : "text-foreground hover:bg-surface-secondary"
-                }`}
-              >
-                {item.label}
-                <span aria-hidden className={item.active ? "" : "text-muted"}>
-                  →
+      {mounted &&
+        createPortal(
+          <div className={hidden}>
+            <div
+              aria-hidden
+              onClick={() => setOpen(false)}
+              className={`fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            />
+            <aside
+              id="nav-menu-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label={label}
+              aria-hidden={!open}
+              className={`fixed inset-y-0 right-0 z-[90] flex w-[84vw] max-w-xs flex-col border-l border-border bg-background shadow-2xl transition-[transform,visibility] duration-300 ease-out ${
+                open ? "visible translate-x-0" : "invisible translate-x-full"
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                <span className="text-xl font-black tracking-tight">
+                  <span className="text-emerald-500">CERT</span>PATH
                 </span>
-              </Link>
-            ))}
-          </nav>
-          {footer && <div className="mx-auto flex max-w-[1600px] flex-wrap gap-2 border-t border-border px-4 py-3 sm:px-8">{footer}</div>}
-        </div>
-      )}
-    </div>
+                <button
+                  ref={closeButton}
+                  type="button"
+                  aria-label="Close menu"
+                  onClick={() => {
+                    setOpen(false);
+                    button.current?.focus();
+                  }}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-lg transition hover:border-emerald-500/40"
+                >
+                  <span aria-hidden>✕</span>
+                </button>
+              </div>
+
+              <nav aria-label={label} className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
+                {items.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={item.active ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                    className={`flex items-center justify-between rounded-xl px-4 py-3.5 text-[15px] font-medium transition ${
+                      item.active ? "bg-emerald-500 text-[#04130d]" : "text-foreground hover:bg-surface-secondary"
+                    }`}
+                  >
+                    {item.label}
+                    <span aria-hidden className={item.active ? "" : "text-muted"}>
+                      →
+                    </span>
+                  </Link>
+                ))}
+              </nav>
+
+              {footer && (
+                <div className="flex flex-wrap gap-2 border-t border-border px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">{footer}</div>
+              )}
+            </aside>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

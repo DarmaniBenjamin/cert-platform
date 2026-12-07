@@ -43,7 +43,7 @@ async function PublishedCourses() {
 
 export default function Home() {
   return (
-    <main className="min-h-screen overflow-hidden bg-background text-foreground">
+    <main className="min-h-screen overflow-hidden bg-background pt-[72px] text-foreground sm:pt-[76px]">
       <SiteHeader />
 
       <section className="landing-hero relative isolate px-4 pb-16 pt-24 text-center sm:px-6 sm:pb-28 lg:pb-36 lg:pt-32">

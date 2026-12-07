@@ -18,7 +18,7 @@ export type Celebration = {
 };
 
 const primary =
-  "inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/20 transition hover:opacity-90 sm:w-auto";
+  "inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-[#04130d] shadow-lg shadow-emerald-500/20 transition hover:opacity-90 sm:w-auto";
 const secondary =
   "inline-flex w-full items-center justify-center rounded-full border border-border bg-surface px-6 py-3.5 text-sm font-medium transition hover:border-emerald-500/40 sm:w-auto";
 
@@ -71,12 +71,12 @@ export function CompletionOverlay({
       role="dialog"
       aria-modal="true"
       aria-labelledby="completion-title"
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-0 backdrop-blur-md sm:items-center sm:p-6"
+      className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-black/60 p-0 backdrop-blur-md sm:items-center sm:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="completion-card relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-emerald-500/30 bg-background px-6 pb-8 pt-10 text-center shadow-2xl sm:rounded-3xl sm:px-10">
+      <div className="completion-card relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-emerald-500/30 bg-background px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-10 text-center shadow-2xl sm:rounded-3xl sm:px-10">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-emerald-500/15 to-transparent" />
         <span
           aria-hidden

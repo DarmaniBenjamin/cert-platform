@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { findLab } from "@/lib/netsim/labs";
 import { LessonBody, type LessonData } from "@/components/learning/lesson-body";
 import { LockedPanel } from "@/components/billing/locked-panel";
@@ -68,6 +68,32 @@ export function LessonWorkspace({
   const [openModule, setOpenModule] = useState<number | null>(savedLocation?.moduleIndex ?? 0);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const closeCelebration = useCallback(() => setCelebration(null), []);
+  // The top bar stays on screen; its height is shared (as --learn-bar) with everything else that sticks.
+  const bar = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(0);
+
+  useEffect(() => {
+    const node = bar.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setBarHeight(node.offsetHeight));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Phones: the lesson list is a drawer over the page, so the page behind it must not scroll.
+  useEffect(() => {
+    if (!sidebarOpen || window.matchMedia("(min-width: 1024px)").matches) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [sidebarOpen]);
 
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
@@ -174,7 +200,7 @@ export function LessonWorkspace({
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <main className="min-h-screen bg-background text-foreground" style={{ "--learn-bar": `${barHeight}px` } as React.CSSProperties}>
       {celebration && (
         <CompletionOverlay
           celebration={celebration}
@@ -192,7 +218,7 @@ export function LessonWorkspace({
         </div>
       )}
 
-      <div className="border-b border-border bg-surface/80 px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4">
+      <div ref={bar} className="sticky top-0 z-30 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4">
         <div className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${hasLab ? "max-w-[1700px]" : "max-w-7xl"}`}>
           <div className="min-w-0 flex-1">
             {previewMode ? (
@@ -232,20 +258,48 @@ export function LessonWorkspace({
               type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
               aria-expanded={sidebarOpen}
-              className={`rounded-full border border-border px-3 py-2 text-xs font-medium sm:px-4 ${hasLab ? "" : "lg:hidden"}`}
+              aria-controls="lesson-list"
+              className={`inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-medium sm:px-4 ${hasLab ? "" : "lg:hidden"}`}
             >
-              {sidebarOpen ? "Hide lessons" : "Show lessons"}
+              <span aria-hidden className="flex w-3.5 flex-col gap-[3px] lg:hidden">
+                <span className="h-[1.5px] rounded bg-current" />
+                <span className="h-[1.5px] rounded bg-current" />
+                <span className="h-[1.5px] rounded bg-current" />
+              </span>
+              <span className="lg:hidden">Lessons</span>
+              <span className="hidden lg:inline">{sidebarOpen ? "Hide lessons" : "Show lessons"}</span>
             </button>
           </div>
         </div>
       </div>
 
       <div className={`mx-auto grid ${hasLab ? (sidebarOpen ? "max-w-[1700px] lg:grid-cols-[300px_1fr]" : "max-w-[1700px]") : "max-w-7xl lg:grid-cols-[300px_1fr]"}`}>
+        {/* Phones and tablets: the lesson list slides in from the left over the page. */}
+        <div
+          aria-hidden
+          onClick={() => setSidebarOpen(false)}
+          className={`fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${sidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        />
         <aside
-          className={`${
-            sidebarOpen ? "block" : "hidden"
-          } border-b border-border bg-surface p-5 ${hasLab ? "" : "lg:block"} lg:sticky lg:top-0 lg:h-screen lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:border-b-0 lg:border-r`}
+          id="lesson-list"
+          aria-label="Course lessons"
+          className={`fixed inset-y-0 left-0 z-50 w-[86vw] max-w-sm overflow-y-auto overscroll-contain border-r border-border bg-surface p-5 shadow-2xl transition-[transform,visibility] duration-300 ease-out ${
+            sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+          } lg:visible lg:sticky lg:top-[var(--learn-bar)] lg:z-auto lg:h-[calc(100vh-var(--learn-bar))] lg:w-auto lg:max-w-none lg:translate-x-0 lg:self-start lg:shadow-none lg:transition-none ${
+            hasLab && !sidebarOpen ? "lg:hidden" : "lg:block"
+          }`}
         >
+          <div className="-mx-5 -mt-5 mb-5 flex items-center justify-between border-b border-border px-5 py-4 lg:hidden">
+            <p className="text-sm font-semibold">Lessons</p>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close lessons"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border transition hover:border-emerald-500/40"
+            >
+              <span aria-hidden>✕</span>
+            </button>
+          </div>
           <div className="mb-6">
             <p className="text-xs font-semibold tracking-wider text-muted">
               COURSE PROGRESS

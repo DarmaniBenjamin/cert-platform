@@ -66,6 +66,21 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 justify-self-end xl:col-start-3">
+          {adminName && <span className="hidden text-xs text-muted 2xl:inline">{adminName}</span>}
+          <Link
+            href="/"
+            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-emerald-400/40 hover:text-foreground sm:block"
+          >
+            View website ↗
+          </Link>
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
+            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50 sm:block"
+          >
+            {signingOut ? "Signing out…" : "Log out"}
+          </button>
           <NavMenu
             label="Admin navigation"
             wideFrom="xl"
@@ -86,21 +101,6 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
               </>
             }
           />
-          {adminName && <span className="hidden text-xs text-muted 2xl:inline">{adminName}</span>}
-          <Link
-            href="/"
-            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-emerald-400/40 hover:text-foreground sm:block"
-          >
-            View website ↗
-          </Link>
-          <button
-            type="button"
-            onClick={signOut}
-            disabled={signingOut}
-            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50 sm:block"
-          >
-            {signingOut ? "Signing out…" : "Log out"}
-          </button>
         </div>
       </div>
     </header>

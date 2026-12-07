@@ -64,19 +64,6 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
           </nav>
 
           <div className="flex min-w-0 items-center justify-self-end gap-2 sm:gap-3 lg:col-start-3">
-            <NavMenu
-              label="Student navigation"
-              items={items.map(({ href, label, match }) => ({ href, label, active: match(pathname) }))}
-              footer={
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/40 hover:text-red-500"
-                >
-                  Log out
-                </button>
-              }
-            />
             <Link
               href="/dashboard/account"
               aria-label="Your account"
@@ -98,6 +85,19 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
             >
               Log out
             </button>
+            <NavMenu
+              label="Student navigation"
+              items={items.map(({ href, label, match }) => ({ href, label, active: match(pathname) }))}
+              footer={
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/40 hover:text-red-500"
+                >
+                  Log out
+                </button>
+              }
+            />
           </div>
         </div>
       </header>
