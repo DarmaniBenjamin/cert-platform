@@ -41,7 +41,7 @@ function fromHeader(settings: EmailSettings) {
   return name ? `"${name}" <${settings.fromAddress}>` : settings.fromAddress;
 }
 
-export type Mail = { to: string; subject: string; text: string; html: string };
+export type Mail = { to: string; subject: string; text: string; html: string; replyTo?: string };
 
 /** Send an email. Returns false (and logs why) when it couldn't be sent. */
 export async function sendMail(mail: Mail) {

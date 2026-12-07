@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { SiteHeader } from "@/components/ui/site-header";
 import { CourseCard } from "@/components/ui/course-card";
+import { SiteFooter } from "@/components/ui/site-footer";
 
 export const instant = false;
 
@@ -50,9 +51,7 @@ export default async function CoursesPage() {
           </div>
         )}
       </section>
-      <footer className="border-t border-border px-6 py-8">
-        <div className="mx-auto max-w-7xl text-xs text-muted">© Packetwise. All rights reserved.</div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

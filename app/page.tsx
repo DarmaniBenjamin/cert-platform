@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { CourseCard } from "@/components/ui/course-card";
 import { SiteHeader } from "@/components/ui/site-header";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { SiteFooter } from "@/components/ui/site-footer";
 
 
 const features = [
@@ -159,12 +160,7 @@ export default function Home() {
         </ScrollReveal>
       </section>
 
-      <footer className="border-t border-border px-4 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-xs text-muted sm:flex-row lg:px-4">
-          <span>© 2026 Packetwise. All rights reserved.</span>
-          <span>Learn with purpose. Prepare with confidence.</span>
-        </div>
-      </footer>
+      <SiteFooter tagline="Learn with purpose. Prepare with confidence." />
     </main>
   );
 }

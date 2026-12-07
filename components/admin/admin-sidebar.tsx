@@ -13,6 +13,7 @@ const navigation = [
   { label: "Interactive Labs", href: "/admin/labs" },
   { label: "Students", href: "/admin/students" },
   { label: "Billing", href: "/admin/billing" },
+  { label: "Messages", href: "/admin/messages" },
   { label: "Settings", href: "/admin/settings" },
 ];
 
@@ -41,7 +42,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
           <Link href="/admin" aria-label="Packetwise admin home" className="inline-flex shrink-0 text-xl font-black tracking-tight sm:text-2xl">
             <Logo />
           </Link>
-          <span className="hidden rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted sm:inline">
+          <span className="hidden rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted sm:inline xl:hidden 2xl:inline">
             Admin
           </span>
         </div>

@@ -66,6 +66,10 @@ export default async function BillingPage() {
       <div className="mt-8">
         <BillingPanel view={view} />
       </div>
+      <p className="mt-6 text-xs leading-6 text-muted">
+        How cancelling and refunds work: <Link href="/refunds" className="underline underline-offset-2 hover:text-emerald-500">Refund Policy</Link>. Questions about a charge?{" "}
+        <Link href="/contact?type=billing" className="underline underline-offset-2 hover:text-emerald-500">Contact us</Link>.
+      </p>
     </div>
   );
 }

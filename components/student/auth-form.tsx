@@ -69,6 +69,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <button disabled={busy} className="w-full rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50">
         {busy ? "Please wait…" : register ? "Create account" : "Log in"}
       </button>
+      {register && (
+        <p className="text-center text-xs leading-5 text-muted">
+          By creating an account you agree to the{" "}
+          <Link className="underline underline-offset-2 hover:text-emerald-500" href="/terms">Terms of Service</Link> and{" "}
+          <Link className="underline underline-offset-2 hover:text-emerald-500" href="/privacy">Privacy Policy</Link>.
+        </p>
+      )}
       <p className="text-center text-sm text-muted">
         {register ? "Already registered? " : "New to Packetwise? "}
         <Link className="text-emerald-500 underline" href={register ? "/login" : "/register"}>

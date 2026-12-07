@@ -1,8 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import type { Lab } from "@/lib/netsim/lab";
 import { MODELS } from "@/lib/netsim/catalog";
+
+/** Phones and tablets: a touch screen with no physical keyboard keys like Tab and the arrows. */
+const COARSE = "(pointer: coarse)";
+function subscribeCoarse(callback: () => void) {
+  const query = window.matchMedia(COARSE);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+const useTouchScreen = () =>
+  useSyncExternalStore(subscribeCoarse, () => window.matchMedia(COARSE).matches, () => false);
+
+/** The phone key bar: keys that are missing or hidden on on-screen keyboards. */
+const KEYS = [
+  { id: "tab", label: "Tab", name: "Tab: complete the command", wide: true },
+  { id: "help", label: "?", name: "Question mark: help" },
+  { id: "up", label: "↑", name: "Previous command" },
+  { id: "down", label: "↓", name: "Next command" },
+  { id: "ctrl-z", label: "^Z", name: "Control Z: back to privileged mode", wide: true },
+  { id: "ctrl-c", label: "^C", name: "Control C: clear the line", wide: true },
+  { id: "/", label: "/", name: "Slash" },
+  { id: ".", label: ".", name: "Dot" },
+  { id: "-", label: "-", name: "Dash" },
+] as const;
+type KeyId = (typeof KEYS)[number]["id"];
 
 const TERMINAL_FONT = {
   fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -27,6 +53,10 @@ export function LabConsole({
   const [historyIndex, setHistoryIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
+  const touch = useTouchScreen();
+  const [typing, setTyping] = useState(false);
+  // Bottom edge of the visible screen (above the on-screen keyboard), for the key bar.
+  const [visibleBottom, setVisibleBottom] = useState<number | null>(null);
 
   const current = lab.devices[active] ? active : lab.startDevice;
   const device = lab.device(current);
@@ -42,6 +72,21 @@ export function LabConsole({
     if (started) inputRef.current?.focus();
   }, [started]);
 
+  // While typing on a phone, keep the key bar sitting just above the on-screen keyboard.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!touch || !typing || !viewport) return;
+    const place = () => setVisibleBottom(viewport.offsetTop + viewport.height);
+    const frame = requestAnimationFrame(place);
+    viewport.addEventListener("resize", place);
+    viewport.addEventListener("scroll", place);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", place);
+      viewport.removeEventListener("scroll", place);
+    };
+  }, [touch, typing]);
+
   function switchDevice(id: string) {
     setActive(id);
     setInput("");
@@ -49,40 +94,79 @@ export function LabConsole({
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    const history = histories[current] ?? [];
+  function run() {
+    lab.submit(current, input);
+    if (input.trim() && !secret) {
+      setHistories((previous) => ({ ...previous, [current]: [...(previous[current] ?? []), input] }));
+    }
+    setInput("");
+    setHistoryIndex(-1);
+    onChange();
+  }
 
+  /** Context help for what's typed so far; false when "?" should just be typed. */
+  function help() {
+    if (secret || !lab.help(current, input)) return false;
+    onChange();
+    return true;
+  }
+
+  function complete() {
+    setInput(lab.complete(current, input));
+  }
+
+  function endConfig() {
+    lab.ctrlZ(current);
+    setInput("");
+    onChange();
+  }
+
+  function historyUp() {
+    const history = histories[current] ?? [];
+    if (!history.length || secret) return;
+    const next = historyIndex < 0 ? history.length - 1 : Math.max(0, historyIndex - 1);
+    setHistoryIndex(next);
+    setInput(history[next]);
+  }
+
+  function historyDown() {
+    const history = histories[current] ?? [];
+    if (historyIndex < 0) return;
+    const next = historyIndex + 1;
+    setHistoryIndex(next >= history.length ? -1 : next);
+    setInput(next >= history.length ? "" : history[next]);
+  }
+
+  /** Type text at the cursor (for keys that are hard to reach on a phone keyboard). */
+  function insert(text: string) {
+    const element = inputRef.current;
+    const from = element?.selectionStart ?? input.length;
+    const to = element?.selectionEnd ?? input.length;
+    setInput(input.slice(0, from) + text + input.slice(to));
+    requestAnimationFrame(() => element?.setSelectionRange(from + text.length, from + text.length));
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault();
-      lab.submit(current, input);
-      if (input.trim() && !secret) {
-        setHistories((previous) => ({ ...previous, [current]: [...(previous[current] ?? []), input] }));
-      }
-      setInput("");
-      setHistoryIndex(-1);
-      onChange();
+      run();
       return;
     }
 
-    if (event.key === "?" && !secret) {
-      if (lab.help(current, input)) {
-        event.preventDefault();
-        onChange();
-      }
+    if (event.key === "?") {
+      if (help()) event.preventDefault();
       return;
     }
 
     if (event.key === "Tab") {
       event.preventDefault();
-      setInput(lab.complete(current, input));
+      complete();
       return;
     }
 
     if (event.ctrlKey && (event.key === "z" || event.key === "Z")) {
       event.preventDefault();
-      lab.ctrlZ(current);
-      setInput("");
-      onChange();
+      endConfig();
       return;
     }
 
@@ -94,21 +178,60 @@ export function LabConsole({
 
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      if (!history.length || secret) return;
-      const next = historyIndex < 0 ? history.length - 1 : Math.max(0, historyIndex - 1);
-      setHistoryIndex(next);
-      setInput(history[next]);
+      historyUp();
       return;
     }
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      if (historyIndex < 0) return;
-      const next = historyIndex + 1;
-      setHistoryIndex(next >= history.length ? -1 : next);
-      setInput(next >= history.length ? "" : history[next]);
+      historyDown();
     }
   }
+
+  function pressKey(id: KeyId) {
+    if (id === "tab") complete();
+    else if (id === "help") {
+      if (!help()) insert("?");
+    } else if (id === "up") historyUp();
+    else if (id === "down") historyDown();
+    else if (id === "ctrl-z") endConfig();
+    else if (id === "ctrl-c") setInput("");
+    else insert(id);
+  }
+
+  const keyBar =
+    touch && typing && started && visibleBottom !== null
+      ? createPortal(
+          <div
+            role="toolbar"
+            aria-label="Console keys"
+            style={{ top: visibleBottom }}
+            className="fixed inset-x-0 z-[80] -translate-y-full border-t border-white/10 bg-[#111a17]/95 px-2 py-1.5 backdrop-blur-md"
+          >
+            <div className="flex gap-1.5 overflow-x-auto">
+              {KEYS.map((key) => (
+                <button
+                  key={key.id}
+                  type="button"
+                  aria-label={key.name}
+                  // Act on touch-down and keep the keyboard open (no focus change).
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    pressKey(key.id);
+                  }}
+                  onMouseDown={(event) => event.preventDefault()}
+                  className={`h-9 shrink-0 rounded-lg border border-white/10 bg-white/5 font-mono text-sm font-semibold text-emerald-200 active:bg-emerald-500 active:text-black ${
+                    "wide" in key ? "px-3" : "w-9"
+                  }`}
+                >
+                  {key.label}
+                </button>
+              ))}
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
     <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-[#0b1110] shadow-xl">
@@ -169,6 +292,8 @@ export function LabConsole({
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
               style={TERMINAL_FONT}
               className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-xs outline-none ring-0 focus:ring-0 sm:text-[13px] ${
                 secret ? "text-transparent caret-emerald-300" : "text-white caret-emerald-300"
@@ -208,8 +333,16 @@ export function LabConsole({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#111a17] px-5 py-3">
-        <span className="text-[10px] text-white/40">Enter: run · ?: help · Tab: complete · ↑/↓: history · Ctrl+Z: end</span>
-        <div className="flex gap-2">
+        <span className="text-[10px] text-white/40">
+          {touch ? "Tab, ?, history and Ctrl keys are in the bar above your keyboard" : "Enter: run · ?: help · Tab: complete · ↑/↓: history · Ctrl+Z: end"}
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/contact?type=problem&from=${encodeURIComponent(`/labs/${lab.spec.id} · ${lab.spec.title} · ${lab.displayName(current)}`)}`}
+            className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/60 transition hover:border-emerald-500/50 hover:text-emerald-300"
+          >
+            Report a problem
+          </Link>
           <button
             type="button"
             onClick={() => {
@@ -234,6 +367,7 @@ export function LabConsole({
           </button>
         </div>
       </div>
+      {keyBar}
     </section>
   );
 }

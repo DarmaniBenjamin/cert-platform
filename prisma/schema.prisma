@@ -467,3 +467,23 @@ model Payment {
   @@index([studentId, createdAt])
   @@index([createdAt])
 }
+
+/// Messages sent from the Contact page: questions, problem reports and billing help.
+/// kind: "question" | "problem" | "billing" | "other". status: "new" | "done".
+/// studentId is set when a signed-in student sent it (kept if the student is removed).
+model ContactMessage {
+  id        String   @id @default(cuid())
+  kind      String
+  name      String
+  email     String
+  studentId String?
+  message   String
+  /// The page the report was sent from, when there was one.
+  page      String?
+  userAgent String?
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+}

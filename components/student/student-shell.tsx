@@ -17,6 +17,7 @@ const items: { href: string; label: string; match: (pathname: string) => boolean
   { href: "/dashboard/exams", label: "Exams", match: (path) => under(path, "/dashboard/exams") || path.includes("/assessments") },
   { href: "/dashboard/billing", label: "Billing", match: (path) => under(path, "/dashboard/billing") },
   { href: "/dashboard/account", label: "Account", match: (path) => under(path, "/dashboard/account") },
+  { href: "/contact", label: "Help & contact", match: (path) => path === "/contact" },
 ];
 
 type ShellProps = { name: string; email: string; emailVerified: boolean; billing?: BillingNotice | null; children: React.ReactNode };
@@ -44,7 +45,7 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
           </Link>
 
           <nav aria-label="Student navigation" className="hidden items-center gap-1 rounded-full border border-border bg-surface p-1.5 lg:col-start-2 lg:flex">
-            {items.filter(({ href }) => href !== "/dashboard/account").map(({ href, label, match }) => {
+            {items.filter(({ href }) => href !== "/dashboard/account" && href !== "/contact").map(({ href, label, match }) => {
               const active = match(pathname);
 
               return (
@@ -121,6 +122,21 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
         )}
         {children}
       </main>
+
+      <footer className="border-t border-border px-4 py-6 sm:px-8 lg:px-10">
+        <div className="mx-auto flex max-w-[1500px] flex-col gap-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+          <nav aria-label="Help and policies" className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href={`/contact?type=problem&from=${encodeURIComponent(pathname)}`} className="font-semibold text-foreground transition hover:text-emerald-500">
+              Report a problem with this page
+            </Link>
+            <Link href="/contact" className="transition hover:text-emerald-500">Help &amp; contact</Link>
+            <Link href="/terms" className="transition hover:text-emerald-500">Terms</Link>
+            <Link href="/privacy" className="transition hover:text-emerald-500">Privacy</Link>
+            <Link href="/refunds" className="transition hover:text-emerald-500">Refunds</Link>
+          </nav>
+          <span>© 2026 Packetwise</span>
+        </div>
+      </footer>
     </div>
   );
 }

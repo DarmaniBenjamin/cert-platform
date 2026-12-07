@@ -419,6 +419,14 @@ export function LessonWorkspace({
               })}
             </nav>
           )}
+          {!previewMode && (
+            <Link
+              href={`/contact?type=problem&from=${encodeURIComponent(`/courses/${courseSlug}/learn${currentLesson ? ` · ${currentLesson.title}` : ""}`)}`}
+              className="mt-6 flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-xs font-medium text-muted transition hover:border-emerald-500/40 hover:text-foreground"
+            >
+              <span aria-hidden>⚑</span> Report a problem with this lesson
+            </Link>
+          )}
         </aside>
 
         <section className={`min-w-0 px-5 py-8 sm:py-12 ${hasLab ? "sm:px-8" : "sm:px-10 lg:px-14"}`}>
