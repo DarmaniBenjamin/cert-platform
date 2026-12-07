@@ -10,10 +10,14 @@ import { SoundToggle } from "@/components/ui/sounds";
 
 export type LessonData = ClientLesson;
 
+/** Checkpoints in this lesson (knowledge checks + lab tasks) and how many are done. */
+export type LessonProgress = { done: number; total: number };
+
 type Props = {
   lesson: LessonData;
   header: ReactNode;
-  footer: ReactNode;
+  /** The "complete lesson" step: shown inside the last section, or after the content when it has no sections. */
+  footer: (progress: LessonProgress) => ReactNode;
   mode: LessonMode;
 };
 
@@ -132,11 +136,22 @@ function Reading({ lesson, header, footer, answers, lab, labState }: Props & { a
   const firstTitled = sections.findIndex((section) => section.title !== null);
   const [openSections, setOpenSections] = useState<number[]>(firstTitled >= 0 ? [firstTitled] : []);
 
+  // Continue: close this section, open the next titled one and bring it into view.
+  function continueFrom(index: number) {
+    const next = sections.findIndex((section, position) => position > index && section.title !== null);
+    if (next < 0) return;
+    setOpenSections([next]);
+    requestAnimationFrame(() => document.getElementById(`lesson-section-${next}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   const questions = questionIdsOf(sections);
   const inline = referencedTasks(sections);
   const unplaced = lab ? lab.required.filter((index) => !inline.has(index)) : [];
   const total = questions.length + (lab?.required.length ?? 0);
   const done = questions.filter((id) => answers.correct.includes(id)).length + (lab ? lab.required.filter((index) => lab.progress[index]).length : 0);
+  const finish = footer({ done, total });
+  // With lab tasks listed after the sections, the finish step goes after them instead.
+  const sectioned = lesson.format === "rich" && firstTitled >= 0 && unplaced.length === 0;
 
   return (
     <article className="min-w-0">
@@ -155,6 +170,8 @@ function Reading({ lesson, header, footer, answers, lab, labState }: Props & { a
             lab={lab}
             openSections={openSections}
             onToggleSection={(index) => setOpenSections((open) => (open.includes(index) ? open.filter((item) => item !== index) : [...open, index]))}
+            finish={sectioned ? finish : undefined}
+            onContinue={continueFrom}
           />
         </div>
       ) : (
@@ -172,7 +189,7 @@ function Reading({ lesson, header, footer, answers, lab, labState }: Props & { a
         </div>
       )}
 
-      {footer}
+      {!sectioned && finish}
     </article>
   );
 }

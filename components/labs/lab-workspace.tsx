@@ -39,7 +39,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
       <aside className="space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
         <div className="rounded-2xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between gap-3">
-            <Link href="/labs" className="text-xs text-muted transition hover:text-primary">
+            <Link href="/dashboard/labs" className="text-xs text-muted transition hover:text-primary">
               ← All labs
             </Link>
             <SoundToggle />

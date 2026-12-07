@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { SiteHeader } from "@/components/ui/site-header";
 import { getBillingSettings } from "@/lib/billing/config";
 import { formatMoney } from "@/lib/billing/money";
 
@@ -47,11 +48,12 @@ export default async function CoursePage({
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <section className="relative isolate overflow-hidden border-b border-border px-6 py-20">
+      <SiteHeader position="sticky" />
+      <section className="relative isolate overflow-hidden border-b border-border px-6 py-12 sm:py-16">
         <div className="pointer-events-none absolute right-0 top-0 -z-10 h-96 w-96 rounded-full bg-emerald-500/10 blur-[120px]" />
         <div className="mx-auto max-w-7xl">
           <Link href="/courses" className="text-sm text-muted transition hover:text-emerald-500">← All certification programs</Link>
-          <div className="mt-12 max-w-3xl">
+          <div className="mt-8 max-w-3xl sm:mt-10">
             <span className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-xs font-semibold tracking-wider text-emerald-600 dark:text-emerald-300">{course.category}</span>
             <h1 className="mt-6 text-5xl font-semibold tracking-tight sm:text-6xl">{course.name}</h1>
             <p className="mt-3 text-lg text-muted">{course.fullName}</p>

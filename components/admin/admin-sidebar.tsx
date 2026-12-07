@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ActiveScroller } from "@/components/ui/active-scroller";
+import { NavMenu } from "@/components/ui/nav-menu";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -35,7 +35,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-2xl">
-      <div className="mx-auto grid max-w-[1600px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid max-w-[1600px] grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:px-8 xl:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/admin" className="shrink-0 text-2xl font-black tracking-tight">
             <span className="text-emerald-500">CERT</span>PATH
@@ -45,7 +45,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
           </span>
         </div>
 
-        <nav aria-label="Admin navigation" className="col-span-2 row-start-2 flex w-full min-w-0 items-center justify-start gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1.5 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-center">
+        <nav aria-label="Admin navigation" className="hidden items-center gap-1 rounded-full border border-border bg-surface p-1.5 xl:col-start-2 xl:flex">
           {navigation.map((item) => {
             const active = isActive(item.href);
             return (
@@ -63,14 +63,33 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
               </Link>
             );
           })}
-          <ActiveScroller />
-          </nav>
+        </nav>
 
-        <div className="flex shrink-0 items-center gap-2 justify-self-end lg:col-start-3">
-          {adminName && <span className="hidden text-xs text-muted xl:inline">{adminName}</span>}
+        <div className="flex shrink-0 items-center gap-2 justify-self-end xl:col-start-3">
+          <NavMenu
+            label="Admin navigation"
+            wideFrom="xl"
+            items={navigation.map((item) => ({ ...item, active: isActive(item.href) }))}
+            footer={
+              <>
+                <Link href="/" className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:text-foreground">
+                  View website ↗
+                </Link>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  disabled={signingOut}
+                  className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50"
+                >
+                  {signingOut ? "Signing out…" : "Log out"}
+                </button>
+              </>
+            }
+          />
+          {adminName && <span className="hidden text-xs text-muted 2xl:inline">{adminName}</span>}
           <Link
             href="/"
-            className="rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-emerald-400/40 hover:text-foreground"
+            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-emerald-400/40 hover:text-foreground sm:block"
           >
             View website ↗
           </Link>
@@ -78,7 +97,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
             type="button"
             onClick={signOut}
             disabled={signingOut}
-            className="rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50"
+            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50 sm:block"
           >
             {signingOut ? "Signing out…" : "Log out"}
           </button>

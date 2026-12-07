@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ActiveScroller } from "@/components/ui/active-scroller";
 import { usePathname, useRouter } from "next/navigation";
 import { VerifyBanner } from "@/components/student/account-forms";
 import type { BillingNotice } from "@/lib/billing/access";
+import { NavMenu } from "@/components/ui/nav-menu";
 
-const items = [
-  ["/dashboard", "Overview"],
-  ["/dashboard/courses", "Courses"],
-  ["/dashboard/labs", "Labs"],
-  ["/dashboard/exams", "Exams"],
-  ["/dashboard/billing", "Billing"],
-] as const;
+const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
+
+/** Each item is active on its own pages and on the related pages outside /dashboard. */
+const items: { href: string; label: string; match: (pathname: string) => boolean }[] = [
+  { href: "/dashboard", label: "Overview", match: (path) => path === "/dashboard" },
+  { href: "/dashboard/courses", label: "Courses", match: (path) => under(path, "/dashboard/courses") || (under(path, "/courses") && !path.includes("/assessments")) },
+  { href: "/dashboard/labs", label: "Labs", match: (path) => under(path, "/dashboard/labs") || under(path, "/labs") || under(path, "/drills") },
+  { href: "/dashboard/exams", label: "Exams", match: (path) => under(path, "/dashboard/exams") || path.includes("/assessments") },
+  { href: "/dashboard/billing", label: "Billing", match: (path) => under(path, "/dashboard/billing") },
+  { href: "/dashboard/account", label: "Account", match: (path) => under(path, "/dashboard/account") },
+];
 
 type ShellProps = { name: string; email: string; emailVerified: boolean; billing?: BillingNotice | null; children: React.ReactNode };
 
@@ -32,17 +36,15 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 shadow-sm backdrop-blur-2xl">
-        <div className="mx-auto grid max-w-[1500px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto grid max-w-[1500px] grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
           <Link href="/dashboard" className="min-w-0 justify-self-start text-2xl font-black tracking-tight">
             <span className="text-emerald-500">CERT</span>PATH
             <span className="ml-2 hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-muted xl:inline">Learn</span>
           </Link>
 
-          <nav aria-label="Student navigation" className="col-span-2 row-start-2 flex w-full min-w-0 items-center justify-start gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1.5 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:w-auto lg:justify-center">
-            {items.map(([href, label]) => {
-              const active = href === "/dashboard"
-                ? pathname === href
-                : pathname === href || pathname.startsWith(`${href}/`);
+          <nav aria-label="Student navigation" className="hidden items-center gap-1 rounded-full border border-border bg-surface p-1.5 lg:col-start-2 lg:flex">
+            {items.filter(({ href }) => href !== "/dashboard/account").map(({ href, label, match }) => {
+              const active = match(pathname);
 
               return (
                 <Link
@@ -59,10 +61,22 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
                 </Link>
               );
             })}
-            <ActiveScroller />
           </nav>
 
           <div className="flex min-w-0 items-center justify-self-end gap-2 sm:gap-3 lg:col-start-3">
+            <NavMenu
+              label="Student navigation"
+              items={items.map(({ href, label, match }) => ({ href, label, active: match(pathname) }))}
+              footer={
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/40 hover:text-red-500"
+                >
+                  Log out
+                </button>
+              }
+            />
             <Link
               href="/dashboard/account"
               aria-label="Your account"
@@ -80,7 +94,7 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
             <button
               type="button"
               onClick={logout}
-              className="shrink-0 rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/40 hover:text-red-500"
+              className="hidden shrink-0 rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/40 hover:text-red-500 sm:block"
             >
               Log out
             </button>

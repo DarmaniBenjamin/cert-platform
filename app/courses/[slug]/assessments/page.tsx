@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { canOpenModule, currentAccess } from "@/lib/billing/access";
+import { StudentFrame } from "@/components/student/student-frame";
 
 export const instant = false;
 
@@ -42,11 +43,16 @@ export default async function StudentAssessmentsPage({
   const { access } = await currentAccess();
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <section className="mx-auto max-w-5xl px-6 py-16">
-        <Link href={`/courses/${slug}`} className="text-sm text-muted hover:text-primary">
-          ← Back to course
-        </Link>
+    <StudentFrame>
+      <section className="mx-auto max-w-5xl">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href={`/courses/${slug}/learn`} className="text-sm text-muted hover:text-primary">
+            ← Back to learning
+          </Link>
+          <Link href={`/courses/${slug}`} className="text-sm text-muted hover:text-primary">
+            Course overview
+          </Link>
+        </div>
         <p className="mt-8 text-xs font-semibold uppercase tracking-widest text-emerald-600">
           {course.name}
         </p>
@@ -94,6 +100,6 @@ export default async function StudentAssessmentsPage({
           </div>
         )}
       </section>
-    </main>
+    </StudentFrame>
   );
 }

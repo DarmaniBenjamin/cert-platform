@@ -1,14 +1,22 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LabCatalog } from "@/components/labs/lab-catalog";
+import { SiteHeader } from "@/components/ui/site-header";
+import { getStudent } from "@/lib/student-auth";
+
+export const instant = false;
 
 export const metadata = {
   title: "Networking labs",
   description: "Hands-on CCNA and CCNP labs with real Cisco IOS command simulation.",
 };
 
-export default function LabsPage() {
+export default async function LabsPage() {
+  // Signed-in students get the same catalogue with their progress and trial labs marked.
+  if (await getStudent()) redirect("/dashboard/labs");
   return (
     <main className="min-h-screen bg-background text-foreground">
+      <SiteHeader position="sticky" />
 
       <section className="border-b border-border bg-surface px-6 py-12 sm:py-14">
         <div className="mx-auto max-w-7xl">

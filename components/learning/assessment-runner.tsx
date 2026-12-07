@@ -125,7 +125,7 @@ export function AssessmentRunner({
   if (!assessment) return null;
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <div className="mx-auto max-w-4xl">
       <div className="flex flex-wrap items-center gap-5">
         <Link href={`/courses/${slug}/learn`} className="text-sm text-muted hover:text-primary">
           ← Back to learning
@@ -300,6 +300,6 @@ export function AssessmentRunner({
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

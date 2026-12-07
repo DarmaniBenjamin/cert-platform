@@ -387,8 +387,27 @@ export function sectionStatus(section: PublicSection, answers: Answers, lab: Les
   return { total, done };
 }
 
-export function LessonContent({ sections, answers, api, onCorrect, lab, openSections, onToggleSection }: Props & { onCorrect: (id: string) => void }) {
+type FlowProps = {
+  /** Shown at the end of the last titled section (the "complete lesson" step). */
+  finish?: ReactNode;
+  /** Close a section and open the one after it. Without it, no Continue buttons are shown. */
+  onContinue?: (index: number) => void;
+};
+
+export function LessonContent({
+  sections,
+  answers,
+  api,
+  onCorrect,
+  lab,
+  openSections,
+  onToggleSection,
+  finish,
+  onContinue,
+}: Props & FlowProps & { onCorrect: (id: string) => void }) {
   let number = 0;
+  const titled = sections.map((section, index) => (section.title !== null ? index : -1)).filter((index) => index >= 0);
+  const lastTitled = titled[titled.length - 1];
   return (
     <div className="space-y-3">
       {sections.map((section, index) => {
@@ -405,7 +424,7 @@ export function LessonContent({ sections, answers, api, onCorrect, lab, openSect
         const complete = total > 0 && done === total;
         const title = /^\d+[.)]/.test(section.title) ? section.title : `${number}. ${section.title}`;
         return (
-          <div key={index} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <div key={index} id={`lesson-section-${index}`} className="scroll-mt-4 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
             <button
               type="button"
               onClick={() => onToggleSection(index)}
@@ -433,6 +452,20 @@ export function LessonContent({ sections, answers, api, onCorrect, lab, openSect
                 ) : (
                   <p className="text-sm text-muted">This section has no content yet.</p>
                 )}
+                {index === lastTitled
+                  ? finish
+                  : onContinue && (
+                      <div className="mt-8 flex justify-end border-t border-border pt-5">
+                        <button
+                          type="button"
+                          onClick={() => onContinue(index)}
+                          className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/5 px-5 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-500/10 dark:text-emerald-300"
+                        >
+                          <span className="truncate">Continue</span>
+                          <span aria-hidden>↓</span>
+                        </button>
+                      </div>
+                    )}
               </div>
             )}
           </div>

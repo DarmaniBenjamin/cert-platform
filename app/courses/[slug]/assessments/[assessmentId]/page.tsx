@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { AssessmentRunner } from "@/components/learning/assessment-runner";
 import { LockedPanel } from "@/components/billing/locked-panel";
 import { canOpenModule, currentAccess, lockFor } from "@/lib/billing/access";
+import { StudentFrame } from "@/components/student/student-frame";
 
 export const instant = false;
 
@@ -31,7 +32,7 @@ export default async function StudentAssessmentPage({
   const { student, access } = await currentAccess();
   if (!canOpenModule(access, assessment.module?.freeInTrial ?? false)) {
     return (
-      <main className="min-h-screen bg-background px-4 py-16 text-foreground sm:px-6">
+      <StudentFrame>
         <div className="mx-auto max-w-2xl">
           <Link href={`/courses/${slug}/assessments`} className="text-sm text-muted hover:text-primary">
             ← All assessments
@@ -40,13 +41,13 @@ export default async function StudentAssessmentPage({
             <LockedPanel lock={lockFor(access, !!student)} title={assessment.title} />
           </div>
         </div>
-      </main>
+      </StudentFrame>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <StudentFrame>
       <AssessmentRunner slug={slug} assessmentId={assessmentId} />
-    </main>
+    </StudentFrame>
   );
 }

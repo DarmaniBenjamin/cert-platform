@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { findLab } from "@/lib/netsim/labs";
 import { LessonBody, type LessonData } from "@/components/learning/lesson-body";
 import { LockedPanel } from "@/components/billing/locked-panel";
 import type { LockState } from "@/lib/billing/lock";
+import { CompletionOverlay, type Celebration } from "@/components/learning/completion-overlay";
+import { playSound } from "@/components/ui/sounds";
 
 /** locked: the visitor's plan doesn't include it; only the title is sent. */
 type Lesson = LessonData & { locked?: boolean };
@@ -64,6 +66,8 @@ export function LessonWorkspace({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Only one module is expanded at a time, so the lesson list stays short.
   const [openModule, setOpenModule] = useState<number | null>(savedLocation?.moduleIndex ?? 0);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const closeCelebration = useCallback(() => setCelebration(null), []);
 
   const currentModule = modules[selectedModule];
   const currentLesson = currentModule?.lessons[selectedLesson];
@@ -121,25 +125,66 @@ export function LessonWorkspace({
     }
   }
 
+  // The lesson after the current one, across modules (modules without lessons are already left out).
+  const nextLocation = !currentModule
+    ? null
+    : selectedLesson < currentModule.lessons.length - 1
+      ? { moduleIndex: selectedModule, lessonIndex: selectedLesson + 1 }
+      : selectedModule < modules.length - 1
+        ? { moduleIndex: selectedModule + 1, lessonIndex: 0 }
+        : null;
+
   function goToNextLesson() {
-    if (!currentModule) return;
-
-    if (selectedLesson < currentModule.lessons.length - 1) {
-      selectLesson(selectedModule, selectedLesson + 1);
-      return;
-    }
-
-    if (selectedModule < modules.length - 1) {
-      selectLesson(selectedModule + 1, 0);
-    }
+    setCelebration(null);
+    if (nextLocation) selectLesson(nextLocation.moduleIndex, nextLocation.lessonIndex);
   }
 
-  const isLastLesson =
-    selectedModule === modules.length - 1 &&
-    selectedLesson === (currentModule?.lessons.length ?? 0) - 1;
+  const isLastLesson = !nextLocation;
+
+  /** The "Complete lesson" step at the end of a lesson: save it, then show what comes next. */
+  function finishLesson(progress: { done: number; total: number }) {
+    if (!currentLesson || !currentModule) return;
+    const wasCompleted = isCompleted;
+    markComplete();
+    const kind: Celebration["kind"] = !nextLocation ? "course" : nextLocation.moduleIndex !== selectedModule ? "module" : "lesson";
+    // Revisiting a finished lesson: just move on, unless a module or the course ends here.
+    if (wasCompleted && kind === "lesson") return goToNextLesson();
+    if (!wasCompleted) playSound("complete");
+    const nextLesson = nextLocation ? modules[nextLocation.moduleIndex].lessons[nextLocation.lessonIndex] : null;
+    const completedCount = completedLessons.includes(currentLesson.id) ? completedLessons.length : completedLessons.length + 1;
+    setCelebration({
+      kind,
+      lessonTitle: currentLesson.title,
+      moduleNumber: selectedModule + 1,
+      moduleTitle: currentModule.title,
+      progress,
+      next:
+        nextLocation && nextLesson
+          ? {
+              title: nextLesson.title,
+              moduleNumber: nextLocation.moduleIndex + 1,
+              moduleTitle: modules[nextLocation.moduleIndex].title,
+              locked: !!nextLesson.locked,
+            }
+          : null,
+      quizHref: currentModule.quiz ? `/courses/${courseSlug}/assessments/${currentModule.quiz.id}` : null,
+      completedLessons: completedCount,
+      totalLessons,
+    });
+  }
 
   return (
     <main className="min-h-screen bg-background text-foreground">
+      {celebration && (
+        <CompletionOverlay
+          celebration={celebration}
+          onNext={goToNextLesson}
+          onClose={closeCelebration}
+          assessmentsHref={`/courses/${courseSlug}/assessments`}
+          coursesHref="/dashboard/courses"
+          previewMode={previewMode}
+        />
+      )}
 
       {previewMode && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-3 text-center text-xs font-semibold text-amber-700 dark:text-amber-300">
@@ -159,10 +204,10 @@ export function LessonWorkspace({
               </Link>
             ) : (
               <Link
-                href="/dashboard/courses"
+                href={studentSignedIn ? "/dashboard/courses" : `/courses/${courseSlug}`}
                 className="inline-flex items-center gap-2 text-xs font-medium text-muted transition hover:text-primary"
               >
-                ← My courses
+                {studentSignedIn ? "← My courses" : "← Course overview"}
               </Link>
             )}
 
@@ -376,43 +421,29 @@ export function LessonWorkspace({
                     )}
                   </>
                 }
-                footer={
-                  <>
-                    <div className="mt-10 flex flex-col gap-4 border-t border-border pt-7 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold">
-                          {isCompleted ? "Lesson completed" : "Finished this lesson?"}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted">
-                          {isCompleted
-                            ? "You can revisit this lesson whenever you want."
-                            : "Mark this lesson complete when you're ready."}
+                footer={(progress) => (
+                  <div className="mt-8 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold">{isCompleted ? "Lesson completed ✓" : "You've reached the end of this lesson"}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted">
+                          {progress.total > progress.done
+                            ? `${progress.total - progress.done} of ${progress.total} checkpoints still open. You can finish them now or later.`
+                            : nextLocation
+                              ? `Up next: ${modules[nextLocation.moduleIndex].lessons[nextLocation.lessonIndex].title}`
+                              : "This is the last lesson in the course."}
                         </p>
                       </div>
-
                       <button
                         type="button"
-                        onClick={markComplete}
-                        disabled={isCompleted}
-                        className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 disabled:cursor-default disabled:opacity-60"
+                        onClick={() => finishLesson(progress)}
+                        className="w-full shrink-0 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
                       >
-                        {isCompleted ? "Completed ✓" : "Mark as complete"}
+                        {isCompleted ? (nextLocation ? "Continue →" : "Finish course") : "Complete lesson ✓"}
                       </button>
                     </div>
-
-                    <div className="mt-8 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={goToNextLesson}
-                        disabled={isLastLesson}
-                        className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        Next lesson →
-                      </button>
-                    </div>
-                  </>
-                }
+                  </div>
+                )}
               />
             </div>
           ) : (
