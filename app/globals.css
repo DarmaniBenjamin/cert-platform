@@ -157,15 +157,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
   animation: scroll-cue 2s ease-in-out infinite;
 }
 
+/* Visible by default; ScrollReveal adds is-waiting only once its script runs. */
 .scroll-reveal {
-  opacity: 0;
-  transform: translateY(28px);
   transition: opacity .75s ease, transform .75s cubic-bezier(.2,.75,.25,1);
 }
 
-.scroll-reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+.scroll-reveal.is-waiting {
+  opacity: 0;
+  transform: translateY(28px);
 }
 
 @keyframes hero-enter {
@@ -193,7 +192,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
-  .scroll-reveal { opacity: 1; transform: none; }
+  .scroll-reveal.is-waiting { opacity: 1; transform: none; }
 }
 
 

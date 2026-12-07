@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
+/**
+ * Fades its content in when it scrolls into view. The content is visible by
+ * default: it is only hidden (to be revealed) once this script is running and
+ * the block is still below the screen, so the page never stays blank if
+ * JavaScript loads late or not at all.
+ */
 export function ScrollReveal({
   children,
   className = "",
@@ -15,33 +21,31 @@ export function ScrollReveal({
 
   useEffect(() => {
     const node = element.current;
-    if (!node) return;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Already on screen: leave it as it is.
+    if (node.getBoundingClientRect().top < window.innerHeight) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      node.classList.add("is-visible");
-      return;
-    }
-
+    node.classList.add("is-waiting");
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          node.classList.add("is-visible");
-          observer.unobserve(node);
+          node.classList.remove("is-waiting");
+          observer.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.05, rootMargin: "0px 0px -40px 0px" }
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      node.classList.remove("is-waiting");
+    };
   }, []);
 
   return (
-    <div
-      ref={element}
-      className={`scroll-reveal ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
+    <div ref={element} className={`scroll-reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>
       {children}
     </div>
   );

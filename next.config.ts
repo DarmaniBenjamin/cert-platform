@@ -41,6 +41,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // `npm run dev` only: lets phones and other computers on your network open the
+  // dev site by IP (e.g. http://10.11.12.58:3000). Without this, Next.js blocks
+  // the page's scripts for those addresses and parts of pages stay blank.
+  allowedDevOrigins: ["10.*.*.*", "192.168.*.*", "172.*.*.*", "*.local"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
