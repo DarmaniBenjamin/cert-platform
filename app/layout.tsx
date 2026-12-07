@@ -17,12 +17,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "CERTPATH | IT Certification Training",
-    template: "%s | CERTPATH",
+    default: "Packetwise | IT Certification Training",
+    template: "%s | Packetwise",
   },
   description:
     "Prepare for IT certifications through structured lessons, interactive networking labs, practice questions and mock exams.",
-  applicationName: "CERTPATH",
+  applicationName: "Packetwise",
 };
 
 export default function RootLayout({

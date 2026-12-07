@@ -70,7 +70,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {busy ? "Please wait…" : register ? "Create account" : "Log in"}
       </button>
       <p className="text-center text-sm text-muted">
-        {register ? "Already registered? " : "New to CERTPATH? "}
+        {register ? "Already registered? " : "New to Packetwise? "}
         <Link className="text-emerald-500 underline" href={register ? "/login" : "/register"}>
           {register ? "Log in" : "Create an account"}
         </Link>

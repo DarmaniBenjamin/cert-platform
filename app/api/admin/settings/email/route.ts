@@ -26,7 +26,9 @@ export async function PUT(request: Request) {
   const user = text(body?.user, 300);
   const fromName = text(body?.fromName, 100).replace(/["\r\n<>]/g, "");
   const fromAddress = text(body?.fromAddress, 200);
-  const password = typeof body?.password === "string" && body.password !== "" ? body.password.slice(0, 500) : undefined;
+  let password = typeof body?.password === "string" && body.password !== "" ? body.password.slice(0, 500) : undefined;
+  // Google shows app passwords in groups of four ("abcd efgh ijkl mnop"); the spaces aren't part of it.
+  if (host === "smtp.gmail.com" && password) password = password.replace(/\s+/g, "");
 
   if (siteUrl) {
     let url: URL | null = null;
@@ -34,13 +36,14 @@ export async function PUT(request: Request) {
       url = new URL(siteUrl);
     } catch {}
     if (!url || !["http:", "https:"].includes(url.protocol) || url.pathname !== "/" || url.search || url.hash) {
-      return NextResponse.json({ error: "Site address: enter the address students use, like https://certpath.example.com (no path after it)." }, { status: 400 });
+      return NextResponse.json({ error: "Site address: enter the address students use, like https://packetwise.example.com (no path after it)." }, { status: 400 });
     }
   }
   if (host) {
     if (!HOST.test(host)) return NextResponse.json({ error: "Email server: enter a host name like smtp.gmail.com." }, { status: 400 });
     if (!Number.isInteger(port) || port < 1 || port > 65535) return NextResponse.json({ error: "Port: enter a number such as 587 or 465." }, { status: 400 });
     if (!EMAIL.test(fromAddress)) return NextResponse.json({ error: "Sender address: enter the email address emails are sent from." }, { status: 400 });
+    if (host === "smtp.gmail.com" && !EMAIL.test(user)) return NextResponse.json({ error: "Gmail address: enter the full address, like packetwise@gmail.com." }, { status: 400 });
   }
 
   await saveEmailSettings({

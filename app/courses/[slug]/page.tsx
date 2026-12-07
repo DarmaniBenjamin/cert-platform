@@ -150,7 +150,7 @@ export default async function CoursePage({
         <p className="mt-4 text-sm text-muted">Your certification journey starts here.</p>
         <Link href={`/courses/${slug}/learn`} className="mt-8 inline-block rounded-full bg-primary px-8 py-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Start learning →</Link>
       </section>
-      <footer className="border-t border-border px-6 py-8"><div className="mx-auto max-w-7xl text-xs text-muted">© CERTPATH. All rights reserved.</div></footer>
+      <footer className="border-t border-border px-6 py-8"><div className="mx-auto max-w-7xl text-xs text-muted">© Packetwise. All rights reserved.</div></footer>
     </main>
   );
 }

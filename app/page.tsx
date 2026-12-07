@@ -161,7 +161,7 @@ export default function Home() {
 
       <footer className="border-t border-border px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-xs text-muted sm:flex-row lg:px-4">
-          <span>© 2026 CERTPATH. All rights reserved.</span>
+          <span>© 2026 Packetwise. All rights reserved.</span>
           <span>Learn with purpose. Prepare with confidence.</span>
         </div>
       </footer>

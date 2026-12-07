@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { currentSessionHash, getStudent } from "@/lib/student-auth";
 import { NameForm, PasswordForm, SessionsCard } from "@/components/student/account-forms";
 
-export const metadata = { title: "Account · CERTPATH" };
+export const metadata = { title: "Account · Packetwise" };
 
 export default async function AccountPage() {
   const student = (await getStudent())!;

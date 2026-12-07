@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 import { usePathname, useRouter } from "next/navigation";
 import { VerifyBanner } from "@/components/student/account-forms";
 import type { BillingNotice } from "@/lib/billing/access";
@@ -37,8 +38,8 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 shadow-sm backdrop-blur-2xl">
         <div className="mx-auto grid max-w-[1500px] grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
-          <Link href="/dashboard" className="min-w-0 justify-self-start text-2xl font-black tracking-tight">
-            <span className="text-emerald-500">CERT</span>PATH
+          <Link href="/dashboard" aria-label="Packetwise dashboard" className="inline-flex min-w-0 items-center justify-self-start text-xl font-black tracking-tight sm:text-2xl">
+            <Logo />
             <span className="ml-2 hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-muted xl:inline">Learn</span>
           </Link>
 

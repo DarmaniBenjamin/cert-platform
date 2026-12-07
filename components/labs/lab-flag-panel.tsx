@@ -172,7 +172,7 @@ export function LabFlagPanel({ flag, doneCount, taskCount }: { flag: LabFlag; do
             setFlagInput(event.target.value);
             if (flagResult !== "checking") setFlagResult("idle");
           }}
-          placeholder="CERTPATH{...}"
+          placeholder="PACKETWISE{...}"
           spellCheck={false}
           autoComplete="off"
           aria-label="Flag"

@@ -26,7 +26,7 @@ export function HeaderAccount() {
     return (
       <Link
         href="/dashboard"
-        className="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5"
+        className="whitespace-nowrap rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5"
       >
         My dashboard
       </Link>
@@ -35,12 +35,12 @@ export function HeaderAccount() {
 
   return (
     <div className="flex items-center gap-1 sm:gap-3">
-      <Link href="/login" className="rounded-full px-3 py-2 text-sm text-muted transition hover:text-foreground sm:px-4">
+      <Link href="/login" className="whitespace-nowrap rounded-full px-3 py-2 text-sm text-muted transition hover:text-foreground max-[359px]:hidden sm:px-4">
         Log in
       </Link>
       <Link
         href="/register"
-        className="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5"
+        className="whitespace-nowrap rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5"
       >
         Get started
       </Link>

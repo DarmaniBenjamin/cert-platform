@@ -5,7 +5,7 @@ import { AuthCard } from "@/components/student/auth-card";
 import { ResetPasswordForm } from "@/components/student/password-forms";
 import { peekToken } from "@/lib/student-tokens";
 
-export const metadata = { title: "Choose a new password · CERTPATH", referrer: "no-referrer" };
+export const metadata = { title: "Choose a new password · Packetwise", referrer: "no-referrer" };
 
 type Props = { searchParams: Promise<{ token?: string }> };
 

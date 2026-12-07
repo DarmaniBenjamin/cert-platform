@@ -1,4 +1,4 @@
-# Running CERTPATH on a server
+# Running Packetwise on a server
 
 ## Settings
 

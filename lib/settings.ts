@@ -27,7 +27,7 @@ const KEYS = {
   fromAddress: "mail.fromAddress",
 } as const;
 
-/** "CERTPATH <no-reply@example.com>" -> name and address. */
+/** "Packetwise <no-reply@example.com>" -> name and address. */
 function splitFrom(from: string) {
   const match = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
   return match ? { name: match[1].trim(), address: match[2].trim() } : { name: "", address: from.trim() };
@@ -44,7 +44,8 @@ export async function getEmailSettings(): Promise<EmailSettings> {
     port: Number(pick("port", process.env.SMTP_PORT ?? "587")) || 587,
     user: pick("user", process.env.SMTP_USER ?? ""),
     password: pick("password", process.env.SMTP_PASS ?? ""),
-    fromName: pick("fromName", envFrom.name || "CERTPATH"),
+    // A sender name saved before the rename follows the new name.
+    fromName: pick("fromName", envFrom.name || "Packetwise").replace(/^CERTPATH$/, "Packetwise"),
     fromAddress: pick("fromAddress", envFrom.address),
   };
 }

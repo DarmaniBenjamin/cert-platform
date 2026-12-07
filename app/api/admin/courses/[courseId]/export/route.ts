@@ -26,7 +26,7 @@ export async function GET(_request: Request, { params }: Params) {
   return new Response(JSON.stringify(bundle), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${bundle.course.slug}-${date}.certpath.json"`,
+      "Content-Disposition": `attachment; filename="${bundle.course.slug}-${date}.packetwise.json"`,
       "Cache-Control": "no-store",
     },
   });

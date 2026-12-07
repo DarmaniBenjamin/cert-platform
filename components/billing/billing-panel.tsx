@@ -181,7 +181,7 @@ export function BillingPanel({ view }: { view: BillingView }) {
       summary = { badge: "Payment failed", tone: "red", title: "Your last payment didn't go through", text: "Lessons and labs are locked. Update your card and the payment is tried again straight away." };
       break;
     case "free":
-      summary = { badge: "Free access", tone: "green", title: "You have full access", text: view.periodEnd ? `Given by CERTPATH, until ${periodEnd}.` : "Given by CERTPATH, with no end date." };
+      summary = { badge: "Free access", tone: "green", title: "You have full access", text: view.periodEnd ? `Given by Packetwise, until ${periodEnd}.` : "Given by Packetwise, with no end date." };
       break;
     case "canceled":
       summary = { badge: "Ended", tone: "grey", title: "Your plan has ended", text: `Subscribe again for ${price} a month to open every course, lab and exam.` };
@@ -267,7 +267,7 @@ export function BillingPanel({ view }: { view: BillingView }) {
             <CardForm
               action="subscribe"
               submitLabel={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a month`}
-              note="Cancel any time from this page. Your card number is never stored on CERTPATH."
+              note="Cancel any time from this page. Your card number is never stored on Packetwise."
               onDone={done}
             />
           </div>

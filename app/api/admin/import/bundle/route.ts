@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   try {
     data = JSON.parse(text);
   } catch {
-    return NextResponse.json({ error: "This file isn't a CERTPATH course file (it isn't valid JSON)." }, { status: 400 });
+    return NextResponse.json({ error: "This file isn't a Packetwise course file (it isn't valid JSON)." }, { status: 400 });
   }
   const read = readBundle(data);
   if ("problems" in read) return NextResponse.json({ error: "This course file can't be imported.", problems: read.problems }, { status: 400 });

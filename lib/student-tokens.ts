@@ -66,9 +66,9 @@ export async function sendPasswordResetEmail(request: Request, student: Recipien
   return sendMail(
     linkEmail({
       to: student.email,
-      subject: "Reset your CERTPATH password",
+      subject: "Reset your Packetwise password",
       greeting: `Hi ${student.name},`,
-      lines: ["Someone (hopefully you) asked to reset the password for your CERTPATH account.", "The link works once and expires in 1 hour."],
+      lines: ["Someone (hopefully you) asked to reset the password for your Packetwise account.", "The link works once and expires in 1 hour."],
       button: "Choose a new password",
       url: `${base}/reset-password?token=${token}`,
       footer: "If you didn't ask for this, you can ignore this email. Your password stays the same.",
@@ -86,12 +86,12 @@ export async function sendVerificationEmail(request: Request, student: Recipient
   return sendMail(
     linkEmail({
       to: student.email,
-      subject: "Confirm your email for CERTPATH",
+      subject: "Confirm your email for Packetwise",
       greeting: `Hi ${student.name},`,
-      lines: ["Welcome to CERTPATH! Please confirm that this is your email address.", "The link expires in 2 days."],
+      lines: ["Welcome to Packetwise! Please confirm that this is your email address.", "The link expires in 2 days."],
       button: "Confirm my email",
       url: `${base}/verify-email?token=${token}`,
-      footer: "If you didn't create a CERTPATH account, you can ignore this email.",
+      footer: "If you didn't create a Packetwise account, you can ignore this email.",
     })
   );
 }

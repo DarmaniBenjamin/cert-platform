@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -94,9 +95,7 @@ export function NavMenu({
               }`}
             >
               <div className="flex items-center justify-between border-b border-border px-5 py-4">
-                <span className="text-xl font-black tracking-tight">
-                  <span className="text-emerald-500">CERT</span>PATH
-                </span>
+                <Logo className="text-xl font-black tracking-tight" />
                 <button
                   ref={closeButton}
                   type="button"

@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { guardLab } from "@/lib/billing/access";
 import { findLab } from "@/lib/netsim/labs";
-import { labFlag } from "@/lib/netsim/flag";
+import { acceptedFlags } from "@/lib/netsim/flag";
 
 type RouteParams = {
   params: Promise<{ labId: string }>;
@@ -23,8 +23,10 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Invalid submission." }, { status: 400 });
   }
 
-  const expected = Buffer.from(labFlag(spec));
   const given = Buffer.from(submitted);
-  const correct = given.length === expected.length && timingSafeEqual(given, expected);
+  const correct = acceptedFlags(spec).some((flag) => {
+    const expected = Buffer.from(flag);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
   return NextResponse.json({ correct });
 }

@@ -111,7 +111,7 @@ export default async function AdminDashboardPage() {
                 Platform overview<span className="text-emerald-300">.</span>
               </h1>
               <p className="mt-4 max-w-xl text-sm leading-7 text-emerald-50/70 sm:text-base">
-                Manage your certification programs, monitor student activity and keep the CERTPATH learning experience moving.
+                Manage your certification programs, monitor student activity and keep the Packetwise learning experience moving.
               </p>
             </div>
 

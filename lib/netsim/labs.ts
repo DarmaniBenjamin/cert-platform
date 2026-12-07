@@ -109,7 +109,7 @@ export interface LabSpec {
   minutes: number;
   summary: string;
   scenario: string;
-  /** Short word used inside the flag, e.g. CERTPATH{roas_...}. */
+  /** Short word used inside the flag, e.g. PACKETWISE{roas_...}. */
   flagWord: string;
   tasks: LabTask[];
   devices: LabDeviceSpec[];

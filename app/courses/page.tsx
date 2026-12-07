@@ -51,7 +51,7 @@ export default async function CoursesPage() {
         )}
       </section>
       <footer className="border-t border-border px-6 py-8">
-        <div className="mx-auto max-w-7xl text-xs text-muted">© CERTPATH. All rights reserved.</div>
+        <div className="mx-auto max-w-7xl text-xs text-muted">© Packetwise. All rights reserved.</div>
       </footer>
     </main>
   );

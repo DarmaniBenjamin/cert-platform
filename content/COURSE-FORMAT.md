@@ -1,4 +1,4 @@
-# CERTPATH course package format
+# Packetwise course package format
 
 Course packages live in `content/courses/<course-slug>/` and are imported from
 **Admin → Import**. Everything is checked before anything is saved. New items

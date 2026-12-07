@@ -1,7 +1,7 @@
 import { AuthCard } from "@/components/student/auth-card";
 import { ForgotPasswordForm } from "@/components/student/password-forms";
 
-export const metadata = { title: "Reset your password · CERTPATH" };
+export const metadata = { title: "Reset your password · Packetwise" };
 
 export default function ForgotPasswordPage() {
   return (

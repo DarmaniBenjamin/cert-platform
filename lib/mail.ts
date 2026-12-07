@@ -71,13 +71,19 @@ export async function sendTestMail(to: string): Promise<{ ok: true } | { ok: fal
     await transport(settings).sendMail({
       from: fromHeader(settings),
       to,
-      subject: "CERTPATH test email",
-      text: "This is a test email from your CERTPATH site. If you can read it, email is set up correctly.",
-      html: "<p>This is a test email from your <b>CERTPATH</b> site. If you can read it, email is set up correctly.</p>",
+      subject: "Packetwise test email",
+      text: "This is a test email from your Packetwise site. If you can read it, email is set up correctly.",
+      html: "<p>This is a test email from your <b>Packetwise</b> site. If you can read it, email is set up correctly.</p>",
     });
     return { ok: true };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    if (settings.host === "smtp.gmail.com" && /\b535\b|Username and Password not accepted|BadCredentials/i.test(message)) {
+      return {
+        ok: false,
+        error: "Google refused the sign-in. Check the Gmail address, and use an app password (from myaccount.google.com/apppasswords), not the account's normal password. 2-Step Verification must be on for the account.",
+      };
+    }
     return { ok: false, error: message.slice(0, 400) };
   }
 }
@@ -98,11 +104,11 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;"
 
 /** A plain, readable email with one button. */
 export function linkEmail(opts: { to: string; subject: string; greeting: string; lines: string[]; button: string; url: string; footer: string }): Mail {
-  const text = [opts.greeting, "", ...opts.lines, "", `${opts.button}: ${opts.url}`, "", opts.footer, "", "CERTPATH"].join("\n");
+  const text = [opts.greeting, "", ...opts.lines, "", `${opts.button}: ${opts.url}`, "", opts.footer, "", "Packetwise"].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#f4f6f5;font-family:Arial,Helvetica,sans-serif;color:#1b1f1d">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.5px"><span style="color:#10b981">CERT</span>PATH</td></tr>
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.5px">Packet<span style="color:#10b981">wise</span></td></tr>
 <tr><td style="padding-top:24px;font-size:15px;line-height:1.6">
 <p style="margin:0 0 12px">${escape(opts.greeting)}</p>
 ${opts.lines.map((line) => `<p style="margin:0 0 12px">${escape(line)}</p>`).join("")}

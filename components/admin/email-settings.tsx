@@ -17,7 +17,7 @@ const button = "rounded-full bg-primary px-6 py-3 text-sm font-semibold text-pri
 
 /** Common providers: picking one fills in the server and port and shows what to use as the password. */
 const PRESETS = [
-  { id: "gmail", label: "Gmail / Google Workspace", host: "smtp.gmail.com", port: 587, hint: "Username: your full Gmail address. Password: an app password (Google Account → Security → 2-Step Verification → App passwords), not your normal password." },
+  { id: "gmail", label: "Gmail / Google Workspace", host: "smtp.gmail.com", port: 587, hint: "" },
   { id: "outlook", label: "Outlook / Microsoft 365", host: "smtp.office365.com", port: 587, hint: "Username: your full email address. SMTP sending must be allowed for the mailbox in Microsoft 365." },
   { id: "zoho", label: "Zoho Mail", host: "smtp.zoho.com", port: 587, hint: "Username: your full Zoho address. Use an app-specific password if two-factor sign-in is on." },
   { id: "brevo", label: "Brevo", host: "smtp-relay.brevo.com", port: 587, hint: "Username and password: the SMTP login and key from Brevo → SMTP & API." },
@@ -40,6 +40,69 @@ function Notice({ error, message }: { error: string; message: string }) {
   if (error) return <p role="alert" className="break-words rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{error}</p>;
   if (message) return <p role="status" className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">{message}</p>;
   return null;
+}
+
+const link = "font-semibold text-emerald-600 underline underline-offset-2 dark:text-emerald-400";
+
+type FieldValues = EmailSettingsView & { password: string };
+type Setter = (field: keyof FieldValues) => (event: { target: { value: string } }) => void;
+
+/** Gmail: only the address and an app password are needed; the server details are filled in. */
+function GmailFields({ values, set, hasPassword }: { values: FieldValues; set: Setter; hasPassword: boolean }) {
+  return (
+    <div className="space-y-5">
+      <ol className="list-decimal space-y-2 rounded-xl bg-emerald-500/5 p-4 pl-8 text-sm leading-6">
+        <li>
+          Sign in to the site&apos;s Google account and turn on{" "}
+          <a className={link} href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer">2-Step Verification</a>.
+          Google only allows app passwords when it is on.
+        </li>
+        <li>
+          Open{" "}
+          <a className={link} href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">App passwords</a>,
+          type a name such as <span className="font-semibold">Packetwise site</span> and press Create.
+        </li>
+        <li>Copy the 16-letter password Google shows and paste it below with the Gmail address, then save and send a test email.</li>
+      </ol>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Gmail address
+          <input
+            required
+            type="email"
+            className={input}
+            value={values.user}
+            onChange={set("user")}
+            placeholder="packetwise@gmail.com"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          App password
+          <input
+            type="password"
+            className={input}
+            value={values.password}
+            onChange={set("password")}
+            autoComplete="new-password"
+            required={!hasPassword}
+            placeholder={hasPassword ? "Saved · leave empty to keep it" : "abcd efgh ijkl mnop"}
+          />
+        </label>
+      </div>
+      <label className="block text-sm font-medium">
+        Sender name
+        <input className={input} value={values.fromName} onChange={set("fromName")} placeholder="Packetwise" />
+        <span className="mt-1 block text-xs font-normal text-muted">Students see this name in their inbox. Emails come from the Gmail address above.</span>
+      </label>
+      <p className="text-xs text-muted">
+        The app password only lets the site send email; it can&apos;t be used to sign in to the Google account. It is stored in the site&apos;s database and never shown again.
+        To disconnect, delete it in App passwords or turn off &ldquo;Send emails&rdquo; here.
+      </p>
+    </div>
+  );
 }
 
 export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsView; adminEmail: string }) {
@@ -70,7 +133,12 @@ export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsV
     event.preventDefault();
     setSave({ busy: true, error: "", message: "" });
     try {
-      const data = await send("/api/admin/settings/email", "PUT", { ...values, host: enabled ? values.host : "" });
+      const gmail = preset === "gmail";
+      const payload = gmail
+        ? { ...values, host: "smtp.gmail.com", port: 587, user: values.user.trim(), fromAddress: values.user.trim(), password: values.password.replace(/\s+/g, "") }
+        : values;
+      const data = await send("/api/admin/settings/email", "PUT", { ...payload, host: enabled ? payload.host : "" });
+      if (gmail) setValues((current) => ({ ...current, host: "smtp.gmail.com", port: 587, fromAddress: current.user.trim() }));
       if (values.password) setHasPassword(true);
       setValues((current) => ({ ...current, password: "" }));
       setSaved(enabled);
@@ -96,6 +164,11 @@ export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsV
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">Email</h2>
           <p className="mt-1 text-sm text-muted">Used for password-reset links and email confirmation.</p>
+          {saved && initial.host === "smtp.gmail.com" && initial.user && (
+            <p className="mt-2 break-all text-sm">
+              Sending from the Gmail account <span className="font-semibold">{initial.user}</span>
+            </p>
+          )}
         </div>
         <span
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -109,7 +182,7 @@ export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsV
       <form onSubmit={submit} className="mt-6 space-y-5">
         <label className="block text-sm font-medium">
           Site address
-          <input type="url" placeholder="https://certpath.example.com" className={input} value={values.siteUrl} onChange={set("siteUrl")} />
+          <input type="url" placeholder="https://packetwise.example.com" className={input} value={values.siteUrl} onChange={set("siteUrl")} />
           <span className="mt-1 block text-xs font-normal text-muted">The address students use to reach the site. Links in emails point here.</span>
         </label>
 
@@ -135,46 +208,52 @@ export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsV
                   <option key={item.id} value={item.id}>{item.label}</option>
                 ))}
               </select>
-              <span className="mt-1 block text-xs font-normal text-muted">{hint}</span>
+              {hint && <span className="mt-1 block text-xs font-normal text-muted">{hint}</span>}
             </label>
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-              <label className="block text-sm font-medium">
-                SMTP server
-                <input required placeholder="smtp.example.com" className={input} value={values.host} onChange={set("host")} autoCapitalize="none" spellCheck={false} />
-              </label>
-              <label className="block text-sm font-medium">
-                Port
-                <input required type="number" min={1} max={65535} className={input} value={values.port} onChange={set("port")} />
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-medium">
-                Username
-                <input className={input} value={values.user} onChange={set("user")} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-              </label>
-              <label className="block text-sm font-medium">
-                Password
-                <input
-                  type="password"
-                  className={input}
-                  value={values.password}
-                  onChange={set("password")}
-                  autoComplete="new-password"
-                  placeholder={hasPassword ? "Saved · leave empty to keep it" : ""}
-                />
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-medium">
-                Sender name
-                <input className={input} value={values.fromName} onChange={set("fromName")} placeholder="CERTPATH" />
-              </label>
-              <label className="block text-sm font-medium">
-                Sender address
-                <input required type="email" className={input} value={values.fromAddress} onChange={set("fromAddress")} placeholder="no-reply@your-domain.com" />
-              </label>
-            </div>
-            <p className="text-xs text-muted">The password is stored in the site&apos;s database and is never shown again. Use an app password made only for sending email.</p>
+            {preset === "gmail" ? (
+              <GmailFields values={values} set={set} hasPassword={hasPassword && initial.host === "smtp.gmail.com"} />
+            ) : (
+              <>
+                <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+                  <label className="block text-sm font-medium">
+                    SMTP server
+                    <input required placeholder="smtp.example.com" className={input} value={values.host} onChange={set("host")} autoCapitalize="none" spellCheck={false} />
+                  </label>
+                  <label className="block text-sm font-medium">
+                    Port
+                    <input required type="number" min={1} max={65535} className={input} value={values.port} onChange={set("port")} />
+                  </label>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-medium">
+                    Username
+                    <input className={input} value={values.user} onChange={set("user")} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+                  </label>
+                  <label className="block text-sm font-medium">
+                    Password
+                    <input
+                      type="password"
+                      className={input}
+                      value={values.password}
+                      onChange={set("password")}
+                      autoComplete="new-password"
+                      placeholder={hasPassword ? "Saved · leave empty to keep it" : ""}
+                    />
+                  </label>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-medium">
+                    Sender name
+                    <input className={input} value={values.fromName} onChange={set("fromName")} placeholder="Packetwise" />
+                  </label>
+                  <label className="block text-sm font-medium">
+                    Sender address
+                    <input required type="email" className={input} value={values.fromAddress} onChange={set("fromAddress")} placeholder="no-reply@your-domain.com" />
+                  </label>
+                </div>
+                <p className="text-xs text-muted">The password is stored in the site&apos;s database and is never shown again. Use an app password made only for sending email.</p>
+              </>
+            )}
           </div>
         )}
 
