@@ -149,7 +149,12 @@ echo "Database: $DB_FILE ($counts)"
 
 # ---------------------------------------------------------------- build
 say "Building the site (a few minutes)"
-as_app "NODE_ENV=production npm run build"
+# Next.js checks the code while building and can need more memory than Node allows by default.
+total_mb=$(awk '/MemTotal|SwapTotal/ {sum += $2} END {print int(sum/1024)}' /proc/meminfo)
+heap_mb=$(( total_mb * 3 / 4 ))
+[ "$heap_mb" -lt 1536 ] && heap_mb=1536
+[ "$heap_mb" -gt 4096 ] && heap_mb=4096
+as_app "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=$heap_mb npm run build"
 
 # ---------------------------------------------------------------- service
 say "Starting Packetwise as a service"

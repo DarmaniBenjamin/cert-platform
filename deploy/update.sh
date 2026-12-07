@@ -35,8 +35,22 @@ as_app "npm ci --no-audit --no-fund"
 say "Adding any new database tables"
 as_app "npx prisma migrate deploy && npx prisma generate"
 
-say "Building"
-if ! as_app "NODE_ENV=production npm run build"; then
+# Next.js checks the code while building and can need more memory than Node
+# allows by default on a small server: make sure there is swap, then raise the limit.
+mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+swap_mb=$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "$swap_mb" -lt 1024 ] && [ ! -e /swapfile ]; then
+  say "Adding 2 GB of swap so the build has room"
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  swap_mb=$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)
+fi
+heap_mb=$(( (mem_mb + swap_mb) * 3 / 4 ))
+[ "$heap_mb" -lt 1536 ] && heap_mb=1536
+[ "$heap_mb" -gt 4096 ] && heap_mb=4096
+
+say "Building (memory limit ${heap_mb} MB; ${mem_mb} MB memory, ${swap_mb} MB swap)"
+if ! as_app "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=$heap_mb npm run build"; then
   echo "The build failed. To go back to the version that was running:" >&2
   echo "  sudo -u $APP_USER -H bash -c 'cd $APP_DIR && git reset --hard $before' && bash $APP_DIR/deploy/update.sh --no-pull" >&2
   exit 1
