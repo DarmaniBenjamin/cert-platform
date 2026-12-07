@@ -8,7 +8,7 @@ export function requestHost(headers: Headers) {
   return headers.get("x-forwarded-host")?.split(",")[0].trim() || headers.get("host") || "";
 }
 
-/** The public address from APP_URL (for example https://packetwise.example.com), if it is set. */
+/** The public address from APP_URL (for example https://passpath.org), if it is set. */
 function appHost() {
   try {
     return process.env.APP_URL ? new URL(process.env.APP_URL).host : null;

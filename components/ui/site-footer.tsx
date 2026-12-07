@@ -21,11 +21,11 @@ export function SiteFooter({ tagline }: { tagline?: string }) {
           ))}
         </nav>
         <div className="flex flex-col justify-between gap-2 sm:flex-row">
-          <span>© 2026 Packetwise. All rights reserved.</span>
+          <span>© 2026 PassPath. All rights reserved.</span>
           {tagline && <span>{tagline}</span>}
         </div>
         <p className="text-[11px] leading-5 text-muted/80">
-          Packetwise is an independent training site and is not affiliated with or endorsed by Cisco. Cisco, CCNA and CCNP are trademarks of Cisco Systems, Inc.
+          PassPath is an independent training site and is not affiliated with or endorsed by Cisco. Cisco, CCNA and CCNP are trademarks of Cisco Systems, Inc.
         </p>
       </div>
     </footer>

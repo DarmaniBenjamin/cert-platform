@@ -39,7 +39,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-2xl">
       <div className="mx-auto grid max-w-[1600px] grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:px-8 xl:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/admin" aria-label="Packetwise admin home" className="inline-flex shrink-0 text-xl font-black tracking-tight sm:text-2xl">
+          <Link href="/admin" aria-label="PassPath admin home" className="inline-flex shrink-0 text-xl font-black tracking-tight sm:text-2xl">
             <Logo />
           </Link>
           <span className="hidden rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted sm:inline xl:hidden 2xl:inline">

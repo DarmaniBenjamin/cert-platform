@@ -1,4 +1,4 @@
-# Running Packetwise on a server
+# Running PassPath on a server
 
 ## Settings
 
@@ -41,6 +41,16 @@ location / {
 ```
 
 Sign-in throttling is kept in the app's memory, which is right for a single app server.
+
+### Putting the site on its domain
+
+Point the domain at the server first (a DNS `A` record for the domain, and one for `www`, with the server's IP). Then, on the server as root:
+
+```bash
+bash /opt/certpath/app/deploy/set-domain.sh passpath.org you@example.com
+```
+
+It sets the domain in nginx, gets a Let's Encrypt certificate (renewed automatically) and sets the site address used in emails.
 
 ## Security in place
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packetwise: install the latest code you pushed to GitHub, on the server.
+# PassPath: install the latest code you pushed to GitHub, on the server.
 #   bash /opt/certpath/app/deploy/update.sh
 #
 # Backs up the database first, then downloads the code, installs packages,

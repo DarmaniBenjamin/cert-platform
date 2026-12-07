@@ -60,7 +60,7 @@ function GmailFields({ values, set, hasPassword }: { values: FieldValues; set: S
         <li>
           Open{" "}
           <a className={link} href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">App passwords</a>,
-          type a name such as <span className="font-semibold">Packetwise site</span> and press Create.
+          type a name such as <span className="font-semibold">PassPath site</span> and press Create.
         </li>
         <li>Copy the 16-letter password Google shows and paste it below with the Gmail address, then save and send a test email.</li>
       </ol>
@@ -73,7 +73,7 @@ function GmailFields({ values, set, hasPassword }: { values: FieldValues; set: S
             className={input}
             value={values.user}
             onChange={set("user")}
-            placeholder="packetwise@gmail.com"
+            placeholder="passpath@gmail.com"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -94,7 +94,7 @@ function GmailFields({ values, set, hasPassword }: { values: FieldValues; set: S
       </div>
       <label className="block text-sm font-medium">
         Sender name
-        <input className={input} value={values.fromName} onChange={set("fromName")} placeholder="Packetwise" />
+        <input className={input} value={values.fromName} onChange={set("fromName")} placeholder="PassPath" />
         <span className="mt-1 block text-xs font-normal text-muted">Students see this name in their inbox. Emails come from the Gmail address above.</span>
       </label>
       <p className="text-xs text-muted">
@@ -182,7 +182,7 @@ export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsV
       <form onSubmit={submit} className="mt-6 space-y-5">
         <label className="block text-sm font-medium">
           Site address
-          <input type="url" placeholder="https://packetwise.example.com" className={input} value={values.siteUrl} onChange={set("siteUrl")} />
+          <input type="url" placeholder="https://passpath.org" className={input} value={values.siteUrl} onChange={set("siteUrl")} />
           <span className="mt-1 block text-xs font-normal text-muted">The address students use to reach the site. Links in emails point here.</span>
         </label>
 
@@ -244,7 +244,7 @@ export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsV
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-sm font-medium">
                     Sender name
-                    <input className={input} value={values.fromName} onChange={set("fromName")} placeholder="Packetwise" />
+                    <input className={input} value={values.fromName} onChange={set("fromName")} placeholder="PassPath" />
                   </label>
                   <label className="block text-sm font-medium">
                     Sender address

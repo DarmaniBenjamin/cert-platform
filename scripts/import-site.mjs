@@ -47,7 +47,7 @@ readSync(fd, header, 0, 16, 0);
 closeSync(fd);
 if (header.toString("latin1") !== "SQLite format 3\u0000") {
   rmSync(incoming, { force: true });
-  fail("That file is not a Packetwise site export (it is not a SQLite database).");
+  fail("That file is not a PassPath site export (it is not a SQLite database).");
 }
 
 if (existsSync(target)) {

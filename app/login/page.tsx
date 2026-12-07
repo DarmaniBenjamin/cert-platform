@@ -11,7 +11,7 @@ export default async function LoginPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-background px-5 py-12 text-foreground">
       <section className="w-full max-w-md rounded-3xl border border-border bg-surface p-8">
-        <Link href="/" aria-label="Packetwise home" className="inline-flex text-xl font-bold tracking-tight"><Logo /></Link>
+        <Link href="/" aria-label="PassPath home" className="inline-flex text-xl font-bold tracking-tight"><Logo /></Link>
         <h1 className="mt-8 text-3xl font-semibold">Welcome back</h1>
         <p className="mt-2 mb-8 text-sm text-muted">Log in to continue your certification journey.</p>
         <AuthForm mode="login" />

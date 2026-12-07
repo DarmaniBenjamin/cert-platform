@@ -11,7 +11,7 @@ export function SiteHeader({ position = "fixed" }: { position?: "fixed" | "stick
       className={`${position === "fixed" ? "fixed inset-x-0" : "sticky"} top-0 z-50 border-b border-border bg-background/85 shadow-sm shadow-black/5 backdrop-blur-2xl`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-10">
-        <Link href="/" aria-label="Packetwise home" className="inline-flex shrink-0 text-xl font-bold tracking-tight sm:text-2xl">
+        <Link href="/" aria-label="PassPath home" className="inline-flex shrink-0 text-xl font-bold tracking-tight sm:text-2xl">
           <Logo />
         </Link>
 

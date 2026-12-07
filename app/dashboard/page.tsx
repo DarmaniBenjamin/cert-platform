@@ -83,7 +83,7 @@ export default async function DashboardPage() {
           <div className="max-w-2xl">
             <p className="text-[10px] font-bold uppercase tracking-[.25em] text-emerald-300">Your learning hub</p>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-              {isNew ? `Welcome to Packetwise, ${firstName}!` : `Welcome back, ${firstName}.`}
+              {isNew ? `Welcome to PassPath, ${firstName}!` : `Welcome back, ${firstName}.`}
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-7 text-emerald-50/70">
               {isNew

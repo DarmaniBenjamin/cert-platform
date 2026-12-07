@@ -80,9 +80,9 @@ export async function sendPasswordResetEmail(request: Request, student: Recipien
   return sendMail(
     linkEmail({
       to: student.email,
-      subject: "Reset your Packetwise password",
+      subject: "Reset your PassPath password",
       greeting: `Hi ${student.name},`,
-      lines: ["Someone (hopefully you) asked to reset the password for your Packetwise account.", "The link works once and expires in 1 hour."],
+      lines: ["Someone (hopefully you) asked to reset the password for your PassPath account.", "The link works once and expires in 1 hour."],
       button: "Choose a new password",
       url: `${base}/reset-password?token=${token}`,
       footer: "If you didn't ask for this, you can ignore this email. Your password stays the same.",
@@ -103,8 +103,8 @@ export async function sendVerificationEmail(request: Request, student: Recipient
   return sendMail(
     linkEmail({
       to: student.email,
-      subject: welcome ? `Welcome to Packetwise, ${firstName}!` : `${code} is your Packetwise confirmation code`,
-      greeting: welcome ? `Welcome to Packetwise, ${firstName}!` : `Hi ${firstName},`,
+      subject: welcome ? `Welcome to PassPath, ${firstName}!` : `${code} is your PassPath confirmation code`,
+      greeting: welcome ? `Welcome to PassPath, ${firstName}!` : `Hi ${firstName},`,
       lines: welcome
         ? [
             "Your account is ready. Every course comes with step-by-step lessons, hands-on CLI labs and practice exams, and your progress is saved as you go.",
@@ -114,7 +114,7 @@ export async function sendVerificationEmail(request: Request, student: Recipient
       code,
       button: link ? "Or confirm with one click" : undefined,
       url: link,
-      footer: welcome ? "Happy learning! If you didn't create a Packetwise account, you can ignore this email." : "If you didn't create a Packetwise account, you can ignore this email.",
+      footer: welcome ? "Happy learning! If you didn't create a PassPath account, you can ignore this email." : "If you didn't create a PassPath account, you can ignore this email.",
     })
   );
 }

@@ -59,7 +59,7 @@ export async function POST(request: Request) {
     await sendMail({
       to: settings.fromAddress,
       replyTo: `"${name.replace(/["\r\n<>]/g, "")}" <${email}>`,
-      subject: `[Packetwise] ${contactKindLabel(kind)}: ${message.split("\n")[0].slice(0, 60)}`,
+      subject: `[PassPath] ${contactKindLabel(kind)}: ${message.split("\n")[0].slice(0, 60)}`,
       text: lines.join("\n"),
       html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1b1f1d">${lines
         .map((line) => (line ? `<p style="margin:0 0 8px;white-space:pre-wrap">${escape(line)}</p>` : "<br>"))

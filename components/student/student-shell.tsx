@@ -40,7 +40,7 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 shadow-sm backdrop-blur-2xl">
         <div className="mx-auto grid max-w-[1500px] grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
-          <Link href="/dashboard" aria-label="Packetwise dashboard" className="inline-flex min-w-0 items-center justify-self-start text-xl font-black tracking-tight sm:text-2xl">
+          <Link href="/dashboard" aria-label="PassPath dashboard" className="inline-flex min-w-0 items-center justify-self-start text-xl font-black tracking-tight sm:text-2xl">
             <Logo />
             <span className="ml-2 hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-muted xl:inline">Learn</span>
           </Link>
@@ -135,7 +135,7 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
             <Link href="/privacy" className="transition hover:text-emerald-500">Privacy</Link>
             <Link href="/refunds" className="transition hover:text-emerald-500">Refunds</Link>
           </nav>
-          <span>© 2026 Packetwise</span>
+          <span>© 2026 PassPath</span>
         </div>
       </footer>
       <HelpButton />

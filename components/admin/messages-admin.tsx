@@ -26,7 +26,7 @@ const KIND_TONE: Record<string, string> = {
 };
 
 function replyLink(row: MessageRow) {
-  const subject = `Re: your Packetwise message`;
+  const subject = `Re: your PassPath message`;
   const quoted = row.message.split("\n").map((line) => `> ${line}`).join("\n");
   return `mailto:${encodeURIComponent(row.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Hi ${row.name.split(" ")[0]},\n\n\n\n${quoted}`)}`;
 }

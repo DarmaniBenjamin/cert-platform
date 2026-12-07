@@ -6,7 +6,7 @@ import { getStudent } from "@/lib/student-auth";
 import { getAccess } from "@/lib/billing/access";
 import { BillingPanel, type BillingView } from "@/components/billing/billing-panel";
 
-export const metadata = { title: "Billing · Packetwise" };
+export const metadata = { title: "Billing · PassPath" };
 
 export default async function BillingPage() {
   const student = (await getStudent())!;
@@ -62,7 +62,7 @@ export default async function BillingPage() {
     <div className="mx-auto max-w-3xl">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Billing</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your plan</h1>
-      <p className="mt-2 text-sm text-muted">One plan for every course, lab and exam on Packetwise.</p>
+      <p className="mt-2 text-sm text-muted">One plan for every course, lab and exam on PassPath.</p>
       <div className="mt-8">
         <BillingPanel view={view} />
       </div>

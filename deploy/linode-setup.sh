@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packetwise: set up a fresh Ubuntu 22.04 / 24.04 server (Linode or any VPS).
+# PassPath: set up a fresh Ubuntu 22.04 / 24.04 server (Linode or any VPS).
 #
 # Run as root on the new server:
 #   bash linode-setup.sh
@@ -42,9 +42,9 @@ as_app() { sudo -u "$APP_USER" -H bash -c "cd '$APP_DIR' && $*"; }
 . /etc/os-release
 [ "${ID:-}" = "ubuntu" ] || warn "This script is written for Ubuntu; continuing on ${PRETTY_NAME:-unknown}."
 
-say "Packetwise server setup"
+say "PassPath server setup"
 echo "Press Enter to accept the value in [brackets]."
-ask CERTPATH_DOMAIN "Domain name for the site (e.g. packetwise.com); leave empty to use the server's IP for now" ""
+ask CERTPATH_DOMAIN "Domain name for the site (e.g. passpath.org); leave empty to use the server's IP for now" ""
 if [ -n "$CERTPATH_DOMAIN" ]; then
   ask CERTPATH_EMAIL "Email for the HTTPS certificate (Let's Encrypt expiry notices)" ""
 fi
@@ -157,11 +157,11 @@ heap_mb=$(( total_mb * 3 / 4 ))
 as_app "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=$heap_mb npm run build"
 
 # ---------------------------------------------------------------- service
-say "Starting Packetwise as a service"
+say "Starting PassPath as a service"
 node_bin=$(command -v node)
 cat > /etc/systemd/system/certpath.service <<EOF
 [Unit]
-Description=Packetwise learning platform
+Description=PassPath learning platform
 After=network.target
 
 [Service]
@@ -187,7 +187,7 @@ systemctl restart certpath
 say "Setting up daily database backups (kept 14 days in $BACKUP_DIR)"
 cat > /usr/local/bin/certpath-backup <<EOF
 #!/usr/bin/env bash
-# Consistent copy of the Packetwise database, safe while the site runs.
+# Consistent copy of the PassPath database, safe while the site runs.
 set -euo pipefail
 cd /
 target="$BACKUP_DIR/certpath-\$(date +%Y-%m-%d-%H%M).db"
@@ -199,7 +199,7 @@ EOF
 chmod 755 /usr/local/bin/certpath-backup
 cat > /etc/systemd/system/certpath-backup.service <<EOF
 [Unit]
-Description=Packetwise database backup
+Description=PassPath database backup
 
 [Service]
 Type=oneshot
@@ -208,7 +208,7 @@ ExecStart=/usr/local/bin/certpath-backup
 EOF
 cat > /etc/systemd/system/certpath-backup.timer <<EOF
 [Unit]
-Description=Daily Packetwise database backup
+Description=Daily PassPath database backup
 
 [Timer]
 OnCalendar=*-*-* 03:30:00
@@ -295,7 +295,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" || true)
 if [ "$https_ok" = yes ]; then site="https://$CERTPATH_DOMAIN"; elif [ -n "$CERTPATH_DOMAIN" ]; then site="http://$CERTPATH_DOMAIN"; else site="http://$server_ip"; fi
 admins=$(sqlite3 "$DB_FILE" "select count(*) from Admin;")
 
-say "Done. Packetwise is running at $site"
+say "Done. PassPath is running at $site"
 cat <<EOF
 
   Database      $DB_FILE ($counts)

@@ -5,7 +5,7 @@ import { AuthCard } from "@/components/student/auth-card";
 import { VerifyEmailButton } from "@/components/student/password-forms";
 import { peekToken } from "@/lib/student-tokens";
 
-export const metadata = { title: "Confirm your email · Packetwise", referrer: "no-referrer" };
+export const metadata = { title: "Confirm your email · PassPath", referrer: "no-referrer" };
 
 type Props = { searchParams: Promise<{ token?: string }> };
 

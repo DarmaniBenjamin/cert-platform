@@ -242,7 +242,7 @@ export function LabConsole({
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           </div>
-          <span className="text-xs font-medium text-white/70">PACKETWISE DEVICE CONSOLE</span>
+          <span className="text-xs font-medium text-white/70">PASSPATH DEVICE CONSOLE</span>
         </div>
         <span className="text-[10px] tracking-wider text-emerald-400">SIMULATED LAB</span>
       </div>

@@ -71,9 +71,9 @@ export async function sendTestMail(to: string): Promise<{ ok: true } | { ok: fal
     await transport(settings).sendMail({
       from: fromHeader(settings),
       to,
-      subject: "Packetwise test email",
-      text: "This is a test email from your Packetwise site. If you can read it, email is set up correctly.",
-      html: "<p>This is a test email from your <b>Packetwise</b> site. If you can read it, email is set up correctly.</p>",
+      subject: "PassPath test email",
+      text: "This is a test email from your PassPath site. If you can read it, email is set up correctly.",
+      html: "<p>This is a test email from your <b>PassPath</b> site. If you can read it, email is set up correctly.</p>",
     });
     return { ok: true };
   } catch (error) {
@@ -114,12 +114,12 @@ export function linkEmail(opts: { to: string; subject: string; greeting: string;
     "",
     opts.footer,
     "",
-    "Packetwise",
+    "PassPath",
   ].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#f4f6f5;font-family:Arial,Helvetica,sans-serif;color:#1b1f1d">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px">
-<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.5px">Packet<span style="color:#10b981">wise</span></td></tr>
+<tr><td style="font-size:20px;font-weight:800;letter-spacing:-0.5px">Pass<span style="color:#10b981">Path</span></td></tr>
 <tr><td style="padding-top:24px;font-size:15px;line-height:1.6">
 <p style="margin:0 0 12px">${escape(opts.greeting)}</p>
 ${opts.lines.map((line) => `<p style="margin:0 0 12px">${escape(line)}</p>`).join("")}

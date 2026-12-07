@@ -1,6 +1,6 @@
 /** Details shown on the Terms, Privacy and Refund pages. Change them here. */
 export const LEGAL = {
-  site: "Packetwise",
+  site: "PassPath",
   owner: "Darmani Benjamin",
   country: "Grenada",
   updated: "7 December 2026",

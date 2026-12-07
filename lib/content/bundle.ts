@@ -132,7 +132,7 @@ function list<T>(data: Record<string, unknown>, field: string, check: (row: Reco
 
 /** Check a parsed course file. Returns the bundle, or the problems found. */
 export function readBundle(data: unknown): { bundle: CourseBundle } | { problems: string[] } {
-  if (!isObject(data) || data.format !== BUNDLE_FORMAT) return { problems: ["This isn't a Packetwise course file."] };
+  if (!isObject(data) || data.format !== BUNDLE_FORMAT) return { problems: ["This isn't a PassPath course file."] };
   if (data.version !== BUNDLE_VERSION) return { problems: [`This course file is version ${String(data.version)}; this site reads version ${BUNDLE_VERSION}. Update the site first.`] };
   const problems: string[] = [];
   const c = data.course;
