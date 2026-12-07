@@ -3,6 +3,7 @@ import { getSubscription } from "@/lib/billing/engine";
 import type { BillingSettings } from "@/lib/billing/config";
 import { StripeError, stripeRequest, syncStripeSubscription, type StripeObject } from "@/lib/billing/stripe";
 import { publicUrl } from "@/lib/mail";
+import { yearlyPrice, type Interval } from "@/lib/billing/money";
 
 /**
  * What a signed-in student can do when billing runs on Stripe.
@@ -18,7 +19,8 @@ export async function stripeStudentAction(
   request: Request,
   student: { id: string; email: string },
   settings: BillingSettings,
-  action: string
+  action: string,
+  interval: Interval = "month"
 ): Promise<StripeResult> {
   try {
     const sub = await getSubscription(student.id);
@@ -26,6 +28,8 @@ export async function stripeStudentAction(
     if (action === "checkout") {
       if (sub && ["trialing", "active", "free"].includes(sub.status)) return fail("You already have access. Manage your plan on this page.");
       if (sub?.status === "past_due") return fail("Update your card to retry the payment.");
+      const yearly = interval === "year";
+      if (yearly && !settings.yearlyEnabled) return fail("The yearly plan isn't available right now.");
       const base = await publicUrl(request);
       if (!base) return fail("Payments aren't ready yet. Please contact us.");
       // The free trial is only for people who haven't had a plan before.
@@ -41,9 +45,9 @@ export async function stripeStudentAction(
             quantity: 1,
             price_data: {
               currency: "usd",
-              unit_amount: settings.priceCents,
-              recurring: { interval: "month" },
-              product_data: { name: "PassPath monthly plan" },
+              unit_amount: yearly ? yearlyPrice(settings.priceCents, settings.yearlyDiscountPercent) : settings.priceCents,
+              recurring: { interval },
+              product_data: { name: yearly ? "PassPath yearly plan" : "PassPath monthly plan" },
             },
           },
         ],

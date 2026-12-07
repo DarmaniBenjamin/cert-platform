@@ -7,9 +7,9 @@ import { countAttempt, isLimited, type Rule } from "@/lib/rate-limit";
 
 /**
  * The signed-in student's plan.
- * { action: "subscribe" | "card", card: { number, expMonth, expYear, cvc, name } }
+ * { action: "subscribe" | "card", interval?: "month" | "year", card: { number, expMonth, expYear, cvc, name } }
  * { action: "upgrade" | "cancel" | "resume" }
- * With billing on Stripe: { action: "checkout" | "portal" | "upgrade" | "cancel" | "resume" } (checkout and portal answer { url }).
+ * With billing on Stripe: { action: "checkout" | "portal" | "upgrade" | "cancel" | "resume", interval? } (checkout and portal answer { url }).
  */
 export async function POST(request: Request) {
   const student = await getStudent();
@@ -19,12 +19,13 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const action = typeof body?.action === "string" ? body.action : "";
+  const interval = body?.interval === "year" ? "year" : "month";
 
   if (settings.mode === "stripe") {
     const rules: Rule[] = [{ key: `billing-stripe:${student.id}`, limit: 30, windowMs: 60 * 60 * 1000 }];
     if (isLimited(rules)) return NextResponse.json({ error: "Too many attempts. Try again in a while." }, { status: 429 });
     countAttempt(rules);
-    const result = await stripeStudentAction(request, student, settings, action);
+    const result = await stripeStudentAction(request, student, settings, action, interval);
     return result.ok ? NextResponse.json({ message: result.message, url: result.url }) : NextResponse.json({ error: result.error }, { status: 400 });
   }
 
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     };
     const checked = checkTestCard(card);
     if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
-    const result = action === "subscribe" ? await subscribe(student.id, checked.card) : await updateCard(student.id, checked.card);
+    const result = action === "subscribe" ? await subscribe(student.id, checked.card, interval) : await updateCard(student.id, checked.card);
     return result.ok ? NextResponse.json({ message: result.message }) : NextResponse.json({ error: result.error }, { status: 400 });
   }
 

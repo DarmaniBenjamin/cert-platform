@@ -23,6 +23,10 @@ export type BillingSettings = {
   trialDays: number;
   /** Standalone labs students on the free trial can open. */
   trialLabIds: string[];
+  /** Whether students can choose a yearly plan instead of monthly. */
+  yearlyEnabled: boolean;
+  /** Percent taken off twelve months of the monthly price (0 to 90). */
+  yearlyDiscountPercent: number;
 };
 
 const KEYS = {
@@ -30,6 +34,8 @@ const KEYS = {
   priceCents: "billing.priceCents",
   trialDays: "billing.trialDays",
   trialLabIds: "billing.trialLabs",
+  yearlyEnabled: "billing.yearlyEnabled",
+  yearlyDiscount: "billing.yearlyDiscount",
 } as const;
 
 export const DEFAULT_PRICE_CENTS = 1999;
@@ -51,12 +57,15 @@ export async function getBillingSettings(): Promise<BillingSettings> {
   const mode: BillingMode = savedMode === "test" || savedMode === "stripe" ? savedMode : "off";
   const price = Number(saved.get(KEYS.priceCents));
   const days = Number(saved.get(KEYS.trialDays));
+  const discount = Number(saved.get(KEYS.yearlyDiscount));
   return {
     mode,
     priceCents: Number.isInteger(price) && price > 0 ? price : DEFAULT_PRICE_CENTS,
     currency: "USD",
     trialDays: Number.isInteger(days) && days >= 0 ? days : DEFAULT_TRIAL_DAYS,
     trialLabIds: parseList(saved.get(KEYS.trialLabIds)),
+    yearlyEnabled: saved.get(KEYS.yearlyEnabled) === "true",
+    yearlyDiscountPercent: Number.isInteger(discount) && discount >= 0 && discount <= 90 ? discount : 0,
   };
 }
 
@@ -66,6 +75,8 @@ export async function saveBillingSettings(values: Partial<Omit<BillingSettings, 
   if (values.priceCents !== undefined) entries.push([KEYS.priceCents, String(values.priceCents)]);
   if (values.trialDays !== undefined) entries.push([KEYS.trialDays, String(values.trialDays)]);
   if (values.trialLabIds !== undefined) entries.push([KEYS.trialLabIds, JSON.stringify(values.trialLabIds)]);
+  if (values.yearlyEnabled !== undefined) entries.push([KEYS.yearlyEnabled, String(values.yearlyEnabled)]);
+  if (values.yearlyDiscountPercent !== undefined) entries.push([KEYS.yearlyDiscount, String(values.yearlyDiscountPercent)]);
   await prisma.$transaction(
     entries.map(([key, value]) => prisma.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } }))
   );

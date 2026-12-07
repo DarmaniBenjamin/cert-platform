@@ -2,7 +2,7 @@ import "server-only";
 import type { Subscription } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getBillingSettings } from "@/lib/billing/config";
-import { formatMoney } from "@/lib/billing/money";
+import { formatMoney, yearlyPrice, type Interval } from "@/lib/billing/money";
 import { cancelStripeNow, StripeError, syncStripeSubscription } from "@/lib/billing/stripe";
 
 /**
@@ -35,6 +35,22 @@ export function addMonth(date: Date) {
   next.setUTCDate(Math.min(day, lastDay));
   return next;
 }
+
+/** Same day next year (Feb 29 → Feb 28 in other years), in UTC. */
+export function addPeriod(date: Date, interval: Interval) {
+  if (interval === "month") return addMonth(date);
+  const next = new Date(date);
+  const day = next.getUTCDate();
+  next.setUTCDate(1);
+  next.setUTCFullYear(next.getUTCFullYear() + 1);
+  const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+  next.setUTCDate(Math.min(day, lastDay));
+  return next;
+}
+
+const asInterval = (value: string): Interval => (value === "year" ? "year" : "month");
+const unit = (value: string) => (value === "year" ? "year" : "month");
+const planName = (value: string) => (value === "year" ? "Yearly plan" : "Monthly plan");
 
 function luhn(digits: string) {
   let sum = 0;
@@ -150,13 +166,13 @@ async function settle(sub: Subscription): Promise<Subscription> {
   });
   if (claimed.count !== 1) return (await prisma.subscription.findUnique({ where: { id: sub.id } })) ?? sub;
 
-  const result = await charge(sub, sub.status === "trialing" ? "First month (after the free trial)" : "Monthly plan");
+  const result = await charge(sub, sub.status === "trialing" ? `First ${unit(sub.interval)} (after the free trial)` : planName(sub.interval));
   // A charge made late (nobody was around when it was due) starts the month now rather than back-dating it.
   const start = now.getTime() - sub.currentPeriodEnd.getTime() < DAY ? sub.currentPeriodEnd : now;
   return prisma.subscription.update({
     where: { id: sub.id },
     data: result.ok
-      ? { status: "active", currentPeriodEnd: addMonth(start), renewalLockedAt: null }
+      ? { status: "active", currentPeriodEnd: addPeriod(start, asInterval(sub.interval)), renewalLockedAt: null }
       : { status: "past_due", renewalLockedAt: null },
   });
 }
@@ -187,9 +203,10 @@ type Outcome = { ok: true; message: string } | { ok: false; error: string };
  * Save a card and start the plan. First time: the free trial starts and
  * nothing is charged. Anyone who already had a trial is charged now.
  */
-export async function subscribe(studentId: string, card: SavedCard): Promise<Outcome> {
+export async function subscribe(studentId: string, card: SavedCard, interval: Interval = "month"): Promise<Outcome> {
   const settings = await getBillingSettings();
   if (settings.mode !== "test") return { ok: false, error: "Subscriptions are not open right now." };
+  if (interval === "year" && !settings.yearlyEnabled) return { ok: false, error: "The yearly plan isn't available right now." };
   const existing = await getSubscription(studentId);
   const now = new Date();
 
@@ -198,7 +215,8 @@ export async function subscribe(studentId: string, card: SavedCard): Promise<Out
   }
   if (existing?.status === "past_due") return { ok: false, error: "Update your card to retry the payment." };
 
-  const plan = { provider: settings.mode, priceCents: settings.priceCents, currency: settings.currency, ...cardFields(card) };
+  const priceCents = interval === "year" ? yearlyPrice(settings.priceCents, settings.yearlyDiscountPercent) : settings.priceCents;
+  const plan = { provider: settings.mode, priceCents, interval, currency: settings.currency, ...cardFields(card) };
 
   if (!existing && settings.trialDays > 0) {
     const trialEndsAt = new Date(now.getTime() + settings.trialDays * DAY);
@@ -215,12 +233,12 @@ export async function subscribe(studentId: string, card: SavedCard): Promise<Out
         data: { status: "past_due", cancelAtPeriodEnd: false, canceledAt: null, currentPeriodEnd: now, note: null, ...plan },
       })
     : await prisma.subscription.create({ data: { studentId, status: "past_due", currentPeriodEnd: now, ...plan } });
-  const result = await charge(sub, "First month");
+  const result = await charge(sub, `First ${unit(interval)}`);
   if (!result.ok) {
     await prisma.subscription.update({ where: { id: sub.id }, data: { status: "canceled" } });
     return { ok: false, error: `${result.reason} You have not been charged.` };
   }
-  await prisma.subscription.update({ where: { id: sub.id }, data: { status: "active", currentPeriodEnd: addMonth(now) } });
+  await prisma.subscription.update({ where: { id: sub.id }, data: { status: "active", currentPeriodEnd: addPeriod(now, interval) } });
   return { ok: true, message: `Payment of ${formatMoney(sub.priceCents, sub.currency)} received. You now have full access.` };
 }
 
@@ -232,9 +250,9 @@ export async function updateCard(studentId: string, card: SavedCard): Promise<Ou
   if (updated.status !== "past_due") return { ok: true, message: `Card saved: ${card.brand} ending ${card.last4}.` };
 
   const now = new Date();
-  const result = await charge(updated, "Monthly plan (retry)");
+  const result = await charge(updated, `${planName(updated.interval)} (retry)`);
   if (!result.ok) return { ok: false, error: `Card saved, but the payment failed: ${result.reason}` };
-  await prisma.subscription.update({ where: { id: sub.id }, data: { status: "active", currentPeriodEnd: addMonth(now) } });
+  await prisma.subscription.update({ where: { id: sub.id }, data: { status: "active", currentPeriodEnd: addPeriod(now, asInterval(sub.interval)) } });
   return { ok: true, message: `Payment of ${formatMoney(sub.priceCents, sub.currency)} received. Your access is back.` };
 }
 
@@ -248,14 +266,14 @@ export async function upgradeNow(studentId: string): Promise<Outcome> {
     data: { renewalLockedAt: now },
   });
   if (claimed.count !== 1) return { ok: false, error: "A payment is already in progress. Refresh the page in a moment." };
-  const result = await charge(sub, "First month (trial ended early)");
+  const result = await charge(sub, `First ${unit(sub.interval)} (trial ended early)`);
   if (!result.ok) {
     await prisma.subscription.update({ where: { id: sub.id }, data: { renewalLockedAt: null } });
     return { ok: false, error: `${result.reason} Your trial continues; update your card and try again.` };
   }
   await prisma.subscription.update({
     where: { id: sub.id },
-    data: { status: "active", trialEndsAt: now, currentPeriodEnd: addMonth(now), cancelAtPeriodEnd: false, canceledAt: null, renewalLockedAt: null },
+    data: { status: "active", trialEndsAt: now, currentPeriodEnd: addPeriod(now, asInterval(sub.interval)), cancelAtPeriodEnd: false, canceledAt: null, renewalLockedAt: null },
   });
   return { ok: true, message: `Payment of ${formatMoney(sub.priceCents, sub.currency)} received. You now have full access.` };
 }

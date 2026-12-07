@@ -4,7 +4,7 @@ import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { SiteHeader } from "@/components/ui/site-header";
 import { getBillingSettings } from "@/lib/billing/config";
-import { formatMoney } from "@/lib/billing/money";
+import { formatMoney, yearlyPrice } from "@/lib/billing/money";
 import { SiteFooter } from "@/components/ui/site-footer";
 
 export const instant = false;
@@ -72,6 +72,12 @@ export default async function CoursePage({
                   </>
                 ) : (
                   <>{formatMoney(billing.priceCents)} a month for every course. Cancel any time.</>
+                )}
+                {billing.yearlyEnabled && (
+                  <>
+                    {" "}Or {formatMoney(yearlyPrice(billing.priceCents, billing.yearlyDiscountPercent))} a year
+                    {billing.yearlyDiscountPercent > 0 ? ` (save ${billing.yearlyDiscountPercent}%)` : ""}.
+                  </>
                 )}
               </p>
             )}

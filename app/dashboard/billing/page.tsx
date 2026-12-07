@@ -6,6 +6,7 @@ import { getStudent } from "@/lib/student-auth";
 import { getAccess } from "@/lib/billing/access";
 import { confirmCheckoutSession, getStripeConfig, keyMode } from "@/lib/billing/stripe";
 import { BillingPanel, type BillingView } from "@/components/billing/billing-panel";
+import { yearlyPrice } from "@/lib/billing/money";
 
 export const metadata = { title: "Billing · PassPath" };
 
@@ -44,6 +45,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     testMode: access.settings.mode === "test" || (access.settings.mode === "stripe" && keyMode((await getStripeConfig()).secretKey) === "test"),
     // Someone with a plan keeps the price they signed up at.
     priceCents: sub && sub.status !== "canceled" ? sub.priceCents : access.settings.priceCents,
+    interval: sub?.interval === "year" ? "year" : "month",
+    yearlyEnabled: access.settings.yearlyEnabled,
+    monthlyPriceCents: access.settings.priceCents,
+    yearlyPriceCents: yearlyPrice(access.settings.priceCents, access.settings.yearlyDiscountPercent),
+    discountPercent: access.settings.yearlyDiscountPercent,
     trialDays: sub ? 0 : access.settings.trialDays,
     status: (sub?.status as BillingView["status"]) ?? "none",
     cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,

@@ -2,13 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { formatDate, formatMoney } from "@/lib/billing/money";
+import { formatDate, formatMoney, yearlyPrice } from "@/lib/billing/money";
 
-type Settings = { mode: "off" | "test" | "stripe"; price: string; trialDays: number; trialLabIds: string[]; freeModuleIds: string[] };
+type Settings = { mode: "off" | "test" | "stripe"; price: string; yearlyEnabled: boolean; yearlyDiscount: number; trialDays: number; trialLabIds: string[]; freeModuleIds: string[] };
 type CourseRow = { id: string; name: string; isPublished: boolean; modules: { id: string; title: string }[] };
 type LabRow = { id: string; title: string; level: string; topic: string };
 type StripeStatus = { keyMode: "test" | "live" | null; secretHint: string; webhookSaved: boolean; webhookUrl: string };
-type SubRow = { studentId: string; name: string; email: string; status: string; cancelAtPeriodEnd: boolean; periodEnd: string | null; priceCents: number; card: string | null; note: string | null };
+type SubRow = { studentId: string; name: string; email: string; status: string; cancelAtPeriodEnd: boolean; periodEnd: string | null; priceCents: number; interval: string; card: string | null; note: string | null };
 type PaymentRow = { id: string; date: string; email: string; amountCents: number; currency: string; status: string; description: string; failureReason: string | null };
 
 const input = "mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none transition focus:border-emerald-500 sm:text-sm";
@@ -83,6 +83,8 @@ export function BillingAdmin({
   const stripeReady = !!stripe.keyMode && stripe.webhookSaved;
 
   const counts = subscriptions.reduce<Record<string, number>>((all, sub) => ({ ...all, [sub.status]: (all[sub.status] ?? 0) + 1 }), {});
+  const monthlyCents = Math.round((Number(String(values.price).replace(/[$,\s]/g, "")) || 0) * 100);
+  const yearlyCents = yearlyPrice(monthlyCents, values.yearlyDiscount);
   const shownLabs = labs.filter((lab) => `${lab.title} ${lab.topic} ${lab.level}`.toLowerCase().includes(labFilter.toLowerCase()));
 
   async function submitSettings(event: FormEvent<HTMLFormElement>) {
@@ -287,6 +289,48 @@ export function BillingAdmin({
               <span className="mt-1 block text-xs font-normal text-muted">0 means no trial: students pay when they sign up.</span>
             </label>
           </div>
+
+          <div className="mt-6 rounded-xl border border-border p-4">
+            <label className="flex cursor-pointer items-start gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={values.yearlyEnabled}
+                onChange={(event) => setValues({ ...values, yearlyEnabled: event.target.checked })}
+                className="mt-1 accent-emerald-500"
+              />
+              <span>
+                Also offer a yearly plan
+                <span className="mt-1 block text-xs font-normal text-muted">
+                  Students choose monthly or yearly when they sign up. The yearly price is twelve months of the monthly price minus your discount. Students already on a plan keep theirs.
+                </span>
+              </span>
+            </label>
+            {values.yearlyEnabled && (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium">
+                  Yearly discount (% off)
+                  <input
+                    type="number"
+                    min={0}
+                    max={90}
+                    step={1}
+                    required
+                    className={input}
+                    value={values.yearlyDiscount}
+                    onChange={(event) => setValues({ ...values, yearlyDiscount: Number(event.target.value) })}
+                  />
+                  <span className="mt-1 block text-xs font-normal text-muted">0 means no discount. 20 means students pay for 9.6 of the 12 months.</span>
+                </label>
+                <div className="rounded-xl bg-surface-secondary p-4 text-sm">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">What students will see</p>
+                  <p className="mt-2 text-lg font-semibold">{formatMoney(yearlyCents)} a year</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {formatMoney(Math.round(yearlyCents / 12))} a month · saves {formatMoney(Math.max(0, monthlyCents * 12 - yearlyCents))} compared with paying monthly
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
 
         <section className={card}>
@@ -427,7 +471,7 @@ export function BillingAdmin({
                     </p>
                     <p className="mt-1 break-all text-xs text-muted">{sub.email}</p>
                     <p className="mt-1 text-xs text-muted">
-                      {[detail, sub.status !== "free" ? `${formatMoney(sub.priceCents)}/month` : "", sub.card, sub.note].filter(Boolean).join(" · ")}
+                      {[detail, sub.status !== "free" ? `${formatMoney(sub.priceCents)}/${sub.interval === "year" ? "year" : "month"}` : "", sub.card, sub.note].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   {sub.status !== "canceled" && (

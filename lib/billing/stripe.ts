@@ -113,7 +113,7 @@ type StripeSubscription = {
   trial_end?: number | null;
   current_period_end?: number;
   metadata?: Record<string, string>;
-  items?: { data?: { current_period_end?: number; price?: { unit_amount?: number | null } }[] };
+  items?: { data?: { current_period_end?: number; price?: { unit_amount?: number | null; recurring?: { interval?: string } | null } }[] };
   default_payment_method?: Ref | null | { card?: { brand: string; last4: string; exp_month: number; exp_year: number } };
 };
 
@@ -178,6 +178,7 @@ export async function syncStripeSubscription(stripeSubscriptionId: string) {
     providerCustomerId: idOf(s.customer),
     providerSubscriptionId: s.id,
     priceCents: s.items?.data?.[0]?.price?.unit_amount ?? existing?.priceCents ?? DEFAULT_PRICE_CENTS,
+    interval: s.items?.data?.[0]?.price?.recurring?.interval === "year" ? "year" : "month",
     currency: (s.currency ?? "usd").toUpperCase(),
     trialEndsAt: toDate(s.trial_end),
     currentPeriodEnd: periodEnd,
@@ -203,6 +204,7 @@ async function recordInvoice(invoice: StripeObject, outcome: "paid" | "failed") 
   if (await prisma.payment.findFirst({ where: { providerRef: ref } })) return; // Stripe sends some events twice
 
   const reason = invoice.billing_reason as string | undefined;
+  const unitName = sub.interval === "year" ? "year" : "month";
   await prisma.payment.create({
     data: {
       subscriptionId: sub.id,
@@ -210,7 +212,14 @@ async function recordInvoice(invoice: StripeObject, outcome: "paid" | "failed") 
       amountCents: amount,
       currency: String(invoice.currency ?? "usd").toUpperCase(),
       status: outcome,
-      description: reason === "subscription_create" ? "First month" : reason === "subscription_update" ? "First month (trial ended early)" : "Monthly plan",
+      description:
+        reason === "subscription_create"
+          ? `First ${unitName}`
+          : reason === "subscription_update"
+            ? `First ${unitName} (trial ended early)`
+            : sub.interval === "year"
+              ? "Yearly plan"
+              : "Monthly plan",
       provider: "stripe",
       providerRef: ref,
       cardLast4: sub.cardLast4,

@@ -1,5 +1,13 @@
 /** Shared by server and browser code. */
 
+export type Interval = "month" | "year";
+
+/** Yearly price in cents: twelve months of the monthly price, minus the admin's discount (percent). */
+export function yearlyPrice(monthlyCents: number, discountPercent: number) {
+  const percent = Math.min(90, Math.max(0, Number(discountPercent) || 0));
+  return Math.round(monthlyCents * 12 * (1 - percent / 100));
+}
+
 export function formatMoney(cents: number, currency = "USD") {
   const amount = (cents / 100).toFixed(2);
   return currency === "USD" ? `US$${amount}` : `${currency} ${amount}`;

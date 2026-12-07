@@ -2,13 +2,20 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { formatDate, formatMoney, TEST_CARDS } from "@/lib/billing/money";
+import { formatDate, formatMoney, TEST_CARDS, type Interval } from "@/lib/billing/money";
 
 export type BillingView = {
   /** Cards are taken on Stripe's own pages instead of the form on this page. */
   stripe: boolean;
   testMode: boolean;
+  /** Price of the student's own plan (or the monthly price when they have none). */
   priceCents: number;
+  /** Billing period of the student's plan. */
+  interval: Interval;
+  yearlyEnabled: boolean;
+  monthlyPriceCents: number;
+  yearlyPriceCents: number;
+  discountPercent: number;
   trialDays: number;
   status: "none" | "trialing" | "active" | "past_due" | "canceled" | "free";
   cancelAtPeriodEnd: boolean;
@@ -32,13 +39,13 @@ async function post(payload: Record<string, unknown>) {
 }
 
 /** Stripe mode: ask the server for a Stripe page (checkout, card, or paying an open invoice) and go there. */
-function StripeButton({ action, label, className, onError }: { action: "checkout" | "portal"; label: string; className: string; onError: (error: string) => void }) {
+function StripeButton({ action, label, className, interval, onError }: { action: "checkout" | "portal"; label: string; className: string; interval?: Interval; onError: (error: string) => void }) {
   const [busy, setBusy] = useState(false);
 
   async function go() {
     setBusy(true);
     try {
-      const response = await fetch("/api/student/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const response = await fetch("/api/student/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, interval }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.url) throw new Error(data.error || "Something went wrong. Please try again.");
       window.location.assign(data.url);
@@ -61,7 +68,7 @@ function Status({ error, message }: { error: string; message: string }) {
   return null;
 }
 
-function CardForm({ action, submitLabel, note, onDone }: { action: "subscribe" | "card"; submitLabel: string; note?: string; onDone: (message: string) => void }) {
+function CardForm({ action, interval, submitLabel, note, onDone }: { action: "subscribe" | "card"; interval: Interval; submitLabel: string; note?: string; onDone: (message: string) => void }) {
   const [number, setNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,6 +83,7 @@ function CardForm({ action, submitLabel, note, onDone }: { action: "subscribe" |
     try {
       const message = await post({
         action,
+        interval,
         card: { number, expMonth: Number(month), expYear: Number(year), cvc: String(form.get("cvc") ?? ""), name: String(form.get("name") ?? "") },
       });
       onDone(message);
@@ -173,7 +181,12 @@ export function BillingPanel({ view }: { view: BillingView }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [cardOpen, setCardOpen] = useState(false);
-  const price = formatMoney(view.priceCents);
+  const [choice, setChoice] = useState<Interval>("month");
+  // Someone without a plan picks monthly or yearly; someone with a plan keeps theirs.
+  const signingUp = view.status === "none" || view.status === "canceled";
+  const interval: Interval = signingUp ? (view.yearlyEnabled ? choice : "month") : view.interval;
+  const per = interval === "year" ? "year" : "month";
+  const price = formatMoney(signingUp ? (interval === "year" ? view.yearlyPriceCents : view.monthlyPriceCents) : view.priceCents);
   const periodEnd = view.periodEnd ? formatDate(view.periodEnd) : "";
   const { daysLeft } = view;
 
@@ -196,12 +209,12 @@ export function BillingPanel({ view }: { view: BillingView }) {
     case "trialing":
       summary = view.cancelAtPeriodEnd
         ? { badge: "Trial cancelled", tone: "amber", title: `Free trial until ${periodEnd}`, text: "You won't be charged. The free modules and labs stay open until then." }
-        : { badge: "Free trial", tone: "green", title: `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left in your free trial`, text: `On ${periodEnd} your ${card} will be charged ${price}, then every month. Cancel before then and you pay nothing.` };
+        : { badge: "Free trial", tone: "green", title: `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left in your free trial`, text: `On ${periodEnd} your ${card} will be charged ${price}, then every ${per}. Cancel before then and you pay nothing.` };
       break;
     case "active":
       summary = view.cancelAtPeriodEnd
         ? { badge: "Cancelled", tone: "amber", title: `Full access until ${periodEnd}`, text: "You won't be charged again." }
-        : { badge: "Full access", tone: "green", title: `${price} a month`, text: `Next charge: ${periodEnd}, to your ${card}.` };
+        : { badge: "Full access", tone: "green", title: `${price} a ${per}`, text: `Next charge: ${periodEnd}, to your ${card}.` };
       break;
     case "past_due":
       summary = { badge: "Payment failed", tone: "red", title: "Your last payment didn't go through", text: "Lessons and labs are locked. Update your card and the payment is tried again straight away." };
@@ -210,12 +223,12 @@ export function BillingPanel({ view }: { view: BillingView }) {
       summary = { badge: "Free access", tone: "green", title: "You have full access", text: view.periodEnd ? `Given by PassPath, until ${periodEnd}.` : "Given by PassPath, with no end date." };
       break;
     case "canceled":
-      summary = { badge: "Ended", tone: "grey", title: "Your plan has ended", text: `Subscribe again for ${price} a month to open every course, lab and exam.` };
+      summary = { badge: "Ended", tone: "grey", title: "Your plan has ended", text: `Subscribe again for ${price} a ${per} to open every course, lab and exam.` };
       break;
     default:
       summary = view.trialDays > 0
-        ? { badge: "No plan yet", tone: "grey", title: `Start your ${view.trialDays}-day free trial`, text: `The trial opens the free modules and labs. When it ends you're charged ${price} a month for everything. Cancel any time before then and you pay nothing.` }
-        : { badge: "No plan yet", tone: "grey", title: `${price} a month`, text: "Every course, lab and exam. Cancel any time." };
+        ? { badge: "No plan yet", tone: "grey", title: `Start your ${view.trialDays}-day free trial`, text: `The trial opens the free modules and labs. When it ends you're charged ${price} a ${per} for everything. Cancel any time before then and you pay nothing.` }
+        : { badge: "No plan yet", tone: "grey", title: `${price} a ${per}`, text: "Every course, lab and exam. Cancel any time." };
   }
 
   const tones = {
@@ -289,15 +302,44 @@ export function BillingPanel({ view }: { view: BillingView }) {
           <h3 className="text-base font-semibold">Card details</h3>
           <p className="mt-1 text-sm text-muted">
             {view.status === "none" && view.trialDays > 0
-              ? `Nothing is charged today. ${price} on ${formatDate(view.firstCharge)}, then every month.`
-              : `${price} is charged today, then every month.`}
+              ? `Nothing is charged today. ${price} on ${formatDate(view.firstCharge)}, then every ${per}.`
+              : `${price} is charged today, then every ${per}.`}
           </p>
+          {view.yearlyEnabled && (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Billing period">
+              {(
+                [
+                  ["month", "Monthly", formatMoney(view.monthlyPriceCents), "a month", ""],
+                  ["year", "Yearly", formatMoney(view.yearlyPriceCents), "a year", view.discountPercent > 0 ? `Save ${view.discountPercent}%` : ""],
+                ] as const
+              ).map(([value, label, amount, unit, badge]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={interval === value}
+                  onClick={() => setChoice(value)}
+                  className={`rounded-xl border p-4 text-left transition ${interval === value ? "border-emerald-500 bg-emerald-500/5" : "border-border hover:border-emerald-500/40"}`}
+                >
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold">
+                    {label}
+                    {badge && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">{badge}</span>}
+                  </span>
+                  <span className="mt-1 block text-lg font-semibold">
+                    {amount} <span className="text-xs font-normal text-muted">{unit}</span>
+                  </span>
+                  {value === "year" && <span className="mt-1 block text-xs text-muted">{formatMoney(Math.round(view.yearlyPriceCents / 12))} a month</span>}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="mt-5">
             {view.stripe ? (
               <div className="space-y-4">
                 <StripeButton
                   action="checkout"
-                  label={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a month`}
+                  interval={interval}
+                  label={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a ${per}`}
                   className={`${primary} w-full sm:w-auto`}
                   onError={failed}
                 />
@@ -306,7 +348,8 @@ export function BillingPanel({ view }: { view: BillingView }) {
             ) : (
               <CardForm
                 action="subscribe"
-                submitLabel={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a month`}
+                interval={interval}
+                submitLabel={view.status === "none" && view.trialDays > 0 ? "Start free trial" : `Subscribe · ${price} a ${per}`}
                 note="Cancel any time from this page. Your card number is never stored on PassPath."
                 onDone={done}
               />
@@ -318,7 +361,7 @@ export function BillingPanel({ view }: { view: BillingView }) {
       {view.stripe && view.status === "past_due" && (
         <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
           <h3 className="text-base font-semibold">Update your card</h3>
-          <p className="mt-1 text-sm text-muted">You&apos;ll pay the unpaid month on Stripe&apos;s secure page, and your access comes back.</p>
+          <p className="mt-1 text-sm text-muted">You&apos;ll pay the unpaid amount on Stripe&apos;s secure page, and your access comes back.</p>
           <div className="mt-5">
             <StripeButton action="portal" label={`Update card and pay ${price}`} className={primary} onError={failed} />
           </div>
@@ -336,7 +379,7 @@ export function BillingPanel({ view }: { view: BillingView }) {
             )}
           </div>
           <div className="mt-5">
-            <CardForm action="card" submitLabel={view.status === "past_due" ? `Update card and pay ${price}` : "Save card"} onDone={done} />
+            <CardForm action="card" interval={interval} submitLabel={view.status === "past_due" ? `Update card and pay ${price}` : "Save card"} onDone={done} />
           </div>
         </section>
       )}

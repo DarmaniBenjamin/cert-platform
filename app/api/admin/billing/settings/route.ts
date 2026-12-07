@@ -3,13 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { adminGuard, getAdmin } from "@/lib/admin-auth";
 import { recordAudit } from "@/lib/admin/audit";
 import { saveBillingSettings } from "@/lib/billing/config";
-import { formatMoney } from "@/lib/billing/money";
+import { formatMoney, yearlyPrice } from "@/lib/billing/money";
 import { getStripeConfig, keyMode } from "@/lib/billing/stripe";
 import { findLab } from "@/lib/netsim/labs";
 
 /**
  * Save Admin → Billing:
- * { mode: "off" | "test" | "stripe", price: "19.99", trialDays, trialLabIds: string[], freeModuleIds: string[] }
+ * { mode: "off" | "test" | "stripe", price: "19.99", yearlyEnabled, yearlyDiscount (percent), trialDays, trialLabIds: string[], freeModuleIds: string[] }
  * freeModuleIds is the complete list of modules open during the free trial.
  */
 export async function PUT(request: Request) {
@@ -37,6 +37,13 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Free trial: enter a number of days from 0 to 90 (0 means no trial)." }, { status: 400 });
   }
 
+  const yearlyEnabled = body?.yearlyEnabled === true;
+  const yearlyDiscountPercent = Number(body?.yearlyDiscount ?? 0);
+  if (!Number.isInteger(yearlyDiscountPercent) || yearlyDiscountPercent < 0 || yearlyDiscountPercent > 90) {
+    return NextResponse.json({ error: "Yearly discount: enter a whole number from 0 to 90 (percent off twelve months)." }, { status: 400 });
+  }
+  const yearlyCents = yearlyPrice(priceCents, yearlyDiscountPercent);
+
   const list = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").slice(0, 1000) : []);
   const trialLabIds = [...new Set(list(body?.trialLabIds))].filter((id) => findLab(id));
   const freeModuleIds = [...new Set(list(body?.freeModuleIds))];
@@ -48,10 +55,10 @@ export async function PUT(request: Request) {
       action: "settings.billing",
       targetType: "settings",
       targetId: "billing",
-      summary: `Billing ${modeLabel}: ${formatMoney(priceCents)} a month, ${trialDays}-day trial, ${freeModuleIds.length} free modules, ${trialLabIds.length} trial labs.`,
+      summary: `Billing ${modeLabel}: ${formatMoney(priceCents)} a month, ${yearlyEnabled ? `${formatMoney(yearlyCents)} a year (${yearlyDiscountPercent}% off), ` : "no yearly plan, "}${trialDays}-day trial, ${freeModuleIds.length} free modules, ${trialLabIds.length} trial labs.`,
     });
   });
-  await saveBillingSettings({ mode, priceCents, trialDays, trialLabIds });
+  await saveBillingSettings({ mode, priceCents, trialDays, trialLabIds, yearlyEnabled, yearlyDiscountPercent });
 
   return NextResponse.json({
     message:

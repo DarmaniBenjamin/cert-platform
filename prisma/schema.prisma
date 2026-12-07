@@ -426,8 +426,10 @@ model Subscription {
   cardLast4              String?
   cardExpMonth           Int?
   cardExpYear            Int?
-  /// Monthly price in cents, fixed when the student signed up.
+  /// Price in cents for one billing period (a month or a year), fixed when the student signed up.
   priceCents             Int
+  /// Billing period: "month" or "year".
+  interval               String    @default("month")
   currency               String    @default("USD")
   trialEndsAt            DateTime?
   /// End of the trial or of the paid month: the next charge happens then. For free access, null means no end.
