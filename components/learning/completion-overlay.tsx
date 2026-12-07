@@ -71,12 +71,12 @@ export function CompletionOverlay({
       role="dialog"
       aria-modal="true"
       aria-labelledby="completion-title"
-      className="fixed inset-0 z-[70] flex items-end justify-center overflow-x-hidden bg-black/60 p-0 backdrop-blur-md sm:items-center sm:p-6"
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-x-hidden bg-black/60 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md sm:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="completion-card relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-emerald-500/30 bg-background px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-10 text-center shadow-2xl sm:rounded-3xl sm:px-10">
+      <div className="completion-card relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-emerald-500/30 bg-background px-6 pb-8 pt-10 text-center shadow-2xl sm:px-10">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-emerald-500/15 to-transparent" />
         <span
           aria-hidden
