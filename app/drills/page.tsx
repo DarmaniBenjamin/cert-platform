@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DrillTrainer } from "@/components/drills/drill-trainer";
 import { StudentFrame } from "@/components/student/student-frame";
+import { redirect } from "next/navigation";
 import { getStudent } from "@/lib/student-auth";
 
 export const instant = false;
@@ -11,11 +12,12 @@ export const metadata = {
 };
 
 export default async function DrillsPage() {
-  const student = await getStudent();
+  // Practice is for signed-in students, like the labs.
+  if (!(await getStudent())) redirect("/login");
   return (
     <StudentFrame>
       <div className="mx-auto max-w-6xl">
-        <Link href={student ? "/dashboard/labs" : "/labs"} className="text-xs text-muted transition hover:text-primary">
+        <Link href="/dashboard/labs" className="text-xs text-muted transition hover:text-primary">
           ← Labs
         </Link>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Subnetting &amp; IPv6 drills</h1>

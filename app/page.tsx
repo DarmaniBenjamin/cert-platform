@@ -157,6 +157,11 @@ export default function Home() {
                 See what&apos;s in the CCNA course
               </Link>
             </div>
+            <ul className="rise rise-5 mt-10 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-muted">
+              <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Cisco CLI labs in the browser</li>
+              <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Your config is checked for you</li>
+              <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Timed practice exams</li>
+            </ul>
           </div>
           <LabSnippet />
         </div>
@@ -165,13 +170,13 @@ export default function Home() {
       {/* How a lesson goes */}
       <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
         <div className="grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
-          <div>
+          <ScrollReveal>
             <p className="kicker">How it works</p>
             <h2 className="mt-4 text-3xl leading-tight sm:text-4xl">Every topic, the same four steps.</h2>
             <p className="mt-4 text-sm leading-7 text-muted">
               It&apos;s how most people actually learn this stuff on the job: read a bit, try it, break it, fix it.
             </p>
-          </div>
+          </ScrollReveal>
           <ol className="border-t border-foreground/80">
             {steps.map((step, index) => (
               <li key={step.title} className="border-b border-border">
@@ -191,15 +196,15 @@ export default function Home() {
       {/* Courses */}
       <section id="courses" className="scroll-mt-24 border-y border-border bg-surface-secondary/50">
         <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <ScrollReveal className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="kicker">Courses</p>
               <h2 className="mt-4 text-3xl sm:text-4xl">What you can study now</h2>
             </div>
-            <Link href="/labs" className="text-link text-sm">
-              Browse the labs on their own
+            <Link href="/courses" className="text-link text-sm">
+              All courses
             </Link>
-          </div>
+          </ScrollReveal>
           <div className="mt-10">
             <Suspense fallback={<p className="text-sm text-muted">Loading courses…</p>}>
               <PublishedCourses />
@@ -210,8 +215,8 @@ export default function Home() {
 
       {/* A note from the person behind it. Edit the wording in app/page.tsx. */}
       <section id="about" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
-        <p className="kicker">Why this exists</p>
         <ScrollReveal>
+        <p className="kicker">Why this exists</p>
         <div className="mt-6 space-y-5 text-xl leading-9 sm:text-[1.35rem] sm:leading-10">
           <p>
             I set up and look after networks for businesses in Grenada, and I&apos;m working through the Cisco track myself. Most of the prep I tried was
@@ -233,13 +238,14 @@ export default function Home() {
       {/* Questions */}
       <section id="faq" className="border-t border-border">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[18rem_1fr] lg:gap-16">
-          <div>
+          <ScrollReveal>
             <p className="kicker">Questions</p>
             <h2 className="mt-4 text-3xl sm:text-4xl">Before you sign up</h2>
-          </div>
+          </ScrollReveal>
           <div className="border-t border-foreground/80">
-            {questions.map((item) => (
-              <details key={item.q} className="group border-b border-border">
+            {questions.map((item, index) => (
+              <ScrollReveal key={item.q} delay={index * 90}>
+              <details className="group border-b border-border">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
                   {item.q}
                   <span aria-hidden className="font-mono text-lg text-emerald-600 transition group-open:rotate-45 dark:text-emerald-400">
@@ -248,6 +254,7 @@ export default function Home() {
                 </summary>
                 <p className="max-w-2xl pb-6 text-[15px] leading-7 text-muted">{item.a}</p>
               </details>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -255,7 +262,7 @@ export default function Home() {
 
       {/* Last call */}
       <section className="border-t border-border bg-[#071b16] text-emerald-50">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 sm:py-16 md:flex-row md:items-center">
+        <ScrollReveal className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 sm:py-16 md:flex-row md:items-center">
           <div>
             <h2 className="text-3xl text-white sm:text-4xl">Your first lab takes about ten minutes.</h2>
             <p className="mt-3 text-sm text-emerald-50/70">Make an account, open lesson one, and see if this way of studying suits you.</p>
@@ -266,7 +273,7 @@ export default function Home() {
           >
             Create your account
           </Link>
-        </div>
+        </ScrollReveal>
       </section>
 
       <SiteFooter />

@@ -177,7 +177,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   to { opacity: 1; transform: scale(1); }
 }
 
-/* Motion: the landing intro rises in, the sample lab types itself out, bars fill. */
+/* Motion: the landing intro rises in, the sample lab types itself out, sections reveal as you scroll, every page fades in, bars fill. */
 .rise {
   opacity: 0;
   transform: translateY(18px);
@@ -187,6 +187,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .rise-2 { animation-delay: .15s; }
 .rise-3 { animation-delay: .27s; }
 .rise-4 { animation-delay: .4s; }
+.rise-5 { animation-delay: .55s; }
+
+/* Every page fades in when it opens (opacity only, so fixed headers and buttons stay put). */
+.page-enter { animation: page-enter .45s ease-out both; }
 
 .type-line {
   display: block;
@@ -212,6 +216,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .grow-bar { transform-origin: left; animation: grow-bar 1s cubic-bezier(.2,.75,.25,1) both; }
 
 @keyframes rise { to { opacity: 1; transform: none; } }
+@keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes type-line { 0% { opacity: 1; } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @keyframes pop-in { to { opacity: 1; transform: none; } }
 @keyframes caret { 50% { opacity: 0; } }

@@ -9,7 +9,6 @@ import { NavMenu } from "@/components/ui/nav-menu";
 const links = [
   { href: "/", label: "Home", match: (path: string) => path === "/" },
   { href: "/courses", label: "Courses", match: (path: string) => path === "/courses" || path.startsWith("/courses/") },
-  { href: "/labs", label: "Labs", match: (path: string) => path === "/labs" || path.startsWith("/labs/") },
   { href: "/#how", label: "How it works", match: () => false },
   { href: "/contact", label: "Contact", match: (path: string) => path === "/contact" },
 ];
