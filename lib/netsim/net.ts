@@ -5,6 +5,8 @@ import { ownsGlobal, translateDestination, translateSource } from "./nat";
 import { admitMac } from "./portsec";
 import { forwardingPorts, logicalPort, poUp, stpForwards } from "./l2proto";
 import { ipToInt, maskToPrefix, networkOf, parseVlanList, sameSubnet } from "./util";
+import { bgpRibRoutes } from "./bgp";
+import { routeMapForPacket } from "./policy";
 
 export type IfState = {
   status: "up" | "down" | "administratively down";
@@ -363,7 +365,7 @@ export function l2Reach(
 /* ---------- Layer 3 ---------- */
 
 export interface RouteEntry {
-  code: "C" | "L" | "S" | "S*" | "O" | "O IA" | "O*E2";
+  code: "C" | "L" | "S" | "S*" | "O" | "O IA" | "O*E2" | "B";
   metric?: number;
   network: string;
   prefix: number;
@@ -372,7 +374,7 @@ export interface RouteEntry {
   distance: number;
 }
 
-export function routingTable(t: Topology, dev: Device): RouteEntry[] {
+export function routingTable(t: Topology, dev: Device, options: { noBgp?: boolean } = {}): RouteEntry[] {
   const entries: RouteEntry[] = [];
   const ifaces = l3Ifaces(t, dev);
 
@@ -418,8 +420,23 @@ export function routingTable(t: Topology, dev: Device): RouteEntry[] {
   // OSPF routes (computed by the control plane) lose to connected and static routes.
   for (const route of dev.ospfRoutes ?? []) {
     if (entries.some((entry) => entry.network === route.network && entry.prefix === route.prefix)) continue;
+    // A summary's discard route points at Null0 (packets for missing parts are dropped).
+    if (route.iface === "Null0") {
+      entries.push({ code: route.code as RouteEntry["code"], network: route.network, prefix: route.prefix, iface: "Null0", distance: 110, metric: route.metric });
+      continue;
+    }
     if (!ifaces.some((ifc) => ifc.name === route.iface && sameSubnet(ifc.ip, route.nextHop, ifc.mask))) continue;
-    entries.push({ code: route.code, network: route.network, prefix: route.prefix, iface: route.iface, nextHop: route.nextHop, distance: 110, metric: route.metric });
+    entries.push({ code: route.code as RouteEntry["code"], network: route.network, prefix: route.prefix, iface: route.iface, nextHop: route.nextHop, distance: 110, metric: route.metric });
+  }
+
+  // BGP routes: eBGP (AD 20) beats OSPF and iBGP (AD 200) loses to it.
+  if (!options.noBgp) {
+    for (const route of bgpRibRoutes(dev)) {
+      const existing = entries.find((entry) => entry.network === route.network && entry.prefix === route.prefix);
+      if (existing && existing.distance <= route.distance) continue;
+      if (existing) entries.splice(entries.indexOf(existing), 1);
+      entries.push({ code: "B", network: route.network, prefix: route.prefix, nextHop: route.nextHop, distance: route.distance, metric: route.metric });
+    }
   }
 
   return entries;
@@ -469,9 +486,35 @@ export function egress(t: Topology, dev: Device, dst: string): Egress | null {
     return ifc ? { ifc, nextHop: dst } : null;
   }
 
-  const connected = lookup(table.filter((entry) => entry.code === "C"), route.nextHop!);
+  return resolveNextHop(table, ifaces, route.nextHop!);
+}
+
+/** The interface for a next hop: directly connected, or (BGP) through another route. */
+function resolveNextHop(table: RouteEntry[], ifaces: L3If[], nextHop: string, depth = 0): Egress | null {
+  const connected = lookup(table.filter((entry) => entry.code === "C"), nextHop);
   const ifc = ifaces.find((item) => item.name === connected?.iface);
-  return ifc ? { ifc, nextHop: route.nextHop! } : null;
+  if (ifc) return { ifc, nextHop };
+  if (depth > 3) return null;
+  const via = lookup(table.filter((entry) => entry.code !== "B" && entry.code !== "C" && entry.code !== "L"), nextHop);
+  if (!via?.nextHop) return null;
+  const out = resolveNextHop(table, ifaces, via.nextHop, depth + 1);
+  return out;
+}
+
+/** "ip policy route-map": a matching permit entry with a usable "set ip next-hop" picks the exit. */
+function policyEgress(t: Topology, dev: Device, name: string, packet: { src: string; dst: string; proto: "icmp" }): Egress | null {
+  const entry = routeMapForPacket(dev.ios!.cfg, name, packet);
+  if (!entry?.setNextHop?.length) return null;
+  for (const nextHop of entry.setNextHop) {
+    const ifc = l3Ifaces(t, dev).find((item) => !item.virtual && sameSubnet(item.ip, nextHop, item.mask) && item.ip !== nextHop);
+    if (!ifc || !ownerOf(t, nextHop)) continue;
+    dev.pbrHits ??= {};
+    const key = `${name} ${entry.seq}`;
+    // A ping or trace sends several probes: count them like the router would.
+    dev.pbrHits[key] = (dev.pbrHits[key] ?? 0) + 4;
+    return { ifc, nextHop };
+  }
+  return null;
 }
 
 export function owns(t: Topology, dev: Device, ip: string) {
@@ -511,7 +554,8 @@ export function forward(
   if (owns(t, dev, dst)) return { ok: true, hops: [], arpMiss: false, srcIp: dst, finalSrc: origin, delivered: { dev, ip: dst } };
   if (depth > 15) return { ok: false, reason: "drop", hops: [], arpMiss: false };
 
-  const eg = egress(t, dev, dst);
+  // Policy-based routing on the interface the packet arrived on overrides the routing table.
+  const eg = (depth > 0 && ingressIf?.policy && origin ? policyEgress(t, dev, ingressIf.policy, { src: origin, dst, proto: "icmp" }) : null) ?? egress(t, dev, dst);
   if (!eg) return { ok: false, reason: depth === 0 ? "noroute" : "drop", hops: [], arpMiss: false };
 
   let src = origin ?? eg.ifc.ip;

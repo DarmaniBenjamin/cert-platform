@@ -1,0 +1,5 @@
+{
+  "key": "m03",
+  "title": "Routing Concepts and Advanced OSPF",
+  "description": "How routers choose between routes and protocols, EIGRP and OSPF compared, and OSPF in depth: areas, LSAs, area types, adjacencies, network types, summarization, filtering and OSPFv3."
+}

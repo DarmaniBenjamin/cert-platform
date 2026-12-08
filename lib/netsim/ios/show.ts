@@ -3,6 +3,9 @@ import { MODELS, routesPackets } from "../catalog";
 import { entryConfig } from "../acl";
 import { natConfigLines } from "../nat";
 import { ipv6IfaceConfig, ipv6RouteConfig } from "../ipv6";
+import { ospf6Config, ospfRangeText } from "../ospf";
+import { bgpConfig } from "../bgp";
+import { prefixListConfig, routeMapConfig } from "../policy";
 import { servicesConfigLines } from "../services";
 import { securityConfig } from "../portsec";
 import {
@@ -176,6 +179,11 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (ifc.ospfCost) out.push(` ip ospf cost ${ifc.ospfCost}`);
       if (ifc.ospfPriority !== undefined) out.push(` ip ospf priority ${ifc.ospfPriority}`);
       if (ifc.ospfNetwork) out.push(` ip ospf network ${ifc.ospfNetwork}`);
+      if (ifc.ospfHello !== undefined) out.push(` ip ospf hello-interval ${ifc.ospfHello}`);
+      if (ifc.ospfDead !== undefined) out.push(` ip ospf dead-interval ${ifc.ospfDead}`);
+      if (ifc.policy) out.push(` ip policy route-map ${ifc.policy}`);
+      if (ifc.ospf6) out.push(` ipv6 ospf ${ifc.ospf6.pid} area ${ifc.ospf6.area}`);
+      if (ifc.ospf6Cost) out.push(` ipv6 ospf cost ${ifc.ospf6Cost}`);
       if (ifc.hsrpVersion === 2) out.push(" standby version 2");
       for (const group of ifc.hsrp ?? []) {
         const id = group.group === 0 ? "" : `${group.group} `;
@@ -200,11 +208,19 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     out.push(`router ospf ${ospf.pid}`);
     if (ospf.routerId) out.push(` router-id ${ospf.routerId}`);
     out.push(" log-adjacency-changes");
-    for (const passive of ospf.passive) out.push(` passive-interface ${passive}`);
+    for (const range of ospf.ranges ?? []) out.push(` area ${range.area} range ${ospfRangeText(range)}${range.advertise ? "" : " not-advertise"}`);
+    for (const filter of ospf.filters ?? []) out.push(` area ${filter.area} filter-list prefix ${filter.list} ${filter.dir}`);
+    if (ospf.passiveDefault) {
+      out.push(" passive-interface default");
+      for (const name of ospf.nonPassive ?? []) out.push(` no passive-interface ${name}`);
+    } else for (const passive of ospf.passive) out.push(` passive-interface ${passive}`);
     for (const net of ospf.networks) out.push(` network ${net.address} ${net.wildcard} area ${net.area}`);
     if (ospf.defaultOriginate) out.push(" default-information originate");
+    if (ospf.distributeIn) out.push(` distribute-list prefix ${ospf.distributeIn} in`);
     out.push("!");
   }
+  out.push(...ospf6Config(cfg));
+  out.push(...bgpConfig(cfg));
 
   if (!router && cfg.defaultGateway) out.push(`ip default-gateway ${cfg.defaultGateway}`);
   out.push(...natConfigLines(cfg));
@@ -226,6 +242,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     }
   }
   if (cfg.acls.length) out.push("!");
+  out.push(...prefixListConfig(cfg));
+  out.push(...routeMapConfig(cfg));
   out.push(...servicesConfigLines(cfg));
   if (router) out.push("ip flow-export version 9", "!");
 
@@ -533,19 +551,22 @@ export function showRouteEntry(t: Topology, dev: Device, address: string) {
   const source =
     route.code === "C" || route.code === "L"
       ? `Known via "connected", distance 0, metric 0 (connected, via interface)`
+      : route.code === "B"
+        ? `Known via "bgp ${dev.ios!.cfg.bgp?.asn ?? 0}", distance ${route.distance}, metric ${route.metric ?? 0}${route.distance === 20 ? "" : ", type internal"}`
       : route.code.startsWith("O")
-        ? `Known via "ospf ${dev.ios!.cfg.ospf[0]?.pid ?? 1}", distance ${route.distance}, metric ${route.metric ?? 0}`
+        ? `Known via "ospf ${dev.ios!.cfg.ospf[0]?.pid ?? 1}", distance ${route.distance}, metric ${route.metric ?? 0}${route.code === "O IA" ? ", type inter area" : route.code === "O" ? ", type intra area" : ""}`
         : `Known via "static", distance ${route.distance}, metric 0${route.prefix === 0 ? ", candidate default path" : ""}`;
   const out = [`Routing entry for ${route.network}/${route.prefix}${route.prefix === 0 ? ", supernet" : ""}`, `  ${source}`];
   if (route.code.startsWith("O")) out.push(`  Last update from ${route.nextHop} on ${route.iface}, 00:01:12 ago`);
   out.push("  Routing Descriptor Blocks:");
-  if (route.nextHop) out.push(`  * ${route.nextHop}${route.iface ? `, via ${route.iface}` : ""}`, `      Route metric is ${route.metric ?? 0}, traffic share count is 1`);
+  if (route.iface === "Null0") out.push("  * directly connected, via Null0", `      Route metric is ${route.metric ?? 0}, traffic share count is 1`);
+  else if (route.nextHop) out.push(`  * ${route.nextHop}${route.iface ? `, via ${route.iface}` : ""}`, `      Route metric is ${route.metric ?? 0}, traffic share count is 1`);
   else out.push(`  * directly connected, via ${route.iface}`, "      Route metric is 0, traffic share count is 1");
   out.push("");
   return out;
 }
 
-export function showIpRoute(t: Topology, dev: Device, filter?: "connected" | "static" | "ospf") {
+export function showIpRoute(t: Topology, dev: Device, filter?: "connected" | "static" | "ospf" | "bgp") {
   const cfg = dev.ios!.cfg;
 
   if (!routesPackets(dev)) {
@@ -558,7 +579,7 @@ export function showIpRoute(t: Topology, dev: Device, filter?: "connected" | "st
   }
 
   const keep = (code: string) =>
-    !filter || (filter === "connected" ? code === "C" || code === "L" : filter === "static" ? code.startsWith("S") : code.startsWith("O"));
+    !filter || (filter === "connected" ? code === "C" || code === "L" : filter === "static" ? code.startsWith("S") : filter === "bgp" ? code === "B" : code.startsWith("O"));
   const table = routingTable(t, dev).filter((entry) => keep(entry.code));
   const defaultRoute = table.find((entry) => entry.prefix === 0);
   const out = [
@@ -578,6 +599,8 @@ export function showIpRoute(t: Topology, dev: Device, filter?: "connected" | "st
 
   const describe = (entry: (typeof table)[number]) => {
     if (entry.code === "C" || entry.code === "L") return `is directly connected, ${entry.iface}`;
+    if (entry.iface === "Null0") return `is a summary, 00:0${(entry.metric ?? 0) % 6}:${String(12 + (entry.prefix * 7) % 47).padStart(2, "0")}, Null0`;
+    if (entry.code === "B") return `[${entry.distance}/${entry.metric ?? 0}] via ${entry.nextHop}, 00:0${entry.prefix % 6}:${String(20 + (entry.prefix * 3) % 39).padStart(2, "0")}`;
     if (entry.code.startsWith("O")) return `[${entry.distance}/${entry.metric ?? 0}] via ${entry.nextHop}, 00:0${(entry.metric ?? 0) % 6}:${String(12 + (entry.prefix * 7) % 47).padStart(2, "0")}, ${entry.iface}`;
     if (entry.nextHop) return `[${entry.distance}/0] via ${entry.nextHop}`;
     return `is directly connected, ${entry.iface}`;

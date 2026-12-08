@@ -4,6 +4,7 @@ import { format6, ifaces6, parse6, ping6 } from "./ipv6";
 import { ntpState } from "./services";
 import { routesPackets } from "./catalog";
 import { ipToInt, networkOf } from "./util";
+import { ospfInterfaces } from "./ospf";
 
 /**
  * Grading helpers. Checks run against a throwaway copy of the lab so that
@@ -377,3 +378,101 @@ export const snoopOption82Off = (id: string): Check => (t) => dev(t, id)?.ios?.c
 export const snoopTrusted = (id: string, name: string): Check => (t) => !!ifc(t, id, name)?.switchport?.snoopTrust;
 export const daiOn = (id: string, vlanId: number): Check => (t) => !!dev(t, id)?.ios?.cfg.snooping?.dai.includes(vlanId);
 export const daiTrusted = (id: string, name: string): Check => (t) => !!ifc(t, id, name)?.switchport?.daiTrust;
+
+/* ---------- OSPF areas, OSPFv3 ---------- */
+
+/** The interface runs OSPFv2 in this area (by network statement or interface command). */
+export const ospfAreaIs = (id: string, name: string, area: string): Check => (t) =>
+  ospfInterfaces(t, 2).some((item) => item.dev.id === id && item.name === name && item.area === area);
+
+/** A FULL OSPFv2 adjacency with the router whose router ID is rid. */
+export const ospfNbrFull = (id: string, rid: string, state?: RegExp): Check => (t) =>
+  !!dev(t, id)?.ospfNbrs?.some((nbr) => nbr.routerId === rid && nbr.state.startsWith("FULL") && (!state || state.test(nbr.state)));
+
+export const ospfHelloIs = (id: string, name: string, hello: number): Check => (t) => (ifc(t, id, name)?.ospfHello ?? 10) === hello;
+
+export const ospfRangeIs = (id: string, area: string, network: string, mask: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.ospf.some((process) => process.ranges?.some((range) => range.area === area && range.network === network && range.mask === mask && range.advertise));
+
+export const ospfFilterIs = (id: string, area: string, list: string, dir: "in" | "out"): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.ospf.some((process) => process.filters?.some((item) => item.area === area && item.list === list && item.dir === dir));
+
+export const ospfDistributeIn = (id: string, list: string): Check => (t) => !!dev(t, id)?.ios?.cfg.ospf.some((process) => process.distributeIn === list);
+
+/** The routing table holds exactly this prefix with this code (e.g. "O IA", "B"). */
+export const routeIs = (id: string, network: string, prefix: number, code?: string): Check => (t) =>
+  !!dev(t, id) && routingTable(t, dev(t, id)).some((route) => route.network === network && route.prefix === prefix && (!code || route.code === code));
+
+export const noRoute = (id: string, network: string, prefix: number): Check => (t) => !routeIs(id, network, prefix)(t);
+
+export const ospf6Rid = (id: string, rid: string): Check => (t) => !!dev(t, id)?.ios?.cfg.ospf6?.some((process) => process.routerId === rid);
+
+export const ospf6Full = (id: string, rid: string): Check => (t) => !!dev(t, id)?.ospf6Nbrs?.some((nbr) => nbr.routerId === rid && nbr.state.startsWith("FULL"));
+
+export const ospf6Passive = (id: string, name: string): Check => (t) => !!dev(t, id)?.ios?.cfg.ospf6?.some((process) => process.passive.includes(name));
+
+export const ospf6Route = (id: string, network: string, prefix: number, code?: "O" | "OI"): Check => (t) => {
+  const want = parse6(network);
+  return !!dev(t, id)?.ospf6Routes?.some((route) => parse6(route.network) === want && route.prefix === prefix && (!code || route.code === code));
+};
+
+/* ---------- BGP, prefix lists, route maps, PBR ---------- */
+
+export const bgpUp = (id: string, peer: string): Check => (t) => dev(t, id)?.bgp?.peers.some((item) => item.ip === peer && item.state === "Established") ?? false;
+
+export const bgpRid = (id: string, rid: string): Check => (t) => dev(t, id)?.ios?.cfg.bgp?.routerId === rid;
+
+export const bgpNetwork = (id: string, network: string, mask: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.bgp?.networks.some((item) => item.network === network && item.mask === mask);
+
+/** The best BGP path to a prefix, optionally with a given next hop, AS path or local preference. */
+export const bgpBest = (id: string, network: string, prefix: number, want: { nextHop?: string; asPath?: number[]; localPref?: number; weight?: number } = {}): Check => (t) => {
+  const best = dev(t, id)?.bgp?.paths.find((path) => path.best && path.network === network && path.prefix === prefix);
+  if (!best) return false;
+  if (want.nextHop && best.nextHop !== want.nextHop) return false;
+  if (want.asPath && best.asPath.join(" ") !== want.asPath.join(" ")) return false;
+  if (want.localPref !== undefined && best.localPref !== want.localPref) return false;
+  if (want.weight !== undefined && best.weight !== want.weight) return false;
+  return true;
+};
+
+/** Any path (best or not) to a prefix learned from a neighbour, optionally with this AS path. */
+export const bgpPathFrom = (id: string, network: string, prefix: number, from: string, asPath?: number[]): Check => (t) =>
+  !!dev(t, id)?.bgp?.paths.some((path) => path.network === network && path.prefix === prefix && path.from === from && (!asPath || path.asPath.join(" ") === asPath.join(" ")));
+
+export const bgpNeighborMap = (id: string, peer: string, map: string, dir: "in" | "out"): Check => (t) => {
+  const nbr = dev(t, id)?.ios?.cfg.bgp?.neighbors.find((item) => item.ip === peer);
+  return (dir === "in" ? nbr?.routeMapIn : nbr?.routeMapOut) === map;
+};
+
+export const prefixListHas = (id: string, name: string, action: "permit" | "deny", network: string, len: number): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.prefixLists?.some((list) => list.name === name && list.entries.some((entry) => entry.action === action && entry.network === network && entry.len === len));
+
+export const routeMapHas = (id: string, name: string, want: { action?: "permit" | "deny"; matchAcl?: string; matchPrefix?: string; nextHop?: string; localPref?: number; weight?: number; prepend?: number[] }): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.routeMaps?.some(
+    (map) =>
+      map.name === name &&
+      map.entries.some(
+        (entry) =>
+          (!want.action || entry.action === want.action) &&
+          (!want.matchAcl || !!entry.matchAcl?.includes(want.matchAcl)) &&
+          (!want.matchPrefix || !!entry.matchPrefix?.includes(want.matchPrefix)) &&
+          (!want.nextHop || !!entry.setNextHop?.includes(want.nextHop)) &&
+          (want.localPref === undefined || entry.setLocalPref === want.localPref) &&
+          (want.weight === undefined || entry.setWeight === want.weight) &&
+          (!want.prepend || entry.setPrepend?.join(" ") === want.prepend.join(" "))
+      )
+  );
+
+export const policyOn = (id: string, name: string, map: string): Check => (t) => ifc(t, id, name)?.policy === map;
+
+/** A ping from id to ip succeeds and passes through hop (on a private copy). */
+export const pathVia = (id: string, ip: string, hop: string): Check => (t) => {
+  const copy = sandbox(t);
+  if (!copy.devices[id]) return false;
+  const result = ping(copy, copy.devices[id], ip);
+  return result.ok && result.hops.includes(hop);
+};
+
+export const aclEntry = (id: string, name: string, action: "permit" | "deny", src: string, wild: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.acls.some((acl) => acl.name === name && acl.entries.some((entry) => entry.action === action && entry.src?.addr === src && entry.src.wild === wild));

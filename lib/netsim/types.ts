@@ -16,7 +16,10 @@ export type IosMode =
   | "config-dhcp"
   | "config-std-nacl"
   | "config-ext-nacl"
-  | "config-mst";
+  | "config-mst"
+  | "config-rtr6"
+  | "config-bgp"
+  | "config-route-map";
 
 export type SwitchportMode = "access" | "trunk" | "dynamic auto" | "dynamic desirable";
 
@@ -141,6 +144,14 @@ export interface Iface {
   ospfNetwork?: "point-to-point";
   /** Interface-level "ip ospf <pid> area <area>". */
   ospfArea?: { pid: number; area: string };
+  /** "ip ospf hello-interval" / "ip ospf dead-interval" (defaults 10 and 40 on broadcast and point-to-point links). */
+  ospfHello?: number;
+  ospfDead?: number;
+  /** OSPFv3: "ipv6 ospf <pid> area <area>", "ipv6 ospf cost". */
+  ospf6?: { pid: number; area: string };
+  ospf6Cost?: number;
+  /** "ip policy route-map NAME": policy-based routing for packets arriving on this interface. */
+  policy?: string;
   /** Subinterfaces: parent physical interface and 802.1Q VLAN. */
   parent?: string;
   dot1q?: number;
@@ -238,6 +249,82 @@ export interface OspfProcess {
   networks: { address: string; wildcard: string; area: string }[];
   passive: string[];
   defaultOriginate?: boolean;
+  /** "passive-interface default": every interface is passive except those in nonPassive. */
+  passiveDefault?: boolean;
+  nonPassive?: string[];
+  /** "area A range NET MASK [not-advertise]" (ABR summarization). */
+  ranges?: OspfRange[];
+  /** "area A filter-list prefix NAME in|out" (ABR type-3 filtering). */
+  filters?: { area: string; list: string; dir: "in" | "out" }[];
+  /** "distribute-list prefix NAME in": keeps matching OSPF routes out of this router's routing table. */
+  distributeIn?: string;
+}
+
+export interface OspfRange {
+  area: string;
+  network: string;
+  mask: string;
+  advertise: boolean;
+}
+
+/** "ipv6 router ospf N" (OSPFv3). */
+export interface Ospf6Process {
+  pid: number;
+  routerId?: string;
+  passive: string[];
+}
+
+export interface PrefixListEntry {
+  seq: number;
+  action: "permit" | "deny";
+  network: string;
+  len: number;
+  ge?: number;
+  le?: number;
+}
+
+export interface PrefixList {
+  name: string;
+  entries: PrefixListEntry[];
+}
+
+export interface RouteMapEntry {
+  seq: number;
+  action: "permit" | "deny";
+  description?: string;
+  matchAcl?: string[];
+  matchPrefix?: string[];
+  setLocalPref?: number;
+  setWeight?: number;
+  setMed?: number;
+  setPrepend?: number[];
+  setNextHop?: string[];
+}
+
+export interface RouteMap {
+  name: string;
+  entries: RouteMapEntry[];
+}
+
+export interface BgpNeighbor {
+  ip: string;
+  remoteAs: number;
+  description?: string;
+  shutdown?: boolean;
+  weight?: number;
+  nextHopSelf?: boolean;
+  routeMapIn?: string;
+  routeMapOut?: string;
+  prefixListIn?: string;
+  prefixListOut?: string;
+}
+
+export interface BgpConfig {
+  asn: number;
+  routerId?: string;
+  logNeighborChanges: boolean;
+  neighbors: BgpNeighbor[];
+  networks: { network: string; mask: string }[];
 }
 
 export interface IosConfig {
@@ -257,6 +344,10 @@ export interface IosConfig {
   vlans: { id: number; name: string }[];
   defaultGateway?: string;
   ospf: OspfProcess[];
+  ospf6?: Ospf6Process[];
+  bgp?: BgpConfig;
+  prefixLists?: PrefixList[];
+  routeMaps?: RouteMap[];
   dhcpPools: DhcpPool[];
   acls: Acl[];
   nat?: import("./nat").NatConfig;
@@ -302,6 +393,10 @@ export interface IosSession {
   aclSel?: string;
   /** spanning-tree mst configuration: the region being edited, applied on exit. */
   mstEdit?: MstRegion;
+  /** ipv6 router ospf N being configured. */
+  ospf6Sel?: number;
+  /** route-map NAME SEQ being configured. */
+  rmSel?: { name: string; seq: number };
   history: string[];
   /** A remote (SSH/Telnet) session: enable needs a configured enable secret. */
   vty?: boolean;
@@ -356,7 +451,15 @@ export interface Device {
   /** Last converged protocol state, used to log changes (adjacencies, HSRP, port-channels). */
   proto?: Record<string, string>;
   ospfNbrs?: OspfNeighbor[];
-  ospfRoutes?: { code: "O" | "O IA" | "O*E2"; network: string; prefix: number; nextHop: string; iface: string; metric: number }[];
+  ospfRoutes?: OspfRoute[];
+  /** OSPF link-state database as this router sees it (for show ip ospf database). */
+  ospfDb?: OspfDb;
+  ospf6Nbrs?: OspfNeighbor[];
+  ospf6Routes?: OspfRoute[];
+  /** BGP sessions and the BGP table, computed by the control plane. */
+  bgp?: BgpState;
+  /** Packets policy-routed by each route-map entry ("NAME seq"). */
+  pbrHits?: Record<string, number>;
   screen: string[];
   pending: Pending | null;
   bootedAt: number;
@@ -381,6 +484,60 @@ export interface Link {
 export interface Topology {
   devices: Record<string, Device>;
   links: Link[];
+}
+
+export interface OspfRoute {
+  code: "O" | "O IA" | "O*E2" | "OI";
+  network: string;
+  prefix: number;
+  /** Empty for a summary discard route (iface Null0). */
+  nextHop: string;
+  iface: string;
+  metric: number;
+}
+
+export interface OspfDb {
+  rid: string;
+  pid: number;
+  areas: {
+    area: string;
+    routers: { rid: string; links: number }[];
+    nets: { id: string; adv: string }[];
+    summaries: { id: string; adv: string; metric: number }[];
+  }[];
+  externals: { id: string; adv: string }[];
+}
+
+export interface BgpPath {
+  network: string;
+  prefix: number;
+  /** Peer address the path came from; "0.0.0.0" for locally originated networks. */
+  from: string;
+  fromRid: string;
+  nextHop: string;
+  asPath: number[];
+  med?: number;
+  localPref: number;
+  weight: number;
+  ebgp: boolean;
+  best?: boolean;
+}
+
+export interface BgpPeerState {
+  ip: string;
+  remoteAs: number;
+  state: "Idle" | "Active" | "Established" | "Idle (Admin)";
+  localIp?: string;
+  rid?: string;
+  received: number;
+}
+
+export interface BgpState {
+  rid: string;
+  asn: number;
+  peers: BgpPeerState[];
+  /** Every path in the BGP table, best ones flagged. */
+  paths: BgpPath[];
 }
 
 export interface OspfNeighbor {

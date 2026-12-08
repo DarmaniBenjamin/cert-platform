@@ -12,8 +12,8 @@ The ENCOR exam weights its domains like this: 1.0 Architecture 15%,
 | --- | --- | --- | --- | --- |
 | 1 | Enterprise Campus Design, Trunking and EtherChannel | 1.1.a, 1.1.b, 3.1.a, 3.1.b | hsrp-gateway, trunk-troubleshoot, etherchannel-troubleshoot | Written |
 | 2 | Spanning Tree in Depth: RSTP and MST | 3.1.c | rstp-tuning, mst-region | Written |
-| 3 | Routing Concepts and Advanced OSPF | 3.2.a, 3.2.b | multi-area OSPFv2, OSPFv3, summarization and filtering | Planned |
-| 4 | eBGP and Policy-Based Routing | 3.2.c, 3.2.d | eBGP peering and best path, PBR | Planned |
+| 3 | Routing Concepts and Advanced OSPF | 3.2.a, 3.2.b | ospf-multiarea, ospf-summarization, ospfv3 | Written |
+| 4 | eBGP and Policy-Based Routing | 3.2.c, 3.2.d | ebgp-peering, bgp-path-selection, pbr-guest | Written |
 | 5 | IP Services: Time, NAT, FHRP and Multicast | 3.3.a, 3.3.b, 3.3.c, 3.3.d | NTP, NAT/PAT, HSRP and VRRP | Planned |
 | 6 | QoS, SD-WAN and SD-Access | 1.2, 1.3, 1.4 | Reading MQC QoS policies | Planned |
 | 7 | Virtualization: Hypervisors, VRF, Tunnels, LISP and VXLAN | 2.1, 2.2, 2.3 | VRF-Lite, GRE over IPsec | Planned |
@@ -48,3 +48,25 @@ domain) and six topic exams, built the same way as the CCNA exams in
 | 2.4 | Protecting Spanning Tree | 3.1.c | rstp-tuning |
 | 2.5 | Multiple Spanning Tree Concepts | 3.1.c | none |
 | 2.6 | Configuring and Verifying MST | 3.1.c | mst-region |
+
+### Module 3: Routing Concepts and Advanced OSPF
+
+| Lesson | Title | Exam topics | Lab |
+| --- | --- | --- | --- |
+| 3.1 | How a Router Chooses a Route | 3.2.a | none |
+| 3.2 | EIGRP and OSPF Compared | 3.2.a | none |
+| 3.3 | OSPF Areas, LSAs and Area Types | 3.2.a, 3.2.b | none |
+| 3.4 | Multi-Area OSPF, Adjacencies and Network Types | 3.2.b | ospf-multiarea |
+| 3.5 | OSPF Summarization and Filtering | 3.2.b | ospf-summarization |
+| 3.6 | OSPFv3 for IPv6 | 3.2.b | ospfv3 |
+
+### Module 4: eBGP and Policy-Based Routing
+
+| Lesson | Title | Exam topics | Lab |
+| --- | --- | --- | --- |
+| 4.1 | BGP Fundamentals | 3.2.c | none |
+| 4.2 | Configuring and Troubleshooting eBGP | 3.2.c | ebgp-peering |
+| 4.3 | BGP Path Attributes and Best Path Selection | 3.2.c | none |
+| 4.4 | Prefix Lists and Route Maps | 3.2.c, 3.2.d | none |
+| 4.5 | Influencing BGP Path Selection | 3.2.c | bgp-path-selection |
+| 4.6 | Policy-Based Routing | 3.2.d | pbr-guest |

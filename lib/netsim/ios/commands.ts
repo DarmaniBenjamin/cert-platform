@@ -1,4 +1,7 @@
-import type { Device, Iface, IosMode, IosSession, MstRegion } from "../types";
+import type { BgpNeighbor, Device, Iface, IosMode, IosSession, MstRegion } from "../types";
+import { addPrefixEntry, removePrefixList, routeMapEntry, showPrefixLists, showRouteMaps } from "../policy";
+import { ospf6RouterId, showIpv6Ospf, showIpv6OspfInterfaceBrief, showIpv6OspfNeighbor, showOspfDatabase } from "../ospf";
+import { showBgp, showBgpNeighbors, showBgpPrefix, showBgpSummary } from "../bgp";
 import {
   findIface,
   ifState,
@@ -6,6 +9,7 @@ import {
   l3Ifaces,
   physUp,
   ping,
+  shortName,
   vlanExists,
   type IfState,
 } from "../net";
@@ -18,6 +22,8 @@ import {
   maskToPrefix,
   networkOf,
   parseVlanList,
+  prefixToMask,
+  classfulPrefix,
 } from "../util";
 import type { Ctx, Node, Param } from "./parser";
 import { parseIfaceName } from "./parser";
@@ -97,6 +103,598 @@ function selected(c: Ctx): Iface[] {
 const isRoutedL3 = selIs((ifc) => !ifc.switchport && ifc.kind !== "loopback");
 
 const SP_COPY = ["mode", "accessVlan", "nativeVlan", "allowed", "nonegotiate"] as const;
+
+/* ---------- prefix lists ---------- */
+
+function parsePrefix4(text: string) {
+  const match = /^(\d+\.\d+\.\d+\.\d+)\/(\d{1,2})$/.exec(text);
+  if (!match || !isIp(match[1]) || Number(match[2]) > 32) return null;
+  return { network: match[1], len: Number(match[2]) };
+}
+
+type PlMode = "none" | "ge" | "le" | "gele";
+
+function addPrefixLine(c: Ctx, action: "permit" | "deny", withSeq: boolean, mode: PlMode) {
+  const base = withSeq ? 2 : 1;
+  const name = c.args[0];
+  const seq = withSeq ? Number(c.args[1]) : undefined;
+  const prefix = parsePrefix4(c.args[base]);
+  if (!prefix) {
+    c.out.push(`% Invalid input detected at '^' marker.`);
+    return;
+  }
+  const first = c.args[base + 1] !== undefined ? Number(c.args[base + 1]) : undefined;
+  const second = c.args[base + 2] !== undefined ? Number(c.args[base + 2]) : undefined;
+  const ge = mode === "ge" || mode === "gele" ? first : undefined;
+  const le = mode === "le" ? first : mode === "gele" ? second : undefined;
+  if (c.neg) {
+    const list = c.cfg.prefixLists?.find((item) => item.name === name);
+    if (!list) return;
+    list.entries = list.entries.filter((entry) =>
+      seq !== undefined ? entry.seq !== seq : !(entry.action === action && entry.network === prefix.network && entry.len === prefix.len && entry.ge === ge && entry.le === le)
+    );
+    if (!list.entries.length) c.cfg.prefixLists = c.cfg.prefixLists!.filter((item) => item !== list);
+    return;
+  }
+  const error = addPrefixEntry(c.cfg, name, { seq, action, network: prefix.network, len: prefix.len, ge, le });
+  if (error) c.out.push(error);
+}
+
+const prefixTail = (action: "permit" | "deny", withSeq: boolean) =>
+  p(WORD, "IP prefix <network>/<length>, e.g., 35.0.0.0/8", {
+    run: (c) => addPrefixLine(c, action, withSeq, "none"),
+    children: [
+      k("ge", "Minimum prefix length to be matched", {
+        children: [
+          p(num(1, 32), "Minimum prefix length", {
+            run: (c) => addPrefixLine(c, action, withSeq, "ge"),
+            children: [k("le", "Maximum prefix length to be matched", { children: [p(num(1, 32), "Maximum prefix length", { run: (c) => addPrefixLine(c, action, withSeq, "gele") })] })],
+          }),
+        ],
+      }),
+      k("le", "Maximum prefix length to be matched", { children: [p(num(1, 32), "Maximum prefix length", { run: (c) => addPrefixLine(c, action, withSeq, "le") })] }),
+    ],
+  });
+
+const prefixActions = (withSeq: boolean) =>
+  (["deny", "permit"] as const).map((action) => k(action, action === "permit" ? "Specify packets to forward" : "Specify packets to reject", { children: [prefixTail(action, withSeq)] }));
+
+const prefixListNode = k("prefix-list", "Build a prefix list", {
+  only: "routing",
+  children: [
+    p(WORD, "Name of a prefix list", {
+      runNo: (c) => removePrefixList(c.cfg, c.args[0]),
+      children: [
+        ...prefixActions(false),
+        k("description", "Prefix-list specific description", { children: [p(LINE, "Up to 80 characters describing this prefix-list", { run: () => undefined })] }),
+        k("seq", "sequence number of an entry", {
+          children: [p(num(1, 4294967294), "Sequence number", { runNo: (c) => removePrefixList(c.cfg, c.args[0], Number(c.args[1])), children: prefixActions(true) })],
+        }),
+      ],
+    }),
+  ],
+});
+
+/* ---------- route maps ---------- */
+
+function enterRouteMap(c: Ctx, action: "permit" | "deny", seq: number) {
+  routeMapEntry(c.cfg, c.args[0], seq, action);
+  c.s.rmSel = { name: c.args[0], seq };
+  c.s.mode = "config-route-map";
+}
+
+function removeRouteMap(c: Ctx, seq?: number) {
+  const map = c.cfg.routeMaps?.find((item) => item.name === c.args[0]);
+  if (!map) return;
+  if (seq !== undefined) map.entries = map.entries.filter((entry) => entry.seq !== seq);
+  if (seq === undefined || !map.entries.length) c.cfg.routeMaps = c.cfg.routeMaps!.filter((item) => item !== map);
+}
+
+const routeMapNode = k("route-map", "Create route-map or enter route-map command mode", {
+  children: [
+    p(WORD, "Route map tag", {
+      run: (c) => enterRouteMap(c, "permit", 10),
+      runNo: (c) => removeRouteMap(c),
+      children: (["deny", "permit"] as const).map((action) =>
+        k(action, action === "permit" ? "Route map permits set operations" : "Route map denies set operations", {
+          run: (c) => enterRouteMap(c, action, 10),
+          runNo: (c) => removeRouteMap(c, 10),
+          children: [
+            p(num(0, 65535), "Sequence to insert to/delete from existing route-map entry", {
+              run: (c) => enterRouteMap(c, action, Number(c.args[1])),
+              runNo: (c) => removeRouteMap(c, Number(c.args[1])),
+            }),
+          ],
+        })
+      ),
+    }),
+  ],
+});
+
+function currentRm(c: Ctx) {
+  const sel = c.s.rmSel!;
+  return c.cfg.routeMaps!.find((map) => map.name === sel.name)!.entries.find((entry) => entry.seq === sel.seq)!;
+}
+
+const words = (text: string) => text.trim().split(/\s+/).filter(Boolean);
+
+const routeMapRoots: Node[] = [
+  k("description", "Route-map comment", {
+    runNo: (c) => { currentRm(c).description = undefined; },
+    children: [p(LINE, "Comment up to 100 characters", { run: (c) => { currentRm(c).description = c.neg ? undefined : c.args[0]; } })],
+  }),
+  k("match", "Match values from routing table", {
+    children: [
+      k("ip", "IP specific information", {
+        children: [
+          k("address", "Match address of route or match packet", {
+            runNo: (c) => {
+              currentRm(c).matchAcl = undefined;
+              currentRm(c).matchPrefix = undefined;
+            },
+            children: [
+              k("prefix-list", "Match entries of prefix-lists", {
+                runNo: (c) => { currentRm(c).matchPrefix = undefined; },
+                children: [
+                  p(LINE, "IP prefix-list name", {
+                    // A second match of the same type adds to the list (OR), as on IOS.
+                    run: (c) => {
+                      const entry = currentRm(c);
+                      const list = words(c.args[0]);
+                      entry.matchPrefix = c.neg ? entry.matchPrefix?.filter((name) => !list.includes(name)) : [...new Set([...(entry.matchPrefix ?? []), ...list])];
+                      if (!entry.matchPrefix?.length) entry.matchPrefix = undefined;
+                    },
+                  }),
+                ],
+              }),
+              p(LINE, "IP access-list number or name", {
+                run: (c) => {
+                  const entry = currentRm(c);
+                  const list = words(c.args[0]);
+                  entry.matchAcl = c.neg ? entry.matchAcl?.filter((name) => !list.includes(name)) : [...new Set([...(entry.matchAcl ?? []), ...list])];
+                  if (!entry.matchAcl?.length) entry.matchAcl = undefined;
+                },
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("set", "Set values in destination routing protocol", {
+    children: [
+      k("as-path", "Prepend string for a BGP AS-path attribute", {
+        children: [
+          k("prepend", "Prepend to the as-path", {
+            runNo: (c) => { currentRm(c).setPrepend = undefined; },
+            children: [
+              p(LINE, "AS number", {
+                run: (c) => {
+                  if (c.neg) {
+                    currentRm(c).setPrepend = undefined;
+                    return;
+                  }
+                  const list = words(c.args[0]).map(Number);
+                  if (list.some((asn) => !Number.isInteger(asn) || asn < 1 || asn > 4294967295)) {
+                    c.out.push("% Invalid input detected at '^' marker.");
+                    return;
+                  }
+                  currentRm(c).setPrepend = list;
+                },
+              }),
+            ],
+          }),
+        ],
+      }),
+      k("ip", "IP specific information", {
+        children: [
+          k("next-hop", "Next hop address", {
+            runNo: (c) => { currentRm(c).setNextHop = undefined; },
+            children: [
+              p(LINE, "IP address of next hop", {
+                run: (c) => {
+                  if (c.neg) {
+                    currentRm(c).setNextHop = undefined;
+                    return;
+                  }
+                  const list = words(c.args[0]);
+                  if (list.some((ip) => !isIp(ip))) {
+                    c.out.push("% Invalid input detected at '^' marker.");
+                    return;
+                  }
+                  currentRm(c).setNextHop = list;
+                },
+              }),
+            ],
+          }),
+        ],
+      }),
+      k("local-preference", "BGP local preference path attribute", {
+        runNo: (c) => { currentRm(c).setLocalPref = undefined; },
+        children: [p(num(0, 4294967295), "Preference value", { run: (c) => { currentRm(c).setLocalPref = c.neg ? undefined : Number(c.args[0]); } })],
+      }),
+      k("metric", "Metric value for destination routing protocol", {
+        runNo: (c) => { currentRm(c).setMed = undefined; },
+        children: [p(num(0, 4294967295), "Metric value or Bandwidth in Kbits per second", { run: (c) => { currentRm(c).setMed = c.neg ? undefined : Number(c.args[0]); } })],
+      }),
+      k("weight", "BGP weight for routing table", {
+        runNo: (c) => { currentRm(c).setWeight = undefined; },
+        children: [p(num(0, 65535), "Weight value", { run: (c) => { currentRm(c).setWeight = c.neg ? undefined : Number(c.args[0]); } })],
+      }),
+    ],
+  }),
+];
+
+/* ---------- router bgp ---------- */
+
+function currentBgp(c: Ctx) {
+  return c.cfg.bgp!;
+}
+
+const routerBgpNode = k("bgp", "Border Gateway Protocol (BGP)", {
+  children: [
+    p(num(1, 4294967295), "Autonomous system number", {
+      run: (c) => {
+        const asn = Number(c.args[0]);
+        if (c.cfg.bgp && c.cfg.bgp.asn !== asn) {
+          c.out.push(`BGP is already running; AS is ${c.cfg.bgp.asn}`);
+          return;
+        }
+        c.cfg.bgp ??= { asn, logNeighborChanges: true, neighbors: [], networks: [] };
+        c.s.mode = "config-bgp";
+      },
+      runNo: (c) => {
+        if (c.cfg.bgp?.asn === Number(c.args[0])) c.cfg.bgp = undefined;
+      },
+    }),
+  ],
+});
+
+function withNeighbor(c: Ctx, change: (nbr: BgpNeighbor) => void) {
+  const nbr = currentBgp(c).neighbors.find((item) => item.ip === c.args[0]);
+  if (!nbr) {
+    c.out.push("% Specify remote-as or peer-group commands first");
+    return;
+  }
+  change(nbr);
+}
+
+function bgpNetwork(c: Ctx, mask: string) {
+  if (maskToPrefix(mask) === null) {
+    c.out.push("% Invalid network mask");
+    return;
+  }
+  const bgp = currentBgp(c);
+  const network = networkOf(c.args[0], mask);
+  bgp.networks = bgp.networks.filter((item) => !(item.network === network && item.mask === mask));
+  if (!c.neg) bgp.networks.push({ network, mask });
+}
+
+const directions = (help: [string, string], set: (nbr: BgpNeighbor, dir: "in" | "out", name: string | undefined) => void) =>
+  (["in", "out"] as const).map((dir) =>
+    k(dir, dir === "in" ? help[0] : help[1], { run: (c) => withNeighbor(c, (nbr) => set(nbr, dir, c.neg ? undefined : c.args[1])) })
+  );
+
+const bgpRoots: Node[] = [
+  k("bgp", "BGP specific commands", {
+    children: [
+      k("log-neighbor-changes", "Log neighbor up/down and reset reason", { run: (c) => { currentBgp(c).logNeighborChanges = !c.neg; } }),
+      k("router-id", "Override configured router identifier (peers will reset)", {
+        runNo: (c) => { currentBgp(c).routerId = undefined; },
+        children: [p(IP, "Manually configured router identifier", { run: (c) => { currentBgp(c).routerId = c.neg ? undefined : c.args[0]; } })],
+      }),
+    ],
+  }),
+  k("neighbor", "Specify a neighbor router", {
+    children: [
+      p(IP, "Neighbor address", {
+        runNo: (c) => { currentBgp(c).neighbors = currentBgp(c).neighbors.filter((item) => item.ip !== c.args[0]); },
+        children: [
+          k("description", "Neighbor specific description", {
+            runNo: (c) => withNeighbor(c, (nbr) => { nbr.description = undefined; }),
+            children: [p(LINE, "Up to 80 characters describing this neighbor", { run: (c) => withNeighbor(c, (nbr) => { nbr.description = c.neg ? undefined : c.args[1].slice(0, 80); }) })],
+          }),
+          k("next-hop-self", "Disable the next hop calculation for this neighbor", { run: (c) => withNeighbor(c, (nbr) => { nbr.nextHopSelf = c.neg ? undefined : true; }) }),
+          k("prefix-list", "Filter updates to/from this neighbor", {
+            children: [
+              p(WORD, "Name of a prefix list", {
+                children: directions(["Filter incoming updates", "Filter outgoing updates"], (nbr, dir, name) => {
+                  if (dir === "in") nbr.prefixListIn = name;
+                  else nbr.prefixListOut = name;
+                }),
+              }),
+            ],
+          }),
+          k("remote-as", "Specify a BGP neighbor", {
+            children: [
+              p(num(1, 4294967295), "AS of remote neighbor", {
+                run: (c) => {
+                  const bgp = currentBgp(c);
+                  if (c.neg) {
+                    bgp.neighbors = bgp.neighbors.filter((item) => item.ip !== c.args[0]);
+                    return;
+                  }
+                  if (l3Ifaces(c.t, c.dev).some((ifc) => ifc.ip === c.args[0])) {
+                    c.out.push(`% Cannot configure the local system as neighbor`);
+                    return;
+                  }
+                  const existing = bgp.neighbors.find((item) => item.ip === c.args[0]);
+                  if (existing) existing.remoteAs = Number(c.args[1]);
+                  else bgp.neighbors.push({ ip: c.args[0], remoteAs: Number(c.args[1]) });
+                },
+              }),
+            ],
+          }),
+          k("route-map", "Apply route map to neighbor", {
+            children: [
+              p(WORD, "Name of route map", {
+                children: directions(["Apply map to incoming routes", "Apply map to outbound routes"], (nbr, dir, name) => {
+                  if (dir === "in") nbr.routeMapIn = name;
+                  else nbr.routeMapOut = name;
+                }),
+              }),
+            ],
+          }),
+          k("shutdown", "Administratively shut down this neighbor", { run: (c) => withNeighbor(c, (nbr) => { nbr.shutdown = c.neg ? undefined : true; }) }),
+          k("weight", "Set default weight for routes from this neighbor", {
+            runNo: (c) => withNeighbor(c, (nbr) => { nbr.weight = undefined; }),
+            children: [p(num(0, 65535), "default weight", { run: (c) => withNeighbor(c, (nbr) => { nbr.weight = c.neg ? undefined : Number(c.args[1]); }) })],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("network", "Specify a network to announce via BGP", {
+    children: [
+      p(IP, "Network number", {
+        run: (c) => bgpNetwork(c, prefixToMask(classfulPrefix(c.args[0]))),
+        children: [k("mask", "Network mask", { children: [p(IP, "Network mask", { run: (c) => bgpNetwork(c, c.args[1]) })] })],
+      }),
+    ],
+  }),
+];
+
+/* ---------- ipv6 router ospf (OSPFv3) ---------- */
+
+function ensureOspf6(c: Ctx, pid: number) {
+  c.cfg.ospf6 ??= [];
+  if (c.cfg.ospf6.some((item) => item.pid === pid)) return;
+  c.cfg.ospf6.push({ pid, passive: [] });
+  if (ospf6RouterId(c.t, c.dev, pid) === "0.0.0.0") c.out.push(`%OSPFv3-4-NORTRID: OSPFv3 process ${pid} could not pick a router-id,`, "please configure manually");
+}
+
+const ipv6RouterNode = k("router", "Enable an IPV6 routing process", {
+  only: "routing",
+  children: [
+    k("ospf", "Open Shortest Path First (OSPF)", {
+      children: [
+        p(num(1, 65535), "Process ID", {
+          run: (c) => {
+            if (!c.cfg.ipv6Routing) {
+              c.out.push("% IPv6 routing not enabled");
+              return;
+            }
+            const pid = Number(c.args[0]);
+            ensureOspf6(c, pid);
+            c.s.ospf6Sel = pid;
+            c.s.mode = "config-rtr6";
+          },
+          runNo: (c) => {
+            const pid = Number(c.args[0]);
+            c.cfg.ospf6 = (c.cfg.ospf6 ?? []).filter((item) => item.pid !== pid);
+            for (const ifc of c.cfg.ifaces) if (ifc.ospf6?.pid === pid) ifc.ospf6 = undefined;
+          },
+        }),
+      ],
+    }),
+  ],
+});
+
+const currentOspf6 = (c: Ctx) => c.cfg.ospf6!.find((item) => item.pid === c.s.ospf6Sel)!;
+
+const rtr6Roots: Node[] = [
+  k("passive-interface", "Suppress routing updates on an interface", {
+    children: [
+      p(IFACE, "", {
+        run: (c) => {
+          const proc = currentOspf6(c);
+          proc.passive = proc.passive.filter((name) => name !== c.args[0]);
+          if (!c.neg) proc.passive.push(c.args[0]);
+        },
+      }),
+    ],
+  }),
+  k("router-id", "router-id for this OSPF process", {
+    runNo: (c) => { currentOspf6(c).routerId = undefined; },
+    children: [p(IP, "OSPF router-id in IP address format", { run: (c) => { currentOspf6(c).routerId = c.neg ? undefined : c.args[0]; } })],
+  }),
+];
+
+const ipv6OspfIfNode = k("ospf", "OSPF interface commands", {
+  only: "routing",
+  children: [
+    p(num(1, 65535), "Process ID", {
+      children: [
+        k("area", "Set the OSPF area ID", {
+          children: [
+            p(num(0, 4294967295), "OSPF area ID as a decimal value", {
+              run: (c) => {
+                if (c.neg) {
+                  for (const ifc of selected(c)) ifc.ospf6 = undefined;
+                  return;
+                }
+                if (!c.cfg.ipv6Routing) {
+                  c.out.push("% IPv6 routing not enabled");
+                  return;
+                }
+                ensureOspf6(c, Number(c.args[0]));
+                for (const ifc of selected(c)) ifc.ospf6 = { pid: Number(c.args[0]), area: c.args[1] };
+              },
+            }),
+          ],
+        }),
+      ],
+    }),
+    k("cost", "Interface cost", {
+      runNo: (c) => { for (const ifc of selected(c)) ifc.ospf6Cost = undefined; },
+      children: [p(num(1, 65535), "Cost", { run: (c) => { for (const ifc of selected(c)) ifc.ospf6Cost = c.neg ? undefined : Number(c.args[0]); } })],
+    }),
+  ],
+});
+
+/* ---------- OSPF areas, summarization and filtering ---------- */
+
+function setRange(c: Ctx, advertise: boolean) {
+  const ospf = currentOspf(c);
+  const [area, address, mask] = c.args;
+  if (maskToPrefix(mask) === null) {
+    c.out.push("% OSPF: Invalid mask");
+    return;
+  }
+  const network = networkOf(address, mask);
+  ospf.ranges = (ospf.ranges ?? []).filter((item) => !(item.area === area && networkOf(item.network, item.mask) === network && item.mask === mask));
+  if (!c.neg) ospf.ranges.push({ area, network, mask, advertise });
+  if (!ospf.ranges.length) ospf.ranges = undefined;
+}
+
+const ospfAreaNode = k("area", "OSPF area parameters", {
+  children: [
+    p(num(0, 4294967295), "OSPF area ID as a decimal value", {
+      children: [
+        k("filter-list", "Filter networks between OSPF areas", {
+          children: [
+            k("prefix", "Filter prefixes between OSPF areas", {
+              children: [
+                p(WORD, "Name of an IP prefix-list", {
+                  children: (["in", "out"] as const).map((dir) =>
+                    k(dir, dir === "in" ? "Filter networks sent to this area" : "Filter networks sent from this area", {
+                      run: (c) => {
+                        const ospf = currentOspf(c);
+                        ospf.filters = (ospf.filters ?? []).filter((item) => !(item.area === c.args[0] && item.dir === dir));
+                        if (!c.neg) ospf.filters.push({ area: c.args[0], list: c.args[1], dir });
+                        if (!ospf.filters.length) ospf.filters = undefined;
+                      },
+                    })
+                  ),
+                }),
+              ],
+            }),
+          ],
+        }),
+        k("range", "Summarize routes matching address/mask (border routers only)", {
+          children: [
+            p(IP, "IP address to match", {
+              children: [
+                p(IP, "IP mask for address", {
+                  run: (c) => setRange(c, true),
+                  children: [
+                    k("advertise", "Advertise this range (default)", { run: (c) => setRange(c, true) }),
+                    k("not-advertise", "DoNotAdvertise this range", { run: (c) => setRange(c, false) }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+});
+
+const distributeListNode = k("distribute-list", "Filter networks in routing updates", {
+  children: [
+    k("prefix", "Filter prefixes in routing updates", {
+      children: [
+        p(WORD, "Name of an IP prefix-list", {
+          children: [k("in", "Filter incoming routing updates", { run: (c) => { currentOspf(c).distributeIn = c.neg ? undefined : c.args[0]; } })],
+        }),
+      ],
+    }),
+  ],
+});
+
+/* ---------- show and clear ---------- */
+
+function showIpPolicy(c: Ctx) {
+  c.out.push("Interface      Route map");
+  for (const ifc of c.cfg.ifaces) if (ifc.policy) c.out.push(`${shortName(ifc.name).padEnd(15)}${ifc.policy}`);
+}
+
+const showBgpNode = k("bgp", "BGP information", {
+  only: "routing",
+  run: (c) => c.out.push(...showBgp(c.t, c.dev)),
+  children: [
+    k("neighbors", "Detailed information on TCP and BGP neighbor connections", {
+      run: (c) => c.out.push(...showBgpNeighbors(c.t, c.dev)),
+      children: [p(IP, "Neighbor to display information about", { run: (c) => c.out.push(...showBgpNeighbors(c.t, c.dev, c.args[0])) })],
+    }),
+    k("summary", "Summary of BGP neighbor status", { run: (c) => c.out.push(...showBgpSummary(c.t, c.dev)) }),
+    p(IP, "Network in the BGP routing table to display", { run: (c) => c.out.push(...showBgpPrefix(c.t, c.dev, c.args[0])) }),
+  ],
+});
+
+const showPrefixListNode = k("prefix-list", "List IP prefix lists", {
+  only: "routing",
+  run: (c) => c.out.push(...showPrefixLists(c.cfg)),
+  children: [p(WORD, "Name of a prefix list", { run: (c) => c.out.push(...showPrefixLists(c.cfg, c.args[0])) })],
+});
+
+const showOspfDatabaseNode = k("database", "Database summary", {
+  run: (c) => c.out.push(...showOspfDatabase(c.dev)),
+  children: (
+    [
+      ["external", "External link states"],
+      ["network", "Network link states"],
+      ["router", "Router link states"],
+      ["summary", "Network summary link states"],
+    ] as const
+  ).map(([kw, help]) => k(kw, help, { run: (c) => c.out.push(...showOspfDatabase(c.dev, kw)) })),
+});
+
+const showRouteMapNode = k("route-map", "route-map information", {
+  only: "routing",
+  run: (c) => c.out.push(...showRouteMaps(c.cfg, c.dev.pbrHits)),
+  children: [p(WORD, "route-map name", { run: (c) => c.out.push(...showRouteMaps(c.cfg, c.dev.pbrHits, c.args[0])) })],
+});
+
+const showIpv6OspfNode = k("ospf", "OSPF information", {
+  only: "routing",
+  run: (c) => c.out.push(...showIpv6Ospf(c.t, c.dev)),
+  children: [
+    k("interface", "Interface information", { children: [k("brief", "Brief summary of OSPF interfaces", { run: (c) => c.out.push(...showIpv6OspfInterfaceBrief(c.t, c.dev)) })] }),
+    k("neighbor", "Neighbor list", { run: (c) => c.out.push(...showIpv6OspfNeighbor(c.t, c.dev)) }),
+  ],
+});
+
+function clearBgp(c: Ctx, soft: boolean) {
+  if (!c.cfg.bgp) return;
+  const target = c.args[0];
+  if (target !== "*" && !isIp(target)) {
+    c.out.push("% Invalid input detected at '^' marker.");
+    return;
+  }
+  if (soft) return;
+  const peers = (c.dev.bgp?.peers ?? []).filter((peer) => peer.state === "Established" && (target === "*" || peer.ip === target));
+  if (!c.cfg.bgp.logNeighborChanges) return;
+  c.log(peers.flatMap((peer) => [`%BGP-5-ADJCHANGE: neighbor ${peer.ip} Down User reset`, `%BGP-5-ADJCHANGE: neighbor ${peer.ip} Up `]));
+}
+
+const clearBgpNode = k("bgp", "Clear BGP connections", {
+  children: [
+    p(WORD, "Clear all peers (*) or a neighbor address", {
+      run: (c) => clearBgp(c, false),
+      children: [
+        k("in", "Send route-refresh or use stored updates", { run: (c) => clearBgp(c, true) }),
+        k("out", "Resend all outbound updates", { run: (c) => clearBgp(c, true) }),
+        k("soft", "Soft reconfig inbound/outbound updates", {
+          run: (c) => clearBgp(c, true),
+          children: [k("in", "Soft reconfig inbound update", { run: (c) => clearBgp(c, true) }), k("out", "Soft reconfig outbound update", { run: (c) => clearBgp(c, true) })],
+        }),
+      ],
+    }),
+  ],
+});
+
 
 function leaveChannelGroup(c: Ctx) {
   changeState(c, () => {
@@ -659,6 +1257,7 @@ const showNode: Node = k("show", "Show running system information", {
           run: (c) => c.out.push(...showAccessLists(c.cfg)),
           children: [p(WORD, "ACL name or number", { run: (c) => c.out.push(...showAccessLists(c.cfg, c.args[0])) })],
         }),
+        showBgpNode,
         k("arp", "IP ARP table", {
           run: (c) => c.out.push(...showArp(c.t, c.dev)),
           children: [
@@ -695,6 +1294,7 @@ const showNode: Node = k("show", "Show running system information", {
           only: "routing",
           run: (c) => c.out.push(...showIpOspf(c.t, c.dev)),
           children: [
+            showOspfDatabaseNode,
             k("neighbor", "Neighbor list", {
               run: (c) => {
                 if (!c.cfg.ospf.length) return;
@@ -710,11 +1310,14 @@ const showNode: Node = k("show", "Show running system information", {
             }),
           ],
         }),
+        k("policy", "Policy routing", { only: "routing", run: showIpPolicy }),
+        showPrefixListNode,
         k("protocols", "IP routing protocol process parameters and statistics", { run: (c) => c.out.push(...showIpProtocols(c.t, c.dev)) }),
         k("route", "IP routing table", {
           run: (c) => c.out.push(...showIpRoute(c.t, c.dev)),
           children: (
             [
+              ["bgp", "Border Gateway Protocol (BGP)"],
               ["connected", "Connected networks"],
               ["ospf", "Open Shortest Path First (OSPF)"],
               ["static", "Static routes"],
@@ -757,6 +1360,7 @@ const showNode: Node = k("show", "Show running system information", {
       ],
     }),
     k("protocols", "Active network routing protocols", { run: (c) => c.out.push(...showProtocols(c.t, c.dev)) }),
+    showRouteMapNode,
     k("running-config", "Current operating configuration", {
       priv: true,
       run: (c) => c.out.push(...showRunning(c.dev)),
@@ -776,7 +1380,17 @@ const showNode: Node = k("show", "Show running system information", {
           ],
         }),
         k("neighbors", "Show IPv6 neighbor cache entries", { run: (c) => c.out.push(...showIpv6Neighbors(c.dev)) }),
-        k("route", "Show IPv6 route table entries", { run: (c) => c.out.push(...showIpv6Route(c.t, c.dev)) }),
+        showIpv6OspfNode,
+        k("route", "Show IPv6 route table entries", {
+          run: (c) => c.out.push(...showIpv6Route(c.t, c.dev)),
+          children: (
+            [
+              ["connected", "Connected networks"],
+              ["ospf", "Open Shortest Path First (OSPF)"],
+              ["static", "Static routes"],
+            ] as const
+          ).map(([kw, help]) => k(kw, help, { run: (c) => c.out.push(...showIpv6Route(c.t, c.dev, kw)) })),
+        }),
       ],
     }),
     k("lldp", "LLDP information", {
@@ -869,6 +1483,7 @@ const execRoots: Node[] = [
       k("ip", "IP", {
         only: "routing",
         children: [
+          clearBgpNode,
           k("nat", "Clear NAT", {
             children: [
               k("translation", "Clear dynamic translation", {
@@ -1540,6 +2155,7 @@ const globalRoots: Node[] = [
   }),
   k("ipv6", "Global IPv6 configuration commands", {
     children: [
+      ipv6RouterNode,
       k("unicast-routing", "Enable unicast routing", {
         only: "routing",
         run: (c) => { c.cfg.ipv6Routing = c.neg ? undefined : true; },
@@ -1745,6 +2361,7 @@ const globalRoots: Node[] = [
   }),
   k("ip", "Global IP configuration subcommands", {
     children: [
+      prefixListNode,
       k("default-gateway", "Specify default gateway (if not routing IP)", {
         only: "switch",
         runNo: (c) => { c.cfg.defaultGateway = undefined; },
@@ -1977,9 +2594,11 @@ const globalRoots: Node[] = [
       }),
     ],
   }),
+  routeMapNode,
   k("router", "Enable a routing process", {
     only: "routing",
     children: [
+      routerBgpNode,
       k("ospf", "Open Shortest Path First (OSPF)", {
         children: [
           p(num(1, 65535), "Process ID", {
@@ -2327,9 +2946,26 @@ const ifaceRoots: Node[] = [
               k("point-to-point", "Specify OSPF point-to-point network", { run: (c) => { for (const ifc of selected(c)) ifc.ospfNetwork = c.neg ? undefined : "point-to-point"; } }),
             ],
           }),
+          k("dead-interval", "Interval after which a neighbor is declared dead", {
+            runNo: (c) => { for (const ifc of selected(c)) ifc.ospfDead = undefined; },
+            children: [p(num(1, 65535), "Seconds", { run: (c) => { for (const ifc of selected(c)) ifc.ospfDead = c.neg ? undefined : Number(c.args[0]); } })],
+          }),
+          k("hello-interval", "Time between HELLO packets", {
+            runNo: (c) => { for (const ifc of selected(c)) ifc.ospfHello = undefined; },
+            children: [p(num(1, 65535), "Seconds", { run: (c) => { for (const ifc of selected(c)) ifc.ospfHello = c.neg ? undefined : Number(c.args[0]); } })],
+          }),
           k("priority", "Router priority", {
             runNo: (c) => { for (const ifc of selected(c)) ifc.ospfPriority = undefined; },
             children: [p(num(0, 255), "Priority", { run: (c) => { for (const ifc of selected(c)) ifc.ospfPriority = c.neg ? undefined : Number(c.args[0]); } })],
+          }),
+        ],
+      }),
+      k("policy", "Enable policy routing", {
+        only: "routing",
+        children: [
+          k("route-map", "Policy route map", {
+            runNo: (c) => { for (const ifc of selected(c)) ifc.policy = undefined; },
+            children: [p(WORD, "Route map name", { run: (c) => { for (const ifc of selected(c)) ifc.policy = c.neg ? undefined : c.args[0]; } })],
           }),
         ],
       }),
@@ -2452,6 +3088,7 @@ const ifaceRoots: Node[] = [
         ],
       }),
       k("enable", "Enable IPv6 on interface", { run: (c) => setIpv6(c, (v6) => { v6.enabled = c.neg ? undefined : true; }) }),
+      ipv6OspfIfNode,
     ],
   }),
   k("shutdown", "Shutdown the selected interface", { run: (c) => setShutdown(c, !c.neg) }),
@@ -2791,6 +3428,8 @@ const vlanRoots: Node[] = [
 /* ---------- router ospf configuration ---------- */
 
 const routerRoots: Node[] = [
+  ospfAreaNode,
+  distributeListNode,
   k("default-information", "Control distribution of default information", {
     children: [
       k("originate", "Distribute a default route", {
@@ -2828,9 +3467,23 @@ const routerRoots: Node[] = [
   }),
   k("passive-interface", "Suppress routing updates on an interface", {
     children: [
+      k("default", "Suppress routing updates on all interfaces", {
+        run: (c) => {
+          const ospf = currentOspf(c);
+          ospf.passiveDefault = c.neg ? undefined : true;
+          ospf.nonPassive = undefined;
+          ospf.passive = [];
+        },
+      }),
       p(IFACE, "", {
         run: (c) => {
           const ospf = currentOspf(c);
+          if (ospf.passiveDefault) {
+            // With passive-interface default, "no passive-interface X" is the exception list.
+            ospf.nonPassive = (ospf.nonPassive ?? []).filter((name) => name !== c.args[0]);
+            if (c.neg) ospf.nonPassive.push(c.args[0]);
+            return;
+          }
           ospf.passive = ospf.passive.filter((name) => name !== c.args[0]);
           if (!c.neg) ospf.passive.push(c.args[0]);
         },
@@ -3031,6 +3684,9 @@ export const trees: Record<IosMode, Node[]> = {
   "config-dhcp": withCommon(dhcpRoots, exitTo("config")),
   "config-std-nacl": withCommon(aclModeRoots(), exitTo("config")),
   "config-ext-nacl": withCommon(aclModeRoots(), exitTo("config")),
+  "config-rtr6": withCommon(rtr6Roots, exitTo("config")),
+  "config-bgp": withCommon(bgpRoots, exitTo("config")),
+  "config-route-map": withCommon(routeMapRoots, exitTo("config")),
   "config-mst": withCommon(
     mstRoots,
     k("exit", "Exit region configuration mode, applying changes", {

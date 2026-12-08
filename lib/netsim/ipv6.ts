@@ -173,12 +173,13 @@ export function pcIpv6(t: Topology, dev: Device) {
 /* ---------- routing ---------- */
 
 export interface Route6 {
-  code: "C" | "L" | "S";
+  code: "C" | "L" | "S" | "O" | "OI";
   network: bigint;
   prefix: number;
   iface?: string;
   nextHop?: bigint;
   distance: number;
+  metric?: number;
 }
 
 export function routingTable6(t: Topology, dev: Device): Route6[] {
@@ -205,6 +206,16 @@ export function routingTable6(t: Topology, dev: Device): Route6[] {
     if (existing && existing.distance <= route.distance) continue;
     if (existing) out.splice(out.indexOf(existing), 1);
     out.push({ code: "S", network, prefix: route.prefix, iface: route.exitIface, nextHop: hop ?? undefined, distance: route.distance });
+  }
+
+  // OSPFv3 routes (next hop is the neighbour's link-local address) lose to connected and static routes.
+  for (const route of dev.ospf6Routes ?? []) {
+    const network = parse6(route.network);
+    const hop = parse6(route.nextHop);
+    if (network === null || hop === null) continue;
+    if (out.some((entry) => entry.network === network && entry.prefix === route.prefix)) continue;
+    if (!list.some((item) => item.name === route.iface)) continue;
+    out.push({ code: route.code === "OI" ? "OI" : "O", network, prefix: route.prefix, iface: route.iface, nextHop: hop, distance: 110, metric: route.metric });
   }
   return out;
 }
@@ -237,6 +248,10 @@ function egress6(t: Topology, dev: Device, dst: bigint, via?: string): { ifc: If
   }
   const route = lookup6(routingTable6(t, dev), dst);
   if (!route) return null;
+  if (route.code === "O" || route.code === "OI") {
+    const ifc = list.find((item) => item.name === route.iface);
+    return ifc ? { ifc, nextHop: route.nextHop! } : null;
+  }
   if (route.code !== "S") {
     const ifc = list.find((item) => item.name === route.iface);
     return ifc ? { ifc, nextHop: dst } : null;
@@ -376,8 +391,9 @@ export function showIpv6Interface(t: Topology, dev: Device, only?: string) {
   return out;
 }
 
-export function showIpv6Route(t: Topology, dev: Device) {
-  const table = routingTable6(t, dev);
+export function showIpv6Route(t: Topology, dev: Device, filter?: "connected" | "static" | "ospf") {
+  const keep = (code: string) => !filter || (filter === "connected" ? code === "C" || code === "L" : filter === "static" ? code === "S" : code.startsWith("O"));
+  const table = routingTable6(t, dev).filter((route) => keep(route.code));
   const out = [
     `IPv6 Routing Table - default - ${table.length + 1} entries`,
     "Codes: C - Connected, L - Local, S - Static, U - Per-user Static route",
@@ -389,12 +405,13 @@ export function showIpv6Route(t: Topology, dev: Device) {
   ];
   const sorted = [...table].sort((a, b) => (a.network < b.network ? -1 : a.network > b.network ? 1 : a.prefix - b.prefix));
   for (const route of sorted) {
-    out.push(`${route.code.padEnd(4)}${format6(route.network, true)}/${route.prefix} [${route.distance}/0]`);
+    out.push(`${route.code.padEnd(4)}${format6(route.network, true)}/${route.prefix} [${route.distance}/${route.metric ?? 0}]`);
     if (route.code === "C") out.push(`     via ${route.iface}, directly connected`);
     else if (route.code === "L") out.push(`     via ${route.iface}, receive`);
     else out.push(`     via ${[route.nextHop !== undefined ? format6(route.nextHop, true) : "", route.iface ?? ""].filter(Boolean).join(", ")}`);
   }
-  out.push("L   FF00::/8 [0/0]", "     via Null0, receive", "");
+  if (!filter || filter === "connected") out.push("L   FF00::/8 [0/0]", "     via Null0, receive");
+  out.push("");
   return out;
 }
 

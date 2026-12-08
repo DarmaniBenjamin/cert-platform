@@ -1,0 +1,5 @@
+{
+  "key": "m04",
+  "title": "eBGP and Policy-Based Routing",
+  "description": "BGP between autonomous systems: sessions, the network command, path attributes and the best-path algorithm, steering traffic with route maps, and policy-based routing to override the routing table."
+}
