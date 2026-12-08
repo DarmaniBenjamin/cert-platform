@@ -37,7 +37,8 @@ function levelOf(sub: Subscription | null): AccessLevel {
   return "none";
 }
 
-async function accessFor(studentId: string | null): Promise<Access> {
+/** Access read straight from the database (getAccess below is cached for the request). */
+export async function accessFor(studentId: string | null): Promise<Access> {
   const settings = await getBillingSettings();
   if (settings.mode === "off") return { billingOn: false, level: "full", settings, subscription: null };
   if (!studentId) return { billingOn: true, level: "none", settings, subscription: null };

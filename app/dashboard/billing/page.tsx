@@ -3,19 +3,23 @@ export const instant = false;
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
-import { getAccess } from "@/lib/billing/access";
+import { accessFor, getAccess } from "@/lib/billing/access";
 import { confirmCheckoutSession, getStripeConfig, keyMode } from "@/lib/billing/stripe";
 import { BillingPanel, type BillingView } from "@/components/billing/billing-panel";
+import { confirmCardSetup, listStripeCards, type SavedCard } from "@/lib/billing/stripe-student";
 import { yearlyPrice } from "@/lib/billing/money";
 
 export const metadata = { title: "Billing · PassPath" };
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ session_id?: string; setup_session?: string }> }) {
   const student = (await getStudent())!;
-  const { session_id: checkoutSession } = await searchParams;
+  const { session_id: checkoutSession, setup_session: setupSession } = await searchParams;
   // Back from Stripe's payment page: record the new plan now instead of waiting for Stripe's webhook.
   if (checkoutSession) await confirmCheckoutSession(student.id, checkoutSession).catch(() => false);
-  const access = await getAccess(student.id);
+  // Back from Stripe's add-card page: the new card becomes the one that is charged.
+  const cardAdded = setupSession ? await confirmCardSetup(student.id, setupSession).catch(() => false) : false;
+  // The layout already read the plan for this request; after Stripe changed it, read it again.
+  const access = checkoutSession || cardAdded ? await accessFor(student.id) : await getAccess(student.id);
 
   if (!access.billingOn) {
     return (
@@ -38,6 +42,16 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     ? await prisma.payment.findMany({ where: { studentId: student.id }, orderBy: { createdAt: "desc" }, take: 24 })
     : [];
 
+  // Saved cards live on Stripe only; null = no Stripe customer yet (or Stripe couldn't be reached).
+  let cards: SavedCard[] | null = null;
+  let cardsError = false;
+  if (access.settings.mode === "stripe" && sub?.provider === "stripe") {
+    cards = await listStripeCards(student.id).catch(() => {
+      cardsError = true;
+      return null;
+    });
+  }
+
   const now = new Date();
   const dayMs = 24 * 60 * 60 * 1000;
   const view: BillingView = {
@@ -57,6 +71,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     daysLeft: sub?.currentPeriodEnd ? Math.max(0, Math.ceil((sub.currentPeriodEnd.getTime() - now.getTime()) / dayMs)) : 0,
     firstCharge: new Date(now.getTime() + access.settings.trialDays * dayMs).toISOString(),
     card: sub?.cardLast4 ? { brand: sub.cardBrand ?? "Card", last4: sub.cardLast4, expMonth: sub.cardExpMonth ?? 0, expYear: sub.cardExpYear ?? 0 } : null,
+    cards,
+    cardsError,
+    notice: cardAdded ? "Card added. It's now the card that gets charged." : "",
     payments: payments.map((payment) => ({
       id: payment.id,
       date: payment.createdAt.toISOString(),

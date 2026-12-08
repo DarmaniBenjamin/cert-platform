@@ -24,6 +24,11 @@ export type BillingView = {
   daysLeft: number;
   firstCharge: string;
   card: { brand: string; last4: string; expMonth: number; expYear: number } | null;
+  /** Stripe: the cards saved on the student's Stripe customer (null when there is none yet). */
+  cards: { id: string; brand: string; last4: string; expMonth: number; expYear: number; isDefault: boolean; expired: boolean }[] | null;
+  cardsError: boolean;
+  /** A one-off message, such as after adding a card on Stripe's page. */
+  notice: string;
   payments: { id: string; date: string; amountCents: number; currency: string; status: string; description: string; cardLast4: string | null; failureReason: string | null }[];
 };
 
@@ -39,7 +44,7 @@ async function post(payload: Record<string, unknown>) {
 }
 
 /** Stripe mode: ask the server for a Stripe page (checkout, card, or paying an open invoice) and go there. */
-function StripeButton({ action, label, className, interval, onError }: { action: "checkout" | "portal"; label: string; className: string; interval?: Interval; onError: (error: string) => void }) {
+function StripeButton({ action, label, className, interval, onError }: { action: "checkout" | "portal" | "add_card"; label: string; className: string; interval?: Interval; onError: (error: string) => void }) {
   const [busy, setBusy] = useState(false);
 
   async function go() {
@@ -142,7 +147,23 @@ function CardForm({ action, interval, submitLabel, note, onDone }: { action: "su
   );
 }
 
-function ActionButton({ action, label, confirm, className, onDone, onError }: { action: string; label: string; confirm?: string; className: string; onDone: (message: string) => void; onError: (error: string) => void }) {
+function ActionButton({
+  action,
+  label,
+  confirm,
+  className,
+  extra,
+  onDone,
+  onError,
+}: {
+  action: string;
+  label: string;
+  confirm?: string;
+  className: string;
+  extra?: Record<string, unknown>;
+  onDone: (message: string) => void;
+  onError: (error: string) => void;
+}) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -153,7 +174,7 @@ function ActionButton({ action, label, confirm, className, onDone, onError }: { 
     }
     setBusy(true);
     try {
-      onDone(await post({ action }));
+      onDone(await post({ action, ...extra }));
     } catch (err) {
       onError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -178,7 +199,7 @@ function ActionButton({ action, label, confirm, className, onDone, onError }: { 
 
 export function BillingPanel({ view }: { view: BillingView }) {
   const router = useRouter();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(view.notice);
   const [error, setError] = useState("");
   const [cardOpen, setCardOpen] = useState(false);
   const [choice, setChoice] = useState<Interval>("month");
@@ -279,7 +300,7 @@ export function BillingPanel({ view }: { view: BillingView }) {
                 onError={failed}
               />
             )}
-            {canChangeCard && !cardOpen && view.stripe && (
+            {canChangeCard && !cardOpen && view.stripe && !view.cards && (
               <StripeButton action="portal" label="Change card" className="text-sm font-medium text-emerald-600 hover:text-emerald-500 disabled:opacity-50 dark:text-emerald-400" onError={failed} />
             )}
             {canChangeCard && !cardOpen && !view.stripe && (
@@ -365,6 +386,56 @@ export function BillingPanel({ view }: { view: BillingView }) {
           <div className="mt-5">
             <StripeButton action="portal" label={`Update card and pay ${price}`} className={primary} onError={failed} />
           </div>
+        </section>
+      )}
+
+      {view.stripe && (view.cards || view.cardsError) && (
+        <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold">Payment methods</h3>
+              <p className="mt-1 text-sm text-muted">The default card is the one charged for your plan.</p>
+            </div>
+            {view.cards && (
+              <StripeButton action="add_card" label="+ Add a card" className="rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:border-emerald-500/40 disabled:opacity-50" onError={failed} />
+            )}
+          </div>
+          {view.cardsError ? (
+            <p className="mt-4 text-sm text-muted">We couldn&apos;t load your cards from Stripe just now. Refresh the page to try again.</p>
+          ) : view.cards && view.cards.length === 0 ? (
+            <p className="mt-4 text-sm text-muted">No cards saved.</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
+              {view.cards!.map((saved) => {
+                const { expired } = saved;
+                return (
+                  <li key={saved.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span aria-hidden className="flex h-8 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-background text-[10px] font-bold uppercase tracking-wide text-muted">
+                        {saved.brand.slice(0, 4)}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                          {saved.brand} ending {saved.last4}
+                          {saved.isDefault && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Default</span>}
+                        </span>
+                        <span className={`block text-xs ${expired ? "text-red-500" : "text-muted"}`}>
+                          {expired ? "Expired" : "Expires"} {String(saved.expMonth).padStart(2, "0")}/{String(saved.expYear).slice(-2)}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-3">
+                      {!saved.isDefault && (
+                        <ActionButton action="default_card" extra={{ paymentMethodId: saved.id }} label="Make default" className="text-sm font-medium text-emerald-600 hover:text-emerald-500 disabled:opacity-50 dark:text-emerald-400" onDone={done} onError={failed} />
+                      )}
+                      <ActionButton action="remove_card" extra={{ paymentMethodId: saved.id }} label="Remove" confirm="Yes, remove" className="text-sm font-medium text-muted hover:text-red-500 disabled:opacity-50" onDone={done} onError={failed} />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-4 text-xs leading-6 text-muted">New cards are entered on Stripe&apos;s secure page. Your card number is never stored on PassPath.</p>
         </section>
       )}
 
