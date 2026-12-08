@@ -4,6 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
 import { VerifyBanner } from "@/components/student/account-forms";
+import { CourseIcon } from "@/components/ui/course-icon";
 
 export default async function DashboardPage() {
   const student = await getStudent();
@@ -143,7 +144,8 @@ export default async function DashboardPage() {
               const coursePercent = count ? Math.round((completedCount / count) * 100) : 0;
               const savedLessonId = course.learningProgress[0]?.lastLessonId;
               return (
-                <article key={course.id} className="grid gap-4 border-b border-border py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+                <article key={course.id} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-4 border-b border-border py-6 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-x-6">
+                  <CourseIcon name={course.name} category={course.category} provider={course.provider} imageUrl={course.imageUrl} size={60} />
                   <div className="min-w-0">
                     <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
                       {course.provider} <span className="mx-1 text-border">/</span> {course.level}
@@ -161,7 +163,7 @@ export default async function DashboardPage() {
                   </div>
                   <Link
                     href={"/courses/" + course.slug + "/learn"}
-                    className="justify-self-start rounded-md border border-foreground/70 px-4 py-2.5 text-sm font-medium transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white sm:justify-self-end"
+                    className="col-start-2 justify-self-start rounded-md border border-foreground/70 px-4 py-2.5 text-sm font-medium transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white sm:col-start-auto sm:justify-self-end"
                   >
                     {savedLessonId ? "Resume lesson →" : "Start course →"}
                   </Link>
