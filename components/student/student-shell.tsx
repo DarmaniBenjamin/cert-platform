@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { HelpButton } from "@/components/student/help-button";
 import type { BillingNotice } from "@/lib/billing/access";
 import { NavMenu } from "@/components/ui/nav-menu";
+import { ProfileMenu } from "@/components/ui/profile-menu";
 import { WelcomeTour } from "@/components/student/welcome-tour";
 
 const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
@@ -86,23 +87,14 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
           </nav>
 
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <Link
-              href={emailVerified ? "/dashboard/account" : "/dashboard/account#confirm-email"}
-              aria-label={emailVerified ? "Your account" : "Your account (email not confirmed yet)"}
-              aria-current={pathname === "/dashboard/account" ? "page" : undefined}
-              data-tour="account"
-              className="group flex min-w-0 items-center gap-2 rounded-full sm:gap-3"
-            >
-              <span className="hidden min-w-0 text-right sm:block">
-                <span className="block max-w-36 truncate text-sm font-semibold group-hover:text-emerald-500">{name}</span>
-                <span className="block text-[11px] text-muted">Your account</span>
-              </span>
-              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface font-display text-base font-semibold text-emerald-700 group-hover:border-emerald-500 dark:text-emerald-400">
-                {name.trim().charAt(0).toUpperCase() || "S"}
-                {/* A small reminder until the email address is confirmed (the form is on Overview and Account). */}
-                {!emailVerified && <span title="Confirm your email" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-background bg-amber-500" />}
-              </span>
-            </Link>
+            <ProfileMenu
+              name={name}
+              subtitle="Your account"
+              badge={emailVerified ? null : { title: "Confirm your email" }}
+              tourTarget="account"
+              links={[{ href: emailVerified ? "/dashboard/account" : "/dashboard/account#confirm-email", label: emailVerified ? "Your account" : "Your account · confirm your email" }]}
+              onLogout={logout}
+            />
             <button
               type="button"
               onClick={logout}

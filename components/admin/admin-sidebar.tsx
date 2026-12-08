@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { NavMenu } from "@/components/ui/nav-menu";
+import { ProfileMenu } from "@/components/ui/profile-menu";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -79,6 +80,13 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
           >
             {signingOut ? "Signing out…" : "Log out"}
           </button>
+          <ProfileMenu
+            name={adminName || "Admin"}
+            subtitle="Administrator"
+            showName={false}
+            links={[{ href: "/admin/settings", label: "Settings" }, { href: "/", label: "View website ↗" }]}
+            onLogout={signOut}
+          />
           <NavMenu
             label="Admin navigation"
             wideFrom="xl"
