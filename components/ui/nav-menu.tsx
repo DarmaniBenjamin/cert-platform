@@ -12,7 +12,7 @@ const noop = () => () => {};
 
 /**
  * Phone and tablet navigation: a menu button in the header that slides a panel
- * in from the right with every link. Wide screens show the pill navigation instead.
+ * in from the right with every link. Wide screens show the navigation in the header instead.
  * The panel is rendered at the end of <body>: the header's blur effect would
  * otherwise trap it inside the header.
  */
@@ -25,7 +25,7 @@ export function NavMenu({
   items: NavItem[];
   footer?: ReactNode;
   label: string;
-  /** The screen width from which the pill navigation is shown instead of this menu. */
+  /** The screen width from which the header navigation is shown instead of this menu. */
   wideFrom?: "md" | "lg" | "xl";
 }) {
   const [open, setOpen] = useState(false);
@@ -67,7 +67,7 @@ export function NavMenu({
         aria-controls="nav-menu-panel"
         aria-label="Open menu"
         onClick={() => setOpen(true)}
-        className={`${hidden} flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition hover:border-emerald-500/40`}
+        className={`${hidden} flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-foreground transition hover:border-emerald-500/40`}
       >
         <span aria-hidden className="flex w-[18px] flex-col gap-[4px]">
           <span className="h-0.5 rounded bg-current" />
@@ -104,7 +104,7 @@ export function NavMenu({
                     setOpen(false);
                     button.current?.focus();
                   }}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-lg transition hover:border-emerald-500/40"
+                  className="flex h-10 w-10 items-center justify-center rounded-md border border-border text-lg transition hover:border-emerald-500/40"
                 >
                   <span aria-hidden>✕</span>
                 </button>
@@ -117,12 +117,12 @@ export function NavMenu({
                     href={item.href}
                     aria-current={item.active ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center justify-between rounded-xl px-4 py-3.5 text-[15px] font-medium transition ${
-                      item.active ? "bg-emerald-500 text-[#04130d]" : "text-foreground hover:bg-surface-secondary"
+                    className={`flex items-center justify-between border-l-2 px-4 py-3.5 text-[15px] font-medium transition ${
+                      item.active ? "border-emerald-500 bg-emerald-500/10 text-foreground" : "border-transparent text-foreground hover:bg-surface-secondary"
                     }`}
                   >
                     {item.label}
-                    <span aria-hidden className={item.active ? "" : "text-muted"}>
+                    <span aria-hidden className={item.active ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}>
                       →
                     </span>
                   </Link>

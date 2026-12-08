@@ -7,10 +7,12 @@ const isDev = process.env.NODE_ENV === "development";
  * from this site. Lesson and course images may also come from https:// links.
  * 'unsafe-inline' is needed for the inline scripts Next.js adds to pages that
  * are prerendered (a nonce would force every page to render per request).
+ * Google's "I'm not a robot" box (reCAPTCHA) loads its script and frame from Google.
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
+  "frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",

@@ -4,7 +4,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { isCorrect, nextQuestion, type DrillMode, type Question } from "@/lib/drills/questions";
 
 const MONO = {
-  fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 const KEY = "certpath-drill-best";
 const MASTERY = 20;
@@ -103,7 +103,7 @@ export function DrillTrainer() {
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">{item.label}</p>
               {(best[item.id] ?? 0) >= MASTERY && (
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">MASTERED</span>
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">MASTERED</span>
               )}
             </div>
             <p className="mt-1 text-xs leading-5 text-muted">{item.blurb}</p>
@@ -148,8 +148,8 @@ export function DrillTrainer() {
                 </span>
               </div>
             </div>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-secondary">
-              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.min(100, (score.streak / MASTERY) * 100)}%` }} />
+            <div className="mt-3 h-1.5 overflow-hidden rounded-md bg-surface-secondary">
+              <div className="h-full rounded-md bg-emerald-500 transition-all" style={{ width: `${Math.min(100, (score.streak / MASTERY) * 100)}%` }} />
             </div>
 
             <p style={MONO} className="mt-6 text-base leading-7 sm:text-lg">

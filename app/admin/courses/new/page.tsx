@@ -103,7 +103,7 @@ export default function NewCoursePage() {
         </Link>
 
         <div className="mt-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">
+          <p className="kicker">
             Course management
           </p>
 
@@ -295,7 +295,7 @@ export default function NewCoursePage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save course draft"}
             </button>

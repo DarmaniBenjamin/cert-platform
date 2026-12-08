@@ -493,7 +493,7 @@ export function AssessmentManager({
                 (type === "LESSON" && (!moduleId || !lessonId)) ||
                 (type === "PRACTICE" && !moduleId)
               }
-              className="w-full rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving assessment..." : "Create assessment"}
             </button>
@@ -509,7 +509,7 @@ export function AssessmentManager({
               Assessments saved in your database.
             </p>
           </div>
-          <span className="rounded-full border border-border bg-surface px-3 py-1.5 text-sm font-semibold">
+          <span className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-semibold">
             {assessments.length}
           </span>
         </div>

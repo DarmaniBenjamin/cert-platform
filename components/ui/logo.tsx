@@ -36,8 +36,8 @@ export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-[0.4em] ${className}`}>
       <LogoMark className="h-[1.3em] w-[1.3em]" />
-      <span>
-        Pass<span className="text-emerald-500">Path</span>
+      <span className="font-display font-semibold tracking-[-0.01em]">
+        Pass<span className="text-emerald-600 dark:text-emerald-400">Path</span>
       </span>
     </span>
   );

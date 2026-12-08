@@ -214,7 +214,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
   const inputClass =
     "mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-500";
   const tabClass = (active: boolean) =>
-    `rounded-full px-4 py-1.5 text-xs font-semibold transition ${active ? "bg-primary text-primary-foreground" : "border border-border text-muted hover:text-foreground"}`;
+    `rounded-md px-4 py-1.5 text-xs font-semibold transition ${active ? "bg-primary text-primary-foreground" : "border border-border text-muted hover:text-foreground"}`;
   const previewHref = courseId && editingId ? `/admin/courses/${courseId}/preview?lesson=${editingId}` : null;
 
   return (
@@ -228,7 +228,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
             </p>
           </div>
           {editingId && (
-            <button type="button" onClick={startNew} className="rounded-full border border-border px-4 py-2 text-xs font-medium hover:border-emerald-500/40">
+            <button type="button" onClick={startNew} className="rounded-md border border-border px-4 py-2 text-xs font-medium hover:border-emerald-500/40">
               + New lesson
             </button>
           )}
@@ -389,11 +389,11 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
           {message && <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">{message}</p>}
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <button type="submit" disabled={saving || !draft.content.trim()} className="flex-1 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">
+            <button type="submit" disabled={saving || !draft.content.trim()} className="flex-1 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">
               {saving ? "Saving..." : editingId ? "Save changes" : "Save lesson draft"}
             </button>
             {previewHref && (
-              <Link href={previewHref} target="_blank" className="rounded-full border border-border px-6 py-3 text-center text-sm font-semibold transition hover:border-emerald-500/40">
+              <Link href={previewHref} target="_blank" className="rounded-md border border-border px-6 py-3 text-center text-sm font-semibold transition hover:border-emerald-500/40">
                 Preview as student ↗
               </Link>
             )}
@@ -428,7 +428,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <span className="text-xs text-muted">{lesson.content.length.toLocaleString()} characters</span>
-                        <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">{lesson.contentFormat === "rich" ? "Interactive" : "Plain text"}</span>
+                        <span className="rounded-md border border-border px-3 py-1 text-xs text-muted">{lesson.contentFormat === "rich" ? "Interactive" : "Plain text"}</span>
                         {lab && <span className="rounded-full bg-sky-500/10 px-3 py-1 text-xs text-sky-700 dark:text-sky-300">Lab: {lab.title}</span>}
                         {lesson.isPublished ? (
                           <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-600 dark:text-emerald-400">Published</span>
@@ -438,17 +438,17 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
                       </div>
 
                       <div className="mt-4 flex flex-wrap gap-2">
-                        <button type="button" onClick={() => startEdit(lesson)} className="rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:border-emerald-500/50">
+                        <button type="button" onClick={() => startEdit(lesson)} className="rounded-md border border-border px-5 py-2 text-xs font-semibold transition hover:border-emerald-500/50">
                           Edit
                         </button>
-                        <button type="button" aria-label="Move lesson up" disabled={index === 0 || updatingLessonId !== null} onClick={() => moveLesson(lesson.id, "up")} className="rounded-full border border-border px-3 py-2 text-xs disabled:opacity-30">
+                        <button type="button" aria-label="Move lesson up" disabled={index === 0 || updatingLessonId !== null} onClick={() => moveLesson(lesson.id, "up")} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-30">
                           ↑
                         </button>
-                        <button type="button" aria-label="Move lesson down" disabled={index === lessons.length - 1 || updatingLessonId !== null} onClick={() => moveLesson(lesson.id, "down")} className="rounded-full border border-border px-3 py-2 text-xs disabled:opacity-30">
+                        <button type="button" aria-label="Move lesson down" disabled={index === lessons.length - 1 || updatingLessonId !== null} onClick={() => moveLesson(lesson.id, "down")} className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-30">
                           ↓
                         </button>
                         {courseId && (
-                          <Link href={`/admin/courses/${courseId}/preview?lesson=${lesson.id}`} target="_blank" className="rounded-full border border-border px-5 py-2 text-xs font-semibold transition hover:border-emerald-500/50">
+                          <Link href={`/admin/courses/${courseId}/preview?lesson=${lesson.id}`} target="_blank" className="rounded-md border border-border px-5 py-2 text-xs font-semibold transition hover:border-emerald-500/50">
                             Preview ↗
                           </Link>
                         )}
@@ -456,7 +456,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
                           type="button"
                           onClick={() => togglePublication(lesson)}
                           disabled={updatingLessonId !== null}
-                          className={`rounded-full px-5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`rounded-md px-5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                             lesson.isPublished ? "border border-border text-foreground hover:border-red-500/50 hover:text-red-500" : "bg-primary text-primary-foreground hover:opacity-90"
                           }`}
                         >

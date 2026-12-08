@@ -67,7 +67,7 @@ export function MessagesAdmin({ rows }: { rows: MessageRow[] }) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${KIND_TONE[row.kind] ?? KIND_TONE.other}`}>{contactKindLabel(row.kind)}</span>
-                {row.status === "new" && <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">New</span>}
+                {row.status === "new" && <span className="rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">New</span>}
                 <span className="text-xs text-muted">{row.sent}</span>
               </div>
               <p className="mt-2 text-sm font-semibold">
@@ -84,14 +84,14 @@ export function MessagesAdmin({ rows }: { rows: MessageRow[] }) {
               )}
             </div>
             <div className="flex flex-wrap gap-2">
-              <a href={replyLink(row)} className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
+              <a href={replyLink(row)} className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
                 Reply by email
               </a>
               <button
                 type="button"
                 disabled={busy === row.id}
                 onClick={() => act(row.id, row.status === "new" ? "done" : "new")}
-                className="rounded-full border border-border px-4 py-2 text-xs font-semibold transition hover:border-emerald-500/50 disabled:opacity-50"
+                className="rounded-md border border-border px-4 py-2 text-xs font-semibold transition hover:border-emerald-500/50 disabled:opacity-50"
               >
                 {row.status === "new" ? "Mark handled" : "Mark as new"}
               </button>
@@ -108,7 +108,7 @@ export function MessagesAdmin({ rows }: { rows: MessageRow[] }) {
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(row.id)}
-                  className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted transition hover:border-red-400/50 hover:text-red-500"
+                  className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-muted transition hover:border-red-400/50 hover:text-red-500"
                 >
                   Delete
                 </button>

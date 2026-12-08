@@ -28,8 +28,8 @@ export type BillingView = {
 };
 
 const input = "mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none transition focus:border-emerald-500 sm:text-sm";
-const primary = "rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
-const secondary = "rounded-full border border-border px-6 py-3 text-sm font-medium transition hover:border-emerald-500/40 disabled:opacity-50";
+const primary = "rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
+const secondary = "rounded-md border border-border px-6 py-3 text-sm font-medium transition hover:border-emerald-500/40 disabled:opacity-50";
 
 async function post(payload: Record<string, unknown>) {
   const response = await fetch("/api/student/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });

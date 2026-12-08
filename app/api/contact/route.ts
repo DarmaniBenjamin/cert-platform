@@ -6,6 +6,7 @@ import { clientAddress } from "@/lib/request-security";
 import { contactKindLabel, isContactKind } from "@/lib/contact";
 import { getEmailSettings } from "@/lib/settings";
 import { sendMail } from "@/lib/mail";
+import { captchaError } from "@/lib/recaptcha";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
@@ -30,6 +31,12 @@ export async function POST(request: Request) {
   if (!name) return NextResponse.json({ error: "Please enter your name." }, { status: 400 });
   if (!EMAIL.test(email)) return NextResponse.json({ error: "Please enter your email address so we can reply." }, { status: 400 });
   if (message.length < 10) return NextResponse.json({ error: "Please tell us a little more (at least 10 characters)." }, { status: 400 });
+
+  // Signed-in students don't get the "I'm not a robot" box.
+  if (!student) {
+    const robot = await captchaError("contact", body?.captcha, clientAddress(request.headers));
+    if (robot) return NextResponse.json({ error: robot }, { status: 400 });
+  }
 
   countAttempt(rules);
   const saved = await prisma.contactMessage.create({

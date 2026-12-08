@@ -7,8 +7,11 @@ import { markCompleted } from "@/components/labs/progress-store";
 import { playSound } from "@/components/ui/sounds";
 
 const MONO = {
-  fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
+
+/** The flag box's input, so the "lab complete" card can send the student to it. */
+export const FLAG_INPUT_ID = "lab-flag-input";
 
 type Reveal =
   | { state: "locked" }
@@ -33,6 +36,8 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
   const [flagInput, setFlagInput] = useState("");
   const [flagResult, setFlagResult] = useState<FlagResult>("idle");
   const [copied, setCopied] = useState(false);
+  // The "lab complete" card over the terminal; closed by the student, shown again after a reset.
+  const [cardClosed, setCardClosed] = useState(false);
 
   /** Call after every console change: asks for the flag once every task passes. */
   function maybeRequest(lab: Lab) {
@@ -103,14 +108,40 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
 
   function reset() {
     setReveal({ state: "locked" });
+    setCardClosed(false);
   }
 
-  return { reveal, flagInput, setFlagInput, flagResult, setFlagResult, copied, maybeRequest, submitFlag, copyFlag, reset };
+  /** Close the card and put the cursor in the flag box (below the lab instructions). */
+  function goToFlagBox() {
+    setCardClosed(true);
+    requestAnimationFrame(() => {
+      const input = document.getElementById(FLAG_INPUT_ID) as HTMLInputElement | null;
+      input?.scrollIntoView({ behavior: "smooth", block: "center" });
+      input?.focus({ preventScroll: true });
+    });
+  }
+
+  const showCard = reveal.state === "revealed" && !cardClosed && flagResult !== "correct";
+
+  return {
+    reveal,
+    flagInput,
+    setFlagInput,
+    flagResult,
+    setFlagResult,
+    copied,
+    maybeRequest,
+    submitFlag,
+    copyFlag,
+    reset,
+    showCard,
+    closeCard: () => setCardClosed(true),
+    goToFlagBox,
+  };
 }
 
 export type LabFlag = ReturnType<typeof useLabFlag>;
 
-/** The flag bar shown directly above the lab terminal. */
 /**
  * Plays a chime when the student's own commands complete a task. Progress that
  * appears right after the page opens is restored work, so it stays quiet.
@@ -126,72 +157,122 @@ function useTaskSounds(doneCount: number, taskCount: number) {
   }, [doneCount, taskCount]);
 }
 
+/**
+ * Where the student hands in the flag: at the bottom of the lab instructions.
+ * The flag itself is shown on the "lab complete" card over the terminal.
+ */
 export function LabFlagPanel({ flag, doneCount, taskCount }: { flag: LabFlag; doneCount: number; taskCount: number }) {
   const { reveal, flagInput, setFlagInput, flagResult, setFlagResult, copied, submitFlag, copyFlag } = flag;
   useTaskSounds(doneCount, taskCount);
+  const done = flagResult === "correct";
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#111a17] p-4 text-white shadow-xl">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[10px] font-semibold tracking-widest text-emerald-400">CAPTURE THE FLAG</p>
-        <span className="text-[11px] text-white/50">
-          {flagResult === "correct" ? "Lab completed" : `${doneCount}/${taskCount} tasks complete`}
-        </span>
+    <section className={`rounded-lg border bg-surface p-5 ${done ? "border-emerald-500/50" : "border-border"}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg">Submit your flag</h2>
+        <span className="font-mono text-[11px] text-muted">{done ? "lab completed" : `${doneCount}/${taskCount} tasks`}</span>
       </div>
+      <p className="mt-1 text-xs leading-5 text-muted">
+        {done
+          ? "Flag accepted. This lab is marked as complete."
+          : reveal.state === "revealed"
+            ? "Every task passes. Paste the flag from the terminal here."
+            : "Finish every task and the terminal gives you a flag. Paste it here to complete the lab."}
+      </p>
 
-      {reveal.state === "revealed" && (
-        <div className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-          <p className="text-xs font-semibold text-emerald-300">Lab complete — your flag</p>
-          <div className="mt-2 flex items-center gap-2">
-            <code style={MONO} className="min-w-0 flex-1 break-all text-xs text-emerald-200">
-              {reveal.flag}
-            </code>
-            <button
-              type="button"
-              onClick={() => copyFlag(reveal.flag)}
-              className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-emerald-400"
-            >
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
-        </div>
+      {reveal.state === "revealed" && !done && (
+        <p className="mt-3 flex items-center gap-2 text-xs">
+          <code style={MONO} className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-foreground">
+            {reveal.flag}
+          </code>
+          <button type="button" onClick={() => copyFlag(reveal.flag)} className="text-link shrink-0">
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </p>
       )}
-      {reveal.state === "checking" && <p className="mt-3 text-xs text-white/50">Verifying your network…</p>}
-      {reveal.state === "failed" && <p className="mt-3 text-xs text-amber-300">{reveal.message}</p>}
+      {reveal.state === "checking" && <p className="mt-3 text-xs text-muted">Checking your network…</p>}
+      {reveal.state === "failed" && <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">{reveal.message}</p>}
 
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submitFlag();
-        }}
-      >
-        <input
-          value={flagInput}
-          onChange={(event) => {
-            setFlagInput(event.target.value);
-            if (flagResult !== "checking") setFlagResult("idle");
+      {!done && (
+        <form
+          className="mt-4 flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submitFlag();
           }}
-          placeholder="PASSPATH{...}"
-          spellCheck={false}
-          autoComplete="off"
-          aria-label="Flag"
-          style={MONO}
-          className={`min-w-0 flex-1 rounded-lg border bg-black/30 px-3 py-2 text-xs text-white outline-none transition placeholder:text-white/30 focus:border-emerald-500 ${
-            flagResult === "correct" ? "border-emerald-500" : flagResult === "wrong" ? "border-red-400" : "border-white/15"
-          }`}
-        />
-        <button
-          type="submit"
-          disabled={!flagInput.trim() || flagResult === "checking" || flagResult === "correct"}
-          className="shrink-0 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {flagResult === "checking" ? "Checking…" : "Submit flag"}
-        </button>
-      </form>
-      {flagResult === "correct" && <p className="mt-2 text-xs font-semibold text-emerald-300">✓ Flag accepted — lab completed</p>}
-      {flagResult === "wrong" && <p className="mt-2 text-xs text-red-400">Incorrect flag. Check it and try again.</p>}
-      {flagResult === "error" && <p className="mt-2 text-xs text-red-400">Could not check the flag. Try again.</p>}
+          <input
+            id={FLAG_INPUT_ID}
+            value={flagInput}
+            onChange={(event) => {
+              setFlagInput(event.target.value);
+              if (flagResult !== "checking") setFlagResult("idle");
+            }}
+            placeholder="PASSPATH{...}"
+            spellCheck={false}
+            autoComplete="off"
+            aria-label="Flag"
+            style={MONO}
+            className={`min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm outline-none transition placeholder:text-muted/60 focus:border-emerald-500 ${
+              flagResult === "wrong" ? "border-red-400" : "border-border"
+            }`}
+          />
+          <button
+            type="submit"
+            disabled={!flagInput.trim() || flagResult === "checking"}
+            className="shrink-0 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {flagResult === "checking" ? "Checking…" : "Submit"}
+          </button>
+        </form>
+      )}
+      {done && <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400">✓ Lab completed</p>}
+      {flagResult === "wrong" && <p className="mt-2 text-xs text-red-500">That flag isn&apos;t right. Check it and try again.</p>}
+      {flagResult === "error" && <p className="mt-2 text-xs text-red-500">Couldn&apos;t check the flag. Try again.</p>}
     </section>
+  );
+}
+
+/** Shown in the middle of the blurred terminal once every task passes, like the Start lab card. */
+export function LabCompleteCard({ flag, title }: { flag: LabFlag; title: string }) {
+  const { reveal, copied, copyFlag, goToFlagBox, closeCard } = flag;
+  if (reveal.state !== "revealed") return null;
+  return (
+    <div role="dialog" aria-label="Lab complete" className="w-full max-w-sm rounded-lg border border-emerald-500/40 bg-[#111a17]/95 p-6 text-center shadow-2xl">
+      <span aria-hidden className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-xl font-bold text-black">
+        ✓
+      </span>
+      <h3 className="mt-4 font-display text-2xl text-white">Lab complete</h3>
+      <p className="mt-1 text-xs leading-5 text-white/60">Every task in &ldquo;{title}&rdquo; passes. Here&apos;s your flag:</p>
+      <div className="mt-4 flex items-center gap-2 rounded-md border border-white/10 bg-black/40 p-2 text-left">
+        <code style={MONO} className="min-w-0 flex-1 break-all px-1 text-xs text-emerald-200">
+          {reveal.flag}
+        </code>
+        <button
+          type="button"
+          onClick={() => copyFlag(reveal.flag)}
+          className="shrink-0 rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-emerald-400"
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <p className="mt-4 text-[11px] leading-5 text-white/50">Paste it in &ldquo;Submit your flag&rdquo; at the bottom of the lab instructions.</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <button
+          type="button"
+          onClick={goToFlagBox}
+          className="rounded-md bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
+        >
+          Go to the flag box
+        </button>
+        <button
+          type="button"
+          onClick={closeCard}
+          className="rounded-md border border-white/15 px-4 py-2.5 text-sm text-white/70 transition hover:border-white/40 hover:text-white"
+        >
+          Keep exploring
+        </button>
+      </div>
+    </div>
   );
 }

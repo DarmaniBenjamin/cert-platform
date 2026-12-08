@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { usePathname, useRouter } from "next/navigation";
-import { VerifyBanner } from "@/components/student/account-forms";
 import { HelpButton } from "@/components/student/help-button";
 import type { BillingNotice } from "@/lib/billing/access";
 import { NavMenu } from "@/components/ui/nav-menu";
@@ -12,6 +11,7 @@ const under = (pathname: string, base: string) => pathname === base || pathname.
 
 /** Each item is active on its own pages and on the related pages outside /dashboard. */
 const items: { href: string; label: string; match: (pathname: string) => boolean }[] = [
+  { href: "/", label: "Home", match: () => false },
   { href: "/dashboard", label: "Overview", match: (path) => path === "/dashboard" },
   { href: "/dashboard/courses", label: "Courses", match: (path) => under(path, "/dashboard/courses") || (under(path, "/courses") && !path.includes("/assessments")) },
   { href: "/dashboard/labs", label: "Labs", match: (path) => under(path, "/dashboard/labs") || under(path, "/labs") || under(path, "/drills") },
@@ -21,9 +21,9 @@ const items: { href: string; label: string; match: (pathname: string) => boolean
   { href: "/contact", label: "Help & contact", match: (path) => path === "/contact" },
 ];
 
-type ShellProps = { name: string; email: string; emailVerified: boolean; billing?: BillingNotice | null; children: React.ReactNode };
+type ShellProps = { name: string; emailVerified: boolean; billing?: BillingNotice | null; children: React.ReactNode };
 
-export function StudentShell({ name, email, emailVerified, billing = null, children }: ShellProps) {
+export function StudentShell({ name, emailVerified, billing = null, children }: ShellProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -38,14 +38,13 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 shadow-sm backdrop-blur-2xl">
-        <div className="mx-auto grid max-w-[1500px] grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
-          <Link href="/dashboard" aria-label="PassPath dashboard" className="inline-flex min-w-0 items-center justify-self-start text-xl font-black tracking-tight sm:text-2xl">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1500px] items-stretch justify-between gap-x-4 px-4 sm:px-8">
+          <Link href="/dashboard" aria-label="PassPath dashboard" className="inline-flex min-w-0 items-center py-3.5 text-xl sm:text-[1.4rem]">
             <Logo />
-            <span className="ml-2 hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-muted xl:inline">Learn</span>
           </Link>
 
-          <nav aria-label="Student navigation" className="hidden items-center gap-1 rounded-full border border-border bg-surface p-1.5 lg:col-start-2 lg:flex">
+          <nav aria-label="Student navigation" className="hidden items-stretch gap-6 text-sm lg:flex xl:gap-8">
             {items.filter(({ href }) => href !== "/dashboard/account" && href !== "/contact").map(({ href, label, match }) => {
               const active = match(pathname);
 
@@ -54,10 +53,8 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-emerald-500 text-[#04130d] shadow-md shadow-emerald-500/20"
-                      : "text-muted hover:bg-surface-secondary hover:text-foreground"
+                  className={`-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 transition-colors ${
+                    active ? "border-emerald-500 font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
                   }`}
                 >
                   {label}
@@ -66,25 +63,27 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
             })}
           </nav>
 
-          <div className="flex min-w-0 items-center justify-self-end gap-2 sm:gap-3 lg:col-start-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
-              href="/dashboard/account"
-              aria-label="Your account"
+              href={emailVerified ? "/dashboard/account" : "/dashboard/account#confirm-email"}
+              aria-label={emailVerified ? "Your account" : "Your account (email not confirmed yet)"}
               aria-current={pathname === "/dashboard/account" ? "page" : undefined}
               className="group flex min-w-0 items-center gap-2 rounded-full sm:gap-3"
             >
               <span className="hidden min-w-0 text-right sm:block">
                 <span className="block max-w-36 truncate text-sm font-semibold group-hover:text-emerald-500">{name}</span>
-                <span className="block text-[10px] uppercase tracking-widest text-muted">Account</span>
+                <span className="block text-[11px] text-muted">Your account</span>
               </span>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/10 text-sm font-bold text-emerald-500 group-hover:border-emerald-400">
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface font-display text-base font-semibold text-emerald-700 group-hover:border-emerald-500 dark:text-emerald-400">
                 {name.trim().charAt(0).toUpperCase() || "S"}
+                {/* A small reminder until the email address is confirmed (the form is on Overview and Account). */}
+                {!emailVerified && <span title="Confirm your email" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-background bg-amber-500" />}
               </span>
             </Link>
             <button
               type="button"
               onClick={logout}
-              className="hidden shrink-0 rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/40 hover:text-red-500 sm:block"
+              className="hidden shrink-0 rounded-md px-2 py-2 text-xs font-medium text-muted underline-offset-4 transition hover:text-red-500 hover:underline sm:block"
             >
               Log out
             </button>
@@ -95,7 +94,7 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
                 <button
                   type="button"
                   onClick={logout}
-                  className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/40 hover:text-red-500"
+                  className="rounded-md border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/40 hover:text-red-500"
                 >
                   Log out
                 </button>
@@ -106,17 +105,16 @@ export function StudentShell({ name, email, emailVerified, billing = null, child
       </header>
 
       <main className="mx-auto min-w-0 max-w-[1500px] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
-        {!emailVerified && <VerifyBanner email={email} />}
         {billing && pathname !== "/dashboard/billing" && (
           <div
-            className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
+            className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border-l-4 px-4 py-3 text-sm ${
               billing.tone === "warn"
-                ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300"
-                : "border-emerald-500/25 bg-emerald-500/5 text-foreground"
+                ? "border-red-500 bg-red-500/10 text-red-700 dark:text-red-300"
+                : "border-emerald-500 bg-emerald-500/5 text-foreground"
             }`}
           >
             <span className="min-w-0">{billing.text}</span>
-            <Link href="/dashboard/billing" className="shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
+            <Link href="/dashboard/billing" className="shrink-0 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
               {billing.cta}
             </Link>
           </div>

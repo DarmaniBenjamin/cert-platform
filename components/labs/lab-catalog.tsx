@@ -54,7 +54,7 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: Catal
             key={item}
             type="button"
             onClick={() => setLevel(item)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-md px-4 py-1.5 text-xs font-semibold transition ${
               level === item ? "bg-emerald-500 text-black" : "border border-border text-muted hover:border-emerald-500/50"
             }`}
           >
@@ -67,7 +67,7 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: Catal
             key={item}
             type="button"
             onClick={() => setTopic(item)}
-            className={`rounded-full px-4 py-1.5 text-xs transition ${
+            className={`rounded-md px-4 py-1.5 text-xs transition ${
               topic === item ? "bg-foreground text-background" : "border border-border text-muted hover:border-emerald-500/50"
             }`}
           >
@@ -94,13 +94,13 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: Catal
                   {lab.level} · {lab.topic.toUpperCase()}
                 </span>
                 {done ? (
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
                     ✓ COMPLETED
                   </span>
                 ) : locked ? (
                   <span className="text-[11px] text-muted" aria-label="Locked">🔒</span>
                 ) : freeIds.includes(lab.id) ? (
-                  <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                  <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
                     FREE TRIAL
                   </span>
                 ) : null}

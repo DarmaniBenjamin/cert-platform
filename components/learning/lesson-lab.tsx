@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
 import type { LabSpec } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
-import { LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
+import { LabCompleteCard, LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
 import { labStateKey, useStored, writeStored } from "@/components/learning/lesson-store";
 
 export type SavedLab = { snapshot: LabSnapshot; savedAt: number };
@@ -187,8 +187,16 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
           {new Date(saved.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} will be restored when you start the lab.
         </p>
       )}
+      <LabConsole
+        key={consoleKey}
+        lab={lab}
+        onChange={onChange}
+        started={started}
+        onStart={start}
+        onReset={reset}
+        overlay={flag.showCard ? <LabCompleteCard flag={flag} title={lab.spec.title} /> : null}
+      />
       <LabFlagPanel flag={flag} doneCount={progress.filter(Boolean).length} taskCount={progress.length} />
-      <LabConsole key={consoleKey} lab={lab} onChange={onChange} started={started} onStart={start} onReset={reset} />
     </div>
   );
 }

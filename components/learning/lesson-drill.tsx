@@ -5,7 +5,7 @@ import { drillQuestion, isCorrect, type Question } from "@/lib/drills/questions"
 import { playSound } from "@/components/ui/sounds";
 
 const MONO = {
-  fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
 /**

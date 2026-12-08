@@ -3,15 +3,34 @@
 import { useState } from "react";
 import { CONTACT_KINDS, type ContactKind } from "@/lib/contact";
 import { FormStatus, buttonClass, inputClass, useJsonForm } from "@/components/student/form-kit";
+import { Recaptcha } from "@/components/ui/recaptcha";
 
 /** The Contact page form. A signed-in student's name and email are filled in and can't be changed here. */
-export function ContactForm({ kind: startKind, page, student }: { kind: ContactKind; page: string; student: { name: string; email: string } | null }) {
+export function ContactForm({
+  kind: startKind,
+  page,
+  student,
+  captcha = null,
+}: {
+  kind: ContactKind;
+  page: string;
+  student: { name: string; email: string } | null;
+  captcha?: string | null;
+}) {
   const [kind, setKind] = useState<ContactKind>(startKind);
   const [sent, setSent] = useState(false);
-  const form = useJsonForm("/api/contact", "POST", (_data, element) => {
-    element.reset();
-    setSent(true);
-  });
+  const [token, setToken] = useState("");
+  const [resetCaptcha, setResetCaptcha] = useState(0);
+  const form = useJsonForm(
+    "/api/contact",
+    "POST",
+    (_data, element) => {
+      element.reset();
+      setToken("");
+      setSent(true);
+    },
+    () => setResetCaptcha((n) => n + 1)
+  );
 
   if (sent) {
     return (
@@ -29,8 +48,14 @@ export function ContactForm({ kind: startKind, page, student }: { kind: ContactK
   return (
     <form
       onSubmit={(event) => {
+        if (captcha && !token) {
+          event.preventDefault();
+          form.setError("Tick the “I'm not a robot” box first.");
+          return;
+        }
         const data = new FormData(event.currentTarget);
         form.submit(event, {
+          captcha: token,
           kind,
           name: data.get("name"),
           email: data.get("email"),
@@ -103,6 +128,7 @@ export function ContactForm({ kind: startKind, page, student }: { kind: ContactK
         </label>
       </div>
 
+      {captcha && <Recaptcha siteKey={captcha} onChange={setToken} resetKey={resetCaptcha} />}
       <FormStatus error={form.error} message="" />
       <button disabled={form.busy} className={`${buttonClass} sm:w-auto sm:px-8`}>
         {form.busy ? "Sending…" : "Send message"}

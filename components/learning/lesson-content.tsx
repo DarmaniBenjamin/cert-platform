@@ -7,7 +7,7 @@ import { playSound } from "@/components/ui/sounds";
 import { LessonDrill } from "@/components/learning/lesson-drill";
 
 const MONO = {
-  fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
 /** Ids of knowledge checks the server has marked correct. */
@@ -260,7 +260,7 @@ export function TaskCard({ index, lab }: { index: number; lab: LessonLabView }) 
             <p className={`text-sm font-semibold ${done ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
               Lab task {index + 1}: {task.title}
             </p>
-            {optional && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted">Optional</span>}
+            {optional && <span className="rounded-md border border-border px-2 py-0.5 text-[10px] text-muted">Optional</span>}
           </div>
           <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
           <p className="mt-2 text-[11px] text-muted">

@@ -69,7 +69,7 @@ export default async function AdminStudentsPage({ searchParams }: Props) {
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">
+          <p className="kicker">
             Admin management
           </p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight">Students</h1>

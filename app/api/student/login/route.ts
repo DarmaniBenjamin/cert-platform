@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createStudentSession, verifyPassword } from "@/lib/student-auth";
 import { clientAddress, isHttps } from "@/lib/request-security";
+import { captchaError } from "@/lib/recaptcha";
 import { clearAttempts, countAttempt, isLimited, minutesLeft, type Rule } from "@/lib/rate-limit";
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -24,6 +25,8 @@ export async function POST(request: Request) {
     );
   }
   if (!email || !password) return NextResponse.json({ error: "Enter your email and password." }, { status: 400 });
+  const robot = await captchaError("login", body?.captcha, address);
+  if (robot) return NextResponse.json({ error: robot }, { status: 400 });
 
   try {
     const student = await prisma.student.findUnique({ where: { email } });

@@ -5,29 +5,12 @@ import { requireAdminPage } from "@/lib/admin-auth";
 
 export const instant = false;
 
-function StatCard({
-  label,
-  value,
-  detail,
-  icon,
-}: {
-  label: string;
-  value: number;
-  detail: string;
-  icon: string;
-}) {
+function Stat({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (
-    <div className="group rounded-2xl border border-border bg-surface p-5 transition duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:shadow-xl hover:shadow-emerald-950/5 sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">{label}</p>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{value.toLocaleString()}</p>
-          <p className="mt-2 text-xs text-muted">{detail}</p>
-        </div>
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-lg text-emerald-500 transition group-hover:scale-110">
-          {icon}
-        </span>
-      </div>
+    <div className="bg-background px-1 py-5 sm:px-5">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-1 font-display text-3xl tabular-nums">{value.toLocaleString()}</dd>
+      <dd className="mt-1 text-xs text-muted">{detail}</dd>
     </div>
   );
 }
@@ -97,71 +80,45 @@ export default async function AdminDashboardPage() {
   return (
     <main className="min-h-screen">
       <div className="mx-auto max-w-[1600px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
-        <section className="relative isolate overflow-hidden rounded-[2rem] border border-emerald-400/20 bg-gradient-to-br from-[#09251b] via-[#0d3024] to-[#102b32] px-6 py-9 text-white shadow-2xl shadow-emerald-950/10 sm:px-9 sm:py-11">
-          <div className="pointer-events-none absolute -right-20 -top-32 -z-10 h-80 w-80 rounded-full bg-emerald-400/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-40 right-1/3 -z-10 h-80 w-80 rounded-full bg-cyan-400/10 blur-3xl" />
-
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-white/5 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Administration workspace
-              </div>
-              <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
-                Platform overview<span className="text-emerald-300">.</span>
-              </h1>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-emerald-50/70 sm:text-base">
-                Manage your certification programs, monitor student activity and keep the PassPath learning experience moving.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/admin/courses/new"
-                className="rounded-full bg-emerald-400 px-5 py-3 text-sm font-bold text-[#062016] transition hover:-translate-y-0.5 hover:bg-emerald-300"
-              >
-                + Create course
-              </Link>
-              <Link
-                href="/admin/students"
-                className="rounded-full border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
-              >
-                View students ↗
-              </Link>
-            </div>
+        <section className="flex flex-col justify-between gap-6 border-b border-border pb-8 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <p className="kicker">Admin</p>
+            <h1 className="mt-4 text-4xl sm:text-5xl">Overview</h1>
+            <p className="mt-3 text-[15px] leading-7 text-muted">
+              {studentCount.toLocaleString()} students, {publishedCount.toLocaleString()} published course{publishedCount === 1 ? "" : "s"} and{" "}
+              {enrollmentCount.toLocaleString()} enrolments so far.
+            </p>
           </div>
-
-          <div className="mt-9 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/10 pt-5 text-xs text-emerald-50/60">
-            <span>{studentCount.toLocaleString()} registered students</span>
-            <span>{publishedCount.toLocaleString()} published programs</span>
-            <span>{enrollmentCount.toLocaleString()} course enrollments</span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link
+              href="/admin/courses/new"
+              className="rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.3)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.3)]"
+            >
+              + New course
+            </Link>
+            <Link href="/admin/students" className="text-link text-sm">
+              Students
+            </Link>
+            <Link href="/admin/messages" className="text-link text-sm">
+              Messages
+            </Link>
           </div>
         </section>
 
-        <section className="mt-8">
-          <div className="mb-4 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-500">Platform activity</p>
-              <h2 className="mt-2 text-xl font-semibold tracking-tight">At a glance</h2>
-            </div>
-            <span className="text-xs text-muted">Live database totals</span>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Students" value={studentCount} detail="Registered accounts" icon="♙" />
-            <StatCard label="Courses" value={courseCount} detail={`${publishedCount} published · ${draftCount} drafts`} icon="▤" />
-            <StatCard label="Enrollments" value={enrollmentCount} detail="Student course registrations" icon="◎" />
-            <StatCard label="Lesson completions" value={lessonCount} detail="Recorded lesson progress" icon="✓" />
-            <StatCard label="Lab completions" value={labCount} detail="Recorded practical lab progress" icon="⌘" />
-            <StatCard label="Assessment attempts" value={attemptCount} detail="Recorded exam and quiz attempts" icon="▦" />
-          </div>
-        </section>
+        <dl className="mt-8 grid grid-cols-2 gap-px border-y border-border bg-border md:grid-cols-3 xl:grid-cols-6">
+          <Stat label="Students" value={studentCount} detail="accounts" />
+          <Stat label="Courses" value={courseCount} detail={`${publishedCount} live · ${draftCount} draft${draftCount === 1 ? "" : "s"}`} />
+          <Stat label="Enrolments" value={enrollmentCount} detail="student × course" />
+          <Stat label="Lessons done" value={lessonCount} detail="all students" />
+          <Stat label="Labs done" value={labCount} detail="all students" />
+          <Stat label="Exam attempts" value={attemptCount} detail="quizzes and exams" />
+        </dl>
 
         <div className="mt-10 grid gap-6 xl:grid-cols-[1.35fr_0.85fr]">
-          <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+          <section className="overflow-hidden rounded-lg border border-border bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-5 sm:px-6">
               <div>
-                <h2 className="font-semibold">Recently added courses</h2>
+                <h2 className="text-xl">Recently added courses</h2>
                 <p className="mt-1 text-xs text-muted">Your latest certification programs</p>
               </div>
               <Link href="/admin/courses" className="text-xs font-semibold text-emerald-600 transition hover:text-emerald-500 dark:text-emerald-400">
@@ -173,7 +130,7 @@ export default async function AdminDashboardPage() {
               <div className="px-6 py-14 text-center">
                 <p className="font-semibold">No courses created yet</p>
                 <p className="mt-2 text-sm text-muted">Create a course to start building your catalog.</p>
-                <Link href="/admin/courses/new" className="mt-5 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
+                <Link href="/admin/courses/new" className="mt-5 inline-flex rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">
                   Create first course
                 </Link>
               </div>
@@ -209,10 +166,10 @@ export default async function AdminDashboardPage() {
             )}
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+          <section className="overflow-hidden rounded-lg border border-border bg-surface">
             <div className="flex items-center justify-between border-b border-border px-5 py-5 sm:px-6">
               <div>
-                <h2 className="font-semibold">New students</h2>
+                <h2 className="text-xl">New students</h2>
                 <p className="mt-1 text-xs text-muted">Recently registered accounts</p>
               </div>
               <Link href="/admin/students" className="text-xs font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
@@ -226,7 +183,7 @@ export default async function AdminDashboardPage() {
               <div className="divide-y divide-border">
                 {recentStudents.map((student) => (
                   <div key={student.id} className="flex items-center gap-3 px-5 py-4 sm:px-6">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border font-display text-base font-semibold text-emerald-700 dark:text-emerald-400">
                       {student.name.trim().charAt(0).toUpperCase() || "S"}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -243,10 +200,10 @@ export default async function AdminDashboardPage() {
           </section>
         </div>
 
-        <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-surface">
+        <section className="mt-6 overflow-hidden rounded-lg border border-border bg-surface">
           <div className="flex items-center justify-between border-b border-border px-5 py-5 sm:px-6">
             <div>
-              <h2 className="font-semibold">Recent assessment activity</h2>
+              <h2 className="text-xl">Recent assessment activity</h2>
               <p className="mt-1 text-xs text-muted">Latest recorded student attempts</p>
             </div>
           </div>
@@ -292,31 +249,14 @@ export default async function AdminDashboardPage() {
           )}
         </section>
 
-        <section className="mt-8">
-          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">Quick access</p>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Link href="/admin/courses" className="rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-emerald-400/40">
-              <span className="text-xl text-emerald-500">▤</span>
-              <p className="mt-3 font-semibold">Course management</p>
-              <p className="mt-1 text-xs text-muted">Edit programs and learning content</p>
-            </Link>
-            <Link href="/admin/labs" className="rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-emerald-400/40">
-              <span className="text-xl text-emerald-500">⌘</span>
-              <p className="mt-3 font-semibold">Interactive labs</p>
-              <p className="mt-1 text-xs text-muted">Manage practical learning labs</p>
-            </Link>
-            <Link href="/admin/students" className="rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-emerald-400/40">
-              <span className="text-xl text-emerald-500">♙</span>
-              <p className="mt-3 font-semibold">Student accounts</p>
-              <p className="mt-1 text-xs text-muted">Review registrations and activity</p>
-            </Link>
-            <Link href="/admin/courses/new" className="rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-emerald-400/40">
-              <span className="text-xl text-emerald-500">＋</span>
-              <p className="mt-3 font-semibold">Create a course</p>
-              <p className="mt-1 text-xs text-muted">Add another certification program</p>
-            </Link>
-          </div>
-        </section>
+        <nav aria-label="Shortcuts" className="mt-10 flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-6 text-sm">
+          <span className="text-muted">Jump to:</span>
+          <Link href="/admin/courses" className="text-link">Courses</Link>
+          <Link href="/admin/labs" className="text-link">Labs</Link>
+          <Link href="/admin/import" className="text-link">Import a course</Link>
+          <Link href="/admin/billing" className="text-link">Billing</Link>
+          <Link href="/admin/settings" className="text-link">Settings</Link>
+        </nav>
       </div>
     </main>
   );

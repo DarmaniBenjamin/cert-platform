@@ -170,7 +170,7 @@ export function ModuleManager({
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+            className="w-full rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
           >
             {saving ? "Saving..." : "Create module"}
           </button>
@@ -221,10 +221,10 @@ export function ModuleManager({
                           onChange={(event) => setEditDescription(event.target.value)}
                         />
                         <div className="flex gap-2">
-                          <button type="button" disabled={busyId === module.id} onClick={() => saveEdit(module.id)} className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+                          <button type="button" disabled={busyId === module.id} onClick={() => saveEdit(module.id)} className="rounded-md bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
                             Save
                           </button>
-                          <button type="button" onClick={() => setEditingId(null)} className="rounded-full border border-border px-4 py-1.5 text-xs">
+                          <button type="button" onClick={() => setEditingId(null)} className="rounded-md border border-border px-4 py-1.5 text-xs">
                             Cancel
                           </button>
                         </div>

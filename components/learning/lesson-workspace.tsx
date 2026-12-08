@@ -247,7 +247,7 @@ export function LessonWorkspace({
             {!previewMode && (
               <Link
                 href={`/courses/${courseSlug}/assessments`}
-                className="rounded-full border border-border px-3 py-2 text-xs font-medium transition hover:border-emerald-500/40 sm:px-4"
+                className="rounded-md border border-border px-3 py-2 text-xs font-medium transition hover:border-emerald-500/40 sm:px-4"
               >
                 <span className="sm:hidden">Quizzes</span>
                 <span className="hidden sm:inline">Assessments & Practice</span>
@@ -259,7 +259,7 @@ export function LessonWorkspace({
               onClick={() => setSidebarOpen(!sidebarOpen)}
               aria-expanded={sidebarOpen}
               aria-controls="lesson-list"
-              className={`inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-medium sm:px-4 ${hasLab ? "" : "lg:hidden"}`}
+              className={`inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium sm:px-4 ${hasLab ? "" : "lg:hidden"}`}
             >
               <span aria-hidden className="flex w-3.5 flex-col gap-[3px] lg:hidden">
                 <span className="h-[1.5px] rounded bg-current" />
@@ -444,7 +444,7 @@ export function LessonWorkspace({
                   type="button"
                   onClick={goToNextLesson}
                   disabled={isLastLesson}
-                  className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-medium transition hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-md border border-border bg-surface px-6 py-3 text-sm font-medium transition hover:border-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next lesson →
                 </button>
@@ -459,7 +459,7 @@ export function LessonWorkspace({
                 header={
                   <>
                     <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-                      <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
+                      <span className="rounded-md border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
                         LESSON {String(currentLesson.position || selectedLesson + 1).padStart(2, "0")}
                       </span>
                       <span className="text-xs text-muted">
@@ -499,7 +499,7 @@ export function LessonWorkspace({
                       <button
                         type="button"
                         onClick={() => finishLesson(progress)}
-                        className="w-full shrink-0 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
+                        className="w-full shrink-0 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
                       >
                         {isCompleted ? (nextLocation ? "Continue →" : "Finish course") : "Complete lesson ✓"}
                       </button>

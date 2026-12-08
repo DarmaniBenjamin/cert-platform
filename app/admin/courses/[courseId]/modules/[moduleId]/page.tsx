@@ -43,7 +43,7 @@ export default async function AdminModuleDetailPage({
         </Link>
 
         <div className="mt-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">
+          <p className="kicker">
             Module editor
           </p>
 

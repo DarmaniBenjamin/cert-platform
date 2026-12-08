@@ -204,14 +204,14 @@ export function AssessmentRunner({
 
           <Link
             href={`/courses/${slug}/assessments`}
-            className="mt-5 inline-flex rounded-full border border-border px-6 py-3 text-sm font-medium hover:border-emerald-500/40"
+            className="mt-5 inline-flex rounded-md border border-border px-6 py-3 text-sm font-medium hover:border-emerald-500/40"
           >
             Return to assessments
           </Link>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-8 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+            className="mt-8 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
           >
             Try again
           </button>
@@ -293,7 +293,7 @@ export function AssessmentRunner({
               type="button"
               onClick={submitAssessment}
               disabled={submitting || Object.keys(answers).length !== assessment.questions.length}
-              className="rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "Submitting..." : "Submit assessment"}
             </button>

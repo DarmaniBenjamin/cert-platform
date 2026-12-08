@@ -20,7 +20,7 @@ export type Celebration = {
 const primary =
   "inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-[#04130d] shadow-lg shadow-emerald-500/20 transition hover:opacity-90 sm:w-auto";
 const secondary =
-  "inline-flex w-full items-center justify-center rounded-full border border-border bg-surface px-6 py-3.5 text-sm font-medium transition hover:border-emerald-500/40 sm:w-auto";
+  "inline-flex w-full items-center justify-center rounded-md border border-border bg-surface px-6 py-3.5 text-sm font-medium transition hover:border-emerald-500/40 sm:w-auto";
 
 /** Full-screen "well done, here's what's next" card shown when a lesson, module or course is finished. */
 export function CompletionOverlay({

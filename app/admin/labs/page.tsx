@@ -11,19 +11,15 @@ export default function AdminLabsPage() {
   return (
     <main className="min-h-screen">
       <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
-        <section className="relative isolate overflow-hidden rounded-3xl border border-emerald-500/20 bg-gradient-to-br from-[#08251b] via-[#0c3024] to-[#102b32] p-7 text-white sm:p-9">
-          <div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-300">Admin management</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Interactive labs</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-emerald-50/70">
-            Review the networking lab library, inspect each scenario and open a lab preview.
+        <section className="border-b border-border pb-8">
+          <p className="kicker">Admin</p>
+          <h1 className="mt-4 text-4xl sm:text-5xl">Labs</h1>
+          <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
+            The simulator lab library. Open any lab to see its scenario and try it as a student would.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3 text-xs">
-            <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2">{LABS.length} total labs</span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2">{ccnaCount} CCNA</span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2">{ccnpCount} CCNP</span>
-            <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2">{topics.length} topics</span>
-          </div>
+          <p className="mt-5 font-mono text-xs text-muted">
+            {LABS.length} labs · {ccnaCount} CCNA · {ccnpCount} CCNP · {topics.length} topics
+          </p>
         </section>
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -36,7 +32,7 @@ export default function AdminLabsPage() {
 
         <section className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {LABS.map((lab) => (
-            <article key={lab.id} className="flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 transition duration-200 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-xl">
+            <article key={lab.id} className="flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 transition duration-200 hover:border-emerald-500/50">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
                   {lab.level} · {lab.topic}

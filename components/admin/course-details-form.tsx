@@ -74,7 +74,7 @@ export function CourseDetailsForm({ courseId, initial }: { courseId: string; ini
           <div className="flex flex-col gap-3 sm:col-span-2">
             {state.error && <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{state.error}</p>}
             {state.message && <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">{state.message}</p>}
-            <button type="submit" disabled={state.busy} className="self-start rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">
+            <button type="submit" disabled={state.busy} className="self-start rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50">
               {state.busy ? "Saving…" : "Save course details"}
             </button>
           </div>

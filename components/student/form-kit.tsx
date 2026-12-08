@@ -11,7 +11,7 @@ type Result = { message?: string; error?: string };
  * Submit a form as JSON and show the server's message. `onDone` runs after a
  * successful answer (for example to redirect).
  */
-export function useJsonForm(url: string, method = "POST", onDone?: (data: Result, form: HTMLFormElement) => void) {
+export function useJsonForm(url: string, method = "POST", onDone?: (data: Result, form: HTMLFormElement) => void, onFail?: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -30,12 +30,13 @@ export function useJsonForm(url: string, method = "POST", onDone?: (data: Result
       onDone?.(data, form);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      onFail?.();
     } finally {
       setBusy(false);
     }
   }
 
-  return { busy, error, message, submit };
+  return { busy, error, message, submit, setError };
 }
 
 export function FormStatus({ error, message }: { error: string; message: string }) {

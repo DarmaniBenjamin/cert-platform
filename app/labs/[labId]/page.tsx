@@ -42,7 +42,7 @@ export default async function LabPage({ params }: PageProps) {
   const student = await getStudent();
   if (!student) redirect("/login");
   return (
-    <StudentShell name={student.name} email={student.email} emailVerified={student.emailVerified} billing={billingNotice(await getAccess(student.id))}>
+    <StudentShell name={student.name} emailVerified={student.emailVerified} billing={billingNotice(await getAccess(student.id))}>
       <section className="mx-auto max-w-[1500px]">
         <Suspense fallback={<p className="py-20 text-center text-sm text-muted">Loading lab…</p>}>
           <LabContent params={params} studentId={student.id} />

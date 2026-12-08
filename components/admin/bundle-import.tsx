@@ -57,7 +57,7 @@ export function BundleImport() {
   return (
     <section className="mt-8 rounded-2xl border border-border bg-surface">
       <div className="border-b border-border px-6 py-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Course file</p>
+        <p className="kicker">Course file</p>
         <h2 className="mt-2 text-xl font-bold">Import a course file</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted">
           Use this to move a course to another server. Download the file from the course&apos;s page (&ldquo;Download course file&rdquo;) and choose it here.
@@ -75,7 +75,7 @@ export function BundleImport() {
             onChange={(event) => choose(event.target.files?.[0])}
             id="course-file"
           />
-          <label htmlFor="course-file" className="cursor-pointer rounded-full border border-border px-5 py-2.5 text-sm font-semibold transition hover:bg-background">
+          <label htmlFor="course-file" className="cursor-pointer rounded-md border border-border px-5 py-2.5 text-sm font-semibold transition hover:bg-background">
             {file ? "Choose another file" : "Choose a course file"}
           </label>
           {file && <span className="min-w-0 break-all text-sm text-muted">{file.name}</span>}
@@ -114,7 +114,7 @@ export function BundleImport() {
                 type="button"
                 disabled={busy}
                 onClick={() => file && send(file, true)}
-                className="mt-4 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
+                className="mt-4 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
               >
                 {busy ? "Importing…" : plan.courseExists ? "Update the course from this file" : "Import this course"}
               </button>

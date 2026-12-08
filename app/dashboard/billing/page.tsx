@@ -20,7 +20,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (!access.billingOn) {
     return (
       <div className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Billing</p>
+        <p className="kicker">Billing</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your plan</h1>
         <div className="mt-8 rounded-2xl border border-border bg-surface p-6">
           <h2 className="text-lg font-semibold">Everything is open</h2>
@@ -71,7 +71,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Billing</p>
+      <p className="kicker">Billing</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your plan</h1>
       <p className="mt-2 text-sm text-muted">One plan for every course, lab and exam on PassPath.</p>
       <div className="mt-8">

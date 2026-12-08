@@ -5,11 +5,11 @@ import Link from "next/link";
 import { Lab } from "@/lib/netsim/lab";
 import { findLab } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
-import { LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
+import { LabCompleteCard, LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
 import { SoundToggle } from "@/components/ui/sounds";
 
 const MONO = {
-  fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
 export function LabWorkspace({ labId }: { labId: string }) {
@@ -46,9 +46,9 @@ export function LabWorkspace({ labId }: { labId: string }) {
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-semibold tracking-widest">
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-600 dark:text-emerald-300">{spec.level}</span>
-            <span className="rounded-full border border-border px-2.5 py-1 text-muted">{spec.topic.toUpperCase()}</span>
-            <span className="rounded-full border border-border px-2.5 py-1 text-muted">{spec.difficulty.toUpperCase()}</span>
-            <span className="rounded-full border border-border px-2.5 py-1 text-muted">~{spec.minutes} MIN</span>
+            <span className="rounded-md border border-border px-2.5 py-1 text-muted">{spec.topic.toUpperCase()}</span>
+            <span className="rounded-md border border-border px-2.5 py-1 text-muted">{spec.difficulty.toUpperCase()}</span>
+            <span className="rounded-md border border-border px-2.5 py-1 text-muted">~{spec.minutes} MIN</span>
           </div>
           <h1 className="mt-4 text-2xl font-semibold tracking-tight">{spec.title}</h1>
           <p className="mt-3 text-sm leading-6 text-muted">{spec.scenario}</p>
@@ -56,7 +56,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
 
         <div className="rounded-2xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold tracking-widest text-emerald-500">TASKS</p>
+            <h2 className="text-lg">Tasks</h2>
             <span className="text-xs text-muted">
               {doneCount}/{progress.length} complete
             </span>
@@ -104,7 +104,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-5">
-          <p className="text-xs font-semibold tracking-widest text-emerald-500">TOPOLOGY</p>
+          <h2 className="text-lg">Topology</h2>
           <div style={MONO} className="mt-4 space-y-2 text-[11px] leading-5 text-muted">
             {lab.cabling().map((cable, index) => (
               <p key={index}>
@@ -131,11 +131,20 @@ export function LabWorkspace({ labId }: { labId: string }) {
               })}
           </div>
         </div>
+
+        <LabFlagPanel flag={flag} doneCount={doneCount} taskCount={progress.length} />
       </aside>
 
       <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
-        <LabFlagPanel flag={flag} doneCount={doneCount} taskCount={progress.length} />
-        <LabConsole key={labKey} lab={lab} onChange={refresh} started={started} onStart={() => setStarted(true)} onReset={reset} />
+        <LabConsole
+          key={labKey}
+          lab={lab}
+          onChange={refresh}
+          started={started}
+          onStart={() => setStarted(true)}
+          onReset={reset}
+          overlay={flag.showCard ? <LabCompleteCard flag={flag} title={spec.title} /> : null}
+        />
       </div>
     </div>
   );

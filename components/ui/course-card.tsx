@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 
 type CourseCardProps = {
@@ -8,40 +7,32 @@ type CourseCardProps = {
   level: string;
   description: string;
   href?: string;
+  /** Shown when known: how many modules and published lessons the course has. */
+  modules?: number;
+  lessons?: number;
 };
 
-export function CourseCard({
-  name,
-  fullName,
-  category,
-  level,
-  description,
-  href = "/courses",
-}: CourseCardProps) {
+export function CourseCard({ name, fullName, category, level, description, href = "/courses", modules, lessons }: CourseCardProps) {
+  const counts = [modules ? `${modules} module${modules === 1 ? "" : "s"}` : "", lessons ? `${lessons} lesson${lessons === 1 ? "" : "s"}` : ""].filter(Boolean);
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-5 transition sm:p-7 duration-300 hover:-translate-y-1 hover:border-emerald-400/40">
-      <div className="mb-6 flex items-center sm:mb-8 justify-between gap-3">
-        <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold tracking-wider text-emerald-600 dark:text-emerald-300">
-          {category}
-        </span>
-
-        <span className="text-xs text-muted">{level}</span>
-      </div>
-
-      <h3 className="text-2xl font-semibold text-foreground">{name}</h3>
-
-      <p className="mt-2 text-xs text-muted">{fullName}</p>
-
-      <p className="mt-4 line-clamp-5 flex-1 text-sm leading-7 text-muted sm:mt-5 sm:line-clamp-none">
-        {description}
+    <article className="group flex h-full flex-col border-t-2 border-foreground/80 pb-8 pt-5">
+      <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+        {category} <span className="mx-1 text-border">/</span> {level}
       </p>
 
-      <div className="mt-6 border-t border-border pt-5">
-        <Link
-          href={href}
-          className="text-sm font-medium text-emerald-600 transition hover:text-emerald-500 dark:text-emerald-300 dark:hover:text-emerald-200"
-        >
-          Explore program <span className="ml-1">→</span>
+      <h3 className="mt-3 font-display text-[1.75rem] font-medium leading-tight">
+        <Link href={href} className="decoration-emerald-500/60 decoration-2 underline-offset-4 transition group-hover:underline">
+          {name}
+        </Link>
+      </h3>
+      <p className="mt-1 text-sm text-muted">{fullName}</p>
+
+      <p className="mt-4 line-clamp-5 flex-1 text-[15px] leading-7 text-muted sm:line-clamp-none">{description}</p>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
+        {counts.length > 0 && <span className="font-mono text-xs text-muted">{counts.join(" · ")}</span>}
+        <Link href={href} className="font-medium text-emerald-700 transition hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300">
+          Open the course outline →
         </Link>
       </div>
     </article>

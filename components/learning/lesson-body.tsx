@@ -205,9 +205,9 @@ function LabBrief({ lesson, lab, labState }: { lesson: LessonData; lab: LessonLa
   return (
     <div className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold tracking-widest">
-        <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">HANDS-ON LAB</span>
-        <span className="rounded-full border border-border px-2.5 py-1 text-muted">{spec.level}</span>
-        <span className="rounded-full border border-border px-2.5 py-1 text-muted">~{spec.minutes} MIN</span>
+        <span className="rounded-md bg-emerald-500/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">HANDS-ON LAB</span>
+        <span className="rounded-md border border-border px-2.5 py-1 text-muted">{spec.level}</span>
+        <span className="rounded-md border border-border px-2.5 py-1 text-muted">~{spec.minutes} MIN</span>
       </div>
       <h2 className="mt-3 text-lg font-semibold">{spec.title}</h2>
       <p className="mt-2 text-sm leading-6 text-muted">{spec.scenario}</p>
@@ -257,7 +257,7 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
             role="tab"
             aria-selected={pane === item}
             onClick={() => setPane(item)}
-            className={`flex-1 rounded-full px-4 py-2 text-xs font-semibold transition ${
+            className={`flex-1 rounded-md px-4 py-2 text-xs font-semibold transition ${
               pane === item ? "bg-primary text-primary-foreground" : "border border-border text-muted"
             }`}
           >

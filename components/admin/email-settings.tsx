@@ -13,7 +13,7 @@ export type EmailSettingsView = {
 };
 
 const input = "mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none transition focus:border-emerald-500 sm:text-sm";
-const button = "rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
+const button = "rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
 
 /** Common providers: picking one fills in the server and port and shows what to use as the password. */
 const PRESETS = [
@@ -267,7 +267,7 @@ export function EmailSettings({ initial, adminEmail }: { initial: EmailSettingsV
           <p className="mt-1 text-xs text-muted">Uses the saved settings. Save first if you changed anything.</p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input type="email" className={`${input} mt-0 sm:flex-1`} value={testTo} onChange={(event) => setTestTo(event.target.value)} aria-label="Send the test to" />
-            <button type="button" onClick={sendTest} disabled={test.busy || !saved} className="shrink-0 rounded-full border border-border px-6 py-3 text-sm font-semibold transition hover:bg-background disabled:opacity-50">
+            <button type="button" onClick={sendTest} disabled={test.busy || !saved} className="shrink-0 rounded-md border border-border px-6 py-3 text-sm font-semibold transition hover:bg-background disabled:opacity-50">
               {test.busy ? "Sending…" : "Send test"}
             </button>
           </div>

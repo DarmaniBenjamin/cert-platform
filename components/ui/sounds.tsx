@@ -115,7 +115,7 @@ export function SoundToggle({ className = "" }: { className?: string }) {
       aria-pressed={on}
       aria-label={on ? "Turn sounds off" : "Turn sounds on"}
       title={on ? "Sounds on" : "Sounds off"}
-      className={`inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted transition hover:border-emerald-500/50 hover:text-foreground ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-xs text-muted transition hover:border-emerald-500/50 hover:text-foreground ${className}`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M11 5 6 9H3v6h3l5 4V5z" />

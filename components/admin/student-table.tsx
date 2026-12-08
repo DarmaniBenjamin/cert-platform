@@ -81,7 +81,7 @@ export function StudentTable({ students, empty }: { students: StudentRow[]; empt
                       Deactivated
                     </span>
                   ) : (
-                    <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">Active</span>
+                    <span className="rounded-md bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">Active</span>
                   )}
                 </td>
                 <td className="px-6 py-5 text-sm text-muted">{student.registered}</td>
@@ -261,7 +261,7 @@ function ConfirmDialog({
         {error && <p role="alert" className="mt-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
 
         <div className="mt-6 flex justify-end gap-3">
-          <button type="button" disabled={busy} onClick={onCancel} className="rounded-full border border-border px-5 py-2.5 text-sm font-medium disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={onCancel} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium disabled:opacity-50">
             Cancel
           </button>
           <button type="submit" disabled={!matches || busy} className={`rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${button.style}`}>

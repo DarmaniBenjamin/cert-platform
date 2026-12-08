@@ -27,7 +27,7 @@ export default async function AdminCoursesPage() {
       <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">
+            <p className="kicker">
               Admin management
             </p>
             <h1 className="mt-3 text-3xl font-bold tracking-tight">Courses</h1>
@@ -38,7 +38,7 @@ export default async function AdminCoursesPage() {
 
           <Link
             href="/admin/courses/new"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
           >
             + Create course
           </Link>
@@ -77,7 +77,7 @@ export default async function AdminCoursesPage() {
               </p>
               <Link
                 href="/admin/courses/new"
-                className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+                className="mt-6 inline-flex rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
               >
                 Create your first course
               </Link>

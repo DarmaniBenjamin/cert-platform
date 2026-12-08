@@ -45,7 +45,7 @@ export default async function AdminMessagesPage({ searchParams }: Props) {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12 lg:px-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Messages</p>
+        <p className="kicker">Messages</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight">Questions and problem reports</h1>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-muted">
           Everything sent from the Contact page and the &ldquo;Report a problem&rdquo; links.{" "}

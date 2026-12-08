@@ -4,6 +4,7 @@ import { STUDENT_PASSWORD_RULE, createStudentSession, hashPassword, studentPassw
 import { clientAddress, isHttps } from "@/lib/request-security";
 import { countAttempt, isLimited, type Rule } from "@/lib/rate-limit";
 import { sendVerificationEmail } from "@/lib/student-tokens";
+import { captchaError } from "@/lib/recaptcha";
 
 export async function POST(request: Request) {
   // At most 10 new accounts per hour from one address.
@@ -27,6 +28,9 @@ export async function POST(request: Request) {
     if (!studentPasswordOk(password)) {
       return NextResponse.json({ error: `Password: ${STUDENT_PASSWORD_RULE}` }, { status: 400 });
     }
+
+    const robot = await captchaError("register", body?.captcha, clientAddress(request.headers));
+    if (robot) return NextResponse.json({ error: robot }, { status: 400 });
 
     const existing = await prisma.student.findUnique({ where: { email } });
     if (existing) {

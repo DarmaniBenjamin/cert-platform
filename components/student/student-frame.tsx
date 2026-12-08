@@ -19,7 +19,7 @@ export async function StudentFrame({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <StudentShell name={student.name} email={student.email} emailVerified={student.emailVerified} billing={billingNotice(await getAccess(student.id))}>
+    <StudentShell name={student.name} emailVerified={student.emailVerified} billing={billingNotice(await getAccess(student.id))}>
       {children}
     </StudentShell>
   );

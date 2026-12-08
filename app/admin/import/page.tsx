@@ -69,7 +69,7 @@ async function PackageCard({ slug, justImported }: { slug: string; justImported:
     <section className="mt-8 rounded-2xl border border-border bg-surface">
       <div className="flex flex-wrap items-start justify-between gap-6 border-b border-border px-6 py-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">content/courses/{slug}</p>
+          <p className="kicker">content/courses/{slug}</p>
           <h2 className="mt-2 text-xl font-bold">{pkg.details.fullName || slug}</h2>
           <p className="mt-1 text-sm text-muted">
             {pkg.modules.length} modules · {lessons} lessons · {questions} bank questions · {pkg.objectives.length} objectives
@@ -180,7 +180,7 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-5xl px-6 py-12 lg:px-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Admin management</p>
+        <p className="kicker">Admin management</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight">Import courses</h1>
         <p className="mt-3 max-w-3xl text-sm text-muted">
           Course packages in the project&apos;s <code className="rounded bg-surface px-1.5 py-0.5 text-xs">content/courses</code> folder. Everything is checked

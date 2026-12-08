@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Lab } from "@/lib/netsim/lab";
 import { MODELS } from "@/lib/netsim/catalog";
@@ -31,7 +31,7 @@ const KEYS = [
 type KeyId = (typeof KEYS)[number]["id"];
 
 const TERMINAL_FONT = {
-  fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
 export function LabConsole({
@@ -40,12 +40,15 @@ export function LabConsole({
   started,
   onStart,
   onReset,
+  overlay = null,
 }: {
   lab: Lab;
   onChange: () => void;
   started: boolean;
   onStart: () => void;
   onReset: () => void;
+  /** A card shown in the middle of the blurred terminal after starting (the "lab complete" card). */
+  overlay?: ReactNode;
 }) {
   const [active, setActive] = useState(lab.startDevice);
   const [input, setInput] = useState("");
@@ -271,9 +274,9 @@ export function LabConsole({
         <div
           ref={screenRef}
           style={TERMINAL_FONT}
-          aria-hidden={!started}
+          aria-hidden={!started || !!overlay}
           className={`h-[560px] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[13px] ${
-            started ? "" : "pointer-events-none select-none blur-[3px]"
+            started && !overlay ? "" : "pointer-events-none select-none blur-[3px]"
           }`}
           onClick={() => {
             if (!window.getSelection()?.toString()) inputRef.current?.focus();
@@ -302,11 +305,13 @@ export function LabConsole({
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              disabled={!started}
+              disabled={!started || !!overlay}
               aria-label={`${device.label} console input`}
             />
           </div>
         </div>
+
+        {started && overlay && <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-[#0b1110]/60 p-6">{overlay}</div>}
 
         {!started && (
           <div className="absolute inset-0 flex items-center justify-center bg-[#0b1110]/60 p-6">

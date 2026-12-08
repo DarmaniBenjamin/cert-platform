@@ -315,7 +315,7 @@ export function QuestionManager({
             <button
               type="submit"
               disabled={saving}
-              className="w-full rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving question..." : "Save question"}
             </button>
@@ -332,7 +332,7 @@ export function QuestionManager({
             </p>
           </div>
 
-          <span className="rounded-full border border-border bg-surface px-3 py-1.5 text-sm font-semibold">
+          <span className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-semibold">
             {questions.length}
           </span>
         </div>
@@ -352,10 +352,10 @@ export function QuestionManager({
                 className="rounded-2xl border border-border bg-surface p-5"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span className="rounded-md bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                     {question.course.name}
                   </span>
-                  <span className="rounded-full bg-surface-secondary px-3 py-1 text-xs text-muted">
+                  <span className="rounded-md bg-surface-secondary px-3 py-1 text-xs text-muted">
                     {question.difficulty}
                   </span>
                 </div>

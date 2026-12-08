@@ -143,10 +143,10 @@ export function ObjectiveManager({
           {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
 
           <div className="flex gap-3">
-            <button disabled={busy} className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <button disabled={busy} className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
               {busy ? "Saving..." : editing ? "Save changes" : "Add objective"}
             </button>
-            {editing && <button type="button" onClick={reset} className="rounded-full border border-border px-6 py-3 text-sm">Cancel</button>}
+            {editing && <button type="button" onClick={reset} className="rounded-md border border-border px-6 py-3 text-sm">Cancel</button>}
           </div>
         </form>
       </section>

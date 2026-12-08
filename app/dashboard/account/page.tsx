@@ -2,7 +2,7 @@ export const instant = false;
 
 import { prisma } from "@/lib/prisma";
 import { currentSessionHash, getStudent } from "@/lib/student-auth";
-import { NameForm, PasswordForm, SessionsCard } from "@/components/student/account-forms";
+import { NameForm, PasswordForm, SessionsCard, VerifyBanner } from "@/components/student/account-forms";
 
 export const metadata = { title: "Account · PassPath" };
 
@@ -14,12 +14,17 @@ export default async function AccountPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">Account</p>
+      <p className="kicker">Account</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your account</h1>
       <p className="mt-2 text-sm text-muted">
         Signed in as <span className="font-medium text-foreground break-all">{student.email}</span>
         {student.emailVerified ? " · email confirmed" : " · email not confirmed yet"}
       </p>
+      {!student.emailVerified && (
+        <div className="mt-8">
+          <VerifyBanner email={student.email} />
+        </div>
+      )}
       <div className="mt-8 grid gap-5">
         <NameForm name={student.name} />
         <PasswordForm />

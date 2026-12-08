@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { clientAddress } from "@/lib/request-security";
 import { countAttempt, isLimited, type Rule } from "@/lib/rate-limit";
 import { sendPasswordResetEmail } from "@/lib/student-tokens";
+import { captchaError } from "@/lib/recaptcha";
 
 const SENT = "If an account uses that email, we've sent a link to reset the password. Check your inbox and spam folder.";
 
@@ -13,6 +14,9 @@ export async function POST(request: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Enter the email address you signed up with." }, { status: 400 });
   }
+
+  const robot = await captchaError("forgot", body?.captcha, clientAddress(request.headers));
+  if (robot) return NextResponse.json({ error: robot }, { status: 400 });
 
   const hour = 60 * 60 * 1000;
   const rules: Rule[] = [

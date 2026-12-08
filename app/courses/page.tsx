@@ -16,27 +16,27 @@ export default async function CoursesPage() {
     select: {
       slug: true, name: true, fullName: true,
       category: true, level: true, description: true,
+      modules: { select: { _count: { select: { lessons: { where: { isPublished: true } } } } } },
     },
   });
 
   return (
     <main className="min-h-screen bg-background text-foreground">
       <SiteHeader position="sticky" />
-      <section className="relative isolate overflow-hidden px-6 pb-12 pt-10 sm:pb-16 sm:pt-14">
-        <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-80 w-[700px] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
-        <div className="mx-auto max-w-7xl">
+      <section className="px-5 pb-10 pt-10 sm:px-8 sm:pb-14 sm:pt-14">
+        <div className="mx-auto max-w-6xl border-b border-border pb-10">
           <Link href="/" className="text-sm text-muted transition hover:text-emerald-500">← Back to home</Link>
-          <p className="mt-8 text-xs font-semibold tracking-[0.2em] text-emerald-500">FIND YOUR LEARNING PATH</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Explore certification programs</h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-muted sm:text-base">
-            Choose a certification and build your knowledge through structured lessons, practical exercises, interactive labs and assessments.
+          <p className="mt-8 kicker">Find your learning path</p>
+          <h1 className="mt-4 text-4xl sm:text-5xl">Courses</h1>
+          <p className="mt-5 max-w-2xl text-[15px] leading-7 text-muted">
+            Each course follows the official exam topics, in order. Lessons are short and every one ends in a lab, with practice exams along the way.
           </p>
         </div>
       </section>
-      <section className="mx-auto max-w-7xl px-6 pb-24">
-        <div className="mb-8 flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Available programs</h2>
-          <span className="text-sm text-muted">{courses.length} programs</span>
+      <section className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+        <div className="mb-6 flex items-center justify-between">
+          <h2 className="text-2xl">Available now</h2>
+          <span className="font-mono text-xs text-muted">{courses.length} course{courses.length === 1 ? "" : "s"}</span>
         </div>
         {courses.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border p-12 text-center">
@@ -44,9 +44,15 @@ export default async function CoursesPage() {
             <p className="mt-2 text-sm text-muted">Published certification programs will appear here.</p>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
-              <CourseCard key={course.slug} {...course} href={`/courses/${course.slug}`} />
+          <div className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
+            {courses.map(({ modules, ...course }) => (
+              <CourseCard
+                key={course.slug}
+                {...course}
+                modules={modules.length}
+                lessons={modules.reduce((sum, module) => sum + module._count.lessons, 0)}
+                href={`/courses/${course.slug}`}
+              />
             ))}
           </div>
         )}

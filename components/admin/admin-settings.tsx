@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 type AdminRow = { id: string; name: string; email: string; createdAt: string };
 
 const input = "mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-emerald-500";
-const button = "rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
+const button = "rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
 
 function Notice({ error, message }: { error: string; message: string }) {
   if (error) return <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{error}</p>;

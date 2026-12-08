@@ -10,7 +10,7 @@ const navigation = [
   { label: "Overview", href: "/admin" },
   { label: "Courses", href: "/admin/courses" },
   { label: "Import", href: "/admin/import" },
-  { label: "Interactive Labs", href: "/admin/labs" },
+  { label: "Labs", href: "/admin/labs" },
   { label: "Students", href: "/admin/students" },
   { label: "Billing", href: "/admin/billing" },
   { label: "Messages", href: "/admin/messages" },
@@ -36,18 +36,16 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 shadow-sm backdrop-blur-2xl">
-      <div className="mx-auto grid max-w-[1600px] grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-3 sm:px-8 xl:grid-cols-[1fr_auto_1fr]">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link href="/admin" aria-label="PassPath admin home" className="inline-flex shrink-0 text-xl font-black tracking-tight sm:text-2xl">
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur">
+      <div className="mx-auto flex max-w-[1600px] items-stretch justify-between gap-x-4 px-4 sm:px-8">
+        <div className="flex min-w-0 items-center gap-3 py-3.5">
+          <Link href="/admin" aria-label="PassPath admin home" className="inline-flex shrink-0 text-xl sm:text-[1.4rem]">
             <Logo />
           </Link>
-          <span className="hidden rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted sm:inline xl:hidden 2xl:inline">
-            Admin
-          </span>
+          <span className="hidden font-mono text-[11px] text-muted sm:inline xl:hidden 2xl:inline">/ admin</span>
         </div>
 
-        <nav aria-label="Admin navigation" className="hidden items-center gap-1 rounded-full border border-border bg-surface p-1.5 xl:col-start-2 xl:flex">
+        <nav aria-label="Admin navigation" className="hidden items-stretch gap-6 text-sm xl:flex 2xl:gap-7">
           {navigation.map((item) => {
             const active = isActive(item.href);
             return (
@@ -55,10 +53,8 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-emerald-500 text-[#04130d] shadow-md shadow-emerald-500/20"
-                    : "text-muted hover:bg-surface-secondary hover:text-foreground"
+                className={`-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 transition-colors ${
+                  active ? "border-emerald-500 font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
                 }`}
               >
                 {item.label}
@@ -67,11 +63,11 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 justify-self-end xl:col-start-3">
+        <div className="flex shrink-0 items-center gap-3">
           {adminName && <span className="hidden text-xs text-muted 2xl:inline">{adminName}</span>}
           <Link
             href="/"
-            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-emerald-400/40 hover:text-foreground sm:block"
+            className="hidden text-xs font-medium text-muted underline-offset-4 transition hover:text-foreground hover:underline sm:block"
           >
             View website ↗
           </Link>
@@ -79,7 +75,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
             type="button"
             onClick={signOut}
             disabled={signingOut}
-            className="hidden rounded-full border border-border px-3 py-2 text-xs font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50 sm:block"
+            className="hidden text-xs font-medium text-muted underline-offset-4 transition hover:text-red-500 hover:underline disabled:opacity-50 sm:block"
           >
             {signingOut ? "Signing out…" : "Log out"}
           </button>
@@ -89,14 +85,14 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
             items={navigation.map((item) => ({ ...item, active: isActive(item.href) }))}
             footer={
               <>
-                <Link href="/" className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:text-foreground">
+                <Link href="/" className="rounded-md border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:text-foreground">
                   View website ↗
                 </Link>
                 <button
                   type="button"
                   onClick={signOut}
                   disabled={signingOut}
-                  className="rounded-full border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50"
+                  className="rounded-md border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:border-red-400/50 hover:text-red-500 disabled:opacity-50"
                 >
                   {signingOut ? "Signing out…" : "Log out"}
                 </button>

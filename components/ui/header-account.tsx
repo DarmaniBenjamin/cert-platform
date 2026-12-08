@@ -27,7 +27,7 @@ export function HeaderAccount({ place = "header" }: { place?: "header" | "menu" 
     return (
       <Link
         href="/dashboard"
-        className={`whitespace-nowrap rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5 ${
+        className={`whitespace-nowrap rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5 ${
           menu ? "flex-1 text-center" : "max-[359px]:hidden"
         }`}
       >
@@ -41,7 +41,7 @@ export function HeaderAccount({ place = "header" }: { place?: "header" | "menu" 
       {/* Phones get "Log in" in the menu; the header keeps the main button. */}
       <Link
         href="/login"
-        className={`whitespace-nowrap rounded-full px-3 py-2 text-sm transition sm:px-4 ${
+        className={`whitespace-nowrap rounded-md px-3 py-2 text-sm transition sm:px-4 ${
           menu ? "flex-1 border border-border py-2.5 text-center font-semibold text-foreground" : "hidden text-muted hover:text-foreground md:inline-block"
         }`}
       >
@@ -49,7 +49,7 @@ export function HeaderAccount({ place = "header" }: { place?: "header" | "menu" 
       </Link>
       <Link
         href="/register"
-        className={`whitespace-nowrap rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5 ${
+        className={`whitespace-nowrap rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:px-5 ${
           menu ? "flex-1 text-center" : "max-[359px]:hidden"
         }`}
       >

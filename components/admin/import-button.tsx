@@ -35,7 +35,7 @@ export function ImportButton({ slug, disabled, pendingChanges }: { slug: string;
         type="button"
         onClick={run}
         disabled={disabled || busy || pendingChanges === 0}
-        className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? "Importing…" : pendingChanges === 0 ? "Nothing new to import" : `Import ${pendingChanges} change${pendingChanges === 1 ? "" : "s"} as drafts`}
       </button>

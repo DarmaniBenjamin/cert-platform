@@ -4,14 +4,45 @@ import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { CourseCard } from "@/components/ui/course-card";
 import { SiteHeader } from "@/components/ui/site-header";
-import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { SiteFooter } from "@/components/ui/site-footer";
 
+/** How one lesson goes, start to finish. */
+const steps = [
+  {
+    title: "Read a short lesson",
+    text: "A few screens on one topic, with diagrams and the commands you'll need. No hour-long videos to sit through.",
+  },
+  {
+    title: "Configure it yourself",
+    text: "Open the lab and type the commands into a simulated Cisco CLI: routers, switches, show commands, the lot. Tab completion and ? help work like the real thing.",
+  },
+  {
+    title: "Get it checked",
+    text: "The lab reads your running config and tells you which tasks pass and which don't, so you know it works rather than hoping it does.",
+  },
+  {
+    title: "Sit a timed exam",
+    text: "When a block of topics feels solid, take a practice exam under time pressure. Your scores show you what to go back to.",
+  },
+];
 
-const features = [
-  { number: "01", title: "Learn with purpose", description: "Structured lessons built around certification objectives, with clear explanations and practical examples.", icon: "◈" },
-  { number: "02", title: "Practice as you learn", description: "Test your knowledge with interactive exercises, networking labs and realistic scenarios.", icon: "⌘" },
-  { number: "03", title: "Know when you're ready", description: "Track your progress, identify weak areas and challenge yourself with randomized mock exams.", icon: "↗" },
+const questions = [
+  {
+    q: "Do I need my own routers, switches or Packet Tracer?",
+    a: "No. The labs run in your browser on any laptop. A phone works for lessons and quick labs; a keyboard is nicer for the longer ones.",
+  },
+  {
+    q: "Is it only for the CCNA?",
+    a: "The CCNA course is the one that's ready now. More Cisco and IT certifications are being written, and anyone with an account gets them when they're published.",
+  },
+  {
+    q: "What does it cost, and can I cancel?",
+    a: "You can try it free first. After that it's one plan that covers every course, lab and exam. You can cancel any time from your Billing page, and the Refund Policy explains the rest.",
+  },
+  {
+    q: "Is PassPath part of Cisco?",
+    a: "No. It's an independent study site. Cisco, CCNA and CCNP are Cisco's trademarks; the exams themselves are booked through Cisco and Pearson VUE.",
+  },
 ];
 
 /** Published courses come from the database, so new courses appear here without code changes. */
@@ -20,147 +51,205 @@ async function PublishedCourses() {
   const courses = await prisma.course.findMany({
     where: { isPublished: true },
     orderBy: { createdAt: "asc" },
-    select: { slug: true, name: true, fullName: true, category: true, level: true, description: true },
+    select: {
+      slug: true,
+      name: true,
+      fullName: true,
+      category: true,
+      level: true,
+      description: true,
+      modules: { select: { _count: { select: { lessons: { where: { isPublished: true } } } } } },
+    },
   });
 
   if (!courses.length) {
-    return (
-      <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted">
-        New certification programs are being prepared. Check back soon.
-      </div>
-    );
+    return <p className="border-y border-border py-10 text-sm text-muted">The first course is still being written. Check back soon.</p>;
   }
 
   return (
-    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {courses.map((course, index) => (
-        <ScrollReveal key={course.slug} delay={(index % 3) * 100}>
-          <CourseCard {...course} href={`/courses/${course.slug}`} />
-        </ScrollReveal>
+    <div className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
+      {courses.map(({ modules, ...course }) => (
+        <CourseCard
+          key={course.slug}
+          {...course}
+          modules={modules.length}
+          lessons={modules.reduce((sum, module) => sum + module._count.lessons, 0)}
+          href={`/courses/${course.slug}`}
+        />
       ))}
     </div>
   );
 }
 
+/** A real-looking lab session, so visitors see what "hands-on" means here. */
+function LabSnippet() {
+  return (
+    <figure className="relative min-w-0">
+      <div className="overflow-hidden rounded-lg border border-border bg-[#0b100e] text-[13px] leading-6 text-emerald-50/90 shadow-[6px_6px_0_0_rgba(16,185,129,0.25)]">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[11px] text-emerald-50/50">
+          <span>Example lab · point-to-point link</span>
+          <span>R1 console</span>
+        </div>
+        <pre className="overflow-x-auto px-4 py-3 font-mono">
+          <span className="text-emerald-50/50">R1#</span> configure terminal{"\n"}
+          <span className="text-emerald-50/50">R1(config)#</span> interface g0/0{"\n"}
+          <span className="text-emerald-50/50">R1(config-if)#</span> ip address 10.0.12.1 255.255.255.252{"\n"}
+          <span className="text-emerald-50/50">R1(config-if)#</span> no shutdown{"\n"}
+          <span className="text-emerald-50/40">%LINK-3-UPDOWN: Interface GigabitEthernet0/0, changed state to up</span>
+          {"\n"}
+          <span className="text-emerald-50/50">R1(config-if)#</span> end{"\n"}
+          <span className="text-emerald-50/50">R1#</span> ping 10.0.12.2{"\n"}
+          <span className="text-emerald-300">!!!!!</span>
+          {"\n"}Success rate is 100 percent (5/5)
+        </pre>
+        <div className="space-y-1 border-t border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-[12px]">
+          <p className="text-emerald-300">✓ Task 1 · G0/0 addressed and up</p>
+          <p className="text-emerald-300">✓ Task 2 · R1 can reach R2</p>
+          <p className="text-emerald-50/50">○ Task 3 · Add a description to the link</p>
+        </div>
+      </div>
+      <figcaption className="mt-3 font-display text-sm italic text-muted">What a lab looks like: you type, the site checks.</figcaption>
+    </figure>
+  );
+}
+
 export default function Home() {
   return (
-    <main className="min-h-screen overflow-hidden bg-background pt-[72px] text-foreground sm:pt-[76px]">
+    <main className="min-h-screen bg-background pt-[65px] text-foreground sm:pt-[69px]">
       <SiteHeader />
 
-      <section className="landing-hero relative isolate px-4 pb-16 pt-24 text-center sm:px-6 sm:pb-28 lg:pb-36 lg:pt-32">
-        <div className="hero-orb hero-orb-one" />
-        <div className="hero-orb hero-orb-two" />
-        <div className="hero-grid" />
-
-        <div className="relative mx-auto max-w-5xl">
-          <div className="hero-enter mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-[10px] font-semibold tracking-[0.12em] text-emerald-500 sm:mb-8 sm:px-4 sm:text-xs sm:tracking-[0.2em]">
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            <span className="sm:hidden">YOUR CERTIFICATION JOURNEY</span>
-            <span className="hidden sm:inline">YOUR JOURNEY TO CERTIFICATION STARTS HERE</span>
+      {/* Intro on notebook paper */}
+      <section className="ruled border-b border-border [--margin:0px] lg:[--margin:3.5rem]">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20 lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-14 lg:pl-24">
+          <div className="min-w-0">
+            <p className="kicker">CCNA 200-301 · more certifications on the way</p>
+            <h1 className="mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.2rem] xl:text-[3.5rem]">
+              Learn networking by <span className="marker">typing the commands</span>, not watching someone else type them.
+            </h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-8 text-muted">
+              PassPath is a study site for IT certifications. Each lesson ends in a lab where you configure routers and switches in a simulated
+              Cisco CLI, and the site checks your work. When the topics stick, take a timed practice exam.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <Link
+                href="/register"
+                className="rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.35)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.35)]"
+              >
+                Start with a free trial
+              </Link>
+              <Link href="/courses" className="text-link text-sm font-medium">
+                See what&apos;s in the CCNA course
+              </Link>
+            </div>
           </div>
+          <LabSnippet />
+        </div>
+      </section>
 
-          <h1 className="hero-enter hero-delay-one text-[2.5rem] font-semibold leading-[1.06] tracking-[-0.05em] min-[400px]:text-5xl sm:text-6xl lg:text-8xl">
-            Build your skills.
-            <br />
-            <span className="animated-gradient-text">Earn your certification.</span>
-          </h1>
+      {/* How a lesson goes */}
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
+        <div className="grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
+          <div>
+            <p className="kicker">How it works</p>
+            <h2 className="mt-4 text-3xl leading-tight sm:text-4xl">Every topic, the same four steps.</h2>
+            <p className="mt-4 text-sm leading-7 text-muted">
+              It&apos;s how most people actually learn this stuff on the job: read a bit, try it, break it, fix it.
+            </p>
+          </div>
+          <ol className="border-t border-foreground/80">
+            {steps.map((step, index) => (
+              <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-x-4 border-b border-border py-6 sm:grid-cols-[4.5rem_1fr] sm:py-7">
+                <span className="font-display text-3xl italic leading-none text-emerald-600 dark:text-emerald-400 sm:text-4xl">{index + 1}</span>
+                <div>
+                  <h3 className="text-lg font-semibold">{step.title}</h3>
+                  <p className="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-          <p className="hero-enter hero-delay-two mx-auto mt-6 max-w-2xl text-base leading-7 text-muted sm:mt-8 sm:text-lg sm:leading-8">
-            Go beyond watching videos. Learn through structured lessons,
-            hands-on practice, interactive labs and challenging assessments
-            designed to help you prepare with confidence.
-          </p>
-
-          <div className="hero-enter hero-delay-three mx-auto mt-8 flex max-w-xs flex-col items-stretch justify-center gap-3 sm:mt-10 sm:max-w-none sm:flex-row sm:items-center sm:gap-4">
-            <Link href="#courses" className="hero-primary-button rounded-full bg-primary px-8 py-4 text-center text-sm font-semibold text-primary-foreground">
-              Explore courses <span className="ml-2">↘</span>
+      {/* Courses */}
+      <section id="courses" className="scroll-mt-24 border-y border-border bg-surface-secondary/50">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="kicker">Courses</p>
+              <h2 className="mt-4 text-3xl sm:text-4xl">What you can study now</h2>
+            </div>
+            <Link href="/labs" className="text-link text-sm">
+              Browse the labs on their own
             </Link>
-            <Link href="#features" className="rounded-full border border-border bg-surface/50 px-8 py-4 text-center text-sm font-medium transition duration-300 hover:-translate-y-1 hover:border-emerald-400/50 hover:bg-surface">
-              Discover how it works
-            </Link>
           </div>
-
-          <div className="hero-enter hero-delay-four mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted sm:mt-16 sm:gap-x-8 sm:gap-y-3">
-            <span>✓ Learn at your own pace</span>
-            <span>✓ Practical exercises</span>
-            <span>✓ Track your progress</span>
-          </div>
-
-          <div className="hero-scroll-cue mt-20 hidden flex-col items-center gap-2 sm:flex text-[10px] font-semibold uppercase tracking-[0.22em] text-muted">
-            <span>Scroll to explore</span>
-            <span className="text-lg text-emerald-500">↓</span>
+          <div className="mt-10">
+            <Suspense fallback={<p className="text-sm text-muted">Loading courses…</p>}>
+              <PublishedCourses />
+            </Suspense>
           </div>
         </div>
       </section>
 
-      <section id="courses" className="relative mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20 lg:px-10">
-        <ScrollReveal>
-          <div className="mb-8 flex flex-col justify-between gap-3 sm:mb-10 sm:flex-row sm:items-end sm:gap-4">
-            <div>
-              <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">EXPLORE YOUR PATH</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Certification programs</h2>
-              <p className="mt-3 text-sm text-muted">Build real knowledge with focused learning paths.</p>
-            </div>
-            <span className="text-sm text-muted">More programs coming soon</span>
-          </div>
-        </ScrollReveal>
-
-        <Suspense fallback={<p className="text-sm text-muted">Loading programs…</p>}>
-          <PublishedCourses />
-        </Suspense>
+      {/* A note from the person behind it. Edit the wording in app/page.tsx. */}
+      <section id="about" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
+        <p className="kicker">Why this exists</p>
+        <div className="mt-6 space-y-5 font-display text-xl leading-9 sm:text-[1.4rem] sm:leading-10">
+          <p>
+            I set up and look after networks for businesses in Grenada, and I&apos;m working through the Cisco track myself. Most of the prep I tried was
+            video after video. I&apos;d nod along, then freeze the first time I had to configure something from a blank prompt.
+          </p>
+          <p>
+            PassPath is the site I wanted: short reading, then straight into a lab that tells you whether you got it right. If something is wrong or
+            unclear, <Link href="/contact" className="text-link">tell me</Link>. I read every message.
+          </p>
+        </div>
+        <p className="mt-8 text-sm text-muted">
+          <span className="font-display text-lg italic text-foreground">Darmani Benjamin</span>
+          <span className="mx-2">·</span>
+          built PassPath
+        </p>
       </section>
 
-      <section id="features" className="scroll-mt-20 border-y border-border bg-surface-secondary/70">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-24 lg:px-10">
-          <ScrollReveal>
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">A BETTER WAY TO PREPARE</p>
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Don&apos;t just study.<span className="text-muted"> Understand.</span>
-              </h2>
-            </div>
-          </ScrollReveal>
-
-          <div className="mt-8 grid gap-4 sm:mt-14 sm:gap-5 md:grid-cols-3">
-            {features.map((feature, index) => (
-              <ScrollReveal key={feature.number} delay={index * 120}>
-                <article className="feature-card group h-full rounded-3xl border border-border bg-surface p-6 sm:p-8 transition duration-300 hover:-translate-y-2 hover:border-emerald-400/40 hover:shadow-2xl hover:shadow-emerald-950/10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-emerald-500">{feature.number}</span>
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-xl text-emerald-500 transition duration-300 group-hover:rotate-6 group-hover:scale-110">{feature.icon}</span>
-                  </div>
-                  <h3 className="mt-6 text-xl font-semibold sm:mt-8">{feature.title}</h3>
-                  <p className="mt-4 text-sm leading-7 text-muted">{feature.description}</p>
-                  <div className="mt-7 h-1 w-10 rounded-full bg-emerald-500/40 transition-all duration-500 group-hover:w-20 group-hover:bg-emerald-500" />
-                </article>
-              </ScrollReveal>
+      {/* Questions */}
+      <section id="faq" className="border-t border-border">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[18rem_1fr] lg:gap-16">
+          <div>
+            <p className="kicker">Questions</p>
+            <h2 className="mt-4 text-3xl sm:text-4xl">Before you sign up</h2>
+          </div>
+          <div className="border-t border-foreground/80">
+            {questions.map((item) => (
+              <details key={item.q} className="group border-b border-border">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
+                  {item.q}
+                  <span aria-hidden className="font-mono text-lg text-emerald-600 transition group-open:rotate-45 dark:text-emerald-400">
+                    +
+                  </span>
+                </summary>
+                <p className="max-w-2xl pb-6 text-[15px] leading-7 text-muted">{item.a}</p>
+              </details>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="about" className="scroll-mt-20 px-4 py-14 text-center sm:px-6 sm:py-24">
-        <ScrollReveal>
-          <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[2rem] border border-emerald-400/20 bg-gradient-to-br from-emerald-500/10 via-surface to-cyan-500/10 px-5 py-12 sm:px-12 sm:py-16">
-            <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
-            <p className="relative text-xs font-semibold tracking-[0.2em] text-emerald-500">YOUR NEXT STEP STARTS TODAY</p>
-            <h2 className="relative mx-auto mt-5 max-w-2xl text-3xl font-semibold tracking-tight sm:text-5xl">
-              Turn your ambition into practical skills.
-            </h2>
-            <p className="relative mx-auto mt-5 max-w-xl text-sm leading-7 text-muted">
-              Learn, practice and measure your progress on the path to your next IT certification.
-            </p>
-            <Link href="/register" className="hero-primary-button relative mt-8 inline-flex rounded-full bg-primary px-8 py-4 text-sm font-semibold text-primary-foreground">
-              Get started <span className="ml-2">→</span>
-            </Link>
+      {/* Last call */}
+      <section className="border-t border-border bg-[#071b16] text-emerald-50">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 sm:py-16 md:flex-row md:items-center">
+          <div>
+            <h2 className="text-3xl text-white sm:text-4xl">Your first lab takes about ten minutes.</h2>
+            <p className="mt-3 text-sm text-emerald-50/70">Make an account, open lesson one, and see if this way of studying suits you.</p>
           </div>
-        </ScrollReveal>
+          <Link
+            href="/register"
+            className="shrink-0 rounded-md bg-emerald-400 px-6 py-3.5 text-sm font-semibold text-[#062018] shadow-[3px_3px_0_0_rgba(255,255,255,0.18)] transition hover:bg-emerald-300"
+          >
+            Create your account
+          </Link>
+        </div>
       </section>
 
-      <SiteFooter tagline="Learn with purpose. Prepare with confidence." />
+      <SiteFooter />
     </main>
   );
 }

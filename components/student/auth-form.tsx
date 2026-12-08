@@ -3,16 +3,24 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Recaptcha } from "@/components/ui/recaptcha";
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+/** captcha: the reCAPTCHA site key when this form shows the "I'm not a robot" box. */
+export function AuthForm({ mode, captcha = null }: { mode: "login" | "register"; captcha?: string | null }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState("");
+  const [resetCaptcha, setResetCaptcha] = useState(0);
   const register = mode === "register";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (captcha && !token) {
+      setError("Tick the “I'm not a robot” box first.");
+      return;
+    }
     setBusy(true);
 
     const form = new FormData(event.currentTarget);
@@ -20,6 +28,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       name: String(form.get("name") || ""),
       email: String(form.get("email") || ""),
       password: String(form.get("password") || ""),
+      captcha: token,
     };
 
     try {
@@ -34,6 +43,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to continue.");
+      if (captcha) setResetCaptcha((count) => count + 1);
     } finally {
       setBusy(false);
     }
@@ -65,6 +75,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <Link className="text-emerald-500 underline" href="/forgot-password">Forgot your password?</Link>
         </p>
       )}
+      {captcha && <Recaptcha siteKey={captcha} onChange={setToken} resetKey={resetCaptcha} />}
       {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
       <button disabled={busy} className="w-full rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50">
         {busy ? "Please wait…" : register ? "Create account" : "Log in"}

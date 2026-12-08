@@ -1,36 +1,45 @@
+"use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/logo";
 import { HeaderAccount } from "@/components/ui/header-account";
 import { NavMenu } from "@/components/ui/nav-menu";
 
-/** fixed: floats over the landing page hero. sticky: takes its own space at the top of other pages. */
+const links = [
+  { href: "/", label: "Home", match: (path: string) => path === "/" },
+  { href: "/courses", label: "Courses", match: (path: string) => path === "/courses" || path.startsWith("/courses/") },
+  { href: "/labs", label: "Labs", match: (path: string) => path === "/labs" || path.startsWith("/labs/") },
+  { href: "/#how", label: "How it works", match: () => false },
+  { href: "/contact", label: "Contact", match: (path: string) => path === "/contact" },
+];
+
+/** fixed: stays at the top over the landing page. sticky: takes its own space at the top of other pages. */
 export function SiteHeader({ position = "fixed" }: { position?: "fixed" | "sticky" }) {
+  const pathname = usePathname();
   return (
-    <header
-      className={`${position === "fixed" ? "fixed inset-x-0" : "sticky"} top-0 z-50 border-b border-border bg-background/85 shadow-sm shadow-black/5 backdrop-blur-2xl`}
-    >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-10">
-        <Link href="/" aria-label="PassPath home" className="inline-flex shrink-0 text-xl font-bold tracking-tight sm:text-2xl">
+    <header className={`${position === "fixed" ? "fixed inset-x-0" : "sticky"} top-0 z-50 border-b border-border bg-background/95 backdrop-blur`}>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" aria-label="PassPath home" className="inline-flex shrink-0 py-4 text-xl font-semibold sm:text-[1.4rem]">
           <Logo />
         </Link>
 
-        <nav className="hidden items-center gap-9 text-sm text-muted md:flex">
-          <Link href="/courses" className="transition hover:text-foreground">
-            Courses
-          </Link>
-
-          <Link href="/labs" className="transition hover:text-foreground">
-            Labs
-          </Link>
-
-          <Link href="/#features" className="transition hover:text-foreground">
-            How it works
-          </Link>
-
-          <Link href="/contact" className="transition hover:text-foreground">
-            Contact
-          </Link>
+        <nav aria-label="Site" className="hidden items-stretch gap-7 self-stretch text-sm md:flex">
+          {links.map(({ href, label, match }) => {
+            const active = match(pathname);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`-mb-px flex items-center border-b-2 transition ${
+                  active ? "border-emerald-500 font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -38,12 +47,7 @@ export function SiteHeader({ position = "fixed" }: { position?: "fixed" | "stick
           <NavMenu
             label="Site navigation"
             wideFrom="md"
-            items={[
-              { href: "/courses", label: "Courses", active: false },
-              { href: "/labs", label: "Labs", active: false },
-              { href: "/#features", label: "How it works", active: false },
-              { href: "/contact", label: "Contact", active: false },
-            ]}
+            items={links.map(({ href, label, match }) => ({ href, label, active: match(pathname) }))}
             footer={<HeaderAccount place="menu" />}
           />
         </div>

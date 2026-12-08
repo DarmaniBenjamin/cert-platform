@@ -8,6 +8,7 @@ import {
   signInKeys,
 } from "@/lib/admin-auth";
 import { clientAddress, isHttps } from "@/lib/request-security";
+import { captchaError } from "@/lib/recaptcha";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   if (!email || !password) {
     return NextResponse.json({ error: "Enter your email and password." }, { status: 400 });
   }
+  const robot = await captchaError("admin", body?.captcha, address);
+  if (robot) return NextResponse.json({ error: robot }, { status: 400 });
 
   try {
     const admin = await checkAdminPassword(email, password);

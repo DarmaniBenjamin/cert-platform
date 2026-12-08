@@ -3,19 +3,30 @@
 import Link from "next/link";
 import { useState } from "react";
 import { FormStatus, buttonClass, inputClass, useJsonForm } from "@/components/student/form-kit";
+import { Recaptcha } from "@/components/ui/recaptcha";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ captcha = null }: { captcha?: string | null }) {
   const [sent, setSent] = useState(false);
-  const { busy, error, message, submit } = useJsonForm("/api/student/password/forgot", "POST", () => setSent(true));
+  const [token, setToken] = useState("");
+  const [resetCaptcha, setResetCaptcha] = useState(0);
+  const { busy, error, message, submit, setError } = useJsonForm("/api/student/password/forgot", "POST", () => setSent(true), () => setResetCaptcha((n) => n + 1));
   return (
     <form
       className="space-y-5"
-      onSubmit={(event) => submit(event, { email: String(new FormData(event.currentTarget).get("email") || "") })}
+      onSubmit={(event) => {
+        if (captcha && !token) {
+          event.preventDefault();
+          setError("Tick the “I'm not a robot” box first.");
+          return;
+        }
+        submit(event, { email: String(new FormData(event.currentTarget).get("email") || ""), captcha: token });
+      }}
     >
       <label className="block text-sm">
         Email address
         <input name="email" type="email" required autoComplete="email" maxLength={200} className={inputClass} />
       </label>
+      {captcha && !sent && <Recaptcha siteKey={captcha} onChange={setToken} resetKey={resetCaptcha} />}
       <FormStatus error={error} message={message} />
       <button disabled={busy || sent} className={buttonClass}>{busy ? "Sending…" : sent ? "Link sent" : "Email me a reset link"}</button>
       <p className="text-center text-sm text-muted">

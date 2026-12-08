@@ -51,7 +51,6 @@ export default async function CoursePage({
     <main className="min-h-screen bg-background text-foreground">
       <SiteHeader position="sticky" />
       <section className="relative isolate overflow-hidden border-b border-border px-6 py-12 sm:py-16">
-        <div className="pointer-events-none absolute right-0 top-0 -z-10 h-96 w-96 rounded-full bg-emerald-500/10 blur-[120px]" />
         <div className="mx-auto max-w-7xl">
           <Link href="/courses" className="text-sm text-muted transition hover:text-emerald-500">← All certification programs</Link>
           <div className="mt-8 max-w-3xl sm:mt-10">
@@ -60,9 +59,9 @@ export default async function CoursePage({
             <p className="mt-3 text-lg text-muted">{course.fullName}</p>
             <p className="mt-7 max-w-2xl text-sm leading-8 text-muted sm:text-base">{course.description}</p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <span className="rounded-full border border-border bg-surface px-4 py-2 text-xs text-muted">{course.level}</span>
-              <span className="rounded-full border border-border bg-surface px-4 py-2 text-xs text-muted">{course.modules.length} modules</span>
-              <span className="rounded-full border border-border bg-surface px-4 py-2 text-xs text-muted">{lessonCount} published lessons</span>
+              <span className="rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted">{course.level}</span>
+              <span className="rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted">{course.modules.length} modules</span>
+              <span className="rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted">{lessonCount} published lessons</span>
             </div>
             {billingOn && (
               <p className="mt-6 text-sm text-muted">
@@ -82,42 +81,44 @@ export default async function CoursePage({
               </p>
             )}
             <div className="mt-10 flex flex-wrap gap-4">
-              <Link href={`/courses/${slug}/learn`} className="rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Start learning →</Link>
-              <Link href={`/courses/${slug}/assessments`} className="rounded-full border border-border px-7 py-3.5 text-sm font-medium transition hover:border-emerald-400/40">Assessments & Practice →</Link>
-              <a href="#curriculum" className="rounded-full border border-border px-7 py-3.5 text-sm font-medium transition hover:border-emerald-400/40">View curriculum</a>
+              <Link href={`/courses/${slug}/learn`} className="rounded-md bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Start learning →</Link>
+              <Link href={`/courses/${slug}/assessments`} className="rounded-md border border-border px-7 py-3.5 text-sm font-medium transition hover:border-emerald-400/40">Assessments & Practice →</Link>
+              <a href="#curriculum" className="rounded-md border border-border px-7 py-3.5 text-sm font-medium transition hover:border-emerald-400/40">View curriculum</a>
             </div>
           </div>
         </div>
       </section>
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[1fr_320px] lg:px-10">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">COURSE OVERVIEW</p>
+          <p className="kicker">Course overview</p>
           <h2 className="mt-4 text-3xl font-semibold tracking-tight">What you&apos;ll learn</h2>
           <p className="mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-8 text-muted">{course.description}</p>
 
           {course.objectives.length > 0 && (
             <div className="mt-12">
-              <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">CERTIFICATION OBJECTIVES</p>
+              <p className="kicker">Certification objectives</p>
               <h3 className="mt-4 text-2xl font-semibold tracking-tight">What this certification covers</h3>
               <p className="mt-3 text-sm leading-7 text-muted">
                 Review the official exam objectives covered by this certification.
               </p>
-              <ol className="mt-6 space-y-4">
+              <ol className="mt-6 border-t border-foreground/80">
                 {course.objectives.map((objective) => (
-                  <li key={objective.id} className="rounded-xl border border-border bg-surface p-5">
-                    <p className="text-xs font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">{objective.code}</p>
-                    <h4 className="mt-2 font-semibold">{objective.title}</h4>
-                    {objective.description && (
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted">{objective.description}</p>
-                    )}
+                  <li key={objective.id} className="grid grid-cols-[3.5rem_1fr] gap-x-3 border-b border-border py-5">
+                    <p className="font-mono text-sm text-emerald-700 dark:text-emerald-400">{objective.code}</p>
+                    <div>
+                      <h4 className="font-semibold">{objective.title}</h4>
+                      {objective.description && (
+                        <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted">{objective.description}</p>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ol>
             </div>
           )}
         </div>
-        <aside className="h-fit rounded-2xl border border-border bg-surface p-6">
-          <p className="text-xs font-semibold tracking-wider text-muted">YOUR LEARNING PATH</p>
+        <aside className="h-fit border-l-2 border-emerald-500 pl-6">
+          <p className="kicker">In every module</p>
           <div className="mt-6 space-y-5 text-sm">
             <p><strong>Structured lessons</strong><span className="mt-1 block text-xs leading-6 text-muted">Learn concepts step by step.</span></p>
             <p><strong>Interactive practice</strong><span className="mt-1 block text-xs leading-6 text-muted">Apply your knowledge through exercises and labs.</span></p>
@@ -127,7 +128,7 @@ export default async function CoursePage({
       </section>
       <section id="curriculum" className="border-y border-border bg-surface-secondary">
         <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
-          <p className="text-xs font-semibold tracking-[0.2em] text-emerald-500">COURSE CURRICULUM</p>
+          <p className="kicker">Course curriculum</p>
           <h2 className="mt-4 text-3xl font-semibold tracking-tight">Your learning roadmap</h2>
           <div className="mt-10 space-y-4">
             {course.modules.length === 0 ? (
@@ -155,7 +156,7 @@ export default async function CoursePage({
       <section className="px-6 py-24 text-center">
         <h2 className="text-3xl font-semibold">Ready to start learning?</h2>
         <p className="mt-4 text-sm text-muted">Your certification journey starts here.</p>
-        <Link href={`/courses/${slug}/learn`} className="mt-8 inline-block rounded-full bg-primary px-8 py-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Start learning →</Link>
+        <Link href={`/courses/${slug}/learn`} className="mt-8 inline-block rounded-md bg-primary px-8 py-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Start learning →</Link>
       </section>
       <SiteFooter />
     </main>

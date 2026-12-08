@@ -12,7 +12,7 @@ type SubRow = { studentId: string; name: string; email: string; status: string; 
 type PaymentRow = { id: string; date: string; email: string; amountCents: number; currency: string; status: string; description: string; failureReason: string | null };
 
 const input = "mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-base outline-none transition focus:border-emerald-500 sm:text-sm";
-const primary = "rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
+const primary = "rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50";
 const card = "rounded-2xl border border-border bg-surface p-5 sm:p-6";
 
 async function send(url: string, method: string, body: unknown) {
@@ -440,7 +440,7 @@ export function BillingAdmin({
             <h2 className="text-lg font-semibold">Students with a plan</h2>
             <p className="mt-1 text-sm text-muted">{subscriptions.length} in total. Charges that are due are made when this page opens.</p>
           </div>
-          <button type="button" onClick={runCharges} disabled={list.busy} className="rounded-full border border-border px-4 py-2 text-xs font-semibold transition hover:border-emerald-500/40 disabled:opacity-50">
+          <button type="button" onClick={runCharges} disabled={list.busy} className="rounded-md border border-border px-4 py-2 text-xs font-semibold transition hover:border-emerald-500/40 disabled:opacity-50">
             Charge what&apos;s due now
           </button>
         </div>
@@ -480,7 +480,7 @@ export function BillingAdmin({
                         type="button"
                         onClick={() => endAccess(sub.studentId)}
                         disabled={list.busy}
-                        className="rounded-full border border-border px-4 py-2 text-xs font-medium transition hover:border-red-400/40 hover:text-red-500 disabled:opacity-50"
+                        className="rounded-md border border-border px-4 py-2 text-xs font-medium transition hover:border-red-400/40 hover:text-red-500 disabled:opacity-50"
                       >
                         {confirmEnd === sub.studentId ? "Yes, end access now" : "End access"}
                       </button>

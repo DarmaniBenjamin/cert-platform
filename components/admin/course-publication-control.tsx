@@ -79,7 +79,7 @@ export function CoursePublicationControl({
           type="button"
           onClick={togglePublication}
           disabled={saving}
-          className={`rounded-full px-6 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`rounded-md px-6 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
             isPublished
               ? "border border-border text-foreground hover:border-red-500/50 hover:text-red-500"
               : "bg-primary text-primary-foreground hover:opacity-90"

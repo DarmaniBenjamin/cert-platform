@@ -46,7 +46,7 @@ export default async function AdminCourseDetailPage({
         </Link>
 
         <div className="mt-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-500">
+          <p className="kicker">
             Course editor
           </p>
 
@@ -59,16 +59,16 @@ export default async function AdminCourseDetailPage({
           </p>
 
           <div className="mt-5 flex flex-wrap gap-3 text-xs text-muted">
-            <span className="rounded-full border border-border px-3 py-1.5">
+            <span className="rounded-md border border-border px-3 py-1.5">
               {course.provider}
             </span>
-            <span className="rounded-full border border-border px-3 py-1.5">
+            <span className="rounded-md border border-border px-3 py-1.5">
               {course.category}
             </span>
-            <span className="rounded-full border border-border px-3 py-1.5">
+            <span className="rounded-md border border-border px-3 py-1.5">
               {course.level}
             </span>
-            <span className="rounded-full border border-border px-3 py-1.5">
+            <span className="rounded-md border border-border px-3 py-1.5">
               {course.isPublished ? "Published" : "Draft"}
             </span>
           </div>
@@ -87,7 +87,7 @@ export default async function AdminCourseDetailPage({
           <a
             href={`/api/admin/courses/${course.id}/export`}
             download
-            className="inline-flex rounded-full border border-border px-5 py-2.5 text-sm font-semibold transition hover:bg-surface"
+            className="inline-flex rounded-md border border-border px-5 py-2.5 text-sm font-semibold transition hover:bg-surface"
           >
             Download course file
           </a>

@@ -83,14 +83,14 @@ export default async function StudentAssessmentsPage({
                 {canOpenModule(access, assessment.module?.freeInTrial ?? false) ? (
                   <Link
                     href={`/courses/${slug}/assessments/${assessment.id}`}
-                    className="mt-5 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                    className="mt-5 inline-flex rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
                   >
                     Start assessment →
                   </Link>
                 ) : (
                   <Link
                     href={`/courses/${slug}/assessments/${assessment.id}`}
-                    className="mt-5 inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-muted hover:border-emerald-500/40"
+                    className="mt-5 inline-flex items-center gap-2 rounded-md border border-border px-6 py-3 text-sm font-medium text-muted hover:border-emerald-500/40"
                   >
                     <span aria-hidden>🔒</span> Full plan
                   </Link>

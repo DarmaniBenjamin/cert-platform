@@ -101,16 +101,17 @@ export function VerifyBanner({ email }: { email: string }) {
   const status = shown.error || shown.message;
   const failed = !!shown.error;
   return (
-    <div className="mb-6 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-4 text-sm sm:px-5">
-      <p className="min-w-0">
-        Confirm your email address: enter the 6-digit code we sent to <span className="break-all font-semibold">{email}</span>.
+    <div id="confirm-email" className="scroll-mt-24 border-l-2 border-amber-500 py-1 pl-4 text-sm">
+      <p className="font-medium">Confirm your email</p>
+      <p className="mt-1 min-w-0 text-[13px] leading-6 text-muted">
+        We sent a 6-digit code to <span className="break-all text-foreground">{email}</span> so password resets and receipts reach you.
       </p>
       <form
         onSubmit={(event) => {
           setLast("confirm");
           confirm.submit(event, { code });
         }}
-        className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"
+        className="mt-3 flex items-center gap-2"
       >
         <input
           value={code}
@@ -121,11 +122,11 @@ export function VerifyBanner({ email }: { email: string }) {
           required
           placeholder="123456"
           aria-label="6-digit code"
-          className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-center font-mono text-lg tracking-[0.4em] sm:w-44"
+          className="w-36 min-w-0 rounded-md border border-border bg-background px-3 py-2 text-center font-mono text-base tracking-[0.3em]"
         />
         <button
           disabled={confirm.busy || code.length !== 6}
-          className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          className="rounded-md border border-foreground/70 px-4 py-2 text-sm font-medium transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit"
         >
           {confirm.busy ? "Checking…" : "Confirm"}
         </button>
@@ -135,8 +136,8 @@ export function VerifyBanner({ email }: { email: string }) {
           setLast("resend");
           resend.submit(event, {});
         }} className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <span className="text-muted">Didn&apos;t get it? Check your spam folder, or</span>
-        <button disabled={resend.busy} className="font-semibold underline underline-offset-2 disabled:opacity-50">
+        <span className="text-muted">Nothing yet? Check spam, or</span>
+        <button disabled={resend.busy} className="text-link disabled:opacity-50">
           {resend.busy ? "sending…" : "send a new code"}
         </button>
       </form>
