@@ -1154,8 +1154,14 @@ function reload(c: Ctx) {
   askSave();
 }
 
-function showIpInterface(c: Ctx) {
+function showIpInterface(c: Ctx, only?: string) {
+  const wanted = only ? findIface(c.dev, only)?.name : undefined;
+  if (only && !wanted) {
+    c.out.push("% Invalid input detected at '^' marker.");
+    return;
+  }
   for (const ifc of c.cfg.ifaces) {
+    if (wanted && ifc.name !== wanted) continue;
     const state = ifState(c.t, c.dev, ifc);
     c.out.push(`${ifc.name} is ${state.status}, line protocol is ${state.protocol}`);
     if (!ifc.ip || !ifc.mask) {
@@ -1167,10 +1173,10 @@ function showIpInterface(c: Ctx) {
       "  Broadcast address is 255.255.255.255",
       "  Address determined by setup command",
       "  MTU is 1500 bytes",
-      "  Helper address is not set",
+      ...(ifc.helpers?.length ? [`  Helper address${ifc.helpers.length > 1 ? "es are" : " is"} ${ifc.helpers.join(", ")}`] : ["  Helper address is not set"]),
       "  Directed broadcast forwarding is disabled",
-      "  Outgoing access list is not set",
-      "  Inbound  access list is not set",
+      `  Outgoing access list is ${ifc.aclOut ?? "not set"}`,
+      `  Inbound  access list is ${ifc.aclIn ?? "not set"}`,
       "  Proxy ARP is enabled",
       "  Security level is default",
       "  Split horizon is enabled",
@@ -1269,8 +1275,11 @@ const showNode: Node = k("show", "Show running system information", {
           ],
         }),
         k("interface", "IP interface status and configuration", {
-          run: showIpInterface,
-          children: [k("brief", "Brief summary of IP status and configuration", { run: (c) => c.out.push(...showIpIntBrief(c.t, c.dev)) })],
+          run: (c) => showIpInterface(c),
+          children: [
+            k("brief", "Brief summary of IP status and configuration", { run: (c) => c.out.push(...showIpIntBrief(c.t, c.dev)) }),
+            p(IFACE, "", { run: (c) => showIpInterface(c, c.args[0]) }),
+          ],
         }),
         k("dhcp", "Show items in the DHCP database", {
           children: [

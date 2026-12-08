@@ -233,7 +233,8 @@ export const ospfRid = (id: string, rid: string): Check => (t) => !!dev(t, id)?.
 export const ospfFull = (id: string, count: number): Check => (t) =>
   (dev(t, id)?.ospfNbrs ?? []).filter((nbr) => nbr.state.startsWith("FULL")).length >= count;
 
-export const ospfPassive = (id: string, name: string): Check => (t) => !!dev(t, id)?.ios?.cfg.ospf.some((process) => process.passive.includes(name));
+export const ospfPassive = (id: string, name: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.ospf.some((process) => (process.passiveDefault ? !(process.nonPassive ?? []).includes(name) : process.passive.includes(name)));
 
 export const ospfRoute = (id: string, network: string, prefix: number, code?: string): Check => (t) =>
   !!dev(t, id)?.ospfRoutes?.some((route) => route.network === network && route.prefix === prefix && (!code || route.code === code));
@@ -281,6 +282,20 @@ export const allowedExactly = (id: string, name: string, vlans: number[]): Check
   if (!sp) return false;
   const list = allowedVlans(sp.allowed);
   return list !== "all" && list.length === vlans.length && vlans.every((value) => list.includes(value));
+};
+
+/** The trunk allows at least these VLANs (others may be allowed too). */
+export const allowedIncludes = (id: string, name: string, vlans: number[]): Check => (t) => {
+  const sp = ifc(t, id, name)?.switchport;
+  if (!sp) return false;
+  const list = allowedVlans(sp.allowed);
+  return list === "all" || vlans.every((value) => list.includes(value));
+};
+
+/** Every dynamic NAT rule uses this access list (and there is at least one). */
+export const natUsesList = (id: string, acl: string): Check => (t) => {
+  const rules = dev(t, id)?.ios?.cfg.nat?.dynamics ?? [];
+  return rules.length > 0 && rules.every((rule) => rule.acl === acl);
 };
 
 export const cdpDisabledOn = (id: string, name: string): Check => (t) => ifc(t, id, name)?.cdp === false;
@@ -356,6 +371,11 @@ export const dhcpExcludes = (id: string, ip: string): Check => (t) =>
   !!dev(t, id)?.ios?.cfg.dhcpExcluded.some(([low, high]) => ipToInt(ip) >= ipToInt(low) && ipToInt(ip) <= ipToInt(high));
 
 export const pcGateway = (id: string, gateway: string): Check => (t) => !!dev(t, id)?.pc?.dhcp && dev(t, id)?.pc?.gateway === gateway;
+
+/** A PC's default gateway, however it was set (static or DHCP). */
+export const pcGatewayIs = (id: string, gateway: string): Check => (t) => dev(t, id)?.pc?.gateway === gateway;
+
+export const not = (check: Check): Check => (t) => !check(t);
 
 export const natPoolIs = (id: string, name: string, start: string, end: string): Check => (t) =>
   !!dev(t, id)?.ios?.cfg.nat?.pools.some((pool) => pool.name === name && pool.start === start && pool.end === end);

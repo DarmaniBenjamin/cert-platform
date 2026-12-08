@@ -844,6 +844,10 @@ export function showIpProtocols(t: Topology, dev: Device) {
   const out: string[] = [];
   for (const ospf of dev.ios!.cfg.ospf) {
     const areas = new Set(ospf.networks.map((net) => net.area));
+    // With "passive-interface default", every interface is passive except those set "no passive-interface".
+    const passive = ospf.passiveDefault
+      ? dev.ios!.cfg.ifaces.filter((ifc) => ifc.ip && !(ospf.nonPassive ?? []).includes(ifc.name)).map((ifc) => ifc.name)
+      : ospf.passive;
     out.push(
       "",
       `Routing Protocol is "ospf ${ospf.pid}"`,
@@ -854,7 +858,7 @@ export function showIpProtocols(t: Topology, dev: Device) {
       "  Maximum path: 4",
       "  Routing for Networks:",
       ...ospf.networks.map((net) => `    ${net.address} ${net.wildcard} area ${net.area}`),
-      ...(ospf.passive.length ? ["  Passive Interface(s):", ...ospf.passive.map((name) => `    ${name}`)] : []),
+      ...(passive.length ? ["  Passive Interface(s):", ...passive.map((name) => `    ${name}`)] : []),
       "  Routing Information Sources:",
       "    Gateway         Distance      Last Update",
       ...[...new Set((dev.ospfNbrs ?? []).filter((nbr) => nbr.pid === ospf.pid).map((nbr) => nbr.routerId))].map(

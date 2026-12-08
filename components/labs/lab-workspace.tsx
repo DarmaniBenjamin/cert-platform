@@ -15,6 +15,7 @@ const MONO = {
 
 export function LabWorkspace({ labId }: { labId: string }) {
   const spec = findLab(labId)!;
+  const troubleshooting = spec.topic === "Troubleshooting";
   const [lab, setLab] = useState(() => new Lab(spec));
   const [, setVersion] = useState(0);
   const [started, setStarted] = useState(false);
@@ -81,7 +82,15 @@ export function LabWorkspace({ labId }: { labId: string }) {
                   <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
                   {task.hint && (
                     <details className="mt-1.5 text-xs text-muted">
-                      <summary className="cursor-pointer select-none text-emerald-600 dark:text-emerald-300">Show commands</summary>
+                      <summary className="cursor-pointer select-none text-emerald-600 dark:text-emerald-300">
+                        {troubleshooting ? "Stuck? Show the commands" : "Show commands"}
+                      </summary>
+                      {troubleshooting && (
+                        <p className="mt-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 leading-5 text-amber-700 dark:text-amber-300">
+                          Try to find the fault yourself first: run the show commands in the task and read the output line by line. On the
+                          real exam nobody tells you what&apos;s wrong. Use these only as a guide when you&apos;re stuck.
+                        </p>
+                      )}
                       <div style={MONO} className="mt-1.5 rounded-lg bg-[#0b1110] px-3 py-2.5 text-[11px] leading-5">
                         {task.hint.map(([prompt, command], line) =>
                           prompt ? (

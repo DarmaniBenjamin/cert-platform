@@ -116,6 +116,7 @@ import {
   aclEntry,
   type Check,
 } from "./checks";
+import { TROUBLESHOOTING_LABS } from "./troubleshooting-labs";
 
 export type LabDeviceSpec =
   | { id: string; label: string; model: ModelId; preset?: string[] }
@@ -133,7 +134,7 @@ export interface LabSpec {
   id: string;
   title: string;
   level: "CCNA" | "CCNP";
-  topic: "Switching" | "Routing" | "Services" | "Security" | "Fundamentals";
+  topic: "Switching" | "Routing" | "Services" | "Security" | "Fundamentals" | "Troubleshooting";
   difficulty: "Easy" | "Medium" | "Hard";
   minutes: number;
   summary: string;
@@ -1179,7 +1180,7 @@ export const LABS: LabSpec[] = [
     id: "interface-troubleshoot",
     title: "Troubleshoot interface and cable problems",
     level: "CCNA",
-    topic: "Fundamentals",
+    topic: "Troubleshooting",
     difficulty: "Medium",
     minutes: 25,
     summary: "Three users are complaining. Find a disabled port, a speed mismatch and a duplex mismatch, and fix them.",
@@ -4541,3 +4542,6 @@ for (const lab of LABS) {
     task.hint = HINTS[lab.id]?.[index];
   });
 }
+
+// Troubleshooting labs (their hints are in their own file).
+LABS.push(...TROUBLESHOOTING_LABS);
