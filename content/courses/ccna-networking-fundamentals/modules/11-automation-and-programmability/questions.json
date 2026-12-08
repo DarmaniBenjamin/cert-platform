@@ -1,0 +1,663 @@
+[
+  {
+    "id": "m11-q01",
+    "lesson": "11.1",
+    "topic": "Automation",
+    "difficulty": "Beginner",
+    "domain": "6.0",
+    "objectives": [
+      "6.1"
+    ],
+    "question": "Which is a benefit of network automation compared to manual CLI changes?",
+    "options": [
+      {
+        "text": "It removes the need for IP addressing",
+        "correct": false
+      },
+      {
+        "text": "Changes are consistent across many devices",
+        "correct": true
+      },
+      {
+        "text": "Devices no longer need passwords",
+        "correct": false
+      },
+      {
+        "text": "It increases configuration drift",
+        "correct": false
+      }
+    ],
+    "explanation": "Automation applies the same tested change the same way everywhere, reducing errors and drift."
+  },
+  {
+    "id": "m11-q02",
+    "lesson": "11.1",
+    "topic": "Automation",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.1"
+    ],
+    "question": "What is configuration drift?",
+    "options": [
+      {
+        "text": "Packets taking different paths",
+        "correct": false
+      },
+      {
+        "text": "Devices slowly becoming different from the standard configuration",
+        "correct": true
+      },
+      {
+        "text": "A routing loop",
+        "correct": false
+      },
+      {
+        "text": "Clock differences between devices",
+        "correct": false
+      }
+    ],
+    "explanation": "Small one-off manual changes over time make devices differ from the standard."
+  },
+  {
+    "id": "m11-q03",
+    "lesson": "11.2",
+    "topic": "Planes",
+    "difficulty": "Beginner",
+    "domain": "6.0",
+    "objectives": [
+      "6.3.a"
+    ],
+    "question": "Building the routing table with OSPF is a function of which plane?",
+    "options": [
+      {
+        "text": "Data plane",
+        "correct": false
+      },
+      {
+        "text": "Control plane",
+        "correct": true
+      },
+      {
+        "text": "Management plane",
+        "correct": false
+      },
+      {
+        "text": "Forwarding plane",
+        "correct": false
+      }
+    ],
+    "explanation": "Routing protocols, STP and ARP are control plane functions; forwarding packets is the data plane."
+  },
+  {
+    "id": "m11-q04",
+    "lesson": "11.2",
+    "topic": "Planes",
+    "difficulty": "Beginner",
+    "domain": "6.0",
+    "objectives": [
+      "6.3.a"
+    ],
+    "question": "Which plane includes SSH, SNMP and syslog?",
+    "options": [
+      {
+        "text": "Data plane",
+        "correct": false
+      },
+      {
+        "text": "Control plane",
+        "correct": false
+      },
+      {
+        "text": "Management plane",
+        "correct": true
+      },
+      {
+        "text": "User plane",
+        "correct": false
+      }
+    ],
+    "explanation": "These are how people and tools manage the device: the management plane."
+  },
+  {
+    "id": "m11-q05",
+    "lesson": "11.2",
+    "topic": "SDN",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.2",
+      "6.3.a"
+    ],
+    "question": "What is the main architectural idea of software-defined networking?",
+    "options": [
+      {
+        "text": "Every device runs its own control plane",
+        "correct": false
+      },
+      {
+        "text": "The control plane is separated from the data plane and centralised",
+        "correct": true
+      },
+      {
+        "text": "The data plane is moved to the cloud",
+        "correct": false
+      },
+      {
+        "text": "All devices use the same IOS version",
+        "correct": false
+      }
+    ],
+    "explanation": "SDN centralises control in a controller while devices keep forwarding traffic."
+  },
+  {
+    "id": "m11-q06",
+    "lesson": "11.2",
+    "topic": "APIs",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.3.b"
+    ],
+    "question": "A network monitoring application asks a controller for the list of devices. Which API does it use?",
+    "options": [
+      {
+        "text": "Southbound API",
+        "correct": false
+      },
+      {
+        "text": "Northbound API",
+        "correct": true
+      },
+      {
+        "text": "Eastbound API",
+        "correct": false
+      },
+      {
+        "text": "Data plane API",
+        "correct": false
+      }
+    ],
+    "explanation": "Northbound APIs face applications and scripts; southbound APIs face the network devices."
+  },
+  {
+    "id": "m11-q07",
+    "lesson": "11.2",
+    "topic": "APIs",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.3.b"
+    ],
+    "question": "Which is a southbound protocol?",
+    "options": [
+      {
+        "text": "A REST API used by a dashboard",
+        "correct": false
+      },
+      {
+        "text": "OpenFlow",
+        "correct": true
+      },
+      {
+        "text": "HTTP GET from a script",
+        "correct": false
+      },
+      {
+        "text": "JSON",
+        "correct": false
+      }
+    ],
+    "explanation": "OpenFlow, NETCONF, RESTCONF, SNMP and CLI over SSH are southbound: the controller uses them to program devices."
+  },
+  {
+    "id": "m11-q08",
+    "lesson": "11.2",
+    "topic": "SD-Access",
+    "difficulty": "Advanced",
+    "domain": "6.0",
+    "objectives": [
+      "6.3"
+    ],
+    "question": "In Cisco SD-Access, what is the overlay?",
+    "options": [
+      {
+        "text": "The physical switches and cabling",
+        "correct": false
+      },
+      {
+        "text": "Virtual networks built on top of the underlay with VXLAN tunnels",
+        "correct": true
+      },
+      {
+        "text": "The controller's database",
+        "correct": false
+      },
+      {
+        "text": "The management VLAN",
+        "correct": false
+      }
+    ],
+    "explanation": "The overlay is the logical network of VXLAN tunnels on top of the routed underlay; together they form the fabric."
+  },
+  {
+    "id": "m11-q09",
+    "lesson": "11.3",
+    "topic": "REST",
+    "difficulty": "Beginner",
+    "domain": "6.0",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "Which HTTP verb is used to read data from a REST API?",
+    "options": [
+      {
+        "text": "POST",
+        "correct": false
+      },
+      {
+        "text": "GET",
+        "correct": true
+      },
+      {
+        "text": "PUT",
+        "correct": false
+      },
+      {
+        "text": "DELETE",
+        "correct": false
+      }
+    ],
+    "explanation": "Read in CRUD maps to GET."
+  },
+  {
+    "id": "m11-q10",
+    "lesson": "11.3",
+    "topic": "REST",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "Which CRUD operation maps to the HTTP POST verb?",
+    "options": [
+      {
+        "text": "Create",
+        "correct": true
+      },
+      {
+        "text": "Read",
+        "correct": false
+      },
+      {
+        "text": "Update",
+        "correct": false
+      },
+      {
+        "text": "Delete",
+        "correct": false
+      }
+    ],
+    "explanation": "POST normally creates a new resource."
+  },
+  {
+    "id": "m11-q11",
+    "lesson": "11.3",
+    "topic": "REST",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "What does it mean that REST APIs are stateless?",
+    "options": [
+      {
+        "text": "The server keeps a session for every client",
+        "correct": false
+      },
+      {
+        "text": "Each request contains all the information needed, including authentication",
+        "correct": true
+      },
+      {
+        "text": "They can't change device configurations",
+        "correct": false
+      },
+      {
+        "text": "They only work over UDP",
+        "correct": false
+      }
+    ],
+    "explanation": "The server doesn't remember earlier requests; every request stands alone."
+  },
+  {
+    "id": "m11-q12",
+    "lesson": "11.3",
+    "topic": "REST",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "A request returns status code 403. What does it mean?",
+    "options": [
+      {
+        "text": "The request worked",
+        "correct": false
+      },
+      {
+        "text": "The resource was not found",
+        "correct": false
+      },
+      {
+        "text": "The client is authenticated but not allowed to do this",
+        "correct": true
+      },
+      {
+        "text": "The server had an internal error",
+        "correct": false
+      }
+    ],
+    "explanation": "403 Forbidden: the server knows who you are but you don't have permission. 401 means not authenticated."
+  },
+  {
+    "id": "m11-q13",
+    "lesson": "11.3",
+    "topic": "REST",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "A script signs in once and then sends the same value in a header with each later request. What is it using?",
+    "options": [
+      {
+        "text": "Basic authentication on every request",
+        "correct": false
+      },
+      {
+        "text": "A token",
+        "correct": true
+      },
+      {
+        "text": "OAuth consent screen",
+        "correct": false
+      },
+      {
+        "text": "An SNMP community string",
+        "correct": false
+      }
+    ],
+    "explanation": "Token authentication: you get a token after signing in and send it with each request until it expires."
+  },
+  {
+    "id": "m11-q14",
+    "lesson": "11.4",
+    "topic": "JSON",
+    "difficulty": "Beginner",
+    "domain": "6.0",
+    "objectives": [
+      "6.7"
+    ],
+    "question": "In JSON, what surrounds an array?",
+    "options": [
+      {
+        "text": "Curly braces { }",
+        "correct": false
+      },
+      {
+        "text": "Square brackets [ ]",
+        "correct": true
+      },
+      {
+        "text": "Angle brackets < >",
+        "correct": false
+      },
+      {
+        "text": "Parentheses ( )",
+        "correct": false
+      }
+    ],
+    "explanation": "Arrays use square brackets; objects use curly braces."
+  },
+  {
+    "id": "m11-q15",
+    "lesson": "11.4",
+    "topic": "JSON",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.7"
+    ],
+    "question": "Which line is valid JSON?",
+    "options": [
+      {
+        "text": "{'hostname': 'R1'}",
+        "correct": false
+      },
+      {
+        "text": "{\"hostname\": \"R1\", }",
+        "correct": false
+      },
+      {
+        "text": "{\"hostname\": \"R1\", \"enabled\": true}",
+        "correct": true
+      },
+      {
+        "text": "{hostname: R1}",
+        "correct": false
+      }
+    ],
+    "explanation": "Keys and strings need double quotes, booleans are lowercase, and there must be no trailing comma."
+  },
+  {
+    "id": "m11-q16",
+    "lesson": "11.4",
+    "topic": "JSON",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.7"
+    ],
+    "question": "In {\"vlans\": [10, 20, 30]}, what is the type of the value of \"vlans\"?",
+    "options": [
+      {
+        "text": "Object",
+        "correct": false
+      },
+      {
+        "text": "Array",
+        "correct": true
+      },
+      {
+        "text": "String",
+        "correct": false
+      },
+      {
+        "text": "Number",
+        "correct": false
+      }
+    ],
+    "explanation": "Square brackets make it an array of three numbers."
+  },
+  {
+    "id": "m11-q17",
+    "lesson": "11.5",
+    "topic": "Ansible",
+    "difficulty": "Beginner",
+    "domain": "6.0",
+    "objectives": [
+      "6.6"
+    ],
+    "question": "How does Ansible normally connect to Cisco IOS devices?",
+    "options": [
+      {
+        "text": "With an agent installed on each device",
+        "correct": false
+      },
+      {
+        "text": "Over SSH, without an agent",
+        "correct": true
+      },
+      {
+        "text": "Through SNMP traps",
+        "correct": false
+      },
+      {
+        "text": "Through a USB console",
+        "correct": false
+      }
+    ],
+    "explanation": "Ansible is agentless and pushes changes over SSH (or APIs)."
+  },
+  {
+    "id": "m11-q18",
+    "lesson": "11.5",
+    "topic": "Ansible",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.6"
+    ],
+    "question": "Which language are Ansible playbooks written in?",
+    "options": [
+      {
+        "text": "HCL",
+        "correct": false
+      },
+      {
+        "text": "XML",
+        "correct": false
+      },
+      {
+        "text": "YAML",
+        "correct": true
+      },
+      {
+        "text": "Python only",
+        "correct": false
+      }
+    ],
+    "explanation": "Playbooks are YAML. Ansible itself is written in Python; Terraform uses HCL."
+  },
+  {
+    "id": "m11-q19",
+    "lesson": "11.5",
+    "topic": "Terraform",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.6"
+    ],
+    "question": "What does Terraform's state file do?",
+    "options": [
+      {
+        "text": "Stores device passwords",
+        "correct": false
+      },
+      {
+        "text": "Records what Terraform has built so it can compare with the desired configuration",
+        "correct": true
+      },
+      {
+        "text": "Contains the playbook tasks",
+        "correct": false
+      },
+      {
+        "text": "Logs every SSH session",
+        "correct": false
+      }
+    ],
+    "explanation": "The state file lets Terraform work out what to add, change or destroy."
+  },
+  {
+    "id": "m11-q20",
+    "lesson": "11.5",
+    "topic": "Configuration management",
+    "difficulty": "Advanced",
+    "domain": "6.0",
+    "objectives": [
+      "6.6"
+    ],
+    "question": "An Ansible task runs twice and the second run reports no changes. Which property does this show?",
+    "options": [
+      {
+        "text": "Statelessness",
+        "correct": false
+      },
+      {
+        "text": "Idempotence",
+        "correct": true
+      },
+      {
+        "text": "Redundancy",
+        "correct": false
+      },
+      {
+        "text": "Convergence",
+        "correct": false
+      }
+    ],
+    "explanation": "Idempotent automation gives the same result however many times it runs."
+  },
+  {
+    "id": "m11-q21",
+    "lesson": "11.6",
+    "topic": "AI",
+    "difficulty": "Beginner",
+    "domain": "6.0",
+    "objectives": [
+      "6.4"
+    ],
+    "question": "Which is an example of generative AI in network operations?",
+    "options": [
+      {
+        "text": "Flagging an unusual traffic spike",
+        "correct": false
+      },
+      {
+        "text": "Forecasting link capacity",
+        "correct": false
+      },
+      {
+        "text": "Drafting an ACL from a plain-language request",
+        "correct": true
+      },
+      {
+        "text": "Baselining normal Wi-Fi behaviour",
+        "correct": false
+      }
+    ],
+    "explanation": "Generative AI creates new content such as configurations; the others are predictive uses."
+  },
+  {
+    "id": "m11-q22",
+    "lesson": "11.6",
+    "topic": "AI",
+    "difficulty": "Intermediate",
+    "domain": "6.0",
+    "objectives": [
+      "6.4"
+    ],
+    "question": "What should an engineer do with a configuration suggested by an AI assistant?",
+    "options": [
+      {
+        "text": "Apply it straight to production",
+        "correct": false
+      },
+      {
+        "text": "Review and test it before applying",
+        "correct": true
+      },
+      {
+        "text": "Delete it; AI output can't be used",
+        "correct": false
+      },
+      {
+        "text": "Paste the device passwords into the assistant to improve it",
+        "correct": false
+      }
+    ],
+    "explanation": "Generative AI can be confidently wrong, so keep a human in the loop, test first and never share sensitive data."
+  }
+]

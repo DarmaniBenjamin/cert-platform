@@ -1,0 +1,722 @@
+[
+  {
+    "id": "m10-q01",
+    "lesson": "10.1",
+    "topic": "Security concepts",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "An unpatched router running a service with a known bug is an example of what?",
+    "options": [
+      {
+        "text": "A threat",
+        "correct": false
+      },
+      {
+        "text": "A vulnerability",
+        "correct": true
+      },
+      {
+        "text": "An exploit",
+        "correct": false
+      },
+      {
+        "text": "A mitigation",
+        "correct": false
+      }
+    ],
+    "explanation": "A vulnerability is a weakness. The bug is the weakness; the attacker is the threat and the attack code is the exploit."
+  },
+  {
+    "id": "m10-q02",
+    "lesson": "10.1",
+    "topic": "Security concepts",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "Which action is a mitigation?",
+    "options": [
+      {
+        "text": "A port scan of the network",
+        "correct": false
+      },
+      {
+        "text": "A phishing email",
+        "correct": false
+      },
+      {
+        "text": "Installing the vendor's security patch",
+        "correct": true
+      },
+      {
+        "text": "A botnet sending traffic",
+        "correct": false
+      }
+    ],
+    "explanation": "Patching removes the weakness, which reduces the risk. The others are attacks or reconnaissance."
+  },
+  {
+    "id": "m10-q03",
+    "lesson": "10.1",
+    "topic": "Attacks",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "Thousands of compromised devices flood a web server so real users can't reach it. What is this attack?",
+    "options": [
+      {
+        "text": "Man-in-the-middle",
+        "correct": false
+      },
+      {
+        "text": "Distributed denial of service (DDoS)",
+        "correct": true
+      },
+      {
+        "text": "Spear phishing",
+        "correct": false
+      },
+      {
+        "text": "ARP spoofing",
+        "correct": false
+      }
+    ],
+    "explanation": "Many machines (a botnet) attacking availability at once is a DDoS."
+  },
+  {
+    "id": "m10-q04",
+    "lesson": "10.1",
+    "topic": "Social engineering",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "A caller pretends to be from IT and asks a user for their password. What is this?",
+    "options": [
+      {
+        "text": "Smishing",
+        "correct": false
+      },
+      {
+        "text": "Tailgating",
+        "correct": false
+      },
+      {
+        "text": "Vishing",
+        "correct": true
+      },
+      {
+        "text": "Whaling",
+        "correct": false
+      }
+    ],
+    "explanation": "Vishing is voice phishing: social engineering over the phone."
+  },
+  {
+    "id": "m10-q05",
+    "lesson": "10.1",
+    "topic": "Security program",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "Which is part of a security program's user awareness element?",
+    "options": [
+      {
+        "text": "Locking the wiring closet",
+        "correct": false
+      },
+      {
+        "text": "Sending simulated phishing emails to staff",
+        "correct": true
+      },
+      {
+        "text": "Configuring port security",
+        "correct": false
+      },
+      {
+        "text": "Encrypting the WAN link",
+        "correct": false
+      }
+    ],
+    "explanation": "User awareness makes people recognise threats; simulated phishing is a common method. A locked closet is physical access control."
+  },
+  {
+    "id": "m10-q06",
+    "lesson": "10.1",
+    "topic": "Security program",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "Why is physical access control part of network security?",
+    "options": [
+      {
+        "text": "It speeds up the network",
+        "correct": false
+      },
+      {
+        "text": "Someone with physical access can plug in or console into devices",
+        "correct": true
+      },
+      {
+        "text": "It replaces passwords",
+        "correct": false
+      },
+      {
+        "text": "It is required for SSH",
+        "correct": false
+      }
+    ],
+    "explanation": "A well-configured switch is still at risk if anyone can walk up to it with a laptop or console cable."
+  },
+  {
+    "id": "m10-q07",
+    "lesson": "10.2",
+    "topic": "Password policy",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which password is strongest?",
+    "options": [
+      {
+        "text": "Summer2026!",
+        "correct": false
+      },
+      {
+        "text": "P@ssw0rd",
+        "correct": false
+      },
+      {
+        "text": "river-cocoa-sunrise-gouyave-lime",
+        "correct": true
+      },
+      {
+        "text": "Admin123",
+        "correct": false
+      }
+    ],
+    "explanation": "Length matters most. A long passphrase of random words is much harder to guess than short complex-looking passwords."
+  },
+  {
+    "id": "m10-q08",
+    "lesson": "10.2",
+    "topic": "MFA",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which combination is multifactor authentication?",
+    "options": [
+      {
+        "text": "Password and PIN",
+        "correct": false
+      },
+      {
+        "text": "Password and security question",
+        "correct": false
+      },
+      {
+        "text": "Smart card and PIN",
+        "correct": true
+      },
+      {
+        "text": "Two passwords",
+        "correct": false
+      }
+    ],
+    "explanation": "A smart card is something you have; a PIN is something you know. The other options use only one factor type."
+  },
+  {
+    "id": "m10-q09",
+    "lesson": "10.2",
+    "topic": "Device access",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which command protects privileged EXEC mode with a hashed password?",
+    "options": [
+      {
+        "text": "enable password",
+        "correct": false
+      },
+      {
+        "text": "enable secret",
+        "correct": true
+      },
+      {
+        "text": "service password-encryption",
+        "correct": false
+      },
+      {
+        "text": "password",
+        "correct": false
+      }
+    ],
+    "explanation": "enable secret stores a hash. enable password is weak, and service password-encryption only applies reversible type 7 encryption."
+  },
+  {
+    "id": "m10-q10",
+    "lesson": "10.2",
+    "topic": "Device access",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which line configuration makes the VTY lines use local usernames and refuse Telnet?",
+    "options": [
+      {
+        "text": "login and transport input telnet",
+        "correct": false
+      },
+      {
+        "text": "login local and transport input ssh",
+        "correct": true
+      },
+      {
+        "text": "password cisco and transport input all",
+        "correct": false
+      },
+      {
+        "text": "no login and transport input ssh",
+        "correct": false
+      }
+    ],
+    "explanation": "login local uses the local user database and transport input ssh accepts only SSH."
+  },
+  {
+    "id": "m10-q11",
+    "lesson": "10.3",
+    "topic": "AAA",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.8"
+    ],
+    "question": "Which part of AAA records which commands an administrator ran?",
+    "options": [
+      {
+        "text": "Authentication",
+        "correct": false
+      },
+      {
+        "text": "Authorization",
+        "correct": false
+      },
+      {
+        "text": "Accounting",
+        "correct": true
+      },
+      {
+        "text": "Assessment",
+        "correct": false
+      }
+    ],
+    "explanation": "Accounting keeps a record of what users did."
+  },
+  {
+    "id": "m10-q12",
+    "lesson": "10.3",
+    "topic": "AAA",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.8"
+    ],
+    "question": "Which statement about TACACS+ is correct?",
+    "options": [
+      {
+        "text": "It uses UDP 1812",
+        "correct": false
+      },
+      {
+        "text": "It encrypts only the password",
+        "correct": false
+      },
+      {
+        "text": "It can authorise each command separately and uses TCP 49",
+        "correct": true
+      },
+      {
+        "text": "It is an open IETF standard used mainly for Wi-Fi users",
+        "correct": false
+      }
+    ],
+    "explanation": "TACACS+ uses TCP 49, encrypts the whole body and separates authentication, authorization and accounting, allowing per-command authorization."
+  },
+  {
+    "id": "m10-q13",
+    "lesson": "10.3",
+    "topic": "AAA",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.8"
+    ],
+    "question": "Which protocol is normally used to authenticate users joining Wi-Fi with 802.1X?",
+    "options": [
+      {
+        "text": "TACACS+",
+        "correct": false
+      },
+      {
+        "text": "RADIUS",
+        "correct": true
+      },
+      {
+        "text": "SNMP",
+        "correct": false
+      },
+      {
+        "text": "Syslog",
+        "correct": false
+      }
+    ],
+    "explanation": "RADIUS is the standard protocol between the authenticator and the authentication server in 802.1X."
+  },
+  {
+    "id": "m10-q14",
+    "lesson": "10.4",
+    "topic": "ACLs",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.6"
+    ],
+    "question": "What happens to a packet that matches no entry in an ACL?",
+    "options": [
+      {
+        "text": "It is permitted",
+        "correct": false
+      },
+      {
+        "text": "It is dropped by the implicit deny",
+        "correct": true
+      },
+      {
+        "text": "It is sent to the next ACL",
+        "correct": false
+      },
+      {
+        "text": "It is logged and permitted",
+        "correct": false
+      }
+    ],
+    "explanation": "Every ACL ends with an invisible deny any."
+  },
+  {
+    "id": "m10-q15",
+    "lesson": "10.4",
+    "topic": "ACLs",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.6"
+    ],
+    "question": "Which wildcard mask matches all hosts in 172.16.4.0/22?",
+    "options": [
+      {
+        "text": "0.0.0.255",
+        "correct": false
+      },
+      {
+        "text": "0.0.3.255",
+        "correct": true
+      },
+      {
+        "text": "255.255.252.0",
+        "correct": false
+      },
+      {
+        "text": "0.0.4.255",
+        "correct": false
+      }
+    ],
+    "explanation": "A /22 mask is 255.255.252.0; 255.255.255.255 minus that is 0.0.3.255."
+  },
+  {
+    "id": "m10-q16",
+    "lesson": "10.4",
+    "topic": "ACLs",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.6"
+    ],
+    "question": "Where should an extended ACL usually be placed?",
+    "options": [
+      {
+        "text": "As close to the destination as possible",
+        "correct": false
+      },
+      {
+        "text": "As close to the source as possible",
+        "correct": true
+      },
+      {
+        "text": "Only on loopback interfaces",
+        "correct": false
+      },
+      {
+        "text": "On every interface in both directions",
+        "correct": false
+      }
+    ],
+    "explanation": "Extended ACLs match source and destination, so placing them near the source drops unwanted traffic early without blocking other destinations."
+  },
+  {
+    "id": "m10-q17",
+    "lesson": "10.4",
+    "topic": "ACLs",
+    "difficulty": "Advanced",
+    "domain": "5.0",
+    "objectives": [
+      "5.6"
+    ],
+    "question": "ACL 110 has: 10 permit ip any any, 20 deny tcp any host 10.1.1.5 eq 23. What happens to Telnet traffic to 10.1.1.5?",
+    "options": [
+      {
+        "text": "It is denied by line 20",
+        "correct": false
+      },
+      {
+        "text": "It is permitted by line 10",
+        "correct": true
+      },
+      {
+        "text": "It is dropped by the implicit deny",
+        "correct": false
+      },
+      {
+        "text": "It depends on the interface direction",
+        "correct": false
+      }
+    ],
+    "explanation": "ACLs stop at the first match. Line 10 matches everything, so line 20 is never reached."
+  },
+  {
+    "id": "m10-q18",
+    "lesson": "10.5",
+    "topic": "Port security",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.7"
+    ],
+    "question": "What are the default settings when switchport port-security is enabled on its own?",
+    "options": [
+      {
+        "text": "Maximum 1 address, violation shutdown",
+        "correct": true
+      },
+      {
+        "text": "Maximum 2 addresses, violation restrict",
+        "correct": false
+      },
+      {
+        "text": "Maximum 1 address, violation protect",
+        "correct": false
+      },
+      {
+        "text": "Unlimited addresses, violation shutdown",
+        "correct": false
+      }
+    ],
+    "explanation": "Port security defaults to one secure MAC address and the shutdown violation mode."
+  },
+  {
+    "id": "m10-q19",
+    "lesson": "10.5",
+    "topic": "Port security",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.7"
+    ],
+    "question": "Which violation mode drops traffic from unknown MAC addresses without sending a log message or increasing the violation counter?",
+    "options": [
+      {
+        "text": "Shutdown",
+        "correct": false
+      },
+      {
+        "text": "Restrict",
+        "correct": false
+      },
+      {
+        "text": "Protect",
+        "correct": true
+      },
+      {
+        "text": "Err-disable",
+        "correct": false
+      }
+    ],
+    "explanation": "Protect drops silently. Restrict drops, logs and counts. Shutdown err-disables the port."
+  },
+  {
+    "id": "m10-q20",
+    "lesson": "10.5",
+    "topic": "Port security",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.7"
+    ],
+    "question": "A port is err-disabled by a port security violation. After fixing the cause, how do you bring it back?",
+    "options": [
+      {
+        "text": "clear mac address-table",
+        "correct": false
+      },
+      {
+        "text": "shutdown, then no shutdown on the interface",
+        "correct": true
+      },
+      {
+        "text": "switchport mode trunk",
+        "correct": false
+      },
+      {
+        "text": "reload the VLAN",
+        "correct": false
+      }
+    ],
+    "explanation": "An err-disabled port is recovered by bouncing it (unless errdisable recovery is configured)."
+  },
+  {
+    "id": "m10-q21",
+    "lesson": "10.6",
+    "topic": "DHCP snooping",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.7"
+    ],
+    "question": "With DHCP snooping enabled, which port should be trusted?",
+    "options": [
+      {
+        "text": "Every access port with a PC",
+        "correct": false
+      },
+      {
+        "text": "The port towards the legitimate DHCP server",
+        "correct": true
+      },
+      {
+        "text": "The port with the most traffic",
+        "correct": false
+      },
+      {
+        "text": "No ports should be trusted",
+        "correct": false
+      }
+    ],
+    "explanation": "Only ports towards real DHCP servers are trusted; server messages arriving on untrusted ports are dropped."
+  },
+  {
+    "id": "m10-q22",
+    "lesson": "10.6",
+    "topic": "DAI",
+    "difficulty": "Advanced",
+    "domain": "5.0",
+    "objectives": [
+      "5.7"
+    ],
+    "question": "Dynamic ARP inspection drops an ARP reply on an untrusted port. What is the most likely reason?",
+    "options": [
+      {
+        "text": "The IP-to-MAC pair is not in the DHCP snooping binding table",
+        "correct": true
+      },
+      {
+        "text": "The port is in VLAN 1",
+        "correct": false
+      },
+      {
+        "text": "The ARP reply was too large",
+        "correct": false
+      },
+      {
+        "text": "Port security is disabled",
+        "correct": false
+      }
+    ],
+    "explanation": "DAI validates ARP against the DHCP snooping bindings; a host with a static or spoofed address has no matching binding."
+  },
+  {
+    "id": "m10-q23",
+    "lesson": "10.7",
+    "topic": "VPNs",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "Which IPsec protocol provides both encryption and authentication of the data?",
+    "options": [
+      {
+        "text": "AH",
+        "correct": false
+      },
+      {
+        "text": "ESP",
+        "correct": true
+      },
+      {
+        "text": "IKE",
+        "correct": false
+      },
+      {
+        "text": "GRE",
+        "correct": false
+      }
+    ],
+    "explanation": "ESP encrypts and authenticates. AH only authenticates; IKE negotiates keys; GRE is a tunnel without encryption."
+  },
+  {
+    "id": "m10-q24",
+    "lesson": "10.7",
+    "topic": "VPNs",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "Staff working from home connect to the office with Cisco Secure Client (AnyConnect). What kind of VPN is this?",
+    "options": [
+      {
+        "text": "Site-to-site VPN",
+        "correct": false
+      },
+      {
+        "text": "Remote access VPN",
+        "correct": true
+      },
+      {
+        "text": "GRE tunnel",
+        "correct": false
+      },
+      {
+        "text": "DMVPN spoke",
+        "correct": false
+      }
+    ],
+    "explanation": "A client on a single user's device connecting to a VPN gateway is a remote access VPN, often using TLS."
+  }
+]
