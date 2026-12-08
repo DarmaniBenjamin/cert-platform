@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { HelpButton } from "@/components/student/help-button";
 import type { BillingNotice } from "@/lib/billing/access";
 import { NavMenu } from "@/components/ui/nav-menu";
@@ -27,12 +28,25 @@ type ShellProps = {
   billing?: BillingNotice | null;
   /** Start the welcome tour on the Overview (students who haven't seen it). */
   showTour?: boolean;
+  /** Full-screen pages (the lesson workspace): only the navigation bar, no page frame or footer. */
+  bare?: boolean;
   children: React.ReactNode;
 };
 
-export function StudentShell({ name, emailVerified, billing = null, showTour = false, children }: ShellProps) {
+export function StudentShell({ name, emailVerified, billing = null, showTour = false, bare = false, children }: ShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  // The bar stays on screen everywhere; its height is shared (as --shell-bar) with pages that stick things below it.
+  const header = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+
+  useEffect(() => {
+    const node = header.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setHeaderHeight(node.offsetHeight));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   async function logout() {
     try {
@@ -44,9 +58,9 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] items-stretch justify-between gap-x-4 px-4 sm:px-8">
+    <div className="min-h-screen bg-background text-foreground" style={{ "--shell-bar": `${headerHeight}px` } as React.CSSProperties}>
+      <header ref={header} className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+        <div className={`flex items-stretch justify-between gap-x-4 px-4 ${bare ? "sm:px-6 lg:px-7" : "mx-auto max-w-[1500px] sm:px-8"}`}>
           <Link href="/dashboard" aria-label="PassPath dashboard" className="inline-flex min-w-0 items-center py-3.5 text-xl sm:text-[1.4rem]">
             <Logo />
           </Link>
@@ -115,6 +129,8 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
         </div>
       </header>
 
+      {bare ? children : (
+      <>
       <main className="mx-auto min-w-0 max-w-[1500px] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
         {billing && pathname !== "/dashboard/billing" && (
           <div
@@ -149,6 +165,8 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
       </footer>
       <HelpButton />
       <WelcomeTour autoStart={showTour} />
+      </>
+      )}
     </div>
   );
 }

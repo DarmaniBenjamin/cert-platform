@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { toClientLesson } from "@/lib/lessons/content";
 import { LessonWorkspace } from "@/components/learning/lesson-workspace";
+import { StudentShell } from "@/components/student/student-shell";
 import { getStudent } from "@/lib/student-auth";
 import { ensureEnrollments } from "@/lib/enrollment";
 import { setActiveCourse } from "@/lib/active-course";
@@ -83,7 +84,7 @@ export default async function LearnPage({
       ? savedCourseProgress.lastLessonId
       : null;
 
-  return (
+  const workspace = (
     <LessonWorkspace
       courseSlug={slug}
       courseName={course.name}
@@ -109,5 +110,14 @@ export default async function LearnPage({
       initialCompletedLessonIds={initialCompletedLessonIds}
       initialLastLessonId={initialLastLessonId}
     />
+  );
+
+  // Signed-in students keep the student navigation at the top, so Labs, Exams and the rest are one click away.
+  return student ? (
+    <StudentShell name={student.name} emailVerified={student.emailVerified} bare>
+      {workspace}
+    </StudentShell>
+  ) : (
+    workspace
   );
 }
