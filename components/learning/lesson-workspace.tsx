@@ -218,8 +218,8 @@ export function LessonWorkspace({
         </div>
       )}
 
-      <div ref={bar} className="sticky top-0 z-30 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4">
-        <div className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${hasLab ? "max-w-[1700px]" : "max-w-7xl"}`}>
+      <div ref={bar} className="sticky top-0 z-30 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4 lg:px-7">
+        <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${hasLab ? "mx-auto max-w-[1700px]" : ""}`}>
           <div className="min-w-0 flex-1">
             {previewMode ? (
               <Link
@@ -273,7 +273,7 @@ export function LessonWorkspace({
         </div>
       </div>
 
-      <div className={`mx-auto grid ${hasLab ? (sidebarOpen ? "max-w-[1700px] lg:grid-cols-[300px_1fr]" : "max-w-[1700px]") : "max-w-7xl lg:grid-cols-[300px_1fr]"}`}>
+      <div className={`mx-auto grid ${hasLab ? (sidebarOpen ? "max-w-[1700px] lg:grid-cols-[300px_1fr]" : "max-w-[1700px]") : "lg:grid-cols-[340px_1fr] xl:grid-cols-[380px_1fr] 2xl:grid-cols-[420px_1fr]"}`}>
         {/* Phones and tablets: the lesson list slides in from the left over the page. */}
         <div
           aria-hidden
@@ -285,7 +285,7 @@ export function LessonWorkspace({
           aria-label="Course lessons"
           className={`fixed inset-y-0 left-0 z-50 w-[86vw] max-w-sm overflow-y-auto overscroll-contain border-r border-border bg-surface p-5 shadow-2xl transition-[transform,visibility] duration-300 ease-out ${
             sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"
-          } lg:visible lg:sticky lg:top-[var(--learn-bar)] lg:z-auto lg:h-[calc(100vh-var(--learn-bar))] lg:w-auto lg:max-w-none lg:translate-x-0 lg:self-start lg:shadow-none lg:transition-none ${
+          } lg:visible lg:p-7 lg:sticky lg:top-[var(--learn-bar)] lg:z-auto lg:h-[calc(100vh-var(--learn-bar))] lg:w-auto lg:max-w-none lg:translate-x-0 lg:self-start lg:shadow-none lg:transition-none ${
             hasLab && !sidebarOpen ? "lg:hidden" : "lg:block"
           }`}
         >
@@ -301,23 +301,23 @@ export function LessonWorkspace({
             </button>
           </div>
           <div className="mb-6">
-            <p className="text-xs font-semibold tracking-wider text-muted">
+            <p className="text-xs font-semibold tracking-wider text-muted lg:text-[13px]">
               COURSE PROGRESS
             </p>
 
-            <div className="mt-4 flex items-center justify-between text-xs">
+            <div className="mt-4 flex items-center justify-between text-xs lg:text-sm">
               <span className="text-muted">Completed</span>
               <span className="font-semibold">{progress}%</span>
             </div>
 
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-secondary">
+            <div className="mt-3 h-2 overflow-hidden lg:h-2.5 rounded-full bg-surface-secondary">
               <div
                 className="h-full rounded-full bg-primary transition-all"
                 style={{ width: `${progress}%` }}
               />
             </div>
 
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-xs text-muted lg:text-sm">
               {completedLessons.length} of {totalLessons} lessons completed
             </p>
           </div>
@@ -338,13 +338,13 @@ export function LessonWorkspace({
                       type="button"
                       onClick={() => setOpenModule(open ? null : moduleIndex)}
                       aria-expanded={open}
-                      className="flex w-full items-start gap-3 px-3 py-3 text-left"
+                      className="flex w-full items-start gap-3 px-3 py-3 text-left lg:px-4 lg:py-4"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block text-[10px] font-semibold tracking-wider text-muted">
                           MODULE {String(moduleIndex + 1).padStart(2, "0")} · {done}/{module.lessons.length}
                         </span>
-                        <span className={`mt-1 block text-sm font-semibold leading-5 ${current ? "text-primary" : ""}`}>{module.title}</span>
+                        <span className={`mt-1 block text-sm font-semibold leading-5 lg:text-[15px] lg:leading-6 ${current ? "text-primary" : ""}`}>{module.title}</span>
                         {module.free && (
                           <span className="mt-1.5 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
                             FREE TRIAL
@@ -368,7 +368,7 @@ export function LessonWorkspace({
                               type="button"
                               onClick={() => selectLesson(moduleIndex, lessonIndex)}
                               aria-current={active ? "page" : undefined}
-                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs transition ${
+                              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs transition lg:text-[13px] ${
                                 active ? "bg-emerald-500/10 text-primary" : "text-muted hover:bg-surface-secondary hover:text-foreground"
                               }`}
                             >
@@ -405,7 +405,7 @@ export function LessonWorkspace({
                           ) : (
                             <Link
                               href={`/courses/${courseSlug}/assessments/${module.quiz.id}`}
-                              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-foreground transition hover:bg-surface-secondary"
+                              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-foreground lg:text-[13px] transition hover:bg-surface-secondary"
                             >
                               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-500/60 text-[10px] text-emerald-500">?</span>
                               <span className="flex-1">Module quiz · {module.quiz.questionCount} questions</span>
@@ -431,7 +431,7 @@ export function LessonWorkspace({
 
         <section className={`min-w-0 px-5 py-8 sm:py-12 ${hasLab ? "sm:px-8" : "sm:px-10 lg:px-14"}`}>
           {currentLesson && currentModule && currentLesson.locked && lock ? (
-            <div className="mx-auto max-w-3xl">
+            <div className="mx-auto max-w-3xl xl:max-w-4xl 2xl:max-w-5xl">
               <div className="mb-8 flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span>Module {selectedModule + 1}</span>
                 <span>/</span>
@@ -451,7 +451,7 @@ export function LessonWorkspace({
               </div>
             </div>
           ) : currentLesson && currentModule ? (
-            <div className={hasLab ? "" : "mx-auto max-w-3xl"}>
+            <div className={hasLab ? "" : "mx-auto max-w-3xl xl:max-w-4xl 2xl:max-w-5xl"}>
               <LessonBody
                 key={currentLesson.id}
                 lesson={currentLesson}
@@ -509,7 +509,7 @@ export function LessonWorkspace({
               />
             </div>
           ) : (
-            <div className="mx-auto max-w-3xl rounded-2xl border border-dashed border-border p-10 text-center">
+            <div className="mx-auto max-w-3xl rounded-2xl xl:max-w-4xl 2xl:max-w-5xl border border-dashed border-border p-10 text-center">
               <h2 className="text-lg font-semibold">
                 Lessons are coming soon
               </h2>
