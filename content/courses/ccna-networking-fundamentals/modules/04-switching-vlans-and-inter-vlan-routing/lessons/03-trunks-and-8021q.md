@@ -23,6 +23,8 @@ Sales has staff on S1 and S2, and so does Engineering. You could run one cable b
 
 **IEEE 802.1Q** is the standard for marking frames on a trunk. The sending switch inserts a **4-byte tag** into the Ethernet header, between the source MAC address and the Type field:
 
+![Two switches carrying VLANs 10 and 20 across one 802.1Q trunk](media/ccna-vlans-trunk.svg)
+
 ```text
 | Dest MAC | Src MAC | 802.1Q tag (4 bytes) | Type | Data | FCS |
                       |

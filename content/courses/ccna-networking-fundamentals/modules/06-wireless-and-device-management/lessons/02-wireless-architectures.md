@@ -23,6 +23,8 @@ The AP connects to a switch **trunk** port, because each SSID maps to its own VL
 
 In the **controller-based** (split-MAC) architecture, **lightweight APs (LAPs)** do only the real-time radio work: sending beacons, transmitting and receiving frames, and encrypting. A **WLC (Wireless LAN Controller)** does everything else:
 
+![Autonomous APs compared with lightweight APs managed by a WLC over CAPWAP](media/ccna-wireless-architectures.svg)
+
 - configuration of every AP, SSID and security setting from one place;
 - RF management: automatic channel and power assignment;
 - client authentication, roaming between APs, and QoS;

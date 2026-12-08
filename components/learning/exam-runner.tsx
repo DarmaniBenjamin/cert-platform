@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playSound } from "@/components/ui/sounds";
 import { QuestionText } from "@/components/learning/question-text";
+import { ExamLab, type ExamLabView } from "@/components/learning/exam-lab";
+import type { Lab, LabSnapshot } from "@/lib/netsim/lab";
 
 type Question = { id: string; text: string; domain: string | null; options: { id: string; text: string }[] };
 
@@ -15,6 +17,8 @@ type Meta = {
   questionCount: number;
   timeLimitMinutes: number | null;
   domainWeights: Record<string, number> | null;
+  /** Simulations each sitting includes. */
+  labCount: number;
 };
 
 type Session = {
@@ -22,6 +26,8 @@ type Session = {
   questions: Question[];
   answers: Record<string, string>;
   flagged: string[];
+  labs: ExamLabView[];
+  labState: Record<string, LabSnapshot>;
   startedAt: string;
   expiresAt: string | null;
   serverNow: string;
@@ -45,6 +51,7 @@ type Result = {
     isCorrect: boolean;
     explanation: string;
   }[];
+  labResults?: { labId: string; title: string; domain: string; tasks: { title: string; detail: string; passed: boolean }[] }[];
 };
 
 const LETTERS = "ABCDEFGH";
@@ -70,6 +77,9 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [session, setSession] = useState<Session | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [flagged, setFlagged] = useState<string[]>([]);
+  // Exam labs: the saved configuration of each lab, and the live labs opened in this sitting.
+  const [labWork, setLabWork] = useState<Record<string, LabSnapshot>>({});
+  const [liveLabs, setLiveLabs] = useState(() => new Map<string, Lab>());
   const [index, setIndex] = useState(0);
   const [view, setView] = useState<"intro" | "exam" | "review" | "result">("intro");
   const [result, setResult] = useState<Result | null>(null);
@@ -82,16 +92,18 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [skew, setSkew] = useState(0);
   const dirty = useRef(false);
   const submitting = useRef(false);
-  const state = useRef({ answers, flagged, session });
+  const state = useRef({ answers, flagged, session, labWork });
   useEffect(() => {
-    state.current = { answers, flagged, session };
-  }, [answers, flagged, session]);
+    state.current = { answers, flagged, session, labWork };
+  }, [answers, flagged, session, labWork]);
 
   const begin = useCallback((data: Session, resume: boolean) => {
     setSkew(new Date(data.serverNow).getTime() - Date.now());
     setSession(data);
     setAnswers(data.answers);
     setFlagged(data.flagged);
+    setLabWork(data.labState ?? {});
+    setLiveLabs(new Map());
     if (resume) {
       const firstOpen = data.questions.findIndex((q) => !data.answers[q.id]);
       setIndex(firstOpen < 0 ? 0 : firstOpen);
@@ -125,11 +137,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
 
   const send = useCallback(
     async (action: "start" | "save" | "submit") => {
-      const { answers: a, flagged: f, session: s } = state.current;
+      const { answers: a, flagged: f, session: s, labWork: l } = state.current;
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f }),
+        body: JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f, labState: l }),
       });
       const data = await response.json().catch(() => ({}));
       return { ok: response.ok, data };
@@ -161,7 +173,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     dirty.current = false;
     setResult(data.result as Result);
     // The review opens on the questions that need attention.
-    if ((data.result as Result).results.some((r) => !r.isCorrect)) setFilter("wrong");
+    if ((data.result as Result).results.some((r) => !r.isCorrect) || (data.result as Result).labResults?.some((lab) => lab.tasks.some((t) => !t.passed))) setFilter("wrong");
     setView("result");
     window.scrollTo({ top: 0 });
     if ((data.result as Result).passed) playSound("complete");
@@ -176,7 +188,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       void send("save");
     }, 1200);
     return () => clearTimeout(timer);
-  }, [answers, flagged, view, send]);
+  }, [answers, flagged, labWork, view, send]);
   useEffect(() => {
     const flush = () => {
       if (document.visibilityState === "hidden" && dirty.current) {
@@ -204,7 +216,15 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
 
   // Keyboard: 1–4 or A–D picks an answer, arrows move.
   const questions = useMemo(() => session?.questions ?? [], [session]);
+  const labs = useMemo(() => session?.labs ?? [], [session]);
+  // Items are the questions, then the labs: index counts across both.
+  const itemCount = questions.length + labs.length;
   const current = questions[index];
+  const currentLab = index >= questions.length ? labs[index - questions.length] : undefined;
+  const recordLab = useCallback((labId: string, snapshot: LabSnapshot) => {
+    dirty.current = true;
+    setLabWork((previous) => ({ ...previous, [labId]: snapshot }));
+  }, []);
   const choose = useCallback((questionId: string, optionId: string) => {
     dirty.current = true;
     setAnswers((previous) => ({ ...previous, [questionId]: optionId }));
@@ -220,18 +240,19 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       const key = event.key.toUpperCase();
       const pick = /^[1-8]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
       if (pick >= 0 && key.length === 1 && current.options[pick]) choose(current.id, current.options[pick].id);
-      else if (event.key === "ArrowRight") setIndex((i) => Math.min(questions.length - 1, i + 1));
+      else if (event.key === "ArrowRight") setIndex((i) => Math.min(itemCount - 1, i + 1));
       else if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view, current, questions.length, choose]);
+  }, [view, current, itemCount, choose]);
 
   if (loading) return <p className="py-24 text-center text-sm text-muted">Loading the exam…</p>;
   if (!meta) return <p className="py-24 text-center text-sm text-red-500">{error || "Unable to load the exam."}</p>;
 
   const answered = questions.filter((q) => answers[q.id]).length;
   const unanswered = questions.length - answered;
+  const labsTouched = labs.filter((lab) => labWork[lab.id]).length;
   const lowTime = secondsLeft !== null && secondsLeft < 300;
 
   /* ---------- intro ---------- */
@@ -250,7 +271,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
 
         <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
           {[
-            ["Questions", String(meta.questionCount)],
+            ["Questions", meta.labCount ? `${meta.questionCount} + ${meta.labCount} ${meta.labCount === 1 ? "lab" : "labs"}` : String(meta.questionCount)],
             ["Time", meta.timeLimitMinutes ? `${meta.timeLimitMinutes} min` : "Untimed"],
             ["Pass mark", `${meta.passingScore}%`],
           ].map(([label, value]) => (
@@ -285,6 +306,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           <p className="font-semibold text-foreground">Before you start</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>Every sitting draws a new set of questions, spread across the exam topics like the real exam.</li>
+            {meta.labCount > 0 && (
+              <li>
+                {meta.labCount === 1 ? "There is 1 lab" : `There are ${meta.labCount} labs`} at the end: simulations where you configure devices in the terminal. Each task in a lab is worth one mark, there are no hints, and labs are only checked when you submit.
+              </li>
+            )}
             {meta.timeLimitMinutes && <li>The clock starts when you press Start and keeps running if you leave the page. When it reaches zero, the exam is submitted for you.</li>}
             <li>Move between questions freely and flag any you want to come back to. Your answers are saved as you go.</li>
             <li>You see your score, your result for each topic and every explanation at the end.</li>
@@ -328,7 +354,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             <p className="kicker">Mock exam result</p>
             <h1 className="mt-3 text-3xl font-semibold">{meta.title}</h1>
             <p className="mt-3 text-sm leading-7 text-muted">
-              {result.correctCount} of {result.totalQuestions} correct · pass mark {result.passingScore}% · finished in {duration(result.timeTakenSeconds)}.{" "}
+              {result.correctCount} of {result.totalQuestions} {result.labResults?.length ? "marks" : "correct"} · pass mark {result.passingScore}% · finished in {duration(result.timeTakenSeconds)}.{" "}
               {result.passed
                 ? "That's a pass. Keep sitting new mock exams until you pass them comfortably."
                 : "Look at the topics below: the lowest bars show what to go back to before your next attempt."}
@@ -360,6 +386,46 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             })}
           </ul>
         </section>
+
+        {!!result.labResults?.length && (
+          <section className="mt-12">
+            <h2 className="text-xl font-semibold">Labs</h2>
+            <div className="mt-5 space-y-4">
+              {result.labResults.map((lab, labIndex) => {
+                const done = lab.tasks.filter((task) => task.passed).length;
+                return (
+                  <article key={lab.labId} className="rounded-md border border-border bg-surface p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                        Lab {labIndex + 1} · {domains[lab.domain] ?? lab.domain}
+                      </p>
+                      <span className={`text-xs font-semibold ${done === lab.tasks.length ? "text-emerald-600 dark:text-emerald-400" : done ? "text-amber-600 dark:text-amber-400" : "text-red-500"}`}>
+                        {done}/{lab.tasks.length} tasks
+                      </span>
+                    </div>
+                    <h3 className="mt-2 text-[15px] font-semibold">{lab.title.replace(/^Exam lab: /, "")}</h3>
+                    <ul className="mt-3 divide-y divide-border">
+                      {lab.tasks
+                        .filter((task) => filter !== "wrong" || !task.passed)
+                        .map((task) => (
+                          <li key={task.title} className="flex items-start gap-3 py-2.5 text-sm">
+                            <span aria-hidden className={`mt-0.5 font-semibold ${task.passed ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>
+                              {task.passed ? "✓" : "✗"}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="font-medium">{task.title}</span>
+                              <span className="sr-only">{task.passed ? " (done)" : " (not done)"}</span>
+                              <span className="mt-0.5 block text-muted">{task.detail}</span>
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -453,6 +519,30 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           </button>
         );
       })}
+      {labs.map((lab, i) => {
+        const itemIndex = questions.length + i;
+        const worked = !!labWork[lab.id];
+        return (
+          <button
+            key={lab.id}
+            type="button"
+            onClick={() => {
+              setIndex(itemIndex);
+              setView("exam");
+            }}
+            aria-label={`Lab ${i + 1}${worked ? ", started" : ", not started"}`}
+            className={`col-span-2 h-9 rounded border font-mono text-xs transition ${
+              itemIndex === index && view === "exam"
+                ? "border-foreground font-semibold"
+                : worked
+                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : "border-border text-muted hover:border-emerald-500/50"
+            }`}
+          >
+            Lab {i + 1}
+          </button>
+        );
+      })}
     </div>
   );
 
@@ -461,7 +551,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       <div className="sticky top-16 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{meta.title}</p>
         <span className="font-mono text-xs text-muted">
-          {answered}/{questions.length} answered
+          {answered}/{questions.length} answered{labs.length ? ` · labs ${labsTouched}/${labs.length}` : ""}
         </span>
         {secondsLeft !== null && (
           <span
@@ -497,6 +587,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           </dl>
           <p className="mt-6 text-sm text-muted">Pick a number to go back to that question. Flagged questions have an amber dot.</p>
           <div className="mt-4">{navigator}</div>
+          {labs.length > labsTouched && (
+            <p className="mt-6 rounded-md bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">
+              You haven&apos;t started {labs.length - labsTouched === 1 ? "1 lab" : `${labs.length - labsTouched} labs`}. Lab tasks you don&apos;t complete earn no marks.
+            </p>
+          )}
           {unanswered > 0 && <p className="mt-6 rounded-md bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">{unanswered} {unanswered === 1 ? "question isn't" : "questions aren't"} answered. Unanswered questions count as wrong.</p>}
           {error && <p className="mt-5 rounded-md bg-red-500/10 p-4 text-sm text-red-500">{error}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
@@ -508,12 +603,42 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             </button>
           </div>
         </section>
+      ) : currentLab ? (
+        <div>
+          <ExamLab
+            key={currentLab.id}
+            view={currentLab}
+            number={index - questions.length + 1}
+            labs={liveLabs}
+            saved={labWork[currentLab.id]}
+            onWork={recordLab}
+          />
+          <div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-5">
+            <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium">
+              ← Previous
+            </button>
+            {index < itemCount - 1 ? (
+              <button type="button" onClick={() => setIndex((i) => i + 1)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+                Next →
+              </button>
+            ) : (
+              <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+                Review &amp; submit →
+              </button>
+            )}
+          </div>
+          <div className="mt-6">
+            <p className="text-xs font-semibold text-muted">All questions</p>
+            <div className="mt-3">{navigator}</div>
+          </div>
+        </div>
       ) : current ? (
         <div className="grid gap-8 lg:grid-cols-[1fr_15rem]">
           <section>
             <div className="flex items-center justify-between gap-4">
               <p className="font-mono text-xs uppercase tracking-wide text-muted">
                 Question {index + 1} of {questions.length}
+                {labs.length ? ` · then ${labs.length} ${labs.length === 1 ? "lab" : "labs"}` : ""}
               </p>
               <button
                 type="button"
@@ -562,9 +687,9 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
               <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium disabled:opacity-40">
                 ← Previous
               </button>
-              {index < questions.length - 1 ? (
+              {index < itemCount - 1 ? (
                 <button type="button" onClick={() => setIndex((i) => i + 1)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                  Next →
+                  {index === questions.length - 1 ? "Go to the labs →" : "Next →"}
                 </button>
               ) : (
                 <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">

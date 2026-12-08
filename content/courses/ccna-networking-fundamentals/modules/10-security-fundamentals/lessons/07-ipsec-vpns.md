@@ -63,6 +63,8 @@ Plain IPsec only carries unicast IP. Routing protocols such as OSPF use **multic
 
 A **site-to-site VPN** joins whole networks. The VPN runs between two gateways (routers or firewalls) at each office. The PCs behind them don't run any VPN software and don't even know the tunnel exists; they send traffic to their default gateway, and the gateway encrypts it if it's going to the other site.
 
+![A site-to-site IPsec VPN between two offices](media/ccna-ipsec-site-to-site.svg)
+
 ### Remote access VPNs
 
 A **remote access VPN** connects **one user's device** to the company network, for staff working from home or a hotel. The device runs a **VPN client**, such as Cisco **AnyConnect** (Secure Client), and connects to a VPN gateway or firewall at the office. Two common types:

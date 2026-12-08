@@ -59,6 +59,8 @@ The trade-off: the controller becomes critical. Controllers are usually deployed
 
 A controller sits in the middle and has two kinds of interface:
 
+![Northbound and southbound APIs around an SDN controller](media/ccna-controller-based.svg)
+
 - **Northbound APIs** face **up**, towards applications, scripts and the engineers' tools. They're usually **REST APIs** using JSON. A script asks the controller "list every device" or "create this VLAN everywhere".
 - **Southbound APIs** face **down**, towards the network devices. The controller uses them to program the devices. Examples: **OpenFlow**, **NETCONF** and **RESTCONF**, the CLI over SSH, and **SNMP**.
 

@@ -65,6 +65,8 @@ In this lesson's lab, the office uses 192.168.1.0/24 and the ISP has assigned 20
 
 **PAT (Port Address Translation)**, also called **NAT overload**, translates many inside addresses to **one** public address, keeping the conversations apart by **source port number**. It is what almost every home and office router does.
 
+![PAT translating two inside hosts to one public address](media/ccna-nat-pat.svg)
+
 ```cli
 R1(config)# access-list 1 permit 192.168.1.0 0.0.0.255
 R1(config)# ip nat inside source list 1 interface g0/1 overload

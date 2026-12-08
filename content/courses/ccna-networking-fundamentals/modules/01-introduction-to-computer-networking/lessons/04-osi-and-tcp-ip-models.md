@@ -38,6 +38,8 @@ Two layered models matter for the CCNA: the seven-layer **OSI model**, used main
 - **Layer 2, Data Link**: delivering frames on the local network, using **MAC addresses**. Switches work here.
 - **Layer 1, Physical**: the actual signals, cables, connectors, and radio.
 
+![The OSI and TCP/IP models, with the unit of data at each layer](media/ccna-osi-tcpip.svg)
+
 A common way to remember the order from Layer 1 upwards is: **P**lease **D**o **N**ot **T**hrow **S**ausage **P**izza **A**way (Physical, Data Link, Network, Transport, Session, Presentation, Application).
 
 > Note: When engineers say a "Layer 2 switch" or a "Layer 3 switch", they are using OSI layer numbers: one switches using MAC addresses (Layer 2), the other can also route using IP addresses (Layer 3).

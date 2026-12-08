@@ -17,6 +17,8 @@ content/courses/<course-slug>/
         02-<name>.md
     02-<name>/
       ...
+  media/                        (optional) images used by lessons
+    <name>.svg / .png
   exams/                        (optional)
     exams.json                  timed mock exams
     questions-1-<name>.json     questions written for the exams (one or more files)
@@ -91,6 +93,9 @@ labObjectives:
 - Plain paragraphs, `**bold**`, `` `code` ``, `- ` bullet lists (no numbered lists, no tables, no HTML).
 - `> Note: text` highlighted note.
 - `![Figure caption](/media/ID)` image, using an image uploaded in the lesson editor.
+- `![Figure caption](media/name.svg)` image from the package's `media/` folder (PNG,
+  JPEG, GIF, WebP or a plain SVG drawing with no scripts or links). The importer
+  uploads it once and reuses it on later imports.
   Until the image exists, write `> [Diagram: description]` (the importer reminds you to replace it).
 - ```` ```cli ```` … ```` ``` ```` terminal example.
 - ```` ```correction Show correction ```` … ```` ``` ```` hidden until the student clicks.
@@ -167,7 +172,9 @@ question by putting it between ``` lines inside the question text.
     "questionCount": 100,
     "timeLimitMinutes": 120,
     "passingScore": 82,
-    "domains": { "1.0": 20, "2.0": 20, "3.0": 25, "4.0": 10, "5.0": 15, "6.0": 10 }
+    "domains": { "1.0": 20, "2.0": 20, "3.0": 25, "4.0": 10, "5.0": 15, "6.0": 10 },
+    "labs": ["exam-access-layer", "exam-ospf"],
+    "labCount": 1
   }
 ]
 ```
@@ -177,5 +184,12 @@ question by putting it between ``` lines inside the question text.
 - Each sitting draws `questionCount` questions at random, split between the
   domains by their shares. Use one domain (`{ "3.0": 1 }`) for a topic exam.
 - `timeLimitMinutes` is optional; leave it out for an untimed exam.
+- `labs` (optional) lists exam labs from `lib/netsim/exam-labs.ts`: simulations
+  shown after the questions, with no hints, marked when the exam is submitted.
+  Each lab task is worth one mark. A lab's domain must be one of the exam's
+  `domains`. Each sitting draws `labCount` of them (default: all), from
+  different domains where possible. Exam labs always follow the package on
+  re-import; the first time an exam gets labs it also takes the package's
+  `questionCount` and `timeLimitMinutes`.
 - New questions in an exam's domains join it on later imports. Exams are
   imported as drafts like everything else.

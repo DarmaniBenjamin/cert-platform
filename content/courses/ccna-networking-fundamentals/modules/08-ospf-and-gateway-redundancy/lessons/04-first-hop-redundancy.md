@@ -19,6 +19,8 @@ labObjectives:
 
 Hosts are configured with a single default gateway, such as 192.168.1.1. If that router fails, every host on the LAN loses access to other networks, even if a second router sits on the same LAN, because the hosts don't know about it and won't change their gateway.
 
+![Two HSRP routers sharing one virtual gateway address](media/ccna-hsrp.svg)
+
 A **first hop redundancy protocol (FHRP)** fixes this. Two or more routers share a **virtual IP address** and a **virtual MAC address**. Hosts use the virtual IP as their gateway. One router actively answers for it; if that router fails, another takes over within seconds. The hosts notice nothing: their gateway's IP and MAC address never change.
 
 ? [l84-fhrp] What do hosts use as their default gateway when an FHRP is configured?

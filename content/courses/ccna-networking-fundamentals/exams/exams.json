@@ -2,8 +2,8 @@
   {
     "key": "ccna-full-exam",
     "title": "CCNA 200-301 Full Practice Exam",
-    "description": "The full-length rehearsal: 100 questions in 120 minutes, spread across the six exam topics in the same proportions as the real CCNA. Every sitting draws a new set of questions, so you can sit it again and again.",
-    "questionCount": 100,
+    "description": "The full-length rehearsal: 90 questions and 3 labs in 120 minutes, spread across the six exam topics in the same proportions as the real CCNA. The labs are simulations where you configure devices in the terminal, with no hints. Every sitting draws a new set of questions and labs, so you can sit it again and again.",
+    "questionCount": 90,
     "timeLimitMinutes": 120,
     "passingScore": 82,
     "domains": {
@@ -13,14 +13,23 @@
       "4.0": 10,
       "5.0": 15,
       "6.0": 10
-    }
+    },
+    "labs": [
+      "exam-access-layer",
+      "exam-etherchannel-stp",
+      "exam-ospf",
+      "exam-static-routing",
+      "exam-ip-services",
+      "exam-device-security"
+    ],
+    "labCount": 3
   },
   {
     "key": "ccna-quick-exam",
     "title": "CCNA Quick Exam",
-    "description": "A shorter timed exam for when you have 40 minutes: 30 questions across all six exam topics, weighted like the real exam.",
-    "questionCount": 30,
-    "timeLimitMinutes": 40,
+    "description": "A shorter timed exam for when you have 45 minutes: 25 questions across all six exam topics, weighted like the real exam, plus one lab where you configure devices in the terminal.",
+    "questionCount": 25,
+    "timeLimitMinutes": 45,
     "passingScore": 82,
     "domains": {
       "1.0": 20,
@@ -29,7 +38,16 @@
       "4.0": 10,
       "5.0": 15,
       "6.0": 10
-    }
+    },
+    "labs": [
+      "exam-access-layer",
+      "exam-etherchannel-stp",
+      "exam-ospf",
+      "exam-static-routing",
+      "exam-ip-services",
+      "exam-device-security"
+    ],
+    "labCount": 1
   },
   {
     "key": "topic-exam-1",
@@ -45,46 +63,64 @@
   {
     "key": "topic-exam-2",
     "title": "Topic exam 2: Network Access",
-    "description": "25 timed questions on exam topic 2.0 Network Access only. Use it to check one area before a full exam.",
-    "questionCount": 25,
-    "timeLimitMinutes": 30,
+    "description": "22 timed questions on exam topic 2.0 Network Access only, plus one lab where you configure devices in the terminal. Use it to check one area before a full exam.",
+    "questionCount": 22,
+    "timeLimitMinutes": 35,
     "passingScore": 82,
     "domains": {
       "2.0": 1
-    }
+    },
+    "labs": [
+      "exam-access-layer",
+      "exam-etherchannel-stp"
+    ],
+    "labCount": 1
   },
   {
     "key": "topic-exam-3",
     "title": "Topic exam 3: IP Connectivity",
-    "description": "25 timed questions on exam topic 3.0 IP Connectivity only. Use it to check one area before a full exam.",
-    "questionCount": 25,
-    "timeLimitMinutes": 30,
+    "description": "22 timed questions on exam topic 3.0 IP Connectivity only, plus one lab where you configure devices in the terminal. Use it to check one area before a full exam.",
+    "questionCount": 22,
+    "timeLimitMinutes": 35,
     "passingScore": 82,
     "domains": {
       "3.0": 1
-    }
+    },
+    "labs": [
+      "exam-ospf",
+      "exam-static-routing"
+    ],
+    "labCount": 1
   },
   {
     "key": "topic-exam-4",
     "title": "Topic exam 4: IP Services",
-    "description": "25 timed questions on exam topic 4.0 IP Services only. Use it to check one area before a full exam.",
-    "questionCount": 25,
-    "timeLimitMinutes": 30,
+    "description": "22 timed questions on exam topic 4.0 IP Services only, plus one lab where you configure devices in the terminal. Use it to check one area before a full exam.",
+    "questionCount": 22,
+    "timeLimitMinutes": 35,
     "passingScore": 82,
     "domains": {
       "4.0": 1
-    }
+    },
+    "labs": [
+      "exam-ip-services"
+    ],
+    "labCount": 1
   },
   {
     "key": "topic-exam-5",
     "title": "Topic exam 5: Security Fundamentals",
-    "description": "25 timed questions on exam topic 5.0 Security Fundamentals only. Use it to check one area before a full exam.",
-    "questionCount": 25,
-    "timeLimitMinutes": 30,
+    "description": "22 timed questions on exam topic 5.0 Security Fundamentals only, plus one lab where you configure devices in the terminal. Use it to check one area before a full exam.",
+    "questionCount": 22,
+    "timeLimitMinutes": 35,
     "passingScore": 82,
     "domains": {
       "5.0": 1
-    }
+    },
+    "labs": [
+      "exam-device-security"
+    ],
+    "labCount": 1
   },
   {
     "key": "topic-exam-6",

@@ -42,7 +42,7 @@ VMs still need network connections. Each VM has one or more **virtual network in
 
 This affects the physical network design. A single switch port connected to a virtualization host may carry traffic for dozens of VMs, often in several different VLANs, so that port is usually configured as a **trunk** (you will learn about VLANs and trunks in Module 4). Hosts are normally connected to two switches so the VMs stay online if one link or switch fails.
 
-> [Diagram: One physical server running a hypervisor with three VMs. Each VM has a vNIC connected to a virtual switch inside the server. The virtual switch connects through two physical NICs to two physical switches.]
+![Virtual machines connect to a virtual switch inside the server, which uses two physical NICs](media/ccna-virtualization.svg)
 
 ? [l17-vswitch] Inside a virtualized server, what connects the virtual NICs of the VMs to the host's physical NICs?
 ( ) A wireless LAN controller

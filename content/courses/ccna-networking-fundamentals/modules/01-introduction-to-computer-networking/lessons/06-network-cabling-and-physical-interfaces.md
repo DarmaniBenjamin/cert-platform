@@ -32,6 +32,8 @@ Ethernet standards have names like **1000BASE-T**. The number is the speed in Mb
 
 Older equipment needed different cables for different connections. A **straight-through** cable connected unlike devices (a PC to a switch), and a **crossover** cable connected like devices (a switch to a switch). Today almost every interface supports **Auto-MDIX**, which detects the cable type and adjusts automatically, so a straight-through cable works for almost everything. You should still recognize the terms for the exam.
 
+![RJ45 wiring for straight-through and crossover cables, and single-mode and multimode fiber](media/ccna-cabling.svg)
+
 ? [l16-copper-distance] What is the maximum length, in meters, of a twisted-pair Ethernet link? = 100 | 100 m | 100 meters | 100m
 
 ? [l16-auto-mdix] What does Auto-MDIX do?

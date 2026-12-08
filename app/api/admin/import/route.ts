@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
   try {
     const pkg = await loadPackage(slug);
-    const result = await runImport(pkg, admin);
+    const result = await runImport(pkg, admin, { updatePublished: body.updatePublished === true });
     if (!result.applied) {
       const errors = result.problems.filter((problem) => problem.level === "error");
       return NextResponse.json(

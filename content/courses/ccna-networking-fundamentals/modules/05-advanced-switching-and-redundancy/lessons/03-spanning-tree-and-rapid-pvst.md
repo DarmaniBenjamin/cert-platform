@@ -95,6 +95,8 @@ Default port costs (short method):
 
 On every **link**, one port is the **designated port**: the one on the switch with the lower cost to the root (then lower bridge ID). It forwards frames onto that link. **All ports on the root bridge are designated.**
 
+![Root, designated and alternate ports in a three-switch triangle](media/ccna-stp-roles.svg)
+
 Any port that is neither root nor designated becomes an **alternate port** and is **blocked**. A **backup port** is a blocked port that connects to the same segment as another port on the same switch, which only happens with hubs.
 
 ### Walk through the lab

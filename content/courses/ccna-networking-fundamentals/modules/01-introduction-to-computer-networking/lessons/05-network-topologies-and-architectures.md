@@ -32,6 +32,8 @@ Most networks combine these shapes. An office floor is a star around its access 
 
 Larger campus networks are built in layers, each with a clear job. The classic **three-tier** design has:
 
+![Three-tier and two-tier (collapsed core) campus designs](media/ccna-three-tier-two-tier.svg)
+
 - **Access layer**: switches that end devices connect to. Features such as PoE, VLANs and port security are applied here.
 - **Distribution layer**: aggregates the access switches, often routes between VLANs, and applies policies such as access control. Each access switch normally connects to two distribution switches for redundancy.
 - **Core layer**: a high-speed backbone that connects the distribution blocks to each other and to the data center or internet edge. The core should forward traffic as fast as possible, so it avoids complex, slow features.
@@ -64,7 +66,7 @@ Data centers are different from campuses. Much of their traffic flows **east-wes
 
 Because every leaf has a direct link to every spine, traffic between any two servers on different leaves crosses exactly **leaf → spine → leaf**. The delay is predictable, and adding capacity is simple: add spines for more bandwidth, or add leaves for more server ports.
 
-> [Diagram: Two spine switches at the top and four leaf switches below, with a link from every leaf to every spine. Servers attach to the leaf switches. No links between leaves or between spines.]
+![A spine-leaf data center: every leaf connects to every spine](media/ccna-spine-leaf.svg)
 
 ? [l15-spine-leaf-rule] In a spine-leaf design, which connections exist?
 (x) Every leaf switch connects to every spine switch

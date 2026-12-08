@@ -2,6 +2,7 @@ import "server-only";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { findLab } from "@/lib/netsim/labs";
+import { findExamLab } from "@/lib/netsim/exam-labs";
 import { lintLesson } from "@/lib/lessons/validate";
 
 /**
@@ -64,6 +65,9 @@ export type PackageExam = {
   passingScore: number;
   /** Exam domain ("1.0") → share of the questions. Only these domains are used. */
   weights: Record<string, number>;
+  /** Exam labs (simulations) this exam can include, by id, and how many each sitting draws. */
+  labs: string[];
+  labCount: number;
 };
 
 export type CoursePackage = {
@@ -76,6 +80,8 @@ export type CoursePackage = {
   /** exams/questions.json: questions written for the exams, not tied to a lesson. */
   examQuestions: PackageQuestion[];
   exams: PackageExam[];
+  /** media/ images used by lessons: file name → full path. Uploaded by the importer. */
+  mediaFiles: Record<string, string>;
   problems: Problem[];
 };
 
@@ -172,6 +178,7 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     modules: [],
     examQuestions: [],
     exams: [],
+    mediaFiles: {},
     problems,
   };
 
@@ -313,7 +320,24 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
       const objectives = list(header.get("objectives"));
       checkObjectives(file, objectives, 1);
 
-      const lint = lintLesson(body, { labTaskCount: lab ? lab.tasks.length : null, labTasks });
+      // Images in the package's media/ folder: ![caption](media/name.png). The importer uploads them.
+      const packageImage = /^(!\[[^\]]*\]\()media\/([^)\s]*)\)$/gm;
+      for (const match of body.matchAll(packageImage)) {
+        const name = match[2];
+        const line = body.slice(0, match.index).split("\n").length + bodyLine - 1;
+        if (!/^[A-Za-z0-9._-]+\.(png|jpe?g|gif|webp|svg)$/i.test(name)) {
+          problem(file, `Image "media/${name}" must be a PNG, JPEG, GIF, WebP or SVG file name (letters, numbers, ".", "-", "_").`, line);
+          continue;
+        }
+        const full = path.join(root, "media", name);
+        if (!(await stat(full).catch(() => null))?.isFile()) problem(file, `Image "media/${name}" isn't in the package's media folder.`, line);
+        else pkg.mediaFiles[name] = full;
+      }
+      // Linted as if the images were already uploaded.
+      const lint = lintLesson(body.replace(packageImage, (_, start: string, name: string) => `${start}https://package.local/media/${name})`), {
+        labTaskCount: lab ? lab.tasks.length : null,
+        labTasks,
+      });
       for (const issue of lint.issues) problem(file, issue.message, issue.line + bodyLine - 1, issue.level);
       mod.lessons.push({
         key,
@@ -382,8 +406,19 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     if (!Object.keys(weights).length) problem(examFile, `${where}: "domains" must list at least one exam domain and its share, e.g. { "1.0": 20 }.`);
     const pool = Object.keys(weights).reduce((sum, code) => sum + (poolByDomain.get(code) ?? 0), 0);
     if (questionCount && pool < questionCount) problem(examFile, `${where}: only ${pool} questions are available in its domains, fewer than the ${questionCount} it asks for.`, undefined, "warning");
-    if (questionCount && passingScore && title && KEY.test(key)) {
-      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights });
+    const labs: string[] = [];
+    if (raw.labs != null && !Array.isArray(raw.labs)) problem(examFile, `${where}: "labs" must be a list of exam lab ids.`);
+    for (const id of Array.isArray(raw.labs) ? raw.labs : []) {
+      const lab = typeof id === "string" ? findExamLab(id) : undefined;
+      if (!lab) problem(examFile, `${where}: "${String(id)}" isn't an exam lab (see lib/netsim/exam-labs.ts).`);
+      else if (!(lab.domain in weights)) problem(examFile, `${where}: exam lab "${lab.id}" is for domain ${lab.domain}, which this exam doesn't cover.`);
+      else if (!labs.includes(lab.id)) labs.push(lab.id);
+    }
+    const labCount = raw.labCount == null ? labs.length : whole(raw.labCount, 0, 10);
+    if (labCount === null) problem(examFile, `${where}: "labCount" must be a whole number from 0 to 10.`);
+    else if (labCount > labs.length) problem(examFile, `${where}: "labCount" is ${labCount} but only ${labs.length} exam labs are listed.`);
+    if (questionCount && passingScore && title && KEY.test(key) && labCount !== null) {
+      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights, labs, labCount: Math.min(labCount, labs.length) });
     }
   }
 

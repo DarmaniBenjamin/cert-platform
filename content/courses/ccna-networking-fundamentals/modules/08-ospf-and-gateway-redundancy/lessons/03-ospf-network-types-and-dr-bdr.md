@@ -19,6 +19,8 @@ labObjectives:
 
 On a shared Ethernet segment with many routers, if every router formed a full adjacency with every other, the number of adjacencies would grow as n(n-1)/2: 10 routers would need 45, each flooding LSAs to the others.
 
+![DR, BDR and DROTHER roles on a shared Ethernet segment](media/ccna-ospf-dr-bdr.svg)
+
 OSPF solves this on **broadcast multi-access** networks (Ethernet) by electing:
 
 - a **DR (designated router)**, which every other router forms a full adjacency with, and which floods LSAs to the segment;

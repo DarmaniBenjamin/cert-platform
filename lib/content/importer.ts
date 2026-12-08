@@ -1,5 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { MAX_IMAGE_BYTES, detectImageType } from "@/lib/media";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { AdminUser } from "@/lib/admin-auth";
@@ -11,7 +13,9 @@ import { domainOf, hasErrors, type CoursePackage, type PackageLesson, type Packa
  *  - New courses, modules, lessons and questions are created unpublished.
  *  - Something imported earlier is updated only if nobody has edited it in the
  *    admin since (its current state still matches what was imported) and, for
- *    lessons, it isn't published. Everything else is left exactly as it is.
+ *    lessons, it isn't published (unless the admin asks to update published
+ *    lessons too). Everything else is left exactly as it is.
+ *  - Images in the package's media/ folder are uploaded once and reused.
  *  - Something imported and later deleted in the admin is not re-created.
  *  - Each module's question bank becomes an unpublished module practice quiz;
  *    new bank questions are added to that quiz on later imports.
@@ -59,7 +63,48 @@ const questionData = (question: PackageQuestion) => ({
 });
 
 /** Work out (and, with apply, perform) what an import would do. */
-async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportResult> {
+export type ImportOptions = { updatePublished?: boolean };
+
+/** Lesson content with each package image (media/x.png) pointing at its uploaded copy. */
+function withImages(content: string, ids: Map<string, string>) {
+  return content.replace(/^(!\[[^\]]*\]\()media\/([A-Za-z0-9._-]+)\)$/gm, (line, start: string, name: string) => (ids.has(name) ? `${start}/media/${ids.get(name)})` : line));
+}
+
+/** A drawing with nothing active in it: no scripts, event handlers, links, embedded HTML or entities. */
+function safeSvg(bytes: Uint8Array) {
+  const text = Buffer.from(bytes).toString("utf8");
+  return /^\s*<svg[\s>]/.test(text) && !/<script|<foreignObject|<!ENTITY|<!DOCTYPE|\son[a-z]+\s*=|href\s*=|<iframe|<object|<embed|javascript:/i.test(text);
+}
+
+/** Upload the package's images (or find the copy uploaded by an earlier import). Preview mode uploads nothing. */
+async function packageImages(db: Db, pkg: CoursePackage, apply: boolean, problems: Problem[]) {
+  const ids = new Map<string, string>();
+  for (const [name, file] of Object.entries(pkg.mediaFiles)) {
+    const bytes = new Uint8Array(await readFile(file));
+    const filename = `package:${pkg.slug}/${name}`;
+    const same = await db.mediaAsset.findMany({ where: { filename, size: bytes.byteLength }, select: { id: true, data: true } });
+    const existing = same.find((asset) => Buffer.from(asset.data).equals(Buffer.from(bytes)));
+    if (existing) {
+      ids.set(name, existing.id);
+      continue;
+    }
+    // SVG is only accepted from course packages (files in the project, not uploads), and only plain drawings.
+    const mimeType = name.toLowerCase().endsWith(".svg") ? (safeSvg(bytes) ? "image/svg+xml" : null) : detectImageType(bytes);
+    if (!mimeType || bytes.byteLength > MAX_IMAGE_BYTES) {
+      problems.push({ file: `${pkg.slug}/media/${name}`, level: "error", message: "Images must be PNG, JPEG, GIF, WebP or plain SVG files (no scripts or links) of 5 MB or less." });
+      continue;
+    }
+    if (!apply) {
+      ids.set(name, `new-${name}`);
+      continue;
+    }
+    const created = await db.mediaAsset.create({ data: { filename, mimeType, size: bytes.byteLength, data: Buffer.from(bytes) }, select: { id: true } });
+    ids.set(name, created.id);
+  }
+  return ids;
+}
+
+async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportOptions = {}): Promise<ImportResult> {
   const items: PlanItem[] = [];
   const problems: Problem[] = [...pkg.problems];
   const note = (item: PlanItem) => items.push(item);
@@ -76,6 +121,8 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
       update: { recordId, contentHash },
     });
   };
+
+  const imageIds = await packageImages(db, pkg, apply, problems);
 
   // Images must already be uploaded.
   const mediaIds = [...new Set(pkg.modules.flatMap((m) => m.lessons.flatMap((l) => l.mediaIds)))];
@@ -176,7 +223,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
     }
 
     for (const [lessonIndex, lesson] of mod.lessons.entries()) {
-      const data = lessonData(lesson);
+      const data = lessonData({ ...lesson, content: withImages(lesson.content, imageIds) });
       const fileHashLesson = lessonHash(data);
       const lessonRecord = records.get(keyOf("lesson", lesson.key));
       let action: ItemAction = "create";
@@ -191,7 +238,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
           lessonId = current.id;
           if (lessonHash(current) !== lessonRecord.contentHash) action = "keep-edited";
           else if (lessonRecord.contentHash === fileHashLesson) action = "unchanged";
-          else action = current.isPublished ? "keep-published" : "update";
+          else action = current.isPublished && !options.updatePublished ? "keep-published" : "update";
         }
       }
       note({ kind: "lesson", key: lesson.key, label: `${lesson.key} ${lesson.title}`, action });
@@ -345,6 +392,8 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
           questionCount: exam.questionCount,
           timeLimitMinutes: exam.timeLimitMinutes,
           domainWeights: JSON.stringify(exam.weights),
+          examLabs: exam.labs.length ? JSON.stringify(exam.labs) : null,
+          labCount: exam.labCount,
           shuffleQuestions: true,
           shuffleAnswers: true,
           isPublished: false,
@@ -356,7 +405,10 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
       await remember("exam", exam.key, created.id, "mock-exam");
       continue;
     }
-    const current = await db.assessment.findUnique({ where: { id: record.recordId }, select: { id: true, questions: { select: { questionId: true, position: true } } } });
+    const current = await db.assessment.findUnique({
+      where: { id: record.recordId },
+      select: { id: true, examLabs: true, labCount: true, questions: { select: { questionId: true, position: true } } },
+    });
     if (!current) {
       note({ kind: "exam", key: exam.key, label: exam.title, action: "deleted" });
       continue;
@@ -365,7 +417,21 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
     const fresh = apply
       ? inDomains(everyQuestion.flatMap((b) => b.created), exam.weights)
       : [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions].filter((q) => !records.has(keyOf("question", q.id)) && (domainOf(q.objectives) ?? "") in exam.weights).map((q) => q.id);
-    note({ kind: "exam", key: exam.key, label: exam.title, action: fresh.length ? "update" : "unchanged" });
+    // Exam labs come only from the package (there is nothing to edit them in the admin), so they always follow it.
+    const labsJson = exam.labs.length ? JSON.stringify(exam.labs) : null;
+    const labsChanged = (current.examLabs ?? null) !== labsJson || current.labCount !== exam.labCount;
+    note({ kind: "exam", key: exam.key, label: exam.title, action: fresh.length || labsChanged ? "update" : "unchanged" });
+    if (apply && labsChanged) {
+      await db.assessment.update({
+        where: { id: current.id },
+        data: {
+          examLabs: labsJson,
+          labCount: exam.labCount,
+          // The first time an exam gets labs, it also takes the package's question count and time, which allow for them.
+          ...(!current.examLabs && labsJson ? { questionCount: exam.questionCount, timeLimitMinutes: exam.timeLimitMinutes } : {}),
+        },
+      });
+    }
     if (!apply || !fresh.length) continue;
     let position = Math.max(-1, ...current.questions.map((q) => q.position));
     const linked = new Set(current.questions.map((q) => q.questionId));
@@ -379,8 +445,8 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
 }
 
 /** Preview: what an import would do, plus every problem found. Writes nothing. */
-export function previewImport(pkg: CoursePackage) {
-  return sync(prisma, pkg, false);
+export function previewImport(pkg: CoursePackage, options: ImportOptions = {}) {
+  return sync(prisma, pkg, false, options);
 }
 
 export function summarise(items: PlanItem[]) {
@@ -395,11 +461,11 @@ export function summarise(items: PlanItem[]) {
 }
 
 /** Import for real, in one transaction. Refuses if the package has errors. */
-export async function runImport(pkg: CoursePackage, admin: AdminUser): Promise<ImportResult> {
+export async function runImport(pkg: CoursePackage, admin: AdminUser, options: ImportOptions = {}): Promise<ImportResult> {
   if (hasErrors(pkg)) return { courseId: null, items: [], problems: pkg.problems, applied: false };
   return prisma.$transaction(
     async (tx) => {
-      const result = await sync(tx, pkg, true);
+      const result = await sync(tx, pkg, true, options);
       if (!result.applied || !result.courseId) return result;
       const changed = summarise(result.items).filter((t) => t.create || t.update);
       if (!changed.length) return result;

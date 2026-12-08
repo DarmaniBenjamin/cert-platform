@@ -12,6 +12,8 @@ objectives: 1.1.a, 1.1.b, 1.1.c, 1.1.d, 1.1.e
 
 A **switch** connects the hosts in a LAN. Every PC, printer and access point in an office typically plugs into a switch port.
 
+![The device icons used in the diagrams throughout this course](media/ccna-devices-overview.svg)
+
 The job of a traditional **Layer 2 switch** is to deliver each **frame** (a unit of data on a LAN) only to the port where the destination device is connected. To do that, it learns which MAC address lives on which port and keeps the result in a **MAC address table**:
 
 ```cli
@@ -50,6 +52,8 @@ A simple rule of thumb: a Layer 3 switch routes between networks inside a site, 
 ### Choosing the path
 
 A **router** connects different networks and forwards **packets** between them. A home router connects your home LAN to your internet provider; a branch router connects a branch LAN to the WAN.
+
+![The front of an access switch and a branch router: ports, uplinks and the console](media/ccna-switch-router-hardware.svg)
 
 Routers make their decisions using a **routing table**, a list of known networks and where to send traffic for each one. Here is a simplified routing table from a small office router (the codes legend at the top has been left out):
 

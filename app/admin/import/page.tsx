@@ -75,7 +75,12 @@ async function PackageCard({ slug, justImported }: { slug: string; justImported:
             {pkg.modules.length} modules · {lessons} lessons · {questions} bank questions · {pkg.objectives.length} objectives
           </p>
         </div>
-        <ImportButton slug={slug} disabled={hasErrors(pkg) || errors.length > 0} pendingChanges={pendingChanges} />
+        <ImportButton
+          slug={slug}
+          disabled={hasErrors(pkg) || errors.length > 0}
+          pendingChanges={pendingChanges}
+          publishedUpdates={preview.items.filter((item) => item.action === "keep-published").length}
+        />
       </div>
 
       {justImported && <ImportedNotice slug={slug} />}

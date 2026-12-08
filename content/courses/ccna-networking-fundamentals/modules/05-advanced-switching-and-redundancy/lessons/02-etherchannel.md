@@ -19,6 +19,8 @@ labObjectives:
 
 Connecting two switches with two cables should double the bandwidth and survive one cable failing. But two parallel links make a **loop**, and **spanning tree** (Lesson 5.3) blocks one of them. You get redundancy, but only one link's bandwidth.
 
+![Two parallel links with and without EtherChannel](media/ccna-etherchannel.svg)
+
 **EtherChannel** (also called **link aggregation**, port-channel or LAG) bundles up to **8** active physical links into **one logical interface**, a **port-channel**:
 
 - Spanning tree sees **one** port, so nothing is blocked and all links forward.

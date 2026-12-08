@@ -19,6 +19,8 @@ labObjectives:
 
 On a LAN, data is carried inside **Ethernet frames**. Whatever a host sends, whether a web request or a ping, gets wrapped in a frame at Layer 2 before it leaves the network card. Every frame has the same basic layout:
 
+![The fields of an Ethernet II frame](media/ccna-ethernet-frame.svg)
+
 - **Preamble and SFD** (8 bytes): a pattern of bits that lets the receiver synchronize, ending with the Start Frame Delimiter that says "the frame begins now".
 - **Destination MAC address** (6 bytes): who the frame is for.
 - **Source MAC address** (6 bytes): who sent it.

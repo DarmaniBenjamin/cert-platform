@@ -14,6 +14,8 @@ import {
   toGradable,
   type GradableQuestion,
 } from "@/lib/assessments/exam";
+import { cleanLabState, drawLabs, examLabPool, gradeLabs, presentLab, type LabResult } from "@/lib/assessments/exam-labs";
+import type { LabSnapshot } from "@/lib/netsim/lab";
 
 type RouteParams = {
   params: Promise<{ slug: string; assessmentId: string }>;
@@ -36,6 +38,8 @@ async function getAssessment(slug: string, assessmentId: string) {
       shuffleAnswers: true,
       timeLimitMinutes: true,
       domainWeights: true,
+      examLabs: true,
+      labCount: true,
       courseId: true,
       module: { select: { freeInTrial: true } },
       questions: { orderBy: { position: "asc" }, select: { question: { select: gradableSelect } } },
@@ -71,6 +75,7 @@ function meta(assessment: LoadedAssessment, available: number) {
     questionCount: Math.min(assessment.questionCount, available),
     timeLimitMinutes: assessment.timeLimitMinutes,
     domainWeights: parseWeights(assessment.domainWeights),
+    labCount: isExam(assessment) ? Math.min(assessment.labCount, examLabPool(assessment.examLabs).length) : 0,
   };
 }
 
@@ -88,7 +93,7 @@ async function load(params: RouteParams["params"]) {
 
 /* ---------------- mock exam sittings ---------------- */
 
-type Session = { id: string; questionIds: string; answers: string; flagged: string; startedAt: Date; expiresAt: Date | null };
+type Session = { id: string; questionIds: string; answers: string; flagged: string; labIds: string; labState: string; startedAt: Date; expiresAt: Date | null };
 
 function sessionView(session: Session, questions: GradableQuestion[], shuffleAnswers: boolean) {
   const byId = new Map(questions.map((q) => [q.id, q]));
@@ -98,6 +103,8 @@ function sessionView(session: Session, questions: GradableQuestion[], shuffleAns
     questions: ids.map((id) => present(byId.get(id)!, session.id, shuffleAnswers)),
     answers: safeJson<Record<string, string>>(session.answers, {}),
     flagged: safeJson<string[]>(session.flagged, []),
+    labs: examLabPool(session.labIds).map(presentLab),
+    labState: safeJson<Record<string, LabSnapshot>>(session.labState, {}),
     startedAt: session.startedAt.toISOString(),
     expiresAt: session.expiresAt?.toISOString() ?? null,
     serverNow: new Date().toISOString(),
@@ -116,16 +123,47 @@ function cleanAnswers(raw: unknown, questions: GradableQuestion[], ids: string[]
   return answers;
 }
 
-async function finishSession(session: Session & { studentId: string }, assessment: LoadedAssessment, questions: GradableQuestion[], answers: Record<string, string>) {
+/** Questions and lab tasks together: every correct answer and every completed lab task is one mark. */
+function combine(graded: ReturnType<typeof grade>, labs: LabResult[]) {
+  const domains = new Map(graded.domainScores.map((d) => [d.code, { correct: d.correct, total: d.total }]));
+  let correct = graded.correctCount;
+  let total = graded.totalQuestions;
+  for (const lab of labs) {
+    const done = lab.tasks.filter((task) => task.passed).length;
+    correct += done;
+    total += lab.tasks.length;
+    const entry = domains.get(lab.domain) ?? { correct: 0, total: 0 };
+    entry.correct += done;
+    entry.total += lab.tasks.length;
+    domains.set(lab.domain, entry);
+  }
+  return {
+    ...graded,
+    correctCount: correct,
+    totalQuestions: total,
+    score: total ? Math.round((correct / total) * 100) : 0,
+    domainScores: [...domains].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })).map(([code, value]) => ({ code, ...value })),
+    labResults: labs,
+  };
+}
+
+async function finishSession(
+  session: Session & { studentId: string },
+  assessment: LoadedAssessment,
+  questions: GradableQuestion[],
+  answers: Record<string, string>,
+  labState: Record<string, LabSnapshot> = safeJson(session.labState, {})
+) {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const sitting = safeJson<string[]>(session.questionIds, []).map((id) => byId.get(id)).filter((q): q is GradableQuestion => !!q);
-  const graded = grade(sitting, answers);
+  const labIds = safeJson<string[]>(session.labIds, []);
+  const graded = combine(grade(sitting, answers), gradeLabs(labIds, labState));
   const passed = graded.score >= assessment.passingScore;
   const attempt = await prisma.$transaction(async (tx) => {
     // Only one request can close a sitting.
     const closed = await tx.examSession.updateMany({
       where: { id: session.id, submittedAt: null },
-      data: { submittedAt: new Date(), answers: JSON.stringify(answers) },
+      data: { submittedAt: new Date(), answers: JSON.stringify(answers), labState: JSON.stringify(labState) },
     });
     if (!closed.count) return null;
     const created = await tx.assessmentAttempt.create({
@@ -252,6 +290,7 @@ async function examAction(body: Record<string, unknown>, studentId: string | nul
           studentId,
           assessmentId: assessment.id,
           questionIds: JSON.stringify(drawQuestions(questions, assessment.questionCount, parseWeights(assessment.domainWeights)).map((q) => q.id)),
+          labIds: JSON.stringify(drawLabs(examLabPool(assessment.examLabs), assessment.labCount).map((lab) => lab.id)),
           expiresAt: assessment.timeLimitMinutes ? new Date(Date.now() + assessment.timeLimitMinutes * 60_000) : null,
         },
       }));
@@ -269,14 +308,21 @@ async function examAction(body: Record<string, unknown>, studentId: string | nul
   // After the deadline only what was saved in time counts.
   const answers = late ? safeJson<Record<string, string>>(session.answers, {}) : cleanAnswers(body.answers, questions, ids);
   const flagged = Array.isArray(body.flagged) ? (body.flagged as unknown[]).filter((id): id is string => typeof id === "string" && ids.includes(id)) : [];
+  // Lab work: only for this sitting's labs; after the deadline only what was saved in time counts.
+  const labIds = safeJson<string[]>(session.labIds, []);
+  const saved = safeJson<Record<string, LabSnapshot>>(session.labState, {});
+  const labState = late || body.labState === undefined ? saved : { ...saved, ...cleanLabState(body.labState, labIds) };
 
   if (body.action === "save") {
     if (late) return NextResponse.json({ error: "Time is up.", expired: true }, { status: 409 });
-    await prisma.examSession.update({ where: { id: session.id }, data: { answers: JSON.stringify(answers), flagged: JSON.stringify(flagged) } });
+    await prisma.examSession.update({
+      where: { id: session.id },
+      data: { answers: JSON.stringify(answers), flagged: JSON.stringify(flagged), labState: JSON.stringify(labState) },
+    });
     return NextResponse.json({ ok: true });
   }
 
-  const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers);
+  const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers, labState);
   if (!attempt) return NextResponse.json({ error: "This exam has already been submitted.", submitted: true }, { status: 409 });
   return NextResponse.json({
     result: {

@@ -7,6 +7,7 @@ import { findLab } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
 import { LabCompleteCard, LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
 import { SoundToggle } from "@/components/ui/sounds";
+import { TopologyDiagram } from "@/components/labs/topology-diagram";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -105,6 +106,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
 
         <div className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="text-lg">Topology</h2>
+          <TopologyDiagram lab={lab} className="mt-4 rounded-xl border border-border bg-background p-2" />
           <div style={MONO} className="mt-4 space-y-2 text-[11px] leading-5 text-muted">
             {lab.cabling().map((cable, index) => (
               <p key={index}>

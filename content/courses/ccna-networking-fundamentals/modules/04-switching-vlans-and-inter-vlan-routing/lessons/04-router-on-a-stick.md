@@ -31,6 +31,8 @@ Each VLAN is a separate subnet, and hosts send anything for another subnet to th
 
 A **subinterface** is a logical interface created on a physical one, written with a dot: `g0/0.10`, `g0/0.20`. Each subinterface:
 
+![Router-on-a-stick: one subinterface per VLAN on a single trunk link](media/ccna-router-on-a-stick.svg)
+
 - is tied to **one VLAN** with `encapsulation dot1Q <vlan>`;
 - has its own **IP address**, which becomes the **default gateway** for that VLAN;
 - sends its frames **tagged** with its VLAN and receives frames tagged with that VLAN.

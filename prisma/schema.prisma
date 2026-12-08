@@ -117,6 +117,10 @@ model Assessment {
   timeLimitMinutes Int?
   /// Mock exams: JSON {"1.0": 20, "2.0": 20, ...}, the share of questions drawn from each exam domain.
   domainWeights    String?
+  /// Mock exams: JSON list of exam lab ids (lib/netsim/exam-labs.ts) this exam can include.
+  examLabs         String?
+  /// Mock exams: how many exam labs each sitting draws (each lab task is worth one mark).
+  labCount         Int      @default(0)
   courseId         String
   moduleId         String?
   lessonId         String?
@@ -297,6 +301,10 @@ model ExamSession {
   answers      String    @default("{}")
   /// JSON list of question ids marked for review.
   flagged      String    @default("[]")
+  /// JSON list of the exam lab ids drawn for this sitting.
+  labIds       String    @default("[]")
+  /// JSON {labId: device configuration snapshot}: the student's work in each exam lab.
+  labState     String    @default("{}")
   startedAt    DateTime  @default(now())
   expiresAt    DateTime?
   submittedAt  DateTime?
