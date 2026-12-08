@@ -66,6 +66,13 @@ function findTarget(step: Step): HTMLElement | null {
   return null;
 }
 
+/**
+ * Set once the tour has opened by itself in this browser tab. The layout's
+ * autoStart flag is only re-read on a full page load, so without this the tour
+ * would open again on every return to the Overview.
+ */
+let autoShown = false;
+
 export function WelcomeTour({ autoStart }: { autoStart: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -77,10 +84,16 @@ export function WelcomeTour({ autoStart }: { autoStart: boolean }) {
   useEffect(() => {
     if (pathname !== "/dashboard") return;
     const asked = new URLSearchParams(window.location.search).get("tour") === "1";
-    if (!asked && !autoStart) return;
+    if (!asked && (!autoStart || autoShown)) return;
     const timer = setTimeout(() => {
       setIndex(0);
       if (asked) window.history.replaceState(null, "", "/dashboard");
+      else {
+        // Shown once: mark it seen as soon as it opens, so leaving the page, refreshing
+        // or closing the tab mid-way never brings it back by itself.
+        autoShown = true;
+        void fetch("/api/student/tour", { method: "POST" }).catch(() => null);
+      }
     }, asked ? 200 : 900);
     return () => clearTimeout(timer);
   }, [pathname, autoStart]);
