@@ -43,7 +43,12 @@ Folder and file name prefixes (`01-`, `02-` …) set the order.
 }
 ```
 
-`slug` must equal the folder name. Domains (`1.0` … `6.0`) are listed as objectives
+`slug` must equal the folder name. `"image"` is optional: the course logo, as a
+path on the site (put the file in `public/`, e.g. `"/course-logos/ccnp-enterprise-core.svg"`)
+or an `https://` address. It is set when the course is created, or later if the
+course has no image yet; an image set in the admin is never replaced.
+
+Domains (`1.0` … `6.0`) are listed as objectives
 too, so a question's domain can be checked against its objective codes.
 The price is never set by the importer.
 

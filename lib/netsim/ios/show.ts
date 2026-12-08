@@ -112,9 +112,25 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   if (cfg.portfastDefault) out.push("spanning-tree portfast default");
   if (cfg.bpduGuardDefault) out.push("spanning-tree portfast bpduguard default");
   if (!router) out.push("spanning-tree extend system-id");
-  for (const [vlan, priority] of Object.entries(cfg.stpPriority ?? {}).sort((a, b) => Number(a[0]) - Number(b[0]))) {
-    out.push(`spanning-tree vlan ${vlan} priority ${priority}`);
+  if (cfg.mst) {
+    out.push("!", "spanning-tree mst configuration");
+    if (cfg.mst.name) out.push(` name ${cfg.mst.name}`);
+    if (cfg.mst.revision) out.push(` revision ${cfg.mst.revision}`);
+    for (const [id, vlans] of Object.entries(cfg.mst.instances).sort((a, b) => Number(a[0]) - Number(b[0]))) {
+      if (vlans.length) out.push(` instance ${id} vlan ${compressVlans(vlans).replace(/,/g, ", ")}`);
+    }
   }
+  // Instances with the same priority are written as one range, as IOS does ("spanning-tree mst 0-1 priority 24576").
+  const byPriority = new Map<number, number[]>();
+  for (const [id, priority] of Object.entries(cfg.mstPriority ?? {})) byPriority.set(priority, [...(byPriority.get(priority) ?? []), Number(id)]);
+  const mstLines = [...byPriority].map(([priority, ids]) => ({ first: Math.min(...ids), line: `spanning-tree mst ${compressVlans(ids)} priority ${priority}` }));
+  if (mstLines.length) out.push("!", ...mstLines.sort((a, b) => a.first - b.first).map((item) => item.line));
+  // VLANs with the same priority share one line, as on IOS ("spanning-tree vlan 1,10 priority 24576").
+  const vlanPriority = new Map<number, number[]>();
+  for (const [vlan, priority] of Object.entries(cfg.stpPriority ?? {})) vlanPriority.set(priority, [...(vlanPriority.get(priority) ?? []), Number(vlan)]);
+  const vlanLines = [...vlanPriority].map(([priority, vlans]) => ({ first: Math.min(...vlans), line: `spanning-tree vlan ${compressVlans(vlans)} priority ${priority}` }));
+  out.push(...vlanLines.sort((a, b) => a.first - b.first).map((item) => item.line));
+  if (cfg.poLoadBalance) out.push(`port-channel load-balance ${cfg.poLoadBalance}`);
   out.push("!");
 
   for (const ifc of cfg.ifaces) {
@@ -143,6 +159,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.guard) out.push(` spanning-tree guard ${sp.guard}`);
       if (sp.stpCost) out.push(` spanning-tree cost ${sp.stpCost}`);
       if (sp.stpPriority !== undefined) out.push(` spanning-tree port-priority ${sp.stpPriority}`);
+      for (const [id, cost] of Object.entries(sp.mstCost ?? {})) out.push(` spanning-tree mst ${id} cost ${cost}`);
+      for (const [id, priority] of Object.entries(sp.mstPriority ?? {})) out.push(` spanning-tree mst ${id} port-priority ${priority}`);
     } else {
       if (dev.kind === "switch" && ifc.kind === "ethernet") out.push(" no switchport");
       if (ifc.kind === "subif" && ifc.dot1q !== undefined) out.push(` encapsulation dot1Q ${ifc.dot1q}${ifc.dot1qNative ? " native" : ""}`);
@@ -380,7 +398,7 @@ export function showInterfacesTrunk(t: Topology, dev: Device) {
   out.push("", "Port        Vlans allowed on trunk");
   for (const ifc of trunks) {
     const allowed = allowedVlans(ifc.switchport!.allowed);
-    out.push(`${shortName(ifc.name).padEnd(12)}${allowed === "all" ? "1-1005" : compressVlans(allowed)}`);
+    out.push(`${shortName(ifc.name).padEnd(12)}${allowed === "all" ? "1-4094" : compressVlans(allowed)}`);
   }
   out.push("", "Port        Vlans allowed and active in management domain");
   for (const ifc of trunks) {

@@ -15,7 +15,8 @@ export type IosMode =
   | "config-router"
   | "config-dhcp"
   | "config-std-nacl"
-  | "config-ext-nacl";
+  | "config-ext-nacl"
+  | "config-mst";
 
 export type SwitchportMode = "access" | "trunk" | "dynamic auto" | "dynamic desirable";
 
@@ -43,6 +44,17 @@ export interface Switchport {
   guard?: "root" | "loop";
   /** spanning-tree bpdufilter enable. */
   bpduFilter?: boolean;
+  /** spanning-tree mst N cost / port-priority, per MST instance. */
+  mstCost?: Record<number, number>;
+  mstPriority?: Record<number, number>;
+}
+
+/** spanning-tree mst configuration: the MST region. Switches must agree on all three to share instances. */
+export interface MstRegion {
+  name: string;
+  revision: number;
+  /** MST instance (1-4094) -> the VLANs mapped to it. Unmapped VLANs belong to instance 0 (the IST). */
+  instances: Record<number, number[]>;
 }
 
 export type ChannelMode = "on" | "active" | "passive" | "desirable" | "auto";
@@ -57,6 +69,8 @@ export interface StpPort {
   edge: boolean;
   /** Root guard blocked this port because it received a superior BPDU. */
   rootInconsistent?: boolean;
+  /** MST: the neighbour runs PVST+ or is in another MST region, so this port is on the region boundary. */
+  boundary?: "pvst" | "region";
 }
 
 export interface StpVlan {
@@ -67,6 +81,8 @@ export interface StpVlan {
   priority: number;
   mac: string;
   ports: Record<string, StpPort>;
+  /** MST mode: the instance this VLAN's tree belongs to (0 = IST). */
+  instance?: number;
 }
 
 export interface Hsrp {
@@ -248,8 +264,13 @@ export interface IosConfig {
   sshVersion?: 1 | 2;
   rsaBits?: number;
   ipRouting: boolean;
-  stpMode?: "pvst" | "rapid-pvst";
+  stpMode?: "pvst" | "rapid-pvst" | "mst";
   stpPriority?: Record<number, number>;
+  /** MST region and per-instance bridge priority ("spanning-tree mst 1 priority 24576"). */
+  mst?: MstRegion;
+  mstPriority?: Record<number, number>;
+  /** port-channel load-balance method (switches). */
+  poLoadBalance?: string;
   /** "spanning-tree portfast default" and "spanning-tree portfast bpduguard default". */
   portfastDefault?: boolean;
   bpduGuardDefault?: boolean;
@@ -279,6 +300,8 @@ export interface IosSession {
   ospfSel: number;
   dhcpSel?: string;
   aclSel?: string;
+  /** spanning-tree mst configuration: the region being edited, applied on exit. */
+  mstEdit?: MstRegion;
   history: string[];
   /** A remote (SSH/Telnet) session: enable needs a configured enable secret. */
   vty?: boolean;

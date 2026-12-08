@@ -85,6 +85,12 @@ import {
   daiOn,
   daiTrusted,
   hasDefaultRoute,
+  rootInconsistent,
+  mstMode,
+  mstRegionIs,
+  mstPriorityIs,
+  loadBalance,
+  staticTrunk,
   type Check,
 } from "./checks";
 
@@ -1947,6 +1953,479 @@ export const LABS: LabSpec[] = [
     ],
     start: "pc1",
   },
+  {
+    id: "trunk-troubleshoot",
+    title: "Troubleshooting 802.1Q trunks and DTP",
+    level: "CCNP",
+    topic: "Switching",
+    difficulty: "Medium",
+    minutes: 40,
+    summary: "Three trunk faults on a small campus: a DTP auto/auto link that never trunks, a native VLAN mismatch and a VLAN missing from the allowed list.",
+    scenario:
+      "DSW1 is the distribution switch and default gateway for VLAN 10 (192.168.10.1) and VLAN 20 (192.168.20.1). ASW1 and ASW2 are access switches. A colleague cabled everything and left for the day: PC1 can't reach its gateway, PC3 can't reach anything and the console is full of CDP warnings. Find and fix each fault, then lock the trunks down to company standard: static trunks, no DTP, native VLAN 99 and only VLANs 10, 20 and 99 allowed.",
+    flagWord: "trunk_fixer",
+    tasks: [
+      {
+        title: "Get PC1 back online",
+        detail:
+          "The DSW1 Gi1/0/1 – ASW1 Gi0/1 link is not trunking: both ends are dynamic auto, and two auto ports never start DTP negotiation. Make both ends static trunks (switchport mode trunk) and turn DTP off with switchport nonegotiate. PC1 must then reach 192.168.10.1.",
+        check: all(staticTrunk("dsw1", "GigabitEthernet1/0/1"), staticTrunk("asw1", "GigabitEthernet0/1"), reaches("pc1", "192.168.10.1")),
+      },
+      {
+        title: "Fix the native VLAN mismatch",
+        detail:
+          "CDP keeps logging %CDP-4-NATIVE_VLAN_MISMATCH for the DSW1 Gi1/0/2 – ASW2 Gi0/1 trunk. Company standard is native VLAN 99 on every trunk: set it on both ends of both trunks, and make the ASW2 link a static trunk with DTP off as well.",
+        check: all(
+          nativeVlan("dsw1", "GigabitEthernet1/0/1", 99),
+          nativeVlan("asw1", "GigabitEthernet0/1", 99),
+          nativeVlan("dsw1", "GigabitEthernet1/0/2", 99),
+          nativeVlan("asw2", "GigabitEthernet0/1", 99),
+          staticTrunk("dsw1", "GigabitEthernet1/0/2"),
+          staticTrunk("asw2", "GigabitEthernet0/1")
+        ),
+      },
+      {
+        title: "Allow the right VLANs",
+        detail:
+          "PC3 in VLAN 20 still can't reach 192.168.20.1: ASW2's uplink only allows VLAN 10. Set the allowed list to exactly 10, 20 and 99 on all four trunk ports.",
+        check: all(
+          allowedExactly("dsw1", "GigabitEthernet1/0/1", [10, 20, 99]),
+          allowedExactly("asw1", "GigabitEthernet0/1", [10, 20, 99]),
+          allowedExactly("dsw1", "GigabitEthernet1/0/2", [10, 20, 99]),
+          allowedExactly("asw2", "GigabitEthernet0/1", [10, 20, 99]),
+          reaches("pc3", "192.168.20.1")
+        ),
+      },
+      {
+        title: "Prove it end to end",
+        detail: "PC1 must reach PC3 (192.168.20.13) through DSW1, and PC2 must reach PC1 (192.168.10.11).",
+        check: all(reaches("pc1", "192.168.20.13"), reaches("pc2", "192.168.10.11")),
+      },
+      {
+        title: "Verify like an engineer",
+        detail: "Run show interfaces trunk on DSW1 and on ASW2 and check the mode, native VLAN and the VLANs allowed and forwarding on each trunk.",
+        check: all(ran("dsw1", /^show interfaces trunk/), ran("asw2", /^show interfaces trunk/)),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.11", "192.168.10.1"),
+      pc("pc2", "PC2", "192.168.10.12", "192.168.10.1"),
+      pc("pc3", "PC3", "192.168.20.13", "192.168.20.1"),
+      {
+        id: "dsw1",
+        label: "DSW1",
+        model: "3650",
+        preset: [
+          "hostname DSW1",
+          "vlan 10",
+          "name USERS",
+          "vlan 20",
+          "name SERVERS",
+          "vlan 99",
+          "name NATIVE",
+          "exit",
+          "ip routing",
+          "interface vlan 10",
+          "ip address 192.168.10.1 255.255.255.0",
+          "no shutdown",
+          "interface vlan 20",
+          "ip address 192.168.20.1 255.255.255.0",
+          "no shutdown",
+          "interface gigabitethernet1/0/2",
+          "switchport trunk encapsulation dot1q",
+          "switchport trunk native vlan 99",
+          "switchport mode trunk",
+        ],
+      },
+      {
+        id: "asw1",
+        label: "ASW1",
+        model: "2960",
+        preset: ["hostname ASW1", "vlan 10", "name USERS", "vlan 20", "name SERVERS", "vlan 99", "name NATIVE", "exit", "interface fastethernet0/1", "switchport mode access", "switchport access vlan 10"],
+      },
+      {
+        id: "asw2",
+        label: "ASW2",
+        model: "2960",
+        preset: [
+          "hostname ASW2",
+          "vlan 10",
+          "name USERS",
+          "vlan 20",
+          "name SERVERS",
+          "vlan 99",
+          "name NATIVE",
+          "exit",
+          "interface fastethernet0/1",
+          "switchport mode access",
+          "switchport access vlan 10",
+          "interface fastethernet0/2",
+          "switchport mode access",
+          "switchport access vlan 20",
+          "interface gigabitethernet0/1",
+          "switchport trunk allowed vlan 10",
+          "switchport mode trunk",
+        ],
+      },
+    ],
+    links: [
+      ["dsw1", "GigabitEthernet1/0/1", "asw1", "GigabitEthernet0/1"],
+      ["dsw1", "GigabitEthernet1/0/2", "asw2", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "asw1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "asw2", "FastEthernet0/1"],
+      ["pc3", "FastEthernet0", "asw2", "FastEthernet0/2"],
+    ],
+    start: "dsw1",
+  },
+  {
+    id: "etherchannel-troubleshoot",
+    title: "Troubleshooting LACP and PAgP EtherChannels",
+    level: "CCNP",
+    topic: "Switching",
+    difficulty: "Hard",
+    minutes: 45,
+    summary: "Two broken port-channels: a passive/passive LACP pair, a suspended member and an LACP/PAgP protocol mismatch. Then load-balance by IP.",
+    scenario:
+      "DSW1 connects to ASW1 over Port-channel 1 (Gi1/0/1-2) and to ASW2 over Port-channel 2 (Gi1/0/3-4). Neither bundle is working properly and show etherchannel summary is full of (I), (s) and (D) flags. The company standard is LACP for every bundle. Repair both channels, then change the hashing so traffic between many hosts spreads across the links.",
+    flagWord: "bundle_doctor",
+    tasks: [
+      {
+        title: "Wake up Port-channel 1",
+        detail:
+          "Both ends of Po1 are in LACP passive mode. A passive port only answers LACP; it never starts the conversation, so nothing bundles. Make DSW1's Po1 members active. DSW1 Gi1/0/1 and ASW1 Gi0/1 must show (P).",
+        check: all(
+          (t) => ["GigabitEthernet1/0/1", "GigabitEthernet1/0/2"].every((name) => t.devices.dsw1.ios!.cfg.ifaces.find((ifc) => ifc.name === name)?.channel?.mode === "active"),
+          (t) => t.devices.asw1.ios!.cfg.ifaces.find((ifc) => ifc.name === "GigabitEthernet0/1")?.chFlag === "P"
+        ),
+      },
+      {
+        title: "Fix the suspended member",
+        detail:
+          "ASW1 Gi0/2 shows (s): its settings don't match Port-channel 1. Compare show run interface gi0/2 with show run interface port-channel 1 and remove the difference so both ports bundle on both switches.",
+        check: all(bundled("dsw1", 1, 2, "LACP"), bundled("asw1", 1, 2, "LACP")),
+      },
+      {
+        title: "Fix the protocol mismatch on Po2",
+        detail:
+          "DSW1 runs PAgP (desirable) on Gi1/0/3-4 while ASW2 runs LACP (active). Protocols never negotiate with each other. Move DSW1 to LACP active (you will need to remove the old channel-group first). Both ports must bundle on both switches.",
+        check: all(bundled("dsw1", 2, 2, "LACP"), bundled("asw2", 2, 2, "LACP")),
+      },
+      {
+        title: "Load-balance by IP address",
+        detail:
+          "The default hash uses the source MAC address, so all traffic from the gateway takes one link. Set port-channel load-balance src-dst-ip on all three switches and check it with show etherchannel load-balance.",
+        check: all(loadBalance("dsw1", "src-dst-ip"), loadBalance("asw1", "src-dst-ip"), loadBalance("asw2", "src-dst-ip")),
+      },
+      {
+        title: "Verify end to end",
+        detail: "PC1 (192.168.10.11) must reach PC2 (192.168.10.12) across both port-channels. Check show etherchannel summary on DSW1: both groups should show SU with every port (P).",
+        check: all(reaches("pc1", "192.168.10.12"), ran("dsw1", /^show etherchannel summary/)),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.11", "192.168.10.1"),
+      pc("pc2", "PC2", "192.168.10.12", "192.168.10.1"),
+      {
+        id: "dsw1",
+        label: "DSW1",
+        model: "3650",
+        preset: [
+          "hostname DSW1",
+          "vlan 10",
+          "name USERS",
+          "exit",
+          "ip routing",
+          "interface vlan 10",
+          "ip address 192.168.10.1 255.255.255.0",
+          "no shutdown",
+          "interface range gigabitethernet1/0/1 - 4",
+          "switchport trunk encapsulation dot1q",
+          "switchport mode trunk",
+          "interface range gigabitethernet1/0/1 - 2",
+          "channel-group 1 mode passive",
+          "interface range gigabitethernet1/0/3 - 4",
+          "channel-group 2 mode desirable",
+        ],
+      },
+      {
+        id: "asw1",
+        label: "ASW1",
+        model: "2960",
+        preset: [
+          "hostname ASW1",
+          "vlan 10",
+          "name USERS",
+          "exit",
+          "interface fastethernet0/1",
+          "switchport mode access",
+          "switchport access vlan 10",
+          "interface range gigabitethernet0/1 - 2",
+          "switchport mode trunk",
+          "channel-group 1 mode passive",
+          "interface gigabitethernet0/2",
+          "switchport trunk native vlan 99",
+        ],
+      },
+      {
+        id: "asw2",
+        label: "ASW2",
+        model: "2960",
+        preset: [
+          "hostname ASW2",
+          "vlan 10",
+          "name USERS",
+          "exit",
+          "interface fastethernet0/1",
+          "switchport mode access",
+          "switchport access vlan 10",
+          "interface range gigabitethernet0/1 - 2",
+          "switchport mode trunk",
+          "channel-group 2 mode active",
+        ],
+      },
+    ],
+    links: [
+      ["dsw1", "GigabitEthernet1/0/1", "asw1", "GigabitEthernet0/1"],
+      ["dsw1", "GigabitEthernet1/0/2", "asw1", "GigabitEthernet0/2"],
+      ["dsw1", "GigabitEthernet1/0/3", "asw2", "GigabitEthernet0/1"],
+      ["dsw1", "GigabitEthernet1/0/4", "asw2", "GigabitEthernet0/2"],
+      ["pc1", "FastEthernet0", "asw1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "asw2", "FastEthernet0/1"],
+    ],
+    start: "dsw1",
+  },
+  {
+    id: "rstp-tuning",
+    title: "Rapid PVST+ tuning and root guard",
+    level: "CCNP",
+    topic: "Switching",
+    difficulty: "Hard",
+    minutes: 45,
+    summary: "Stop a rogue switch from taking over as root, place the root bridges for load sharing, steer a link with port priority and protect the edge.",
+    scenario:
+      "Someone plugged a lab switch (ROGUE) into ASW1 Fa0/24, and its bridge priority of 0 has made it the root bridge for every VLAN, so all traffic between the distribution switches now detours through the access layer. Cut it off with root guard, then build the design you want: DSW1 root for VLANs 1 and 10, DSW2 root for VLAN 20, and the second DSW1–DSW2 link carrying VLAN 20.",
+    flagWord: "root_guardian",
+    tasks: [
+      {
+        title: "Run Rapid PVST+",
+        detail: "Change the spanning tree mode to rapid-pvst on DSW1, DSW2 and ASW1 (leave ROGUE alone).",
+        check: all(rapidPvst("dsw1"), rapidPvst("dsw2"), rapidPvst("asw1")),
+      },
+      {
+        title: "Cut off the rogue root",
+        detail:
+          "Enable root guard on ASW1 Fa0/24. When the port receives ROGUE's superior BPDUs it goes root-inconsistent (BKN*) instead of becoming a root port, and the real switches elect a root among themselves. Check show spanning-tree inconsistentports.",
+        check: all(stpGuard("asw1", "FastEthernet0/24", "root"), rootInconsistent("asw1", "FastEthernet0/24", 10)),
+      },
+      {
+        title: "Place the root bridges",
+        detail:
+          "Make DSW1 the root for VLANs 1 and 10 and the backup root for VLAN 20. Make DSW2 the root for VLAN 20 and the backup root for VLANs 1 and 10 (root primary / root secondary, or priorities 24576 and 28672).",
+        check: all(
+          stpRootIs("asw1", 1, "dsw1"),
+          stpRootIs("asw1", 10, "dsw1"),
+          stpRootIs("asw1", 20, "dsw2"),
+          stpPriorityIs("dsw1", 20, 28672),
+          stpPriorityIs("dsw2", 10, 28672),
+          stpPriorityIs("dsw2", 1, 28672)
+        ),
+      },
+      {
+        title: "Steer VLAN 20 onto the second link",
+        detail:
+          "DSW1 reaches the VLAN 20 root over two equal links and picks Gi1/0/23, because DSW2 sends the lower port ID on it. Make DSW1 use Gi1/0/24 instead by lowering the port priority on the other end, DSW2 Gi1/0/24, to 64. Port priority only influences the neighbour, so it's set on the switch sending the BPDUs.",
+        check: all(stpRole("dsw1", "GigabitEthernet1/0/24", 20, "Root"), stpRole("dsw1", "GigabitEthernet1/0/23", 20, "Altn")),
+      },
+      {
+        title: "Protect the edge",
+        detail: "Enable PortFast and BPDU guard on ASW1 Fa0/1 (PC1's port). PC1 must reach its gateway, 192.168.10.1 on DSW1.",
+        check: all(edgeGuarded("asw1", "FastEthernet0/1"), reaches("pc1", "192.168.10.1")),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.11", "192.168.10.1"),
+      ...(["dsw1", "dsw2"] as const).map((id) => ({
+        id,
+        label: id.toUpperCase(),
+        model: "3650" as const,
+        preset: [
+          `hostname ${id.toUpperCase()}`,
+          "vlan 10",
+          "name USERS",
+          "vlan 20",
+          "name VOICE",
+          "exit",
+          "interface range gigabitethernet1/0/1 , gigabitethernet1/0/23 - 24",
+          "switchport trunk encapsulation dot1q",
+          "switchport mode trunk",
+          ...(id === "dsw1" ? ["ip routing", "interface vlan 10", "ip address 192.168.10.1 255.255.255.0", "no shutdown"] : []),
+        ],
+      })),
+      {
+        id: "asw1",
+        label: "ASW1",
+        model: "2960",
+        preset: [
+          "hostname ASW1",
+          "vlan 10",
+          "name USERS",
+          "vlan 20",
+          "name VOICE",
+          "exit",
+          "interface range gigabitethernet0/1 - 2 , fastethernet0/24",
+          "switchport mode trunk",
+          "interface fastethernet0/1",
+          "switchport mode access",
+          "switchport access vlan 10",
+        ],
+      },
+      {
+        id: "rogue",
+        label: "ROGUE",
+        model: "2960",
+        preset: ["hostname ROGUE", "vlan 10", "vlan 20", "exit", "spanning-tree vlan 1,10,20 priority 0", "interface gigabitethernet0/1", "switchport mode trunk"],
+      },
+    ],
+    links: [
+      ["dsw1", "GigabitEthernet1/0/23", "dsw2", "GigabitEthernet1/0/23"],
+      ["dsw1", "GigabitEthernet1/0/24", "dsw2", "GigabitEthernet1/0/24"],
+      ["dsw1", "GigabitEthernet1/0/1", "asw1", "GigabitEthernet0/1"],
+      ["dsw2", "GigabitEthernet1/0/1", "asw1", "GigabitEthernet0/2"],
+      ["rogue", "GigabitEthernet0/1", "asw1", "FastEthernet0/24"],
+      ["pc1", "FastEthernet0", "asw1", "FastEthernet0/1"],
+    ],
+    start: "asw1",
+  },
+  {
+    id: "mst-region",
+    title: "Multiple Spanning Tree: regions and instances",
+    level: "CCNP",
+    topic: "Switching",
+    difficulty: "Hard",
+    minutes: 45,
+    summary: "Build an MST region with two instances, find the switch that isn't in it, and split the root bridges so both uplinks carry traffic.",
+    scenario:
+      "The campus is moving from Rapid PVST+ to MST to cut the number of spanning tree instances. The design: region CAMPUS, revision 1, instance 1 for VLANs 10 and 20, instance 2 for VLANs 30 and 40. DSW1 roots instances 0 and 1, DSW2 roots instance 2, so ASW1 uses one uplink for each instance. A colleague already migrated ASW1, but something about it is off.",
+    flagWord: "mst_region",
+    tasks: [
+      {
+        title: "Build the region on DSW1 and DSW2",
+        detail:
+          "On both distribution switches: spanning-tree mode mst, then in spanning-tree mst configuration set name CAMPUS, revision 1, instance 1 vlan 10,20 and instance 2 vlan 30,40. The region only takes effect when you leave the submode with exit (abort throws the changes away).",
+        check: all(
+          mstMode("dsw1"),
+          mstMode("dsw2"),
+          mstRegionIs("dsw1", "CAMPUS", 1, { 1: [10, 20], 2: [30, 40] }),
+          mstRegionIs("dsw2", "CAMPUS", 1, { 1: [10, 20], 2: [30, 40] })
+        ),
+      },
+      {
+        title: "Bring ASW1 into the region",
+        detail:
+          "Compare show spanning-tree mst configuration on ASW1 with DSW1. Name, revision and VLAN mapping must all match or ASW1 is a region of its own: its uplinks become boundary ports (Bound(RSTP)) and every VLAN falls back to instance 0. Fix ASW1 so it joins CAMPUS.",
+        check: all(mstRegionIs("asw1", "CAMPUS", 1, { 1: [10, 20], 2: [30, 40] }), (t) => t.devices.asw1.stp?.[30]?.instance === 2),
+      },
+      {
+        title: "Split the root bridges",
+        detail:
+          "DSW1: priority 24576 for instances 0 and 1, 28672 for instance 2. DSW2: 24576 for instance 2, 28672 for instances 0 and 1 (spanning-tree mst 0-1 priority 24576 or spanning-tree mst ... root primary).",
+        check: all(
+          mstPriorityIs("dsw1", 0, 24576),
+          mstPriorityIs("dsw1", 1, 24576),
+          mstPriorityIs("dsw1", 2, 28672),
+          mstPriorityIs("dsw2", 2, 24576),
+          mstPriorityIs("dsw2", 0, 28672),
+          mstPriorityIs("dsw2", 1, 28672),
+          stpRootIs("asw1", 10, "dsw1"),
+          stpRootIs("asw1", 30, "dsw2")
+        ),
+      },
+      {
+        title: "Confirm the load sharing",
+        detail:
+          "On ASW1 run show spanning-tree mst. Instance 1 (VLANs 10 and 20) must use Gi0/1 towards DSW1 as its root port, and instance 2 (VLANs 30 and 40) must use Gi0/2 towards DSW2, with the other uplink Alternate in each case.",
+        check: all(
+          stpRole("asw1", "GigabitEthernet0/1", 10, "Root"),
+          stpRole("asw1", "GigabitEthernet0/2", 10, "Altn"),
+          stpRole("asw1", "GigabitEthernet0/2", 30, "Root"),
+          stpRole("asw1", "GigabitEthernet0/1", 30, "Altn"),
+          ran("asw1", /^show spanning-tree mst/)
+        ),
+      },
+      {
+        title: "Test and save",
+        detail: "PC1 (VLAN 10) must reach 192.168.10.1 on DSW1 and PC2 (VLAN 30) must reach 192.168.30.1 on DSW2. Save the configuration on all three switches.",
+        check: all(
+          reaches("pc1", "192.168.10.1"),
+          reaches("pc2", "192.168.30.1"),
+          // Saved after the migration: the startup configuration runs MST in region CAMPUS revision 1.
+          ...["dsw1", "dsw2", "asw1"].map((id) => all(saved(id), (t) => t.devices[id].ios?.startup?.stpMode === "mst" && t.devices[id].ios?.startup?.mst?.revision === 1))
+        ),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.11", "192.168.10.1"),
+      pc("pc2", "PC2", "192.168.30.12", "192.168.30.1"),
+      ...(["dsw1", "dsw2"] as const).map((id) => ({
+        id,
+        label: id.toUpperCase(),
+        model: "3650" as const,
+        preset: [
+          `hostname ${id.toUpperCase()}`,
+          "vlan 10",
+          "vlan 20",
+          "vlan 30",
+          "vlan 40",
+          "exit",
+          "interface range gigabitethernet1/0/1 - 2",
+          "switchport trunk encapsulation dot1q",
+          "switchport mode trunk",
+          "exit",
+          "ip routing",
+          ...(id === "dsw1"
+            ? ["interface vlan 10", "ip address 192.168.10.1 255.255.255.0", "no shutdown"]
+            : ["interface vlan 30", "ip address 192.168.30.1 255.255.255.0", "no shutdown"]),
+        ],
+      })),
+      {
+        id: "asw1",
+        label: "ASW1",
+        model: "2960",
+        preset: [
+          "hostname ASW1",
+          "vlan 10",
+          "vlan 20",
+          "vlan 30",
+          "vlan 40",
+          "exit",
+          "interface range gigabitethernet0/1 - 2",
+          "switchport mode trunk",
+          "interface fastethernet0/1",
+          "switchport mode access",
+          "switchport access vlan 10",
+          "interface fastethernet0/2",
+          "switchport mode access",
+          "switchport access vlan 30",
+          "exit",
+          "spanning-tree mode mst",
+          "spanning-tree mst configuration",
+          "name CAMPUS",
+          "revision 2",
+          "instance 1 vlan 10,20",
+          "instance 2 vlan 30,40",
+          "exit",
+        ],
+      },
+    ],
+    links: [
+      ["dsw1", "GigabitEthernet1/0/1", "dsw2", "GigabitEthernet1/0/1"],
+      ["dsw1", "GigabitEthernet1/0/2", "asw1", "GigabitEthernet0/1"],
+      ["dsw2", "GigabitEthernet1/0/2", "asw1", "GigabitEthernet0/2"],
+      ["pc1", "FastEthernet0", "asw1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "asw1", "FastEthernet0/2"],
+    ],
+    start: "dsw1",
+  },
 ];
 
 export function findLab(id: string) {
@@ -1961,6 +2440,153 @@ const enterConfig = (host: string): Hint => [
 ];
 
 const HINTS: Record<string, Hint[]> = {
+  "trunk-troubleshoot": [
+    [
+      ...enterConfig("DSW1"),
+      ["DSW1(config)#", "do show interfaces gigabitethernet1/0/1 switchport"],
+      ["DSW1(config)#", "interface gigabitethernet1/0/1"],
+      ["DSW1(config-if)#", "switchport trunk encapsulation dot1q"],
+      ["DSW1(config-if)#", "switchport mode trunk"],
+      ["DSW1(config-if)#", "switchport nonegotiate"],
+      ["", "— on ASW1 —"],
+      ...enterConfig("ASW1"),
+      ["ASW1(config)#", "interface gigabitethernet0/1"],
+      ["ASW1(config-if)#", "switchport mode trunk"],
+      ["ASW1(config-if)#", "switchport nonegotiate"],
+      ["C:\\>", "ping 192.168.10.1"],
+    ],
+    [
+      ["DSW1(config)#", "interface range gigabitethernet1/0/1 - 2"],
+      ["DSW1(config-if-range)#", "switchport trunk native vlan 99"],
+      ["DSW1(config-if-range)#", "switchport nonegotiate"],
+      ["", "— on ASW1 —"],
+      ["ASW1(config-if)#", "switchport trunk native vlan 99"],
+      ["", "— on ASW2 —"],
+      ...enterConfig("ASW2"),
+      ["ASW2(config)#", "interface gigabitethernet0/1"],
+      ["ASW2(config-if)#", "switchport trunk native vlan 99"],
+      ["ASW2(config-if)#", "switchport nonegotiate"],
+    ],
+    [
+      ["DSW1(config-if-range)#", "switchport trunk allowed vlan 10,20,99"],
+      ["", "— on ASW1 and ASW2, on Gi0/1 —"],
+      ["ASW2(config-if)#", "switchport trunk allowed vlan 10,20,99"],
+      ["ASW1(config-if)#", "switchport trunk allowed vlan 10,20,99"],
+    ],
+    [
+      ["C:\\>", "ping 192.168.20.13"],
+      ["", "— from PC2 —"],
+      ["C:\\>", "ping 192.168.10.11"],
+    ],
+    [
+      ["DSW1#", "show interfaces trunk"],
+      ["ASW2#", "show interfaces trunk"],
+    ],
+  ],
+  "etherchannel-troubleshoot": [
+    [
+      ...enterConfig("DSW1"),
+      ["DSW1(config)#", "do show etherchannel summary"],
+      ["DSW1(config)#", "interface range gigabitethernet1/0/1 - 2"],
+      ["DSW1(config-if-range)#", "channel-group 1 mode active"],
+    ],
+    [
+      ["", "— on ASW1 —"],
+      ["ASW1#", "show running-config interface gigabitethernet0/2"],
+      ["ASW1#", "show running-config interface port-channel 1"],
+      ...enterConfig("ASW1").slice(1),
+      ["ASW1(config)#", "interface gigabitethernet0/2"],
+      ["ASW1(config-if)#", "no switchport trunk native vlan 99"],
+    ],
+    [
+      ["DSW1(config)#", "interface range gigabitethernet1/0/3 - 4"],
+      ["DSW1(config-if-range)#", "no channel-group 2"],
+      ["DSW1(config-if-range)#", "channel-group 2 mode active"],
+      ["DSW1(config-if-range)#", "do show etherchannel summary"],
+    ],
+    [
+      ["DSW1(config)#", "port-channel load-balance src-dst-ip"],
+      ["", "— the same on ASW1 and ASW2 —"],
+      ["DSW1(config)#", "do show etherchannel load-balance"],
+    ],
+    [
+      ["DSW1#", "show etherchannel summary"],
+      ["C:\\>", "ping 192.168.10.12"],
+    ],
+  ],
+  "rstp-tuning": [
+    [
+      ...enterConfig("ASW1"),
+      ["ASW1(config)#", "spanning-tree mode rapid-pvst"],
+      ["", "— the same on DSW1 and DSW2 —"],
+    ],
+    [
+      ["ASW1(config)#", "do show spanning-tree vlan 10"],
+      ["ASW1(config)#", "interface fastethernet0/24"],
+      ["ASW1(config-if)#", "spanning-tree guard root"],
+      ["ASW1(config-if)#", "do show spanning-tree inconsistentports"],
+    ],
+    [
+      ["DSW1(config)#", "spanning-tree vlan 1,10 root primary"],
+      ["DSW1(config)#", "spanning-tree vlan 20 root secondary"],
+      ["", "— on DSW2 —"],
+      ["DSW2(config)#", "spanning-tree vlan 20 root primary"],
+      ["DSW2(config)#", "spanning-tree vlan 1,10 root secondary"],
+    ],
+    [
+      ["DSW1#", "show spanning-tree vlan 20"],
+      ["", "— on DSW2 —"],
+      ["DSW2(config)#", "interface gigabitethernet1/0/24"],
+      ["DSW2(config-if)#", "spanning-tree port-priority 64"],
+      ["", "— back on DSW1 —"],
+      ["DSW1#", "show spanning-tree vlan 20"],
+    ],
+    [
+      ["ASW1(config)#", "interface fastethernet0/1"],
+      ["ASW1(config-if)#", "spanning-tree portfast"],
+      ["ASW1(config-if)#", "spanning-tree bpduguard enable"],
+      ["C:\\>", "ping 192.168.10.1"],
+    ],
+  ],
+  "mst-region": [
+    [
+      ...enterConfig("DSW1"),
+      ["DSW1(config)#", "spanning-tree mode mst"],
+      ["DSW1(config)#", "spanning-tree mst configuration"],
+      ["DSW1(config-mst)#", "name CAMPUS"],
+      ["DSW1(config-mst)#", "revision 1"],
+      ["DSW1(config-mst)#", "instance 1 vlan 10,20"],
+      ["DSW1(config-mst)#", "instance 2 vlan 30,40"],
+      ["DSW1(config-mst)#", "show pending"],
+      ["DSW1(config-mst)#", "exit"],
+      ["", "— the same on DSW2 —"],
+    ],
+    [
+      ["ASW1#", "show spanning-tree mst configuration"],
+      ...enterConfig("ASW1").slice(1),
+      ["ASW1(config)#", "spanning-tree mst configuration"],
+      ["ASW1(config-mst)#", "revision 1"],
+      ["ASW1(config-mst)#", "exit"],
+    ],
+    [
+      ["DSW1(config)#", "spanning-tree mst 0-1 priority 24576"],
+      ["DSW1(config)#", "spanning-tree mst 2 priority 28672"],
+      ["", "— on DSW2 —"],
+      ["DSW2(config)#", "spanning-tree mst 2 priority 24576"],
+      ["DSW2(config)#", "spanning-tree mst 0-1 priority 28672"],
+    ],
+    [
+      ["ASW1#", "show spanning-tree mst"],
+      ["ASW1#", "show spanning-tree mst 2"],
+    ],
+    [
+      ["C:\\>", "ping 192.168.10.1"],
+      ["", "— from PC2 —"],
+      ["C:\\>", "ping 192.168.30.1"],
+      ["DSW1#", "copy running-config startup-config"],
+      ["", "— the same on DSW2 and ASW1 —"],
+    ],
+  ],
   "ssh-access": [
     [
       ...enterConfig("R1"),

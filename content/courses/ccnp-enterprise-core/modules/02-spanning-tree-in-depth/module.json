@@ -1,0 +1,5 @@
+{
+  "key": "m02",
+  "title": "Spanning Tree in Depth: RSTP and MST",
+  "description": "Rapid spanning tree in detail, shaping the topology with priorities, costs and port IDs, protecting it with root guard and BPDU guard, and scaling it with Multiple Spanning Tree."
+}

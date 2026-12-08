@@ -92,6 +92,11 @@ export class Lab implements Topology {
       dev.ran = [];
       dev.screen = ["", `${dev.ios!.cfg.hostname} has been preconfigured for this lab.`, ""];
     }
+    // CDP repeats a native VLAN mismatch every minute on a real switch: forget the ones
+    // found while presetting so they are logged again once the student starts working.
+    for (const dev of devices) {
+      for (const key of Object.keys(dev.proto ?? {})) if (key.startsWith("native:")) delete dev.proto![key];
+    }
   }
 
   get startDevice() {

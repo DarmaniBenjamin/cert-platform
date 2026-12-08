@@ -178,6 +178,37 @@ export const stpRole = (id: string, name: string, vlan: number, role: "Root" | "
 
 export const rapidPvst = (id: string): Check => (t) => dev(t, id)?.ios?.cfg.stpMode === "rapid-pvst";
 
+export const mstMode = (id: string): Check => (t) => dev(t, id)?.ios?.cfg.stpMode === "mst";
+
+/** The switch's MST region is exactly this name, revision and instance-to-VLAN mapping. */
+export const mstRegionIs = (id: string, name: string, revision: number, instances: Record<number, number[]>): Check => (t) => {
+  const region = dev(t, id)?.ios?.cfg.mst;
+  if (!region || region.name !== name || region.revision !== revision) return false;
+  const have = Object.entries(region.instances).filter(([, vlans]) => vlans.length);
+  const want = Object.entries(instances);
+  return (
+    have.length === want.length &&
+    want.every(([inst, vlans]) => {
+      const mapped = region.instances[Number(inst)] ?? [];
+      return mapped.length === vlans.length && vlans.every((vlan) => mapped.includes(vlan));
+    })
+  );
+};
+
+export const mstPriorityIs = (id: string, instance: number, priority: number): Check => (t) =>
+  (dev(t, id)?.ios?.cfg.mstPriority?.[instance] ?? 32768) === priority;
+
+/** Port priority set on this port (PVST+ spanning-tree port-priority). */
+export const stpPortPriorityIs = (id: string, name: string, priority: number): Check => (t) => (ifc(t, id, name)?.switchport?.stpPriority ?? 128) === priority;
+
+export const loadBalance = (id: string, method: string): Check => (t) => (dev(t, id)?.ios?.cfg.poLoadBalance ?? "src-mac") === method;
+
+/** A static trunk with DTP switched off. */
+export const staticTrunk = (id: string, name: string): Check => (t) => {
+  const sp = ifc(t, id, name)?.switchport;
+  return sp?.mode === "trunk" && sp.nonegotiate;
+};
+
 export const edgeGuarded = (id: string, name: string): Check => (t) => {
   const sp = ifc(t, id, name)?.switchport;
   return !!sp?.portfast && !!sp.bpduGuard;

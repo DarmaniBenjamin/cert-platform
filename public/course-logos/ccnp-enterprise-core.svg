@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="CCNP Enterprise Core">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1d18"/>
+      <stop offset="1" stop-color="#08100d"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6ee7b7"/>
+      <stop offset="1" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="20" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="93" height="93" rx="18.5" fill="none" stroke="#34d399" stroke-opacity="0.35" stroke-width="3"/>
+  <g fill="none" stroke="url(#line)" stroke-width="2.6" stroke-linecap="round">
+    <path d="M48 19 L31 37 M48 19 L65 37 M31 37 H65"/>
+    <path d="M31 37 L20 55 M31 37 L41 55 M65 37 L55 55 M65 37 L76 55 M31 37 L55 55 M65 37 L41 55" stroke-opacity="0.75"/>
+  </g>
+  <circle cx="48" cy="19" r="6.5" fill="#0b1411" stroke="#6ee7b7" stroke-width="3"/>
+  <circle cx="48" cy="19" r="2.2" fill="#6ee7b7"/>
+  <rect x="25.5" y="31.5" width="11" height="11" rx="3" fill="#0b1411" stroke="#6ee7b7" stroke-width="2.6"/>
+  <rect x="59.5" y="31.5" width="11" height="11" rx="3" fill="#0b1411" stroke="#6ee7b7" stroke-width="2.6"/>
+  <g fill="#34d399">
+    <rect x="16" y="52" width="8" height="6" rx="1.5"/>
+    <rect x="37" y="52" width="8" height="6" rx="1.5"/>
+    <rect x="51" y="52" width="8" height="6" rx="1.5"/>
+    <rect x="72" y="52" width="8" height="6" rx="1.5"/>
+  </g>
+  <text x="48" y="82" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="700" letter-spacing="1.5" fill="#a7f3d0">CCNP</text>
+</svg>

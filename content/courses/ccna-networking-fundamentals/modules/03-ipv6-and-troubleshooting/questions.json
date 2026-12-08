@@ -748,5 +748,7 @@
       }
     ],
     "explanation": "A switch port is a point-to-point link that runs full duplex, so collisions can't happen."
-  }
+  },
+  {"id": "m03-q26", "lesson": "3.2", "topic": "IPv6 address types", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.9.b"], "question": "What is an IPv6 anycast address?", "options": [{"text": "An address that reaches every node on the link", "correct": false}, {"text": "A unicast address assigned to several devices, where packets go to the nearest one", "correct": true}, {"text": "An address used only for neighbor discovery", "correct": false}, {"text": "A link-local address", "correct": false}], "explanation": "Anycast addresses look like ordinary unicast addresses but are configured on several devices; routing delivers each packet to the closest one."},
+  {"id": "m03-q27", "lesson": "3.2", "topic": "IPv6 address types", "difficulty": "Advanced", "domain": "1.0", "objectives": ["1.9.b"], "question": "How does a router know an IPv6 address configured on its interface is anycast?", "options": [{"text": "Anycast addresses start with FF", "correct": false}, {"text": "It is configured with the anycast keyword, because anycast addresses use the unicast address space", "correct": true}, {"text": "Anycast addresses always end in ::1", "correct": false}, {"text": "Anycast is detected automatically by DAD", "correct": false}], "explanation": "Anycast addresses come from the unicast space, so they can't be recognized by their format; on IOS you add the anycast keyword when configuring the address."}
 ]

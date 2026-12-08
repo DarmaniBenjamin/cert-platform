@@ -69,6 +69,8 @@ export type PackageExam = {
 export type CoursePackage = {
   slug: string;
   details: { name: string; fullName: string; provider: string; category: string; level: string; description: string };
+  /** course.json "image": the course logo, a /path on this site or an https:// address. */
+  image: string | null;
   objectives: { code: string; title: string; description: string | null }[];
   modules: PackageModule[];
   /** exams/questions.json: questions written for the exams, not tied to a lesson. */
@@ -165,6 +167,7 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
   const pkg: CoursePackage = {
     slug,
     details: { name: "", fullName: "", provider: "", category: "", level: "", description: "" },
+    image: null,
     objectives: [],
     modules: [],
     examQuestions: [],
@@ -180,6 +183,11 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     for (const [field, max] of [["name", 120], ["fullName", 200], ["provider", 120], ["category", 120], ["level", 120], ["description", 4000]] as const) {
       pkg.details[field] = text(raw[field], max);
       if (!pkg.details[field]) problem(courseFile, `"${field}" is required.`);
+    }
+    if (raw.image !== undefined) {
+      const image = text(raw.image, 2000);
+      if (/^(https:\/\/|\/)[^\s"'<>]+$/.test(image)) pkg.image = image;
+      else problem(courseFile, `"image" must be a /path on this site or an https:// address.`);
     }
     const seen = new Set<string>();
     for (const [index, item] of (Array.isArray(raw.objectives) ? raw.objectives : []).entries()) {

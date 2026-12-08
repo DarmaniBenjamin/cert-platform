@@ -1,4 +1,4 @@
-import type { Device, Iface, IosMode, IosSession } from "../types";
+import type { Device, Iface, IosMode, IosSession, MstRegion } from "../types";
 import {
   findIface,
   ifState,
@@ -24,7 +24,7 @@ import { parseIfaceName } from "./parser";
 import { defaultSwitchport } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
 import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
-import { members, poName, showEtherchannelSummary, showInconsistentPorts, showSpanningTree, showSpanningTreeRoot } from "../l2proto";
+import { members, poName, showEtherchannelLoadBalance, showEtherchannelSummary, showInconsistentPorts, showMstRegion, showSpanningTree, showSpanningTreeMst, showSpanningTreeRoot } from "../l2proto";
 import {
   format6,
   kindOf6,
@@ -97,6 +97,13 @@ function selected(c: Ctx): Iface[] {
 const isRoutedL3 = selIs((ifc) => !ifc.switchport && ifc.kind !== "loopback");
 
 const SP_COPY = ["mode", "accessVlan", "nativeVlan", "allowed", "nonegotiate"] as const;
+
+function leaveChannelGroup(c: Ctx) {
+  changeState(c, () => {
+    for (const ifc of selected(c)) ifc.channel = undefined;
+    for (const ifc of selected(c)) ifc.chFlag = undefined;
+  });
+}
 
 function channelGroup(c: Ctx, mode: ChannelMode) {
   const group = Number(c.args[0]);
@@ -206,6 +213,91 @@ function setBridgePriority(c: Ctx, value: number | "primary" | "secondary") {
     c.cfg.stpPriority[vlan] = priority;
   }
 }
+
+/** "0", "1,2" or "1-3": MST instance numbers (0-4094). */
+function mstInstances(c: Ctx, text: string) {
+  const list: number[] = [];
+  for (const part of text.split(",")) {
+    const match = /^(\d+)(?:-(\d+))?$/.exec(part);
+    const low = match ? Number(match[1]) : NaN;
+    const high = match?.[2] ? Number(match[2]) : low;
+    if (!match || low > high || high > 4094) {
+      c.out.push("% Invalid MST instance list");
+      return null;
+    }
+    for (let id = low; id <= high; id++) list.push(id);
+  }
+  return list;
+}
+
+function setMstPriority(c: Ctx, value: number | "primary" | "secondary") {
+  const list = mstInstances(c, c.args[0]);
+  if (!list) return;
+  c.cfg.mstPriority ??= {};
+  for (const id of list) {
+    if (c.neg || value === 32768) {
+      delete c.cfg.mstPriority[id];
+      continue;
+    }
+    let priority: number;
+    if (value === "secondary") priority = 28672;
+    else if (value === "primary") {
+      // The current root of this instance, as seen on any VLAN that follows it.
+      const record = Object.values(c.dev.stp ?? {}).find((item) => (item.instance ?? 0) === id);
+      const rootPriority = record && record.rootMac !== record.mac ? record.rootPriority - id : 32768;
+      priority = rootPriority > 24576 ? 24576 : Math.max(0, rootPriority - 4096);
+    } else priority = value;
+    c.cfg.mstPriority[id] = priority;
+  }
+}
+
+function setPortMst(c: Ctx, key: "mstCost" | "mstPriority", value: number | undefined) {
+  const list = mstInstances(c, c.args[0]);
+  if (!list) return;
+  for (const ifc of selected(c)) {
+    const map = (ifc.switchport![key] ??= {});
+    for (const id of list) {
+      if (c.neg || value === undefined) delete map[id];
+      else map[id] = value;
+    }
+    if (!Object.keys(map).length) ifc.switchport![key] = undefined;
+  }
+}
+
+const emptyRegion = (): MstRegion => ({ name: "", revision: 0, instances: {} });
+const copyRegion = (region: MstRegion | undefined): MstRegion => JSON.parse(JSON.stringify(region ?? emptyRegion()));
+
+function enterMstConfig(c: Ctx) {
+  c.s.mstEdit = copyRegion(c.cfg.mst);
+  c.s.mode = "config-mst";
+}
+
+/** Leaving the MST submode applies the edited region (exit or end); abort throws it away. */
+function applyMstEdit(c: Ctx) {
+  if (c.s.mstEdit) {
+    const edit = c.s.mstEdit;
+    for (const [id, vlans] of Object.entries(edit.instances)) if (!vlans.length) delete edit.instances[Number(id)];
+    c.cfg.mst = edit.name || edit.revision || Object.keys(edit.instances).length ? edit : undefined;
+  }
+  c.s.mstEdit = undefined;
+}
+
+const bridgePriorityNode = (run: (c: Ctx, value: number) => void) =>
+  p(num(0, 61440), "bridge priority in increments of 4096", {
+    run: (c) => {
+      const value = Number(c.args[1]);
+      if (value % 4096) {
+        c.out.push(
+          "% Bridge Priority must be in increments of 4096.",
+          "% Allowed values are:",
+          "  0     4096  8192  12288 16384 20480 24576 28672",
+          "  32768 36864 40960 45056 49152 53248 57344 61440"
+        );
+        return;
+      }
+      run(c, value);
+    },
+  });
 
 function selIs(test: (ifc: Iface) => boolean) {
   return (dev: Device, s: IosSession) => {
@@ -701,6 +793,13 @@ const showNode: Node = k("show", "Show running system information", {
       run: (c) => c.out.push(...showSpanningTree(c.dev)),
       children: [
         k("inconsistentports", "Show inconsistent port state", { run: (c) => c.out.push(...showInconsistentPorts(c.dev)) }),
+        k("mst", "Multiple spanning trees", {
+          run: (c) => c.out.push(...showSpanningTreeMst(c.dev)),
+          children: [
+            k("configuration", "Display region configuration", { run: (c) => c.out.push(...showMstRegion(c.cfg.mst)) }),
+            p(num(0, 4094), "MST instance number", { run: (c) => c.out.push(...showSpanningTreeMst(c.dev, Number(c.args[0]))) }),
+          ],
+        }),
         k("root", "Report on the root bridge", { run: (c) => c.out.push(...showSpanningTreeRoot(c.dev)) }),
         k("vlan", "VLAN Switch Spanning Trees", {
           children: [p(num(1, 4094), "Spanning tree VLAN ID", { run: (c) => c.out.push(...showSpanningTree(c.dev, Number(c.args[0]))) })],
@@ -714,7 +813,10 @@ const showNode: Node = k("show", "Show running system information", {
     }),
     k("etherchannel", "EtherChannel information", {
       only: "switch",
-      children: [k("summary", "One-line summary per channel-group", { run: (c) => c.out.push(...showEtherchannelSummary(c.dev)) })],
+      children: [
+        k("load-balance", "Load-balance/frame-distribution scheme among ports in port-channel", { run: (c) => c.out.push(...showEtherchannelLoadBalance(c.dev)) }),
+        k("summary", "One-line summary per channel-group", { run: (c) => c.out.push(...showEtherchannelSummary(c.dev)) }),
+      ],
     }),
     k("startup-config", "Contents of startup configuration", { priv: true, run: (c) => c.out.push(...showStartup(c.dev)) }),
     k("users", "Display information about terminal lines", { run: (c) => c.out.push(...showUsers(c.s.vty ? { user: c.s.vtyUser, from: c.s.vtyFrom } : undefined)) }),
@@ -896,6 +998,7 @@ const execRoots: Node[] = [
 /* ---------- shared config-mode nodes ---------- */
 
 function endConfig(c: Ctx) {
+  if (c.s.mode === "config-mst") applyMstEdit(c);
   c.s.mode = "priv";
   c.s.ifSel = [];
   c.log(["%SYS-5-CONFIG_I: Configured from console by console"]);
@@ -1447,6 +1550,22 @@ const globalRoots: Node[] = [
       }),
     ],
   }),
+  k("port-channel", "EtherChannel configuration", {
+    only: "switch",
+    children: [
+      k("load-balance", "EtherChannel load-balancing method", {
+        runNo: (c) => { c.cfg.poLoadBalance = undefined; },
+        children: [
+          k("dst-ip", "Dst IP Addr", { run: (c) => { c.cfg.poLoadBalance = c.neg ? undefined : "dst-ip"; } }),
+          k("dst-mac", "Dst Mac Addr", { run: (c) => { c.cfg.poLoadBalance = c.neg ? undefined : "dst-mac"; } }),
+          k("src-dst-ip", "Src XOR Dst IP Addr", { run: (c) => { c.cfg.poLoadBalance = c.neg ? undefined : "src-dst-ip"; } }),
+          k("src-dst-mac", "Src XOR Dst Mac Addr", { run: (c) => { c.cfg.poLoadBalance = c.neg ? undefined : "src-dst-mac"; } }),
+          k("src-ip", "Src IP Addr", { run: (c) => { c.cfg.poLoadBalance = c.neg ? undefined : "src-ip"; } }),
+          k("src-mac", "Src Mac Addr", { run: (c) => { c.cfg.poLoadBalance = undefined; } }),
+        ],
+      }),
+    ],
+  }),
   k("spanning-tree", "Spanning Tree Subsystem", {
     only: "switch",
     children: [
@@ -1461,8 +1580,32 @@ const globalRoots: Node[] = [
       k("mode", "Spanning tree operating mode", {
         runNo: (c) => { c.cfg.stpMode = undefined; },
         children: [
+          k("mst", "Multiple spanning tree mode", { run: (c) => { c.cfg.stpMode = c.neg ? undefined : "mst"; } }),
           k("pvst", "Per-Vlan spanning tree mode", { run: (c) => { c.cfg.stpMode = undefined; } }),
           k("rapid-pvst", "Per-Vlan rapid spanning tree mode", { run: (c) => { c.cfg.stpMode = c.neg ? undefined : "rapid-pvst"; } }),
+        ],
+      }),
+      k("mst", "Multiple spanning tree configuration", {
+        children: [
+          k("configuration", "Enter MST configuration submode", {
+            run: enterMstConfig,
+            runNo: (c) => { c.cfg.mst = undefined; },
+          }),
+          p(WORD, "MST instance range, example: 0-3,5,7-9", {
+            children: [
+              k("priority", "Set the bridge priority for the spanning tree", {
+                runNo: (c) => setMstPriority(c, 32768),
+                children: [bridgePriorityNode((c, value) => setMstPriority(c, value))],
+              }),
+              k("root", "Configure switch as root", {
+                runNo: (c) => setMstPriority(c, 32768),
+                children: [
+                  k("primary", "Configure this switch as primary root for this spanning tree", { run: (c) => setMstPriority(c, "primary") }),
+                  k("secondary", "Configure switch as secondary root", { run: (c) => setMstPriority(c, "secondary") }),
+                ],
+              }),
+            ],
+          }),
         ],
       }),
       k("vlan", "VLAN Switch Spanning Tree", {
@@ -2090,13 +2233,10 @@ function setRoutedPort(c: Ctx, routed: boolean) {
 const ifaceRoots: Node[] = [
   k("channel-group", "Etherchannel/port bundling configuration", {
     avail: (dev, sess) => dev.kind === "switch" && isEthernet(dev, sess) && isSwitchport(dev, sess),
-    runNo: (c) =>
-      changeState(c, () => {
-        for (const ifc of selected(c)) ifc.channel = undefined;
-        for (const ifc of selected(c)) ifc.chFlag = undefined;
-      }),
+    runNo: leaveChannelGroup,
     children: [
       p(num(1, 48), "Channel group number", {
+        runNo: leaveChannelGroup,
         children: [
           k("mode", "Etherchannel Mode of the interface", {
             children: (
@@ -2359,6 +2499,33 @@ const ifaceRoots: Node[] = [
           }),
         ],
       }),
+      k("mst", "Multiple spanning tree", {
+        children: [
+          p(WORD, "MST instance range, example: 0-3,5,7-9", {
+            children: [
+              k("cost", "Change the interface spanning tree path cost for an instance", {
+                runNo: (c) => setPortMst(c, "mstCost", undefined),
+                children: [p(num(1, 200000000), "Change the interface spanning tree path cost for an instance", { run: (c) => setPortMst(c, "mstCost", Number(c.args[1])) })],
+              }),
+              k("port-priority", "Change the spanning tree port priority for an instance", {
+                runNo: (c) => setPortMst(c, "mstPriority", undefined),
+                children: [
+                  p(num(0, 240), "port priority in increments of 16", {
+                    run: (c) => {
+                      const value = Number(c.args[1]);
+                      if (value % 16) {
+                        c.out.push("% Port Priority in increments of 16 is required", "% Allowed values are:", "  0 16 32 48 64 80 96 112 128 144 160 176 192 208 224 240");
+                        return;
+                      }
+                      setPortMst(c, "mstPriority", value === 128 ? undefined : value);
+                    },
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
       k("portfast", "Enable an interface to move directly to forwarding on link up", {
         run: (c) => {
           for (const ifc of selected(c)) {
@@ -2531,7 +2698,7 @@ const ifaceRoots: Node[] = [
             children: [
               k("vlan", "Set native VLAN when interface is in trunking mode", {
                 runNo: (c) => { for (const ifc of selected(c)) ifc.switchport!.nativeVlan = 1; },
-                children: [p(num(1, 4094), "VLAN ID of the native VLAN when this port is in trunking mode", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.nativeVlan = Number(c.args[0]); } })],
+                children: [p(num(1, 4094), "VLAN ID of the native VLAN when this port is in trunking mode", { run: (c) => { for (const ifc of selected(c)) ifc.switchport!.nativeVlan = c.neg ? 1 : Number(c.args[0]); } })],
               }),
             ],
           }),
@@ -2791,6 +2958,62 @@ function aclModeRoots(): Node[] {
   ];
 }
 
+/* ---------- spanning-tree mst configuration ---------- */
+
+const mstRoots: Node[] = [
+  k("abort", "Exit region configuration mode, aborting changes", {
+    run: (c) => {
+      c.s.mstEdit = undefined;
+      c.s.mode = "config";
+    },
+  }),
+  k("instance", "Map vlans to an MST instance", {
+    children: [
+      p(num(1, 4094), "MST instance id", {
+        runNo: (c) => { delete c.s.mstEdit!.instances[Number(c.args[0])]; },
+        children: [
+          k("vlan", "Range of vlans to add to the instance mapping", {
+            children: [
+              p(WORD, "vlan range ex: 1-65, 72, 300 -200", {
+                run: (c) => {
+                  const vlans = parseVlanList(c.args[1]);
+                  if (!vlans) {
+                    c.out.push("% Invalid vlan list");
+                    return;
+                  }
+                  const edit = c.s.mstEdit!;
+                  const id = Number(c.args[0]);
+                  if (c.neg) {
+                    edit.instances[id] = (edit.instances[id] ?? []).filter((vlan) => !vlans.includes(vlan));
+                    return;
+                  }
+                  // A VLAN belongs to one instance: mapping it here takes it from any other.
+                  for (const [other, list] of Object.entries(edit.instances)) edit.instances[Number(other)] = list.filter((vlan) => !vlans.includes(vlan));
+                  edit.instances[id] = [...new Set([...(edit.instances[id] ?? []), ...vlans])].sort((a, b) => a - b);
+                },
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("name", "Set configuration name", {
+    runNo: (c) => { c.s.mstEdit!.name = ""; },
+    children: [p(WORD, "Configuration name", { run: (c) => { c.s.mstEdit!.name = c.neg ? "" : c.args[0].slice(0, 32); } })],
+  }),
+  k("revision", "Set configuration revision number", {
+    runNo: (c) => { c.s.mstEdit!.revision = 0; },
+    children: [p(num(0, 65535), "Configuration revision number", { run: (c) => { c.s.mstEdit!.revision = c.neg ? 0 : Number(c.args[0]); } })],
+  }),
+  k("show", "Display region configurations", {
+    children: [
+      k("current", "Display mst configuration currently used", { run: (c) => c.out.push(...showMstRegion(c.cfg.mst)) }),
+      k("pending", "Display the new mst configuration to be applied", { run: (c) => c.out.push(...showMstRegion(c.s.mstEdit)) }),
+    ],
+  }),
+];
+
 /* ---------- mode table ---------- */
 
 export const execTree = execRoots;
@@ -2808,4 +3031,13 @@ export const trees: Record<IosMode, Node[]> = {
   "config-dhcp": withCommon(dhcpRoots, exitTo("config")),
   "config-std-nacl": withCommon(aclModeRoots(), exitTo("config")),
   "config-ext-nacl": withCommon(aclModeRoots(), exitTo("config")),
+  "config-mst": withCommon(
+    mstRoots,
+    k("exit", "Exit region configuration mode, applying changes", {
+      run: (c) => {
+        applyMstEdit(c);
+        c.s.mode = "config";
+      },
+    })
+  ),
 };

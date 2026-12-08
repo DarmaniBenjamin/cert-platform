@@ -1,4 +1,5 @@
-import type { ChannelMode, Device, Iface, StpPort, StpVlan, Topology } from "./types";
+import type { ChannelMode, Device, Iface, MstRegion, StpPort, StpVlan, Topology } from "./types";
+import { compressVlans } from "./util";
 import { findIface, isTrunk, peerOf, physUp, portInVlan, vlanExists } from "./net";
 
 /* ---------- EtherChannel ---------- */
@@ -53,6 +54,27 @@ export function recomputeEtherChannel(t: Topology) {
       po.bandwidth = Math.max(1, members(dev, group).filter((port) => port.chFlag === "P").reduce((sum, port) => sum + port.bandwidth, 0));
     }
   }
+}
+
+export function showEtherchannelLoadBalance(dev: Device) {
+  const method = dev.ios!.cfg.poLoadBalance ?? "src-mac";
+  const label: Record<string, string> = {
+    "src-mac": "Source MAC address",
+    "dst-mac": "Destination MAC address",
+    "src-dst-mac": "Source XOR Destination MAC address",
+    "src-ip": "Source IP address",
+    "dst-ip": "Destination IP address",
+    "src-dst-ip": "Source XOR Destination IP address",
+  };
+  return [
+    "EtherChannel Load-Balancing Configuration:",
+    `        ${method}`,
+    "",
+    "EtherChannel Load-Balancing Addresses Used Per-Protocol:",
+    `Non-IP: ${method.includes("ip") ? "Source XOR Destination MAC address" : label[method]}`,
+    `  IPv4: ${label[method]}`,
+    `  IPv6: ${label[method]}`,
+  ];
 }
 
 export function poUp(dev: Device, po: Iface) {
@@ -122,20 +144,61 @@ export function bridgeMac(dev: Device) {
 }
 
 export function bridgePriority(dev: Device, vlan: number) {
-  return dev.ios!.cfg.stpPriority?.[vlan] ?? 32768;
+  const cfg = dev.ios!.cfg;
+  if (cfg.stpMode === "mst") return cfg.mstPriority?.[stpInstance(dev, vlan)] ?? 32768;
+  return cfg.stpPriority?.[vlan] ?? 32768;
 }
 
-function portCost(dev: Device, port: Iface) {
-  if (port.switchport?.stpCost) return port.switchport.stpCost;
+/* ---------- MST ---------- */
+
+const regionKey = (dev: Device) => {
+  const region = dev.ios!.cfg.mst;
+  const instances = Object.entries(region?.instances ?? {})
+    .filter(([, vlans]) => vlans.length)
+    .map(([id, vlans]) => `${id}:${[...vlans].sort((a, b) => a - b).join(",")}`)
+    .sort();
+  return `${region?.name ?? ""}|${region?.revision ?? 0}|${instances.join(";")}`;
+};
+
+/** The MST instance a VLAN is mapped to in this switch's region (0, the IST, when it isn't mapped). */
+export function mstInstanceOf(dev: Device, vlan: number) {
+  for (const [id, vlans] of Object.entries(dev.ios!.cfg.mst?.instances ?? {})) if (vlans.includes(vlan)) return Number(id);
+  return 0;
+}
+
+/**
+ * Switches only share MST instances inside one region (same name, revision and
+ * VLAN-to-instance mapping). This simulator models the common mistake: when the
+ * MST switches don't all agree, the instances can't cross the boundary, so every
+ * VLAN falls back to the CIST (instance 0) and per-instance load sharing is lost.
+ */
+let regionsAgree = true;
+
+/** The spanning tree a VLAN follows on this switch: its VLAN (PVST) or its MST instance. */
+export function stpInstance(dev: Device, vlan: number) {
+  if (dev.ios!.cfg.stpMode !== "mst") return vlan;
+  return regionsAgree ? mstInstanceOf(dev, vlan) : 0;
+}
+
+const sysId = (dev: Device, vlan: number) => (dev.ios!.cfg.stpMode === "mst" ? stpInstance(dev, vlan) : vlan);
+
+function portCost(dev: Device, port: Iface, vlan: number) {
+  const mst = dev.ios!.cfg.stpMode === "mst";
+  const sp = port.switchport;
+  if (mst && sp?.mstCost?.[stpInstance(dev, vlan)] !== undefined) return sp.mstCost[stpInstance(dev, vlan)];
+  if (sp?.stpCost) return sp.stpCost;
+  // MST uses the 32-bit (long) path costs of 802.1D-2004; PVST+ uses the short ones.
   if (port.kind === "portchannel") {
     const group = Number(port.name.replace("Port-channel", ""));
     const bundled = members(dev, group).filter((item) => item.chFlag === "P");
     const gig = bundled[0]?.name.startsWith("Gigabit");
-    const count = bundled.length;
+    const count = Math.max(1, bundled.length);
+    if (mst) return Math.round((gig ? 20000 : 200000) / count);
     if (gig) return count >= 2 ? 3 : 4;
     return [19, 19, 12, 9, 8][Math.min(count, 4)] ?? 8;
   }
   const speed = port.speed !== "auto" ? Number(port.speed) : port.name.startsWith("Gigabit") ? 1000 : 100;
+  if (mst) return speed >= 1000 ? 20000 : speed >= 100 ? 200000 : 2000000;
   return speed >= 1000 ? 4 : speed >= 100 ? 19 : 100;
 }
 
@@ -145,11 +208,15 @@ export function portNumber(dev: Device, port: Iface) {
   return ethernet.indexOf(port) + 1;
 }
 
-const portPriority = (port: Iface) => port.switchport?.stpPriority ?? 128;
+const portPriority = (dev: Device, port: Iface, vlan: number) => {
+  const sp = port.switchport;
+  if (dev.ios!.cfg.stpMode === "mst" && sp?.mstPriority?.[stpInstance(dev, vlan)] !== undefined) return sp.mstPriority[stpInstance(dev, vlan)];
+  return sp?.stpPriority ?? 128;
+};
 
 type Bid = [number, string];
 const cmpBid = (a: Bid, b: Bid) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
-const portId = (port: Iface, dev: Device) => portPriority(port) * 1000 + portNumber(dev, port);
+const portId = (port: Iface, dev: Device, vlan: number) => portPriority(dev, port, vlan) * 1000 + portNumber(dev, port);
 
 interface Lp {
   dev: Device;
@@ -180,13 +247,15 @@ function logicalPortsInVlan(t: Topology, dev: Device, vlan: number): Lp[] {
 export function recomputeStp(t: Topology) {
   const switches = Object.values(t.devices).filter((dev) => dev.kind === "switch" && dev.ios);
   for (const sw of switches) sw.stp = {};
+  const mstKeys = new Set(switches.filter((sw) => sw.ios!.cfg.stpMode === "mst").map(regionKey));
+  regionsAgree = mstKeys.size <= 1;
 
   const vlans = new Set<number>();
   for (const sw of switches) for (const item of sw.ios!.cfg.vlans) if (item.id < 1002) vlans.add(item.id);
 
   for (const vlan of vlans) {
     const nodes = switches.filter((sw) => vlanExists(sw, vlan));
-    const bid = (dev: Device): Bid => [bridgePriority(dev, vlan) + vlan, bridgeMac(dev)];
+    const bid = (dev: Device): Bid => [bridgePriority(dev, vlan) + sysId(dev, vlan), bridgeMac(dev)];
     // Root guard: a guarded port that would become a root port is cut off
     // (root-inconsistent) and the election runs again without that link.
     const inconsistent = new Set<string>();
@@ -225,7 +294,7 @@ export function recomputeStp(t: Topology) {
           for (const sw of component) {
             for (const lp of ports.get(sw.id) ?? []) {
               if (!lp.peer) continue;
-              const via = cost.get(lp.peer.dev.id)! + portCost(sw, lp.port);
+              const via = cost.get(lp.peer.dev.id)! + portCost(sw, lp.port, vlan);
               if (via < cost.get(sw.id)!) cost.set(sw.id, via);
             }
           }
@@ -238,10 +307,10 @@ export function recomputeStp(t: Topology) {
           for (const lp of ports.get(sw.id) ?? []) {
             if (!lp.peer) continue;
             const key: [number, Bid, number, number] = [
-              cost.get(lp.peer.dev.id)! + portCost(sw, lp.port),
+              cost.get(lp.peer.dev.id)! + portCost(sw, lp.port, vlan),
               bid(lp.peer.dev),
-              portId(lp.peer.port, lp.peer.dev),
-              portId(lp.port, sw),
+              portId(lp.peer.port, lp.peer.dev, vlan),
+              portId(lp.port, sw, vlan),
             ];
             const better =
               !best ||
@@ -272,9 +341,24 @@ export function recomputeStp(t: Topology) {
             priority: bid(sw)[0],
             mac: bid(sw)[1],
             ports: {},
+            ...(sw.ios!.cfg.stpMode === "mst" ? { instance: stpInstance(sw, vlan) } : {}),
           };
           for (const lp of ports.get(sw.id) ?? []) {
-            const base = { cost: portCost(sw, lp.port), priority: portPriority(lp.port), number: portNumber(sw, lp.port), edge: isEdge(sw, lp.phys) };
+            const boundary: StpPort["boundary"] =
+              sw.ios!.cfg.stpMode !== "mst" || !lp.peer
+                ? undefined
+                : lp.peer.dev.ios!.cfg.stpMode !== "mst"
+                  ? "pvst"
+                  : regionKey(lp.peer.dev) !== regionKey(sw)
+                    ? "region"
+                    : undefined;
+            const base = {
+              cost: portCost(sw, lp.port, vlan),
+              priority: portPriority(sw, lp.port, vlan),
+              number: portNumber(sw, lp.port),
+              edge: isEdge(sw, lp.phys),
+              ...(boundary ? { boundary } : {}),
+            };
             if (inconsistent.has(key(sw, lp.port))) {
               record.ports[lp.port.name] = { ...base, role: "Desg", state: "BKN", rootInconsistent: true };
               continue;
@@ -283,8 +367,8 @@ export function recomputeStp(t: Topology) {
             if (lp.peer) {
               if (rootPort.get(sw.id) === lp) role = "Root";
               else {
-                const mine: [number, Bid, number] = [cost.get(sw.id)!, bid(sw), portId(lp.port, sw)];
-                const theirs: [number, Bid, number] = [cost.get(lp.peer.dev.id)!, bid(lp.peer.dev), portId(lp.peer.port, lp.peer.dev)];
+                const mine: [number, Bid, number] = [cost.get(sw.id)!, bid(sw), portId(lp.port, sw, vlan)];
+                const theirs: [number, Bid, number] = [cost.get(lp.peer.dev.id)!, bid(lp.peer.dev), portId(lp.peer.port, lp.peer.dev, vlan)];
                 const order = mine[0] - theirs[0] || cmpBid(mine[1], theirs[1]) || mine[2] - theirs[2];
                 if (order > 0) role = lp.peer.dev === sw ? "Back" : "Altn";
               }
@@ -346,22 +430,52 @@ function vlanLabel(vlan: number) {
   return `VLAN${String(vlan).padStart(4, "0")}`;
 }
 
-export function showSpanningTree(dev: Device, only?: number) {
-  const out: string[] = [];
-  const mode = dev.ios!.cfg.stpMode === "rapid-pvst" ? "rstp" : "ieee";
+const isMst = (dev: Device) => dev.ios!.cfg.stpMode === "mst";
+
+/**
+ * The spanning trees a switch runs: one per VLAN (PVST+), or one per MST
+ * instance, using the lowest VLAN of the instance as its record.
+ */
+function trees(dev: Device, only?: number) {
   const vlans = Object.keys(dev.stp ?? {})
     .map(Number)
-    .filter((vlan) => only === undefined || vlan === only)
+    .filter((vlan) => Object.keys(dev.stp![vlan].ports).length)
     .sort((a, b) => a - b);
-
+  if (!isMst(dev)) {
+    return vlans.filter((vlan) => only === undefined || vlan === only).map((vlan) => ({ label: vlanLabel(vlan), id: vlan, vlans: [vlan], record: dev.stp![vlan] }));
+  }
+  const byInstance = new Map<number, number[]>();
   for (const vlan of vlans) {
-    const record = dev.stp![vlan];
-    const names = Object.keys(record.ports);
-    if (!names.length) continue;
+    const instance = dev.stp![vlan].instance ?? 0;
+    byInstance.set(instance, [...(byInstance.get(instance) ?? []), vlan]);
+  }
+  const wanted = only === undefined ? undefined : dev.stp?.[only]?.instance;
+  return [...byInstance]
+    .sort((a, b) => a[0] - b[0])
+    .filter(([instance]) => only === undefined || instance === wanted)
+    .map(([instance, list]) => ({ label: `MST${instance}`, id: instance, vlans: list, record: dev.stp![list[0]] }));
+}
+
+function portLine(dev: Device, port: Iface, p: StpPort) {
+  const type = `P2p${p.edge ? " Edge" : ""}${p.boundary === "pvst" ? " Bound(PVST)" : ""}${p.rootInconsistent ? " *ROOT_Inc" : ""}`;
+  return `${short(port.name).padEnd(20)}${p.role} ${p.state === "BKN" ? "BKN*" : `${p.state} `}${String(p.cost).padEnd(p.state === "BKN" ? 9 : 10)}${`${p.priority}.${p.number}`.padEnd(9)}${type}`;
+}
+
+function portOrder(dev: Device, record: StpVlan) {
+  return Object.keys(record.ports)
+    .map((name) => findIface(dev, name)!)
+    .sort((a, b) => (a.kind === "portchannel" ? 1 : 0) - (b.kind === "portchannel" ? 1 : 0) || portNumber(dev, a) - portNumber(dev, b));
+}
+
+export function showSpanningTree(dev: Device, only?: number) {
+  const out: string[] = [];
+  const mode = isMst(dev) ? "mstp" : dev.ios!.cfg.stpMode === "rapid-pvst" ? "rstp" : "ieee";
+
+  for (const { label, id, record } of trees(dev, only)) {
     const isRoot = record.rootMac === record.mac && record.rootPriority === record.priority;
     const rootPort = record.rootPort ? findIface(dev, record.rootPort) : undefined;
     out.push(
-      vlanLabel(vlan),
+      label,
       `  Spanning tree enabled protocol ${mode}`,
       `  Root ID    Priority    ${record.rootPriority}`,
       `             Address     ${record.rootMac}`,
@@ -373,26 +487,83 @@ export function showSpanningTree(dev: Device, only?: number) {
           ]),
       "             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec",
       "",
-      `  Bridge ID  Priority    ${record.priority}  (priority ${record.priority - vlan} sys-id-ext ${vlan})`,
+      `  Bridge ID  Priority    ${record.priority}  (priority ${record.priority - id} sys-id-ext ${id})`,
       `             Address     ${record.mac}`,
       "             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec",
-      "             Aging Time  300 sec",
+      ...(isMst(dev) ? [] : ["             Aging Time  300 sec"]),
       "",
       "Interface           Role Sts Cost      Prio.Nbr Type",
       "------------------- ---- --- --------- -------- --------------------------------"
     );
-    const order = names
-      .map((name) => findIface(dev, name)!)
-      .sort((a, b) => (a.kind === "portchannel" ? 1 : 0) - (b.kind === "portchannel" ? 1 : 0) || portNumber(dev, a) - portNumber(dev, b));
-    for (const port of order) {
-      const p = record.ports[port.name];
-      out.push(
-        `${short(port.name).padEnd(20)}${p.role} ${p.state === "BKN" ? "BKN*" : `${p.state} `}${String(p.cost).padEnd(p.state === "BKN" ? 9 : 10)}${`${p.priority}.${p.number}`.padEnd(9)}P2p${p.edge ? " Edge" : ""}${p.rootInconsistent ? " *ROOT_Inc" : ""}`
-      );
-    }
+    for (const port of portOrder(dev, record)) out.push(portLine(dev, port, record.ports[port.name]));
     out.push("");
   }
   if (!out.length) return only === undefined ? ["No spanning tree instance exists."] : [`Spanning tree instance(s) for vlan ${only} does not exist.`];
+  return out;
+}
+
+/* ---------- MST show commands ---------- */
+
+/** VLANs mapped to each instance; instance 0 gets every VLAN not mapped elsewhere. */
+function instanceVlans(region: MstRegion | undefined) {
+  const mapped = Object.entries(region?.instances ?? {})
+    .map(([id, vlans]) => [Number(id), [...vlans].sort((a, b) => a - b)] as const)
+    .filter(([, vlans]) => vlans.length)
+    .sort((a, b) => a[0] - b[0]);
+  const taken = new Set(mapped.flatMap(([, vlans]) => vlans));
+  const rest: number[] = [];
+  for (let vlan = 1; vlan <= 4094; vlan++) if (!taken.has(vlan)) rest.push(vlan);
+  return [[0, rest] as const, ...mapped];
+}
+
+export function showMstRegion(region: MstRegion | undefined) {
+  const list = instanceVlans(region);
+  return [
+    `Name      [${region?.name ?? ""}]`,
+    `Revision  ${String(region?.revision ?? 0).padEnd(6)}Instances configured ${list.length}`,
+    "",
+    "Instance  Vlans mapped",
+    "--------  ---------------------------------------------------------------------",
+    ...list.map(([id, vlans]) => `${String(id).padEnd(10)}${compressVlans(vlans)}`),
+    "-------------------------------------------------------------------------------",
+  ];
+}
+
+export function showSpanningTreeMst(dev: Device, only?: number) {
+  if (!isMst(dev)) return ["% Switch is not in mst mode"];
+  const out: string[] = [];
+  const mapped = new Map(instanceVlans(dev.ios!.cfg.mst));
+  for (const { id, record } of trees(dev)) {
+    if (only !== undefined && id !== only) continue;
+    const isRoot = record.rootMac === record.mac && record.rootPriority === record.priority;
+    const rootPort = record.rootPort ? findIface(dev, record.rootPort) : undefined;
+    out.push(
+      "",
+      `##### MST${id}    vlans mapped:   ${compressVlans([...(mapped.get(id) ?? [])])}`,
+      `Bridge        address ${record.mac}  priority      ${record.priority} (${record.priority - id} sysid ${id})`,
+      isRoot
+        ? `Root          this switch for ${id === 0 ? "the CIST" : `MST${id}`}`
+        : `Root          address ${record.rootMac}  priority      ${record.rootPriority} (${record.rootPriority - id} sysid ${id})`,
+      ...(isRoot ? [] : [`              port    ${short(rootPort?.name ?? "").padEnd(17)}cost          ${record.rootCost}`]),
+      ...(id === 0
+        ? [
+            "Operational   hello time 2 , forward delay 15, max age 20, txholdcount 6",
+            "Configured    hello time 2 , forward delay 15, max age 20, max hops    20",
+          ]
+        : []),
+      "",
+      "Interface        Role Sts Cost      Prio.Nbr Type",
+      "---------------- ---- --- --------- -------- --------------------------------"
+    );
+    for (const port of portOrder(dev, record)) {
+      const p = record.ports[port.name];
+      const bound = p.boundary === "pvst" ? " Bound(PVST)" : p.boundary === "region" ? " Bound(RSTP)" : "";
+      out.push(
+        `${short(port.name).padEnd(17)}${p.role} ${p.state === "BKN" ? "BKN*" : `${p.state} `}${String(p.cost).padEnd(p.state === "BKN" ? 9 : 10)}${`${p.priority}.${p.number}`.padEnd(9)}P2p${p.edge ? " Edge" : ""}${bound}`
+      );
+    }
+  }
+  if (!out.length) return only === undefined ? ["No spanning tree instance exists."] : [`% MST instance ${only} does not exist`];
   return out;
 }
 
@@ -419,11 +590,9 @@ export function showSpanningTreeRoot(dev: Device) {
     "Vlan                   Root ID          Cost    Time  Age Dly  Root Port",
     "---------------- -------------------- --------- ----- --- ---  ------------",
   ];
-  for (const vlan of Object.keys(dev.stp ?? {}).map(Number).sort((a, b) => a - b)) {
-    const record = dev.stp![vlan];
-    if (!Object.keys(record.ports).length) continue;
+  for (const { label, record } of trees(dev)) {
     out.push(
-      `${vlanLabel(vlan).padEnd(17)}${`${record.rootPriority} ${record.rootMac}`.padEnd(21)}${String(record.rootCost).padStart(9)}    2   20  15  ${record.rootPort ? short(record.rootPort) : ""}`
+      `${(isMst(dev) ? `MST${label.slice(3).padStart(4, "0")}` : label).padEnd(17)}${`${record.rootPriority} ${record.rootMac}`.padEnd(21)}${String(record.rootCost).padStart(9)}    2   20  15  ${record.rootPort ? short(record.rootPort) : ""}`
     );
   }
   return out;

@@ -18,9 +18,10 @@ const SUFFIX: Record<IosMode, string> = {
   "config-dhcp": "(dhcp-config)#",
   "config-std-nacl": "(config-std-nacl)#",
   "config-ext-nacl": "(config-ext-nacl)#",
+  "config-mst": "(config-mst)#",
 };
 
-const SUBMODES: IosMode[] = ["config-if", "config-if-range", "config-line", "config-vlan", "config-router", "config-dhcp", "config-std-nacl", "config-ext-nacl"];
+const SUBMODES: IosMode[] = ["config-if", "config-if-range", "config-line", "config-vlan", "config-router", "config-dhcp", "config-std-nacl", "config-ext-nacl", "config-mst"];
 
 export function iosPrompt(dev: Device) {
   if (dev.pending) return dev.pending.prompt;
