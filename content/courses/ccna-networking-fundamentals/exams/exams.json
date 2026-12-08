@@ -1,0 +1,100 @@
+[
+  {
+    "key": "ccna-full-exam",
+    "title": "CCNA 200-301 Full Practice Exam",
+    "description": "The full-length rehearsal: 100 questions in 120 minutes, spread across the six exam topics in the same proportions as the real CCNA. Every sitting draws a new set of questions, so you can sit it again and again.",
+    "questionCount": 100,
+    "timeLimitMinutes": 120,
+    "passingScore": 82,
+    "domains": {
+      "1.0": 20,
+      "2.0": 20,
+      "3.0": 25,
+      "4.0": 10,
+      "5.0": 15,
+      "6.0": 10
+    }
+  },
+  {
+    "key": "ccna-quick-exam",
+    "title": "CCNA Quick Exam",
+    "description": "A shorter timed exam for when you have 40 minutes: 30 questions across all six exam topics, weighted like the real exam.",
+    "questionCount": 30,
+    "timeLimitMinutes": 40,
+    "passingScore": 82,
+    "domains": {
+      "1.0": 20,
+      "2.0": 20,
+      "3.0": 25,
+      "4.0": 10,
+      "5.0": 15,
+      "6.0": 10
+    }
+  },
+  {
+    "key": "topic-exam-1",
+    "title": "Topic exam 1: Network Fundamentals",
+    "description": "25 timed questions on exam topic 1.0 Network Fundamentals only. Use it to check one area before a full exam.",
+    "questionCount": 25,
+    "timeLimitMinutes": 30,
+    "passingScore": 82,
+    "domains": {
+      "1.0": 1
+    }
+  },
+  {
+    "key": "topic-exam-2",
+    "title": "Topic exam 2: Network Access",
+    "description": "25 timed questions on exam topic 2.0 Network Access only. Use it to check one area before a full exam.",
+    "questionCount": 25,
+    "timeLimitMinutes": 30,
+    "passingScore": 82,
+    "domains": {
+      "2.0": 1
+    }
+  },
+  {
+    "key": "topic-exam-3",
+    "title": "Topic exam 3: IP Connectivity",
+    "description": "25 timed questions on exam topic 3.0 IP Connectivity only. Use it to check one area before a full exam.",
+    "questionCount": 25,
+    "timeLimitMinutes": 30,
+    "passingScore": 82,
+    "domains": {
+      "3.0": 1
+    }
+  },
+  {
+    "key": "topic-exam-4",
+    "title": "Topic exam 4: IP Services",
+    "description": "25 timed questions on exam topic 4.0 IP Services only. Use it to check one area before a full exam.",
+    "questionCount": 25,
+    "timeLimitMinutes": 30,
+    "passingScore": 82,
+    "domains": {
+      "4.0": 1
+    }
+  },
+  {
+    "key": "topic-exam-5",
+    "title": "Topic exam 5: Security Fundamentals",
+    "description": "25 timed questions on exam topic 5.0 Security Fundamentals only. Use it to check one area before a full exam.",
+    "questionCount": 25,
+    "timeLimitMinutes": 30,
+    "passingScore": 82,
+    "domains": {
+      "5.0": 1
+    }
+  },
+  {
+    "key": "topic-exam-6",
+    "title": "Topic exam 6: Automation and Programmability",
+    "description": "25 timed questions on exam topic 6.0 Automation and Programmability only. Use it to check one area before a full exam.",
+    "questionCount": 25,
+    "timeLimitMinutes": 30,
+    "passingScore": 82,
+    "domains": {
+      "6.0": 1
+    }
+  }
+]

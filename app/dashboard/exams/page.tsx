@@ -3,28 +3,80 @@ export const instant = false;
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
+import { getAccess } from "@/lib/billing/access";
+import { ExamHub } from "@/components/student/exam-hub";
+import { getActiveCourse } from "@/lib/active-course";
+import { CourseSwitcher } from "@/components/student/course-switcher";
 
-export default async function StudentExamsPage() {
+const HISTORY = 8;
+
+export default async function StudentExamsPage({ searchParams }: { searchParams: Promise<{ history?: string }> }) {
   const student = await getStudent();
   if (!student) return null;
-  const assessments = await prisma.assessment.findMany({
-    where: { isPublished: true, course: { isPublished: true, enrollments: { some: { studentId: student.id } } } },
-    include: { course: { select: { name: true, slug: true } }, _count: { select: { questions: true } } },
-    orderBy: [{ course: { name: "asc" } }, { title: "asc" }],
-  });
-  const attempts = await prisma.assessmentAttempt.findMany({
-    where: { studentId: student.id }, orderBy: { createdAt: "desc" },
-    include: { assessment: { select: { title: true } } },
-  });
+  const showAll = (await searchParams).history === "all";
+  // Only the course the student is studying now.
+  const [{ active, courses }, access] = await Promise.all([getActiveCourse(student.id), getAccess(student.id)]);
+  const scope = { studentId: student.id, assessment: { courseId: active?.id ?? "" } };
+  const [attempts, attemptCount] = await Promise.all([
+    prisma.assessmentAttempt.findMany({
+      where: scope,
+      orderBy: { createdAt: "desc" },
+      take: showAll ? 200 : HISTORY,
+      include: { assessment: { select: { title: true, type: true, course: { select: { name: true } } } } },
+    }),
+    prisma.assessmentAttempt.count({ where: scope }),
+  ]);
 
-  return <div className="mx-auto max-w-6xl"><h1 className="text-3xl font-semibold">Exams and assessments</h1><p className="mt-2 text-muted">Practice your knowledge and review your results.</p>
-    <div className="mt-8 grid gap-4 md:grid-cols-2">{assessments.map((a) => <article key={a.id} className="rounded-2xl border border-border bg-surface p-5">
-      <p className="text-xs uppercase tracking-widest text-emerald-500">{a.course.name} · {a.type}</p><h2 className="mt-2 text-lg font-semibold">{a.title}</h2>
-      <p className="mt-2 text-sm text-muted">{a._count.questions} available questions · Pass mark {a.passingScore}%</p>
-      <Link href={`/courses/${a.course.slug}/assessments/${a.id}`} className="mt-5 inline-block rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Start assessment</Link>
-    </article>)}{!assessments.length && <p className="text-muted">No published assessments are available yet.</p>}</div>
-    <section className="mt-10"><h2 className="text-xl font-semibold">Attempt history</h2><div className="mt-4 rounded-2xl border border-border bg-surface p-5">
-      {attempts.length ? attempts.map((a) => <div key={a.id} className="flex justify-between gap-4 border-b border-border py-3 last:border-0"><span>{a.assessment.title}</span><span className={a.passed ? "text-emerald-500" : "text-muted"}>{a.score}% · {a.passed ? "Passed" : "Not passed"}</span></div>) : <p className="text-sm text-muted">Your completed assessments will appear here.</p>}
-    </div></section>
-  </div>;
+  return (
+    <div className="space-y-14">
+      <header>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <p className="rise rise-1 kicker">{active ? `${active.name} exams` : "Exams"}</p>
+          <CourseSwitcher courses={courses.map(({ id, name }) => ({ id, name }))} activeId={active?.id ?? null} />
+        </div>
+        <h1 className="rise rise-2 mt-3 text-4xl">Test yourself</h1>
+        <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
+          Mock exams are timed and weighted like the real exam; module quizzes are short and untimed. The daily review on your overview covers what you&apos;ve already finished.
+        </p>
+      </header>
+
+      {active ? <ExamHub course={active} studentId={student.id} access={access} /> : <p className="text-sm text-muted">You&apos;re not enrolled in a course yet.</p>}
+
+      <section>
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="text-2xl">Your attempts</h2>
+          {attemptCount > HISTORY && (
+            <Link href={showAll ? "/dashboard/exams" : "/dashboard/exams?history=all#history"} className="text-link text-sm">
+              {showAll ? "Show recent only" : `Show all ${attemptCount}`}
+            </Link>
+          )}
+        </div>
+        <div id="history" className="mt-4 border-t border-foreground/80">
+          {attempts.length ? (
+            <table className="w-full text-sm">
+              <tbody className="divide-y divide-border">
+                {attempts.map((a) => (
+                  <tr key={a.id}>
+                    <td className="py-3 pr-4">
+                      <span className="block font-medium">{a.assessment.title}</span>
+                      <span className="text-xs text-muted">{a.assessment.type === "MOCK" ? "Mock exam" : "Quiz"}</span>
+                    </td>
+                    <td className="hidden py-3 pr-4 font-mono text-xs text-muted sm:table-cell">
+                      {a.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    </td>
+                    <td className="py-3 pr-4 text-right font-mono text-xs text-muted">
+                      {a.correct}/{a.total}
+                    </td>
+                    <td className={`w-16 py-3 text-right font-display text-xl ${a.passed ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}>{a.score}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="pt-5 text-sm text-muted">Your finished exams and quizzes appear here.</p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
 }

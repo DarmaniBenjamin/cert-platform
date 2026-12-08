@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { playSound } from "@/components/ui/sounds";
+import { QuestionText } from "@/components/learning/question-text";
 
 type AssessmentQuestion = {
   id: string;
@@ -28,7 +29,7 @@ type Result = {
   results: {
     questionId: string;
     question: string;
-    selectedOptionText: string;
+    selectedOptionText: string | null;
     correctOptionText: string;
     isCorrect: boolean;
     explanation: string;
@@ -189,7 +190,7 @@ export function AssessmentRunner({
             {result.results.map((item, index) => (
               <article key={item.questionId} className="rounded-2xl border border-border bg-surface p-6">
                 <p className="text-xs font-semibold text-muted">QUESTION {index + 1}</p>
-                <h3 className="mt-2 font-medium">{item.question}</h3>
+                <QuestionText text={item.question} className="mt-2 font-medium" />
                 <p className={`mt-4 text-sm font-semibold ${item.isCorrect ? "text-emerald-600" : "text-red-500"}`}>
                   {item.isCorrect ? "Correct" : "Incorrect"}
                 </p>
@@ -257,7 +258,7 @@ export function AssessmentRunner({
               className="scroll-mt-24 rounded-2xl border border-border bg-surface p-6"
             >
               <p className="text-xs font-semibold text-muted">QUESTION {index + 1} OF {assessment.questions.length}</p>
-              <h2 className="mt-3 text-base font-semibold leading-7">{question.text}</h2>
+              <QuestionText text={question.text} className="mt-3 text-base font-semibold leading-7" />
               <div className="mt-5 space-y-3">
                 {question.options.map((option) => (
                   <label

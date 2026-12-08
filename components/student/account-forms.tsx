@@ -26,6 +26,107 @@ export function NameForm({ name }: { name: string }) {
   );
 }
 
+/**
+ * Change the sign-in email: the new address must be confirmed with a code sent
+ * to it, so a typo can't lock the student out.
+ */
+export function EmailForm({ email, verified, pendingEmail }: { email: string; verified: boolean; pendingEmail: string | null }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(!!pendingEmail);
+  const [pending, setPending] = useState(pendingEmail);
+  const request = useJsonForm("/api/student/email/change", "POST", (data) => setPending((data as { pendingEmail?: string }).pendingEmail ?? null));
+  const confirm = useJsonForm("/api/student/email/change", "POST", () => {
+    setPending(null);
+    setOpen(false);
+    router.refresh();
+  });
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelNote, setCancelNote] = useState("");
+  async function cancelChange() {
+    setCancelling(true);
+    const response = await fetch("/api/student/email/change", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "cancel" }),
+    }).catch(() => null);
+    setCancelling(false);
+    if (response?.ok) {
+      setPending(null);
+      setOpen(false);
+      setCancelNote("Email change cancelled. Your address stays the same.");
+    }
+  }
+  const note = confirm.message || cancelNote;
+
+  return (
+    <section className={cardClass}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">Email address</h2>
+          <p className="mt-1 break-all text-sm">
+            {email}{" "}
+            <span className={verified ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>· {verified ? "confirmed" : "not confirmed"}</span>
+          </p>
+        </div>
+        {!open && (
+          <button type="button" onClick={() => setOpen(true)} className="rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:border-emerald-500/50">
+            Change email
+          </button>
+        )}
+      </div>
+      {!open && note && <div className="mt-4"><FormStatus error="" message={note} /></div>}
+
+      {open && !pending && (
+        <form
+          className="mt-5 grid gap-4"
+          onSubmit={(event) => {
+            const form = new FormData(event.currentTarget);
+            request.submit(event, { action: "request", email: String(form.get("email") || ""), password: String(form.get("password") || "") });
+          }}
+        >
+          <label className="block text-sm">
+            New email address
+            <input name="email" type="email" required maxLength={200} autoComplete="email" className={inputClass} />
+          </label>
+          <label className="block text-sm">
+            Current password
+            <input name="password" type="password" required maxLength={200} autoComplete="current-password" className={inputClass} />
+            <span className="mt-1 block text-xs text-muted">We&apos;ll send a code to the new address. Your email only changes once you enter it.</span>
+          </label>
+          <FormStatus error={request.error} message="" />
+          <div className="flex flex-wrap gap-3">
+            <button disabled={request.busy} className={saveClass}>{request.busy ? "Sending code…" : "Send code"}</button>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-border px-5 py-3 text-sm">Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {open && pending && (
+        <form
+          className="mt-5 grid gap-4"
+          onSubmit={(event) => confirm.submit(event, { action: "confirm", code: String(new FormData(event.currentTarget).get("code") || "") })}
+        >
+          <p className="text-sm text-muted">
+            {request.message || <>We sent a 6-digit code to <span className="font-medium text-foreground">{pending}</span>. Enter it to finish.</>}
+          </p>
+          <label className="block text-sm">
+            Code from the email
+            <input name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={7} placeholder="123456" className={`${inputClass} block max-w-[12rem] font-mono tracking-[0.3em]`} />
+          </label>
+          <FormStatus error={confirm.error} message="" />
+          <div className="flex flex-wrap gap-3">
+            <button disabled={confirm.busy} className={saveClass}>{confirm.busy ? "Checking…" : "Confirm new email"}</button>
+            <button type="button" disabled={cancelling} onClick={cancelChange} className="rounded-xl border border-border px-5 py-3 text-sm">
+              Cancel change
+            </button>
+          </div>
+          <p className="text-xs text-muted">No email? Check spam, or cancel and start again to get a new code.</p>
+        </form>
+      )}
+    </section>
+  );
+}
+
 export function PasswordForm() {
   const [mismatch, setMismatch] = useState("");
   const { busy, error, message, submit } = useJsonForm("/api/student/account/password", "POST", (_data, form) => form.reset());

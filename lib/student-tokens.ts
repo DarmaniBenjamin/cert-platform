@@ -12,12 +12,13 @@ import { clearAttempts } from "@/lib/rate-limit";
  * new link cancels any unused link of the same kind.
  */
 
-export type TokenPurpose = "reset" | "verify" | "verify-code";
+export type TokenPurpose = "reset" | "verify" | "verify-code" | "email-change";
 
 const LIFETIME_MS: Record<TokenPurpose, number> = {
   reset: 60 * 60 * 1000,
   verify: 48 * 60 * 60 * 1000,
   "verify-code": 60 * 60 * 1000,
+  "email-change": 60 * 60 * 1000,
 };
 
 /** Wrong codes allowed before the code stops working (a new one can be sent). */
@@ -26,9 +27,13 @@ export const codeTriesKey = (studentId: string) => `verify-code:${studentId}`;
 
 /** Codes are short, so the stored hash also includes the student. */
 const codeHash = (studentId: string, code: string) => hashToken(`verify-code:${studentId}:${code}`);
+/** Email-change codes also include the new address, so a code only confirms the address it was sent to. */
+const changeHash = (studentId: string, email: string, code: string) => hashToken(`email-change:${studentId}:${email}:${code}`);
+export const changeTriesKey = (studentId: string) => `email-change:${studentId}`;
 
-async function issue(studentId: string, purpose: TokenPurpose) {
-  const token = purpose === "verify-code" ? String(randomInt(0, 1_000_000)).padStart(6, "0") : randomBytes(32).toString("base64url");
+async function issue(studentId: string, purpose: TokenPurpose, email?: string) {
+  const isCode = purpose === "verify-code" || purpose === "email-change";
+  const token = isCode ? String(randomInt(0, 1_000_000)).padStart(6, "0") : randomBytes(32).toString("base64url");
   await prisma.$transaction([
     prisma.studentToken.deleteMany({ where: { studentId, purpose, usedAt: null } }),
     prisma.studentToken.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 7 * 86400000) } } }),
@@ -36,7 +41,7 @@ async function issue(studentId: string, purpose: TokenPurpose) {
       data: {
         studentId,
         purpose,
-        tokenHash: purpose === "verify-code" ? codeHash(studentId, token) : hashToken(token),
+        tokenHash: purpose === "verify-code" ? codeHash(studentId, token) : purpose === "email-change" ? changeHash(studentId, email ?? "", token) : hashToken(token),
         expiresAt: new Date(Date.now() + LIFETIME_MS[purpose]),
       },
     }),
@@ -137,4 +142,76 @@ export async function confirmWithCode(studentId: string, code: string) {
 /** Too many wrong codes: the current code stops working. */
 export async function cancelCode(studentId: string) {
   await prisma.studentToken.deleteMany({ where: { studentId, purpose: "verify-code", usedAt: null } });
+}
+
+/* ---------------- changing the email address ---------------- */
+
+/** Send a 6-digit code to the new address. The change happens only when that code is entered. */
+export async function sendEmailChangeCode(student: Recipient, newEmail: string) {
+  const firstName = student.name.trim().split(/\s+/)[0] || student.name;
+  await prisma.student.update({ where: { id: student.id }, data: { pendingEmail: newEmail } });
+  const code = await issue(student.id, "email-change", newEmail);
+  clearAttempts([changeTriesKey(student.id)]);
+  return sendMail(
+    linkEmail({
+      to: newEmail,
+      subject: `${code} is your code to change your PassPath email`,
+      greeting: `Hi ${firstName},`,
+      lines: [
+        `You asked to change the email on your PassPath account from ${student.email} to this address.`,
+        "Enter this code on your Account page to confirm it. It expires in 1 hour.",
+      ],
+      code,
+      footer: "If you didn't ask for this, ignore this email and nothing will change.",
+    })
+  );
+}
+
+export type EmailChangeResult = { ok: true; oldEmail: string; newEmail: string } | { ok: false; reason: "wrong" | "none" | "taken" };
+
+/** Switch to the pending address when the code is right. The new address counts as confirmed. */
+export async function confirmEmailChange(studentId: string, code: string): Promise<EmailChangeResult> {
+  await io();
+  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { email: true, pendingEmail: true } });
+  if (!student?.pendingEmail) return { ok: false, reason: "none" };
+  if (!/^\d{6}$/.test(code)) return { ok: false, reason: "wrong" };
+  const row = await prisma.studentToken.findUnique({ where: { tokenHash: changeHash(studentId, student.pendingEmail, code) } });
+  if (!row || row.studentId !== studentId || row.purpose !== "email-change" || row.usedAt || row.expiresAt <= new Date()) return { ok: false, reason: "wrong" };
+  const newEmail = student.pendingEmail;
+  const taken = await prisma.student.findFirst({ where: { email: newEmail, NOT: { id: studentId } }, select: { id: true } });
+  if (taken) return { ok: false, reason: "taken" };
+  const claimed = await prisma.studentToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
+  if (claimed.count !== 1) return { ok: false, reason: "wrong" };
+  try {
+    await prisma.$transaction([
+      prisma.student.update({ where: { id: studentId }, data: { email: newEmail, pendingEmail: null, emailVerifiedAt: new Date() } }),
+      // Links and codes sent to the old address stop working.
+      prisma.studentToken.deleteMany({ where: { studentId, usedAt: null } }),
+    ]);
+  } catch {
+    // Someone registered the address a moment ago (unique email).
+    return { ok: false, reason: "taken" };
+  }
+  return { ok: true, oldEmail: student.email, newEmail };
+}
+
+export async function cancelEmailChange(studentId: string) {
+  await prisma.$transaction([
+    prisma.student.update({ where: { id: studentId }, data: { pendingEmail: null } }),
+    prisma.studentToken.deleteMany({ where: { studentId, purpose: "email-change", usedAt: null } }),
+  ]);
+}
+
+/** Tell the old address that the account now uses a different email. */
+export function sendEmailChangedNotice(name: string, oldEmail: string, newEmail: string) {
+  const firstName = name.trim().split(/\s+/)[0] || name;
+  return sendMail(
+    linkEmail({
+      to: oldEmail,
+      subject: "Your PassPath email address was changed",
+      greeting: `Hi ${firstName},`,
+      lines: [`The email address on your PassPath account was changed to ${newEmail}. Sign in with the new address from now on.`],
+      footer: "If you didn't make this change, reply to this email or contact us straight away.",
+    })
+  );
 }

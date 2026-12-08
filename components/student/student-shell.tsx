@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { HelpButton } from "@/components/student/help-button";
 import type { BillingNotice } from "@/lib/billing/access";
 import { NavMenu } from "@/components/ui/nav-menu";
+import { WelcomeTour } from "@/components/student/welcome-tour";
 
 const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
@@ -20,9 +21,16 @@ const items: { href: string; label: string; match: (pathname: string) => boolean
   { href: "/contact", label: "Help & contact", match: (path) => path === "/contact" },
 ];
 
-type ShellProps = { name: string; emailVerified: boolean; billing?: BillingNotice | null; children: React.ReactNode };
+type ShellProps = {
+  name: string;
+  emailVerified: boolean;
+  billing?: BillingNotice | null;
+  /** Start the welcome tour on the Overview (students who haven't seen it). */
+  showTour?: boolean;
+  children: React.ReactNode;
+};
 
-export function StudentShell({ name, emailVerified, billing = null, children }: ShellProps) {
+export function StudentShell({ name, emailVerified, billing = null, showTour = false, children }: ShellProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -51,6 +59,7 @@ export function StudentShell({ name, emailVerified, billing = null, children }: 
                 <Link
                   key={href}
                   href={href}
+                  data-tour={`nav-${label.toLowerCase()}`}
                   aria-current={active ? "page" : undefined}
                   className={`-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 transition-colors ${
                     active ? "border-emerald-500 font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
@@ -67,6 +76,7 @@ export function StudentShell({ name, emailVerified, billing = null, children }: 
               href={emailVerified ? "/dashboard/account" : "/dashboard/account#confirm-email"}
               aria-label={emailVerified ? "Your account" : "Your account (email not confirmed yet)"}
               aria-current={pathname === "/dashboard/account" ? "page" : undefined}
+              data-tour="account"
               className="group flex min-w-0 items-center gap-2 rounded-full sm:gap-3"
             >
               <span className="hidden min-w-0 text-right sm:block">
@@ -86,6 +96,7 @@ export function StudentShell({ name, emailVerified, billing = null, children }: 
             >
               Log out
             </button>
+            <div data-tour="menu" className="flex lg:hidden">
             <NavMenu
               label="Student navigation"
               items={items.map(({ href, label, match }) => ({ href, label, active: match(pathname) }))}
@@ -99,6 +110,7 @@ export function StudentShell({ name, emailVerified, billing = null, children }: 
                 </button>
               }
             />
+            </div>
           </div>
         </div>
       </header>
@@ -136,6 +148,7 @@ export function StudentShell({ name, emailVerified, billing = null, children }: 
         </div>
       </footer>
       <HelpButton />
+      <WelcomeTour autoStart={showTour} />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { AdminUser } from "@/lib/admin-auth";
 import { recordAudit } from "@/lib/admin/audit";
-import { hasErrors, type CoursePackage, type PackageLesson, type PackageQuestion, type Problem } from "@/lib/content/package";
+import { domainOf, hasErrors, type CoursePackage, type PackageLesson, type PackageQuestion, type Problem } from "@/lib/content/package";
 
 /**
  * Imports a course package as drafts. Rules:
@@ -15,15 +15,20 @@ import { hasErrors, type CoursePackage, type PackageLesson, type PackageQuestion
  *  - Something imported and later deleted in the admin is not re-created.
  *  - Each module's question bank becomes an unpublished module practice quiz;
  *    new bank questions are added to that quiz on later imports.
+ *  - Each exam in exams/exams.json becomes an unpublished timed mock exam whose
+ *    pool is every question in its domains; new questions join it later.
  *  - Student records are never read or written.
  *  - Everything happens in one transaction: an error saves nothing.
  */
 
 export type ItemAction = "create" | "update" | "unchanged" | "keep-edited" | "keep-published" | "deleted";
-export type PlanItem = { kind: "course" | "objective" | "module" | "lesson" | "question" | "quiz"; key: string; label: string; action: ItemAction };
+export type PlanItem = { kind: "course" | "objective" | "module" | "lesson" | "question" | "quiz" | "exam"; key: string; label: string; action: ItemAction };
 export type ImportResult = { courseId: string | null; items: PlanItem[]; problems: Problem[]; applied: boolean };
 
 type Db = Prisma.TransactionClient | PrismaClient;
+
+/** Bank key used for exams/questions.json. */
+const EXAM_BANK = "__exams";
 
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
@@ -209,9 +214,17 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
   }
 
   // Questions run after all lessons so they can point at lessons in any module.
+  // The exam bank (exams/questions.json) is handled like one more module bank.
   const bank = new Map<string, { all: string[]; created: string[] }>();
-  for (const mod of pkg.modules) {
-    if (items.some((item) => item.kind === "module" && item.key === mod.key && item.action === "deleted")) continue;
+  /** Database question id → exam domain ("1.0"), for drawing mock exams. */
+  const questionDomains = new Map<string, string>();
+  const banks = [
+    ...pkg.modules
+      .filter((mod) => !items.some((item) => item.kind === "module" && item.key === mod.key && item.action === "deleted"))
+      .map((mod) => ({ key: mod.key, questions: mod.questions })),
+    { key: EXAM_BANK, questions: pkg.examQuestions },
+  ];
+  for (const mod of banks) {
     const moduleBank = { all: [] as string[], created: [] as string[] };
     bank.set(mod.key, moduleBank);
     for (const question of mod.questions) {
@@ -233,7 +246,11 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
         }
       }
       note({ kind: "question", key: question.id, label: question.text.slice(0, 90), action });
-      if (questionId) moduleBank.all.push(questionId);
+      const domain = domainOf(question.objectives);
+      if (questionId) {
+        moduleBank.all.push(questionId);
+        if (domain) questionDomains.set(questionId, domain);
+      }
       if (!apply || !courseId) continue;
       const lessonId = question.lessonKey ? (lessonIds.get(question.lessonKey) ?? null) : null;
       const fields = { text: data.text, explanation: data.explanation, topic: data.topic, difficulty: data.difficulty, lessonId };
@@ -247,6 +264,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
         await remember("question", question.id, created.id, fileHashQuestion);
         moduleBank.all.push(created.id);
         moduleBank.created.push(created.id);
+        if (domain) questionDomains.set(created.id, domain);
       } else if (action === "update" && questionId) {
         await db.question.update({ where: { id: questionId }, data: fields });
         await db.answerOption.deleteMany({ where: { questionId } });
@@ -306,6 +324,54 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean): Promise<ImportR
     }
   }
 
+  // Mock exams draw from every bank in the course, limited to their domains.
+  const everyQuestion = [...bank.values()];
+  const inDomains = (ids: string[], weights: Record<string, number>) => [...new Set(ids)].filter((id) => (questionDomains.get(id) ?? "") in weights);
+  for (const exam of pkg.exams) {
+    const record = records.get(keyOf("exam", exam.key));
+    if (!record) {
+      note({ kind: "exam", key: exam.key, label: exam.title, action: "create" });
+      if (!apply || !courseId) continue;
+      const pool = inDomains(everyQuestion.flatMap((b) => b.all), exam.weights);
+      const created = await db.assessment.create({
+        data: {
+          title: exam.title,
+          description: exam.description,
+          type: "MOCK",
+          passingScore: exam.passingScore,
+          questionCount: exam.questionCount,
+          timeLimitMinutes: exam.timeLimitMinutes,
+          domainWeights: JSON.stringify(exam.weights),
+          shuffleQuestions: true,
+          shuffleAnswers: true,
+          isPublished: false,
+          courseId,
+          questions: { create: pool.map((questionId, position) => ({ questionId, position })) },
+        },
+        select: { id: true },
+      });
+      await remember("exam", exam.key, created.id, "mock-exam");
+      continue;
+    }
+    const current = await db.assessment.findUnique({ where: { id: record.recordId }, select: { id: true, questions: { select: { questionId: true, position: true } } } });
+    if (!current) {
+      note({ kind: "exam", key: exam.key, label: exam.title, action: "deleted" });
+      continue;
+    }
+    // New questions in its domains join the exam; questions you removed stay removed.
+    const fresh = apply
+      ? inDomains(everyQuestion.flatMap((b) => b.created), exam.weights)
+      : [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions].filter((q) => !records.has(keyOf("question", q.id)) && (domainOf(q.objectives) ?? "") in exam.weights).map((q) => q.id);
+    note({ kind: "exam", key: exam.key, label: exam.title, action: fresh.length ? "update" : "unchanged" });
+    if (!apply || !fresh.length) continue;
+    let position = Math.max(-1, ...current.questions.map((q) => q.position));
+    const linked = new Set(current.questions.map((q) => q.questionId));
+    for (const questionId of fresh) {
+      if (linked.has(questionId)) continue;
+      await db.assessmentQuestion.create({ data: { assessmentId: current.id, questionId, position: ++position } });
+    }
+  }
+
   return { courseId, items, problems, applied: apply };
 }
 
@@ -316,7 +382,7 @@ export function previewImport(pkg: CoursePackage) {
 
 export function summarise(items: PlanItem[]) {
   const count = (kind: PlanItem["kind"], action: ItemAction) => items.filter((item) => item.kind === kind && item.action === action).length;
-  return (["course", "objective", "module", "lesson", "question", "quiz"] as const).map((kind) => ({
+  return (["course", "objective", "module", "lesson", "question", "quiz", "exam"] as const).map((kind) => ({
     kind,
     create: count(kind, "create"),
     update: count(kind, "update"),

@@ -47,7 +47,7 @@ export default async function CourseQuestionsPage({
           select: { name: true },
         },
         lesson: {
-          select: { title: true },
+          select: { title: true, moduleId: true },
         },
       },
     }),

@@ -17,6 +17,9 @@ content/courses/<course-slug>/
         02-<name>.md
     02-<name>/
       ...
+  exams/                        (optional)
+    exams.json                  timed mock exams
+    questions-1-<name>.json     questions written for the exams (one or more files)
 ```
 
 Folder and file name prefixes (`01-`, `02-` …) set the order.
@@ -139,3 +142,35 @@ Rules the importer enforces:
 - `lesson` (optional) is a lesson key from this course.
 - `domain` (optional) must match the objectives' domain.
 - Exactly one option is correct.
+
+## exams/ (mock exams)
+
+`exams/questions*.json` (one file, or several such as one per exam domain) use
+the same format as a module question bank. These
+questions usually have no `lesson`, so they appear only in exams (the daily
+review only asks about lessons a student has finished). Show device output in a
+question by putting it between ``` lines inside the question text.
+
+`exams/exams.json` lists the timed mock exams:
+
+```json
+[
+  {
+    "key": "ccna-full-exam",
+    "title": "CCNA 200-301 Full Practice Exam",
+    "description": "One or two sentences.",
+    "questionCount": 100,
+    "timeLimitMinutes": 120,
+    "passingScore": 82,
+    "domains": { "1.0": 20, "2.0": 20, "3.0": 25, "4.0": 10, "5.0": 15, "6.0": 10 }
+  }
+]
+```
+
+- An exam's pool is every question in the course (module banks and the exam
+  bank) whose objectives fall in one of its `domains`.
+- Each sitting draws `questionCount` questions at random, split between the
+  domains by their shares. Use one domain (`{ "3.0": 1 }`) for a topic exam.
+- `timeLimitMinutes` is optional; leave it out for an untimed exam.
+- New questions in an exam's domains join it on later imports. Exams are
+  imported as drafts like everything else.

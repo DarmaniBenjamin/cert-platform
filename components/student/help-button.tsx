@@ -43,6 +43,7 @@ export function HelpButton() {
   return (
     <div
       ref={box}
+      data-tour="help"
       className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6"
     >
       {open && (
@@ -68,6 +69,17 @@ export function HelpButton() {
                 <span className="block text-xs text-muted">{link.text}</span>
               </Link>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event("passpath:tour"));
+              }}
+              className="block w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-surface-secondary"
+            >
+              <span className="block text-sm font-medium">Take the tour</span>
+              <span className="block text-xs text-muted">A quick look at where everything is</span>
+            </button>
           </div>
         </div>
       )}

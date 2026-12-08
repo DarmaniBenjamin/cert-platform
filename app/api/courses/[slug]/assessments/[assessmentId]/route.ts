@@ -1,132 +1,193 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { guardModule } from "@/lib/billing/access";
+import { getStudent } from "@/lib/student-auth";
+import {
+  drawQuestions,
+  grade,
+  gradableSelect,
+  isUsable,
+  parseWeights,
+  safeJson,
+  shuffle,
+  stableOrder,
+  toGradable,
+  type GradableQuestion,
+} from "@/lib/assessments/exam";
 
 type RouteParams = {
   params: Promise<{ slug: string; assessmentId: string }>;
 };
 
+/** Answers sent a little after the deadline (slow network, auto-submit) are still accepted. */
+const GRACE_MS = 60_000;
+
 async function getAssessment(slug: string, assessmentId: string) {
   return prisma.assessment.findFirst({
-    where: {
-      id: assessmentId,
-      isPublished: true,
-      course: { slug, isPublished: true },
-    },
-    include: {
+    where: { id: assessmentId, isPublished: true, course: { slug, isPublished: true } },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      type: true,
+      passingScore: true,
+      questionCount: true,
+      shuffleQuestions: true,
+      shuffleAnswers: true,
+      timeLimitMinutes: true,
+      domainWeights: true,
+      courseId: true,
       module: { select: { freeInTrial: true } },
-      questions: {
-        orderBy: { position: "asc" },
-        include: {
-          question: {
-            include: { options: true },
-          },
-        },
-      },
+      questions: { orderBy: { position: "asc" }, select: { question: { select: gradableSelect } } },
     },
   });
 }
+type LoadedAssessment = NonNullable<Awaited<ReturnType<typeof getAssessment>>>;
 
-function validateAssessment(
-  assessment: NonNullable<Awaited<ReturnType<typeof getAssessment>>>
-) {
-  if (assessment.questions.length === 0) {
-    return "This assessment does not have any questions yet.";
-  }
+const pool = (assessment: LoadedAssessment) => assessment.questions.map((item) => toGradable(item.question)).filter(isUsable);
+const isExam = (assessment: LoadedAssessment) => assessment.type === "MOCK";
 
-  if (assessment.questionCount < 1) {
-    return "This assessment has an invalid question count.";
-  }
-
-  for (const item of assessment.questions) {
-    const options = item.question.options;
-    const correctCount = options.filter((option) => option.isCorrect).length;
-
-    if (options.length < 2 || correctCount !== 1) {
-      return "A question is missing valid answer options or has an incorrect answer configuration.";
-    }
-  }
-
-  return null;
+/** The question as the student sees it: no answers marked. */
+function present(question: GradableQuestion, seed: string, shuffleAnswers: boolean) {
+  const options = question.options.map(({ id, text }) => ({ id, text }));
+  return { id: question.id, text: question.text, domain: question.domain, options: shuffleAnswers ? stableOrder(options, `${seed}:${question.id}`, (o) => o.id) : options };
 }
 
-function stableOrder<T>(items: T[], seed: string, getId: (item: T) => string): T[] {
-  function hash(value: string) {
-    let result = 2166136261;
-
-    for (let index = 0; index < value.length; index++) {
-      result ^= value.charCodeAt(index);
-      result = Math.imul(result, 16777619);
-    }
-
-    return result >>> 0;
-  }
-
-  return [...items].sort((a, b) => {
-    const difference =
-      hash(`${seed}:${getId(a)}`) - hash(`${seed}:${getId(b)}`);
-
-    return difference || getId(a).localeCompare(getId(b));
+async function domainTitles(courseId: string) {
+  const domains = await prisma.certificationObjective.findMany({
+    where: { courseId, code: { endsWith: ".0" } },
+    select: { code: true, title: true },
   });
+  return Object.fromEntries(domains.map((d) => [d.code, d.title]));
 }
 
-function prepareQuestions(assessment: NonNullable<Awaited<ReturnType<typeof getAssessment>>>) {
-  let questions = assessment.questions.map((item) => ({
-    id: item.question.id,
-    text: item.question.text,
-    options: item.question.options.map((option) => ({
-      id: option.id,
-      text: option.text,
-    })),
-  }));
+function meta(assessment: LoadedAssessment, available: number) {
+  return {
+    id: assessment.id,
+    title: assessment.title,
+    description: assessment.description,
+    type: assessment.type,
+    passingScore: assessment.passingScore,
+    questionCount: Math.min(assessment.questionCount, available),
+    timeLimitMinutes: assessment.timeLimitMinutes,
+    domainWeights: parseWeights(assessment.domainWeights),
+  };
+}
 
-  if (assessment.shuffleQuestions) {
-    questions = stableOrder(
-      questions,
-      `${assessment.id}:questions`,
-      (question) => question.id
-    );
+async function load(params: RouteParams["params"]) {
+  const { slug, assessmentId } = await params;
+  const assessment = await getAssessment(slug, assessmentId);
+  if (!assessment) return { error: NextResponse.json({ error: "Assessment not found." }, { status: 404 }) };
+  // Module quizzes follow their module; course-wide exams need the full plan.
+  const locked = await guardModule(assessment.module?.freeInTrial ?? false);
+  if (locked) return { error: locked };
+  const questions = pool(assessment);
+  if (!questions.length) return { error: NextResponse.json({ error: "This assessment does not have any questions yet." }, { status: 422 }) };
+  return { assessment, questions };
+}
+
+/* ---------------- mock exam sittings ---------------- */
+
+type Session = { id: string; questionIds: string; answers: string; flagged: string; startedAt: Date; expiresAt: Date | null };
+
+function sessionView(session: Session, questions: GradableQuestion[], shuffleAnswers: boolean) {
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  const ids = safeJson<string[]>(session.questionIds, []).filter((id) => byId.has(id));
+  return {
+    id: session.id,
+    questions: ids.map((id) => present(byId.get(id)!, session.id, shuffleAnswers)),
+    answers: safeJson<Record<string, string>>(session.answers, {}),
+    flagged: safeJson<string[]>(session.flagged, []),
+    startedAt: session.startedAt.toISOString(),
+    expiresAt: session.expiresAt?.toISOString() ?? null,
+    serverNow: new Date().toISOString(),
+  };
+}
+
+/** Keeps only answers for questions in the sitting, with options that belong to them. */
+function cleanAnswers(raw: unknown, questions: GradableQuestion[], ids: string[]) {
+  const answers: Record<string, string> = {};
+  if (!raw || typeof raw !== "object") return answers;
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  for (const id of ids) {
+    const optionId = (raw as Record<string, unknown>)[id];
+    if (typeof optionId === "string" && byId.get(id)?.options.some((o) => o.id === optionId)) answers[id] = optionId;
   }
-
-  questions = questions.slice(0, assessment.questionCount);
-
-  return questions.map((question) => ({
-    ...question,
-    options: assessment.shuffleAnswers
-      ? stableOrder(
-          question.options,
-          `${assessment.id}:${question.id}:answers`,
-          (option) => option.id
-        )
-      : question.options,
-  }));
+  return answers;
 }
+
+async function finishSession(session: Session & { studentId: string }, assessment: LoadedAssessment, questions: GradableQuestion[], answers: Record<string, string>) {
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  const sitting = safeJson<string[]>(session.questionIds, []).map((id) => byId.get(id)).filter((q): q is GradableQuestion => !!q);
+  const graded = grade(sitting, answers);
+  const passed = graded.score >= assessment.passingScore;
+  const attempt = await prisma.$transaction(async (tx) => {
+    // Only one request can close a sitting.
+    const closed = await tx.examSession.updateMany({
+      where: { id: session.id, submittedAt: null },
+      data: { submittedAt: new Date(), answers: JSON.stringify(answers) },
+    });
+    if (!closed.count) return null;
+    const created = await tx.assessmentAttempt.create({
+      data: {
+        studentId: session.studentId,
+        assessmentId: assessment.id,
+        score: graded.score,
+        passed,
+        total: graded.totalQuestions,
+        correct: graded.correctCount,
+        domainScores: JSON.stringify(graded.domainScores),
+      },
+      select: { id: true },
+    });
+    await tx.examSession.update({ where: { id: session.id }, data: { attemptId: created.id } });
+    return created;
+  });
+  return { attempt, graded, passed };
+}
+
+async function openSession(studentId: string, assessment: LoadedAssessment, questions: GradableQuestion[]) {
+  const sessions = await prisma.examSession.findMany({
+    where: { studentId, assessmentId: assessment.id, submittedAt: null },
+    orderBy: { startedAt: "desc" },
+  });
+  let current: (typeof sessions)[number] | null = null;
+  for (const session of sessions) {
+    const expired = session.expiresAt && session.expiresAt.getTime() + GRACE_MS < Date.now();
+    if (expired || current) {
+      // Time ran out while the student was away: it's marked with the answers saved before then.
+      await finishSession(session, assessment, questions, safeJson(session.answers, {}));
+    } else current = session;
+  }
+  return current;
+}
+
+/* ---------------- routes ---------------- */
 
 export async function GET(_: Request, { params }: RouteParams) {
   try {
-    const { slug, assessmentId } = await params;
-    const assessment = await getAssessment(slug, assessmentId);
+    const loaded = await load(params);
+    if ("error" in loaded) return loaded.error;
+    const { assessment, questions } = loaded;
 
-    if (!assessment) {
-      return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
+    if (isExam(assessment)) {
+      const student = await getStudent();
+      if (!student) return NextResponse.json({ error: "Sign in to take a mock exam." }, { status: 401 });
+      const session = await openSession(student.id, assessment, questions);
+      return NextResponse.json({
+        assessment: meta(assessment, questions.length),
+        domains: await domainTitles(assessment.courseId),
+        session: session ? sessionView(session, questions, assessment.shuffleAnswers) : null,
+      });
     }
-    // Module quizzes follow their module; course-wide exams need the full plan.
-    const locked = await guardModule(assessment.module?.freeInTrial ?? false);
-    if (locked) return locked;
 
-    const configurationError = validateAssessment(assessment);
-    if (configurationError) {
-      return NextResponse.json({ error: configurationError }, { status: 422 });
-    }
-
+    // Quizzes: a fresh draw each time the page opens.
+    const drawn = assessment.shuffleQuestions ? shuffle(questions) : questions;
+    const seed = `${assessment.id}:${Date.now()}`;
     return NextResponse.json({
       assessment: {
-        id: assessment.id,
-        title: assessment.title,
-        description: assessment.description,
-        type: assessment.type,
-        passingScore: assessment.passingScore,
-        questions: prepareQuestions(assessment),
+        ...meta(assessment, questions.length),
+        questions: drawn.slice(0, assessment.questionCount).map((q) => present(q, seed, assessment.shuffleAnswers)),
       },
     });
   } catch (error) {
@@ -135,119 +196,95 @@ export async function GET(_: Request, { params }: RouteParams) {
   }
 }
 
+/**
+ * Quizzes: { answers: [{ questionId, optionId }] } → graded result.
+ * Mock exams: { action: "start" } | { action: "save", sessionId, answers, flagged } | { action: "submit", sessionId, answers, flagged }.
+ */
 export async function POST(request: Request, { params }: RouteParams) {
   try {
-    const { slug, assessmentId } = await params;
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    const loaded = await load(params);
+    if ("error" in loaded) return loaded.error;
+    const { assessment, questions } = loaded;
+    const student = await getStudent();
 
-    if (!Array.isArray(body.answers)) {
-      return NextResponse.json({ error: "Invalid answers submitted." }, { status: 400 });
-    }
+    if (isExam(assessment)) return examAction(body, student?.id ?? null, assessment, questions);
 
-    const assessment = await getAssessment(slug, assessmentId);
-
-    if (!assessment) {
-      return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
-    }
-    // Module quizzes follow their module; course-wide exams need the full plan.
-    const locked = await guardModule(assessment.module?.freeInTrial ?? false);
-    if (locked) return locked;
-
-    const configurationError = validateAssessment(assessment);
-    if (configurationError) {
-      return NextResponse.json({ error: configurationError }, { status: 422 });
-    }
-
-    const selectedQuestions = prepareQuestions(assessment);
-    const questionMap = new Map(
-      assessment.questions.map((item) => [item.question.id, item.question])
-    );
+    if (!Array.isArray(body.answers)) return NextResponse.json({ error: "Invalid answers submitted." }, { status: 400 });
+    const byId = new Map(questions.map((q) => [q.id, q]));
     const submitted = new Map<string, string>();
-
     for (const answer of body.answers) {
-      if (
-        !answer ||
-        typeof answer.questionId !== "string" ||
-        typeof answer.optionId !== "string" ||
-        submitted.has(answer.questionId)
-      ) {
+      if (!answer || typeof answer.questionId !== "string" || typeof answer.optionId !== "string" || submitted.has(answer.questionId) || !byId.has(answer.questionId)) {
         return NextResponse.json({ error: "Invalid answer format." }, { status: 400 });
       }
-
+      if (!byId.get(answer.questionId)!.options.some((o) => o.id === answer.optionId)) {
+        return NextResponse.json({ error: "An answer option does not belong to its question." }, { status: 400 });
+      }
       submitted.set(answer.questionId, answer.optionId);
     }
+    const expected = Math.min(assessment.questionCount, questions.length);
+    if (submitted.size !== expected) return NextResponse.json({ error: "Please answer every question." }, { status: 400 });
 
-    if (
-      submitted.size !== selectedQuestions.length ||
-      selectedQuestions.some((question) => !submitted.has(question.id))
-    ) {
-      return NextResponse.json({ error: "Please answer every question." }, { status: 400 });
+    const graded = grade([...submitted.keys()].map((id) => byId.get(id)!), Object.fromEntries(submitted));
+    const passed = graded.score >= assessment.passingScore;
+    if (student) {
+      await prisma.assessmentAttempt.create({
+        data: { studentId: student.id, assessmentId: assessment.id, score: graded.score, passed, total: graded.totalQuestions, correct: graded.correctCount },
+      });
     }
-
-    let correctCount = 0;
-
-    const results = selectedQuestions.map((question) => {
-      const fullQuestion = questionMap.get(question.id)!;
-      const selectedOptionId = submitted.get(question.id)!;
-      const selectedOption = fullQuestion.options.find(
-        (option) => option.id === selectedOptionId
-      );
-
-      if (!selectedOption) {
-        return {
-          invalid: true as const,
-        };
-      }
-
-      const correctOption = fullQuestion.options.find((option) => option.isCorrect);
-
-      if (!correctOption) {
-        throw new Error("A question has no correct answer configured.");
-      }
-
-      const isCorrect = selectedOption.isCorrect;
-
-      if (isCorrect) correctCount++;
-
-      return {
-        questionId: question.id,
-        question: fullQuestion.text,
-        selectedOptionId,
-        selectedOptionText: selectedOption.text,
-        correctOptionId: correctOption.id,
-        correctOptionText: correctOption.text,
-        isCorrect,
-        explanation: fullQuestion.explanation,
-      };
-    });
-
-    if (results.some((result) => "invalid" in result)) {
-      return NextResponse.json(
-        { error: "An answer option does not belong to its question." },
-        { status: 400 }
-      );
-    }
-
-    const totalQuestions = selectedQuestions.length;
-    const score = totalQuestions
-      ? Math.round((correctCount / totalQuestions) * 100)
-      : 0;
-
-    return NextResponse.json({
-      result: {
-        score,
-        correctCount,
-        totalQuestions,
-        passingScore: assessment.passingScore,
-        passed: score >= assessment.passingScore,
-        results,
-      },
-    });
+    return NextResponse.json({ result: { ...graded, passingScore: assessment.passingScore, passed } });
   } catch (error) {
     console.error("Assessment submission error:", error);
-    return NextResponse.json(
-      { error: "Unable to grade this assessment. Please try again." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Unable to grade this assessment. Please try again." }, { status: 500 });
   }
+}
+
+async function examAction(body: Record<string, unknown>, studentId: string | null, assessment: LoadedAssessment, questions: GradableQuestion[]) {
+  if (!studentId) return NextResponse.json({ error: "Sign in to take a mock exam." }, { status: 401 });
+
+  if (body.action === "start") {
+    const existing = await openSession(studentId, assessment, questions);
+    const session =
+      existing ??
+      (await prisma.examSession.create({
+        data: {
+          studentId,
+          assessmentId: assessment.id,
+          questionIds: JSON.stringify(drawQuestions(questions, assessment.questionCount, parseWeights(assessment.domainWeights)).map((q) => q.id)),
+          expiresAt: assessment.timeLimitMinutes ? new Date(Date.now() + assessment.timeLimitMinutes * 60_000) : null,
+        },
+      }));
+    return NextResponse.json({ session: sessionView(session, questions, assessment.shuffleAnswers) });
+  }
+
+  if (body.action !== "save" && body.action !== "submit") return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+  if (typeof body.sessionId !== "string") return NextResponse.json({ error: "Invalid exam." }, { status: 400 });
+  const session = await prisma.examSession.findFirst({ where: { id: body.sessionId, studentId, assessmentId: assessment.id } });
+  if (!session) return NextResponse.json({ error: "This exam wasn't found. Reload the page." }, { status: 404 });
+  if (session.submittedAt) return NextResponse.json({ error: "This exam has already been submitted.", submitted: true }, { status: 409 });
+
+  const ids = safeJson<string[]>(session.questionIds, []);
+  const late = session.expiresAt ? Date.now() > session.expiresAt.getTime() + GRACE_MS : false;
+  // After the deadline only what was saved in time counts.
+  const answers = late ? safeJson<Record<string, string>>(session.answers, {}) : cleanAnswers(body.answers, questions, ids);
+  const flagged = Array.isArray(body.flagged) ? (body.flagged as unknown[]).filter((id): id is string => typeof id === "string" && ids.includes(id)) : [];
+
+  if (body.action === "save") {
+    if (late) return NextResponse.json({ error: "Time is up.", expired: true }, { status: 409 });
+    await prisma.examSession.update({ where: { id: session.id }, data: { answers: JSON.stringify(answers), flagged: JSON.stringify(flagged) } });
+    return NextResponse.json({ ok: true });
+  }
+
+  const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers);
+  if (!attempt) return NextResponse.json({ error: "This exam has already been submitted.", submitted: true }, { status: 409 });
+  return NextResponse.json({
+    result: {
+      ...graded,
+      passingScore: assessment.passingScore,
+      passed,
+      flagged,
+      timeTakenSeconds: Math.round((Date.now() - session.startedAt.getTime()) / 1000),
+    },
+  });
 }

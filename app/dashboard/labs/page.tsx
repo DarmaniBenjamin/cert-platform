@@ -1,11 +1,12 @@
 export const instant = false;
 
 import Link from "next/link";
-import { LABS } from "@/lib/netsim/labs";
 import { getStudent } from "@/lib/student-auth";
 import { prisma } from "@/lib/prisma";
 import { LabCatalog } from "@/components/labs/lab-catalog";
 import { getAccess, openLabs } from "@/lib/billing/access";
+import { getActiveCourse, labIdsForCourse } from "@/lib/active-course";
+import { CourseSwitcher } from "@/components/student/course-switcher";
 
 export default async function StudentLabsPage() {
   const student = await getStudent();
@@ -16,7 +17,10 @@ export default async function StudentLabsPage() {
     select: { labId: true },
   });
 
-  const completedIds = completed.map((item) => item.labId);
+  // Only the labs for the course the student is studying.
+  const { active, courses } = await getActiveCourse(student.id);
+  const labIds = active ? await labIdsForCourse(active) : [];
+  const completedIds = completed.map((item) => item.labId).filter((id) => labIds.includes(id));
   const access = await getAccess(student.id);
   const open = await openLabs(access);
   const openIds = open === "all" ? null : [...open];
@@ -30,9 +34,12 @@ export default async function StudentLabsPage() {
           HANDS-ON LABS
         </span>
 
-        <h1 className="mt-5 text-4xl font-semibold tracking-tight">
-          Networking labs
-        </h1>
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+          <h1 className="text-4xl font-semibold tracking-tight">
+            {active ? `${active.name} labs` : "Labs"}
+          </h1>
+          <CourseSwitcher courses={courses.map(({ id, name }) => ({ id, name }))} activeId={active?.id ?? null} />
+        </div>
 
         <p className="mt-4 max-w-3xl text-sm leading-7 text-muted sm:text-base">
           Configure Cisco routers, Layer 2 and Layer 3 switches and PCs from
@@ -63,10 +70,10 @@ export default async function StudentLabsPage() {
         </Link>
 
         <div className="mb-6 text-sm text-muted">
-          {completedIds.length}/{LABS.length} labs completed
+          {completedIds.length}/{labIds.length} labs completed
         </div>
 
-        <LabCatalog completedIds={completedIds} openIds={openIds} freeIds={freeIds} />
+        <LabCatalog completedIds={completedIds} openIds={openIds} freeIds={freeIds} labIds={labIds} />
       </section>
     </div>
   );

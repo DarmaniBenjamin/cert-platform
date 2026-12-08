@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { DeleteContentButton } from "@/components/admin/delete-content-button";
 
 type LessonItem = {
@@ -33,7 +33,7 @@ type QuestionItem = {
   topic: string;
   difficulty: string;
   course: { name: string };
-  lesson: { title: string } | null;
+  lesson: { title: string; moduleId?: string } | null;
   options: AnswerOption[];
 };
 
@@ -43,6 +43,8 @@ type QuestionManagerProps = {
 };
 
 const emptyOptions = ["", "", "", ""];
+const PAGE = 25;
+const NO_LESSON = "__none";
 
 export function QuestionManager({
   initialCourses,
@@ -62,6 +64,30 @@ export function QuestionManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+
+  const modules = initialCourses.flatMap((course) => course.modules);
+  const lessonModule = useMemo(
+    () => new Map(modules.flatMap((module) => module.lessons.map((lesson) => [lesson.title, module.id] as const))),
+    [modules]
+  );
+  const filtered = useMemo(() => {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    return questions.filter((question) => {
+      const moduleId = question.lesson ? (question.lesson.moduleId ?? lessonModule.get(question.lesson.title) ?? "") : NO_LESSON;
+      if (moduleFilter && moduleId !== moduleFilter) return false;
+      if (difficultyFilter && question.difficulty !== difficultyFilter) return false;
+      if (!words.length) return true;
+      const haystack = [question.text, question.topic, question.explanation, question.lesson?.title ?? "", ...question.options.map((o) => o.text)].join(" ").toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    });
+  }, [questions, search, moduleFilter, difficultyFilter, lessonModule]);
+  const shown = filtered.slice(0, limit);
 
   const selectedCourse = initialCourses.find(
     (course) => course.id === courseId
@@ -144,271 +170,323 @@ export function QuestionManager({
   }
 
   return (
-    <div className="mt-10 grid items-start gap-8 xl:grid-cols-[1.1fr_0.9fr]">
-      <section className="rounded-2xl border border-border bg-surface p-6 lg:p-8">
-        <div>
+    <div className="mt-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">
+          <span className="font-semibold text-foreground">{questions.length}</span> questions in this course
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowForm((value) => !value)}
+          aria-expanded={showForm}
+          className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+        >
+          {showForm ? "Close" : "+ New question"}
+        </button>
+      </div>
+
+      {showForm && (
+        <section className="rounded-md border border-border bg-surface p-6 lg:p-8">
           <h2 className="text-xl font-semibold">Create a question</h2>
-          <p className="mt-2 text-sm text-muted">
-            Add a question and its four possible answers.
-          </p>
-        </div>
-
+          <p className="mt-2 text-sm text-muted">Add a question and its four possible answers.</p>
         {initialCourses.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-border p-6">
-            <p className="font-medium">No courses available</p>
-            <p className="mt-2 text-sm text-muted">
-              Create a course before adding questions.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-7 space-y-6">
-            <label className="block text-sm font-medium">
-              Course *
-              <select
-                required
-                className={inputClass}
-                value={courseId}
-                onChange={(event) => {
-                  setCourseId(event.target.value);
-                  setLessonId("");
-                }}
-              >
-                {initialCourses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-sm font-medium">
-              Lesson
-              <select
-                className={inputClass}
-                value={lessonId}
-                onChange={(event) => setLessonId(event.target.value)}
-              >
-                <option value="">General course question</option>
-                {availableLessons.map((lesson) => (
-                  <option key={lesson.id} value={lesson.id}>
-                    {lesson.moduleTitle} — {lesson.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-sm font-medium">
-              Question *
-              <textarea
-                required
-                rows={4}
-                maxLength={2000}
-                className={inputClass}
-                placeholder="Enter your question..."
-                value={questionText}
-                onChange={(event) =>
-                  setQuestionText(event.target.value)
-                }
-              />
-            </label>
-
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="mt-6 rounded-xl border border-dashed border-border p-6">
+              <p className="font-medium">No courses available</p>
+              <p className="mt-2 text-sm text-muted">
+                Create a course before adding questions.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-7 space-y-6">
               <label className="block text-sm font-medium">
-                Topic *
-                <input
+                Course *
+                <select
                   required
-                  maxLength={120}
                   className={inputClass}
-                  placeholder="Example: IPv4 Addressing"
-                  value={topic}
-                  onChange={(event) => setTopic(event.target.value)}
+                  value={courseId}
+                  onChange={(event) => {
+                    setCourseId(event.target.value);
+                    setLessonId("");
+                  }}
+                >
+                  {initialCourses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {course.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block text-sm font-medium">
+                Lesson
+                <select
+                  className={inputClass}
+                  value={lessonId}
+                  onChange={(event) => setLessonId(event.target.value)}
+                >
+                  <option value="">General course question</option>
+                  {availableLessons.map((lesson) => (
+                    <option key={lesson.id} value={lesson.id}>
+                      {lesson.moduleTitle} — {lesson.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block text-sm font-medium">
+                Question *
+                <textarea
+                  required
+                  rows={4}
+                  maxLength={2000}
+                  className={inputClass}
+                  placeholder="Enter your question..."
+                  value={questionText}
+                  onChange={(event) =>
+                    setQuestionText(event.target.value)
+                  }
                 />
               </label>
 
-              <label className="block text-sm font-medium">
-                Difficulty
-                <select
-                  className={inputClass}
-                  value={difficulty}
-                  onChange={(event) =>
-                    setDifficulty(event.target.value)
-                  }
-                >
-                  <option value="Beginner">Beginner</option>
-                  <option value="Intermediate">Intermediate</option>
-                  <option value="Advanced">Advanced</option>
-                </select>
-              </label>
-            </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="block text-sm font-medium">
+                  Topic *
+                  <input
+                    required
+                    maxLength={120}
+                    className={inputClass}
+                    placeholder="Example: IPv4 Addressing"
+                    value={topic}
+                    onChange={(event) => setTopic(event.target.value)}
+                  />
+                </label>
 
-            <div>
-              <div className="mb-3">
-                <h3 className="text-sm font-semibold">
-                  Answer choices *
-                </h3>
-                <p className="mt-1 text-xs text-muted">
-                  Select the radio button beside the correct answer.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {options.map((option, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-3"
+                <label className="block text-sm font-medium">
+                  Difficulty
+                  <select
+                    className={inputClass}
+                    value={difficulty}
+                    onChange={(event) =>
+                      setDifficulty(event.target.value)
+                    }
                   >
-                    <input
-                      type="radio"
-                      name="correct-answer"
-                      aria-label={`Option ${index + 1} is correct`}
-                      checked={correctAnswer === index}
-                      onChange={() => setCorrectAnswer(index)}
-                      className="h-4 w-4 accent-emerald-500"
-                    />
-
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-sm font-semibold text-muted">
-                      {String.fromCharCode(65 + index)}
-                    </div>
-
-                    <input
-                      required
-                      maxLength={500}
-                      className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-500"
-                      placeholder={`Answer ${String.fromCharCode(65 + index)}`}
-                      value={option}
-                      onChange={(event) =>
-                        updateOption(index, event.target.value)
-                      }
-                    />
-                  </div>
-                ))}
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                  </select>
+                </label>
               </div>
-            </div>
 
-            <label className="block text-sm font-medium">
-              Explanation *
-              <textarea
-                required
-                rows={4}
-                maxLength={3000}
-                className={inputClass}
-                placeholder="Explain why the correct answer is right..."
-                value={explanation}
-                onChange={(event) =>
-                  setExplanation(event.target.value)
-                }
-              />
-            </label>
-
-            {error && (
-              <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">
-                {error}
-              </p>
-            )}
-
-            {message && (
-              <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">
-                {message}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {saving ? "Saving question..." : "Save question"}
-            </button>
-          </form>
-        )}
-      </section>
-
-      <section>
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold">Saved questions</h2>
-            <p className="mt-1 text-sm text-muted">
-              Questions currently stored in your database.
-            </p>
-          </div>
-
-          <span className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-semibold">
-            {questions.length}
-          </span>
-        </div>
-
-        {questions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-10 text-center">
-            <p className="font-medium">No questions yet</p>
-            <p className="mt-2 text-sm text-muted">
-              Your saved questions will appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {questions.map((question) => (
-              <article
-                key={question.id}
-                className="rounded-2xl border border-border bg-surface p-5"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                    {question.course.name}
-                  </span>
-                  <span className="rounded-md bg-surface-secondary px-3 py-1 text-xs text-muted">
-                    {question.difficulty}
-                  </span>
+              <div>
+                <div className="mb-3">
+                  <h3 className="text-sm font-semibold">
+                    Answer choices *
+                  </h3>
+                  <p className="mt-1 text-xs text-muted">
+                    Select the radio button beside the correct answer.
+                  </p>
                 </div>
 
-                <h3 className="mt-4 font-semibold leading-6">
-                  {question.text}
-                </h3>
-
-                <p className="mt-2 text-xs text-muted">
-                  Topic: {question.topic}
-                </p>
-
-                {question.lesson && (
-                  <p className="mt-1 text-xs text-muted">
-                    Lesson: {question.lesson.title}
-                  </p>
-                )}
-
-                <div className="mt-4 space-y-2">
-                  {question.options.map((option, index) => (
+                <div className="space-y-3">
+                  {options.map((option, index) => (
                     <div
-                      key={option.id}
-                      className={`rounded-lg border px-3 py-2 text-sm ${
-                        option.isCorrect
-                          ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
-                          : "border-border text-muted"
-                      }`}
+                      key={index}
+                      className="flex items-center gap-3"
                     >
-                      {String.fromCharCode(65 + index)}. {option.text}
-                      {option.isCorrect && " ✓"}
+                      <input
+                        type="radio"
+                        name="correct-answer"
+                        aria-label={`Option ${index + 1} is correct`}
+                        checked={correctAnswer === index}
+                        onChange={() => setCorrectAnswer(index)}
+                        className="h-4 w-4 accent-emerald-500"
+                      />
+
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-sm font-semibold text-muted">
+                        {String.fromCharCode(65 + index)}
+                      </div>
+
+                      <input
+                        required
+                        maxLength={500}
+                        className="min-w-0 flex-1 rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-emerald-500"
+                        placeholder={`Answer ${String.fromCharCode(65 + index)}`}
+                        value={option}
+                        onChange={(event) =>
+                          updateOption(index, event.target.value)
+                        }
+                      />
                     </div>
                   ))}
                 </div>
+              </div>
 
-                <div className="mt-4">
-                  <DeleteContentButton
-                    endpoint={`/api/admin/questions/${question.id}`}
-                    confirmMessage="Delete this question from the question bank?"
-                    onDeleted={() => setQuestions((items) => items.filter((item) => item.id !== question.id))}
-                  />
-                </div>
+              <label className="block text-sm font-medium">
+                Explanation *
+                <textarea
+                  required
+                  rows={4}
+                  maxLength={3000}
+                  className={inputClass}
+                  placeholder="Explain why the correct answer is right..."
+                  value={explanation}
+                  onChange={(event) =>
+                    setExplanation(event.target.value)
+                  }
+                />
+              </label>
 
-                <div className="mt-4 rounded-xl bg-surface-secondary p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Explanation
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-muted">
-                    {question.explanation}
-                  </p>
-                </div>
-              </article>
+              {error && (
+                <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">
+                  {error}
+                </p>
+              )}
+
+              {message && (
+                <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">
+                  {message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? "Saving question..." : "Save question"}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
+      {!showForm && message && <p className="rounded-md bg-emerald-500/10 p-3 text-sm text-emerald-600 dark:text-emerald-400">{message}</p>}
+
+      <section>
+        <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-1 py-3 backdrop-blur">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setLimit(PAGE);
+            }}
+            placeholder="Search questions, answers, topics…"
+            aria-label="Search questions"
+            className="min-w-0 flex-1 rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-emerald-500 sm:min-w-[16rem]"
+          />
+          <select
+            value={moduleFilter}
+            onChange={(event) => {
+              setModuleFilter(event.target.value);
+              setLimit(PAGE);
+            }}
+            aria-label="Module"
+            className="max-w-[16rem] rounded-md border border-border bg-surface px-3 py-2 text-sm"
+          >
+            <option value="">All modules</option>
+            {modules.map((module, index) => (
+              <option key={module.id} value={module.id}>
+                {index + 1}. {module.title}
+              </option>
             ))}
+            <option value={NO_LESSON}>Not linked to a lesson (exam questions)</option>
+          </select>
+          <select
+            value={difficultyFilter}
+            onChange={(event) => {
+              setDifficultyFilter(event.target.value);
+              setLimit(PAGE);
+            }}
+            aria-label="Difficulty"
+            className="rounded-md border border-border bg-surface px-3 py-2 text-sm"
+          >
+            <option value="">Any difficulty</option>
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+          <span className="ml-auto font-mono text-xs text-muted">
+            {filtered.length === questions.length ? `${questions.length} questions` : `${filtered.length} of ${questions.length}`}
+          </span>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="mt-4 rounded-md border border-dashed border-border p-10 text-center">
+            <p className="font-medium">{questions.length ? "No questions match" : "No questions yet"}</p>
+            <p className="mt-2 text-sm text-muted">{questions.length ? "Try other words or clear the filters." : "Your saved questions will appear here."}</p>
           </div>
+        ) : (
+          <ul className="divide-y divide-border border-b border-border">
+            {shown.map((question) => {
+              const isOpen = open === question.id;
+              return (
+                <li key={question.id}>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(isOpen ? null : question.id)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-start gap-3 py-3 text-left transition hover:bg-surface/60"
+                  >
+                    <span className={`mt-1 text-[10px] text-muted transition ${isOpen ? "rotate-90" : ""}`} aria-hidden>
+                      ▶
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-sm font-medium leading-6 ${isOpen ? "" : "line-clamp-2"}`}>{question.text}</span>
+                      <span className="mt-1 block truncate text-xs text-muted">
+                        {question.lesson ? question.lesson.title : "Exam question"} · {question.topic}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
+                        question.difficulty === "Advanced"
+                          ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                          : question.difficulty === "Intermediate"
+                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      }`}
+                    >
+                      {question.difficulty}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="mb-4 ml-6 space-y-3">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {question.options.map((option, index) => (
+                          <div
+                            key={option.id}
+                            className={`rounded border px-3 py-2 text-sm ${
+                              option.isCorrect ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" : "border-border text-muted"
+                            }`}
+                          >
+                            {String.fromCharCode(65 + index)}. {option.text}
+                            {option.isCorrect && " ✓"}
+                          </div>
+                        ))}
+                      </div>
+                      <p className="rounded bg-surface-secondary p-3 text-sm leading-6 text-muted">
+                        <span className="font-semibold text-foreground">Why: </span>
+                        {question.explanation}
+                      </p>
+                      <DeleteContentButton
+                        endpoint={`/api/admin/questions/${question.id}`}
+                        confirmMessage="Delete this question from the question bank?"
+                        onDeleted={() => setQuestions((items) => items.filter((item) => item.id !== question.id))}
+                      />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {filtered.length > limit && (
+          <button
+            type="button"
+            onClick={() => setLimit((value) => value + PAGE)}
+            className="mt-4 w-full rounded-md border border-border py-2.5 text-sm font-medium text-muted transition hover:border-emerald-500/40 hover:text-foreground"
+          >
+            Show {Math.min(PAGE, filtered.length - limit)} more ({filtered.length - limit} left)
+          </button>
         )}
       </section>
     </div>

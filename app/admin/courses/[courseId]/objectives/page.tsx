@@ -19,7 +19,7 @@ export default async function CourseObjectivesPage({
     select: {
       id: true,
       name: true,
-      objectives: { orderBy: { position: "asc" } },
+      objectives: { orderBy: { position: "asc" }, include: { _count: { select: { lessons: true, questions: true } } } },
     },
   });
 

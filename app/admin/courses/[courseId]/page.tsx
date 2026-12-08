@@ -35,6 +35,11 @@ export default async function AdminCourseDetailPage({
     notFound();
   }
 
+  const [draftLessons, draftAssessments] = await Promise.all([
+    prisma.lesson.count({ where: { isPublished: false, module: { courseId } } }),
+    prisma.assessment.count({ where: { courseId, isPublished: false, questions: { some: {} } } }),
+  ]);
+
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
@@ -97,6 +102,8 @@ export default async function AdminCourseDetailPage({
           courseId={course.id}
           courseSlug={course.slug}
           initialIsPublished={course.isPublished}
+          draftLessons={draftLessons}
+          draftAssessments={draftAssessments}
         />
 
         <CourseDetailsForm

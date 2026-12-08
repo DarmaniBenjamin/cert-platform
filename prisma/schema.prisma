@@ -91,6 +91,7 @@ model Question {
   options     AnswerOption[]
   assessments AssessmentQuestion[]
   objectives  QuestionObjective[]
+  reviewStats ReviewStat[]
 }
 
 model AnswerOption {
@@ -112,6 +113,10 @@ model Assessment {
   shuffleQuestions Boolean  @default(true)
   shuffleAnswers   Boolean  @default(true)
   isPublished      Boolean  @default(false)
+  /// Mock exams: minutes allowed, counted from when the student starts. Null means untimed.
+  timeLimitMinutes Int?
+  /// Mock exams: JSON {"1.0": 20, "2.0": 20, ...}, the share of questions drawn from each exam domain.
+  domainWeights    String?
   courseId         String
   moduleId         String?
   lessonId         String?
@@ -123,6 +128,7 @@ model Assessment {
   lesson    Lesson?              @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   questions AssessmentQuestion[]
   attempts  AssessmentAttempt[]
+  examSessions ExamSession[]
 }
 
 model AssessmentQuestion {
@@ -165,6 +171,12 @@ model Student {
   deactivatedAt DateTime?
   /// Set when the student follows the link in their verification email (or resets their password).
   emailVerifiedAt DateTime?
+  /// The course the student is studying now: labs, exams and the daily review follow it.
+  activeCourseId String?
+  /// A new address waiting for its confirmation code (see StudentToken purpose "email-change").
+  pendingEmail String?
+  /// Set when the student finishes or skips the welcome tour.
+  tourSeenAt   DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -177,6 +189,9 @@ model Student {
   labProgress  LabProgress[]
   lessonActivity LessonActivity[]
   attempts     AssessmentAttempt[]
+  examSessions ExamSession[]
+  dailyReviews DailyReview[]
+  reviewStats  ReviewStat[]
   subscription Subscription?
   payments     Payment[]
 
@@ -257,6 +272,8 @@ model AssessmentAttempt {
   passed       Boolean
   total        Int
   correct      Int
+  /// Mock exams: JSON [{"code":"1.0","correct":8,"total":10}], one entry per exam domain.
+  domainScores String?
   createdAt    DateTime @default(now())
 
   student    Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -268,6 +285,65 @@ model AssessmentAttempt {
 
 
 
+/// A mock exam in progress: the questions drawn for this sitting, the answers saved so far and
+/// the deadline. Kept on the server so a refresh resumes the same exam and the clock can't be reset.
+model ExamSession {
+  id           String    @id @default(cuid())
+  studentId    String
+  assessmentId String
+  /// JSON list of question ids, in the order they are shown.
+  questionIds  String
+  /// JSON {questionId: optionId}.
+  answers      String    @default("{}")
+  /// JSON list of question ids marked for review.
+  flagged      String    @default("[]")
+  startedAt    DateTime  @default(now())
+  expiresAt    DateTime?
+  submittedAt  DateTime?
+  attemptId    String?
+
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, assessmentId])
+}
+
+/// One day's review quiz: questions from lessons the student has completed. Ungraded: a question
+/// answered wrongly goes to the back of the queue until every question has been answered correctly.
+model DailyReview {
+  id          String    @id @default(cuid())
+  studentId   String
+  /// The student's local date, YYYY-MM-DD.
+  day         String
+  /// JSON list of the day's question ids.
+  questionIds String
+  /// JSON list of question ids still to answer correctly, next one first.
+  queue       String
+  /// JSON {questionId: true|false}: whether the first answer today was right.
+  firstTry    String    @default("{}")
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, day])
+}
+
+/// How a student has done on one question across daily reviews (first answer of each day only).
+model ReviewStat {
+  id         String   @id @default(cuid())
+  studentId  String
+  questionId String
+  seen       Int      @default(0)
+  wrong      Int      @default(0)
+  lastRight  Boolean  @default(true)
+  lastSeenAt DateTime @default(now())
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, questionId])
+}
 
 model StudentCourseProgress {
   id           String   @id @default(cuid())

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { adminGuard } from "@/lib/admin-auth";
+import { adminGuard, getAdmin } from "@/lib/admin-auth";
+import { recordAudit } from "@/lib/admin/audit";
 
 export async function DELETE(
   _request: Request,
@@ -34,6 +35,11 @@ export async function PATCH(
     // Editing course details (everything except price, which belongs to purchasing).
     if (body.details && typeof body.details === "object") {
       return updateCourseDetails(courseId, body.details);
+    }
+
+    // One click: the course, every lesson and every quiz or exam that has questions.
+    if (body.publishAll === true) {
+      return publishEverything(courseId);
     }
 
     if (typeof body.isPublished !== "boolean") {
@@ -113,4 +119,31 @@ async function updateCourseDetails(courseId: string, details: Record<string, unk
     select: { id: true, name: true, slug: true, fullName: true, provider: true, category: true, level: true, description: true, imageUrl: true, isPublished: true },
   });
   return NextResponse.json({ message: "Course details saved.", course });
+}
+
+async function publishEverything(courseId: string) {
+  const admin = (await getAdmin())!;
+  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, fullName: true } });
+  if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
+
+  const counts = await prisma.$transaction(async (tx) => {
+    await tx.course.update({ where: { id: courseId }, data: { isPublished: true } });
+    const lessons = await tx.lesson.updateMany({ where: { isPublished: false, module: { courseId } }, data: { isPublished: true } });
+    // Quizzes and exams with no questions would only show an error to students, so they stay drafts.
+    const ready = await tx.assessment.findMany({
+      where: { courseId, isPublished: false, questions: { some: {} } },
+      select: { id: true },
+    });
+    const assessments = await tx.assessment.updateMany({ where: { id: { in: ready.map((a) => a.id) } }, data: { isPublished: true } });
+    const skipped = await tx.assessment.count({ where: { courseId, isPublished: false } });
+    await recordAudit(tx, admin, {
+      action: "course.publish-all",
+      targetType: "course",
+      targetId: courseId,
+      summary: `Published "${course.fullName}" with ${lessons.count} lessons and ${assessments.count} quizzes/exams.`,
+    });
+    return { lessons: lessons.count, assessments: assessments.count, skipped };
+  });
+
+  return NextResponse.json({ course: { id: courseId, isPublished: true }, published: counts });
 }

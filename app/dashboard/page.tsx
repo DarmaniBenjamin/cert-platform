@@ -5,6 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
 import { VerifyBanner } from "@/components/student/account-forms";
 import { CourseIcon } from "@/components/ui/course-icon";
+import { DailyReview } from "@/components/student/daily-review";
+import { CourseSwitcher } from "@/components/student/course-switcher";
+import { getActiveCourse } from "@/lib/active-course";
 
 export default async function DashboardPage() {
   const student = await getStudent();
@@ -75,7 +78,8 @@ export default async function DashboardPage() {
     { label: "Labs done", value: completedLabs },
     { label: "Exams taken", value: examCount },
   ];
-  const nextHref = enrollments[0] ? `/courses/${enrollments[0].course.slug}/learn` : "/dashboard/courses";
+  const { active, courses } = await getActiveCourse(student.id);
+  const nextHref = active ? `/courses/${active.slug}/learn` : "/dashboard/courses";
 
   return (
     <div className="space-y-12">
@@ -93,6 +97,7 @@ export default async function DashboardPage() {
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href={nextHref}
+              data-tour="continue"
               className="rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.3)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.3)]"
             >
               {isNew ? "Start the first lesson" : "Continue learning"}
@@ -100,6 +105,7 @@ export default async function DashboardPage() {
             <Link href="/dashboard/labs" className="text-link text-sm">
               Practise in the labs
             </Link>
+            <CourseSwitcher courses={courses.map(({ id, name }) => ({ id, name }))} activeId={active?.id ?? null} />
           </div>
         </div>
         <div>
@@ -129,6 +135,8 @@ export default async function DashboardPage() {
           </div>
         ))}
       </dl>
+
+      <DailyReview />
 
       <section className="grid gap-12 xl:grid-cols-[1.5fr_1fr]">
         <div>

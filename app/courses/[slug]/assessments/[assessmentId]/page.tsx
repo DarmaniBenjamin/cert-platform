@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { AssessmentRunner } from "@/components/learning/assessment-runner";
+import { ExamRunner } from "@/components/learning/exam-runner";
 import { LockedPanel } from "@/components/billing/locked-panel";
 import { canOpenModule, currentAccess, lockFor } from "@/lib/billing/access";
 import { StudentFrame } from "@/components/student/student-frame";
@@ -24,7 +25,7 @@ export default async function StudentAssessmentPage({
       isPublished: true,
       course: { slug, isPublished: true },
     },
-    select: { id: true, title: true, module: { select: { freeInTrial: true } } },
+    select: { id: true, title: true, type: true, module: { select: { freeInTrial: true } } },
   });
 
   if (!assessment) notFound();
@@ -47,7 +48,11 @@ export default async function StudentAssessmentPage({
 
   return (
     <StudentFrame>
-      <AssessmentRunner slug={slug} assessmentId={assessmentId} />
+      {assessment.type === "MOCK" ? (
+        <ExamRunner slug={slug} assessmentId={assessmentId} />
+      ) : (
+        <AssessmentRunner slug={slug} assessmentId={assessmentId} />
+      )}
     </StudentFrame>
   );
 }

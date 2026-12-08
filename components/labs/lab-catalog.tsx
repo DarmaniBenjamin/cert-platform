@@ -20,7 +20,6 @@ function readCompleted() {
 }
 
 const LEVELS = ["All", "CCNA", "CCNP"] as const;
-const TOPICS = ["All topics", ...Array.from(new Set(LABS.map((lab) => lab.topic)))];
 
 type CatalogProps = {
   completedIds?: string[];
@@ -28,9 +27,14 @@ type CatalogProps = {
   openIds?: string[] | null;
   /** Labs included in the free trial (badge). */
   freeIds?: string[];
+  /** Only show these labs (the student's course); leave out to show every lab. */
+  labIds?: string[];
 };
 
-export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: CatalogProps) {
+export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds }: CatalogProps) {
+  const scope = labIds ? LABS.filter((lab) => labIds.includes(lab.id)) : LABS;
+  const levels = LEVELS.filter((item) => item === "All" || scope.some((lab) => lab.level === item));
+  const topics = ["All topics", ...Array.from(new Set(scope.map((lab) => lab.topic)))];
   const raw = useSyncExternalStore(subscribe, readCompleted, () => "[]");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("All");
   const [topic, setTopic] = useState("All topics");
@@ -44,12 +48,12 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: Catal
 
   const completed = completedIds ?? storedCompleted;
 
-  const labs = LABS.filter((lab) => (level === "All" || lab.level === level) && (topic === "All topics" || lab.topic === topic));
+  const labs = scope.filter((lab) => (level === "All" || lab.level === level) && (topic === "All topics" || lab.topic === topic));
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        {LEVELS.map((item) => (
+        {levels.length > 2 && levels.map((item) => (
           <button
             key={item}
             type="button"
@@ -62,7 +66,7 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: Catal
           </button>
         ))}
         <span className="mx-2 h-5 w-px bg-border" />
-        {TOPICS.map((item) => (
+        {topics.map((item) => (
           <button
             key={item}
             type="button"
@@ -75,7 +79,7 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [] }: Catal
           </button>
         ))}
         <span className="ml-auto text-xs text-muted">
-          {completed.filter((id) => LABS.some((lab) => lab.id === id)).length}/{LABS.length} labs completed
+          {completed.filter((id) => scope.some((lab) => lab.id === id)).length}/{scope.length} labs completed
         </span>
       </div>
 

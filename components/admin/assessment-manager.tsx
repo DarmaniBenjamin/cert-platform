@@ -37,6 +37,7 @@ type AssessmentItem = {
   passingScore: number;
   questionCount: number;
   isPublished: boolean;
+  timeLimitMinutes?: number | null;
   course: { name: string };
   module: { title: string } | null;
   lesson: { title: string } | null;
@@ -70,6 +71,21 @@ export function AssessmentManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  async function togglePublished(id: string, isPublished: boolean) {
+    setError("");
+    const response = await fetch(`/api/admin/assessments/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isPublished }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(result.error || "Unable to update.");
+      return;
+    }
+    setAssessments((items) => items.map((item) => (item.id === id ? { ...item, isPublished } : item)));
+  }
 
   const selectedCourse = initialCourses.find(
     (course) => course.id === courseId
@@ -531,21 +547,24 @@ export function AssessmentManager({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                     {assessment.type === "MOCK"
-                      ? "Final mock exam"
+                      ? `Mock exam${assessment.timeLimitMinutes ? ` · ${assessment.timeLimitMinutes} min` : ""}`
                       : assessment.type === "PRACTICE"
                         ? "Module practice quiz"
                         : "Lesson assessment"}
                   </span>
 
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  <button
+                    type="button"
+                    title={assessment.isPublished ? "Click to unpublish" : "Click to publish"}
+                    onClick={() => togglePublished(assessment.id, !assessment.isPublished)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition hover:opacity-80 ${
                       assessment.isPublished
                         ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                         : "bg-surface-secondary text-muted"
                     }`}
                   >
-                    {assessment.isPublished ? "Published" : "Draft"}
-                  </span>
+                    {assessment.isPublished ? "Published · unpublish" : "Draft · publish"}
+                  </button>
                 </div>
 
                 <h3 className="mt-4 font-semibold">{assessment.title}</h3>

@@ -1,0 +1,585 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { playSound } from "@/components/ui/sounds";
+import { QuestionText } from "@/components/learning/question-text";
+
+type Question = { id: string; text: string; domain: string | null; options: { id: string; text: string }[] };
+
+type Meta = {
+  id: string;
+  title: string;
+  description: string | null;
+  passingScore: number;
+  questionCount: number;
+  timeLimitMinutes: number | null;
+  domainWeights: Record<string, number> | null;
+};
+
+type Session = {
+  id: string;
+  questions: Question[];
+  answers: Record<string, string>;
+  flagged: string[];
+  startedAt: string;
+  expiresAt: string | null;
+  serverNow: string;
+};
+
+type Result = {
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  passingScore: number;
+  passed: boolean;
+  flagged: string[];
+  timeTakenSeconds: number;
+  domainScores: { code: string; correct: number; total: number }[];
+  results: {
+    questionId: string;
+    question: string;
+    domain: string | null;
+    selectedOptionText: string | null;
+    correctOptionText: string;
+    isCorrect: boolean;
+    explanation: string;
+  }[];
+};
+
+const LETTERS = "ABCDEFGH";
+
+function clock(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+}
+
+function duration(seconds: number) {
+  if (seconds < 60) return "under a minute";
+  const m = Math.round(seconds / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId: string }) {
+  const endpoint = `/api/courses/${slug}/assessments/${assessmentId}`;
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [domains, setDomains] = useState<Record<string, string>>({});
+  const [session, setSession] = useState<Session | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [flagged, setFlagged] = useState<string[]>([]);
+  const [index, setIndex] = useState(0);
+  const [view, setView] = useState<"intro" | "exam" | "review" | "result">("intro");
+  const [result, setResult] = useState<Result | null>(null);
+  const [filter, setFilter] = useState<"all" | "wrong" | "flagged">("all");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(() => Date.now());
+  /** Server clock minus this browser's clock, so a wrong computer clock can't change the time left. */
+  const [skew, setSkew] = useState(0);
+  const dirty = useRef(false);
+  const submitting = useRef(false);
+  const state = useRef({ answers, flagged, session });
+  useEffect(() => {
+    state.current = { answers, flagged, session };
+  }, [answers, flagged, session]);
+
+  const begin = useCallback((data: Session, resume: boolean) => {
+    setSkew(new Date(data.serverNow).getTime() - Date.now());
+    setSession(data);
+    setAnswers(data.answers);
+    setFlagged(data.flagged);
+    if (resume) {
+      const firstOpen = data.questions.findIndex((q) => !data.answers[q.id]);
+      setIndex(firstOpen < 0 ? 0 : firstOpen);
+    } else setIndex(0);
+    setView("exam");
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(endpoint)
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load the exam.");
+        return data;
+      })
+      .then((data) => {
+        if (!active) return;
+        setMeta(data.assessment);
+        setDomains(data.domains ?? {});
+        if (data.session) {
+          setSkew(new Date(data.session.serverNow).getTime() - Date.now());
+          setSession(data.session);
+        }
+      })
+      .catch((err) => active && setError(err instanceof Error ? err.message : "Unable to load the exam."))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [endpoint]);
+
+  const send = useCallback(
+    async (action: "start" | "save" | "submit") => {
+      const { answers: a, flagged: f, session: s } = state.current;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f }),
+      });
+      const data = await response.json().catch(() => ({}));
+      return { ok: response.ok, data };
+    },
+    [endpoint]
+  );
+
+  async function start() {
+    setBusy(true);
+    setError("");
+    const { ok, data } = await send("start");
+    setBusy(false);
+    if (!ok) return setError(data.error || "Unable to start the exam.");
+    begin(data.session as Session, !!session);
+  }
+
+  const submit = useCallback(async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    const { ok, data } = await send("submit");
+    setBusy(false);
+    if (!ok) {
+      submitting.current = false;
+      if (data.submitted) window.location.reload();
+      return setError(data.error || "Unable to submit the exam. Check your connection and try again.");
+    }
+    dirty.current = false;
+    setResult(data.result as Result);
+    // The review opens on the questions that need attention.
+    if ((data.result as Result).results.some((r) => !r.isCorrect)) setFilter("wrong");
+    setView("result");
+    window.scrollTo({ top: 0 });
+    if ((data.result as Result).passed) playSound("complete");
+  }, [send]);
+
+  // Save progress a moment after each change, and when the tab is hidden.
+  useEffect(() => {
+    if (view !== "exam" && view !== "review") return;
+    if (!dirty.current) return;
+    const timer = setTimeout(() => {
+      dirty.current = false;
+      void send("save");
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [answers, flagged, view, send]);
+  useEffect(() => {
+    const flush = () => {
+      if (document.visibilityState === "hidden" && dirty.current) {
+        dirty.current = false;
+        void send("save");
+      }
+    };
+    document.addEventListener("visibilitychange", flush);
+    return () => document.removeEventListener("visibilitychange", flush);
+  }, [send]);
+
+  // The clock.
+  const deadline = session?.expiresAt ? new Date(session.expiresAt).getTime() : null;
+  const secondsLeft = deadline ? (deadline - (now + skew)) / 1000 : null;
+  useEffect(() => {
+    if (view !== "exam" && view !== "review") return;
+    const timer = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      // Time's up: hand the exam in with the answers given so far.
+      if (deadline && deadline - (time + skew) <= 0) void submit();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [view, deadline, skew, submit]);
+
+  // Keyboard: 1–4 or A–D picks an answer, arrows move.
+  const questions = useMemo(() => session?.questions ?? [], [session]);
+  const current = questions[index];
+  const choose = useCallback((questionId: string, optionId: string) => {
+    dirty.current = true;
+    setAnswers((previous) => ({ ...previous, [questionId]: optionId }));
+  }, []);
+  const toggleFlag = useCallback((questionId: string) => {
+    dirty.current = true;
+    setFlagged((previous) => (previous.includes(questionId) ? previous.filter((id) => id !== questionId) : [...previous, questionId]));
+  }, []);
+  useEffect(() => {
+    if (view !== "exam" || !current) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(event.target.tagName)) return;
+      const key = event.key.toUpperCase();
+      const pick = /^[1-8]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
+      if (pick >= 0 && key.length === 1 && current.options[pick]) choose(current.id, current.options[pick].id);
+      else if (event.key === "ArrowRight") setIndex((i) => Math.min(questions.length - 1, i + 1));
+      else if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, current, questions.length, choose]);
+
+  if (loading) return <p className="py-24 text-center text-sm text-muted">Loading the exam…</p>;
+  if (!meta) return <p className="py-24 text-center text-sm text-red-500">{error || "Unable to load the exam."}</p>;
+
+  const answered = questions.filter((q) => answers[q.id]).length;
+  const unanswered = questions.length - answered;
+  const lowTime = secondsLeft !== null && secondsLeft < 300;
+
+  /* ---------- intro ---------- */
+  if (view === "intro") {
+    const weights = meta.domainWeights ?? {};
+    const weightTotal = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
+    const resumeLeft = session?.expiresAt ? (new Date(session.expiresAt).getTime() - (now + skew)) / 1000 : null;
+    return (
+      <div className="mx-auto max-w-3xl">
+        <Link href={`/courses/${slug}/assessments`} className="text-sm text-muted hover:text-primary">
+          ← All assessments
+        </Link>
+        <p className="kicker mt-8">Mock exam</p>
+        <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">{meta.title}</h1>
+        {meta.description && <p className="mt-4 max-w-2xl text-[15px] leading-7 text-muted">{meta.description}</p>}
+
+        <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
+          {[
+            ["Questions", String(meta.questionCount)],
+            ["Time", meta.timeLimitMinutes ? `${meta.timeLimitMinutes} min` : "Untimed"],
+            ["Pass mark", `${meta.passingScore}%`],
+          ].map(([label, value]) => (
+            <div key={label} className="bg-surface px-5 py-4">
+              <dt className="text-xs text-muted">{label}</dt>
+              <dd className="mt-1 font-display text-2xl">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {Object.keys(weights).length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-sm font-semibold">What it covers</h2>
+            <ul className="mt-3 space-y-2">
+              {Object.entries(weights).map(([code, weight]) => (
+                <li key={code} className="flex items-center gap-3 text-sm">
+                  <span className="w-10 shrink-0 font-mono text-xs text-muted">{code}</span>
+                  <span className="min-w-0 flex-1 truncate">{domains[code] ?? code}</span>
+                  <span className="w-24 shrink-0">
+                    <span className="block h-1.5 overflow-hidden rounded-sm bg-surface-secondary">
+                      <span className="block h-full bg-emerald-500" style={{ width: `${(weight / weightTotal) * 100}%` }} />
+                    </span>
+                  </span>
+                  <span className="w-10 shrink-0 text-right font-mono text-xs text-muted">{Math.round((weight / weightTotal) * 100)}%</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="mt-8 rounded-md border border-border bg-surface p-5 text-sm leading-7 text-muted">
+          <p className="font-semibold text-foreground">Before you start</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Every sitting draws a new set of questions, spread across the exam topics like the real exam.</li>
+            {meta.timeLimitMinutes && <li>The clock starts when you press Start and keeps running if you leave the page. When it reaches zero, the exam is submitted for you.</li>}
+            <li>Move between questions freely and flag any you want to come back to. Your answers are saved as you go.</li>
+            <li>You see your score, your result for each topic and every explanation at the end.</li>
+          </ul>
+        </section>
+
+        {error && <p className="mt-5 rounded-md bg-red-500/10 p-4 text-sm text-red-500">{error}</p>}
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={start}
+            disabled={busy}
+            className="rounded-md bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.3)] transition hover:opacity-90 disabled:opacity-50"
+          >
+            {busy ? "Starting…" : session ? "Resume exam" : "Start exam"}
+          </button>
+          {session && resumeLeft !== null && (
+            <span className="text-sm text-muted">
+              You have an exam in progress · {clock(resumeLeft)} left
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- result ---------- */
+  if (view === "result" && result) {
+    const shown = result.results.filter((item) => (filter === "wrong" ? !item.isCorrect : filter === "flagged" ? result.flagged.includes(item.questionId) : true));
+    return (
+      <div className="mx-auto max-w-4xl">
+        <Link href={`/courses/${slug}/assessments`} className="text-sm text-muted hover:text-primary">
+          ← All assessments
+        </Link>
+        <section className="mt-8 grid gap-8 border-b border-border pb-10 sm:grid-cols-[auto_1fr] sm:items-center">
+          <div className="pop-in flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 border-current text-center" style={{ color: result.passed ? "rgb(16 185 129)" : "rgb(217 119 6)" }}>
+            <span className="font-display text-5xl text-foreground">{result.score}%</span>
+            <span className="mt-1 text-xs font-semibold uppercase tracking-widest">{result.passed ? "Passed" : "Not yet"}</span>
+          </div>
+          <div>
+            <p className="kicker">Mock exam result</p>
+            <h1 className="mt-3 text-3xl font-semibold">{meta.title}</h1>
+            <p className="mt-3 text-sm leading-7 text-muted">
+              {result.correctCount} of {result.totalQuestions} correct · pass mark {result.passingScore}% · finished in {duration(result.timeTakenSeconds)}.{" "}
+              {result.passed
+                ? "That's a pass. Keep sitting new mock exams until you pass them comfortably."
+                : "Look at the topics below: the lowest bars show what to go back to before your next attempt."}
+            </p>
+          </div>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-xl font-semibold">By exam topic</h2>
+          <ul className="mt-5 space-y-4">
+            {result.domainScores.map((d) => {
+              const pct = d.total ? Math.round((d.correct / d.total) * 100) : 0;
+              return (
+                <li key={d.code}>
+                  <div className="flex items-baseline justify-between gap-4 text-sm">
+                    <span>
+                      <span className="mr-2 font-mono text-xs text-muted">{d.code}</span>
+                      {domains[d.code] ?? d.code}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs text-muted">
+                      {d.correct}/{d.total} · {pct}%
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-sm bg-surface-secondary">
+                    <div className={`grow-bar h-full ${pct >= result.passingScore ? "bg-emerald-500" : pct >= 60 ? "bg-amber-500" : "bg-red-500"}`} style={{ width: `${pct}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section className="mt-12">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-xl font-semibold">Answer review</h2>
+            <div className="flex gap-1 rounded-md border border-border p-1 text-xs">
+              {([
+                ["all", `All ${result.results.length}`],
+                ["wrong", `Incorrect ${result.results.filter((r) => !r.isCorrect).length}`],
+                ["flagged", `Flagged ${result.flagged.length}`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilter(key)}
+                  className={`rounded px-3 py-1.5 font-medium transition ${filter === key ? "bg-foreground text-background" : "text-muted hover:text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-5 space-y-4">
+            {shown.map((item) => (
+              <article key={item.questionId} className="rounded-md border border-border bg-surface p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                    Question {result.results.indexOf(item) + 1}
+                    {item.domain && ` · ${domains[item.domain] ?? item.domain}`}
+                  </p>
+                  <span className={`text-xs font-semibold ${item.isCorrect ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>
+                    {item.isCorrect ? "Correct" : item.selectedOptionText ? "Incorrect" : "Not answered"}
+                  </span>
+                </div>
+                <QuestionText text={item.question} className="mt-3 text-[15px] font-medium leading-7" />
+                {!item.isCorrect && item.selectedOptionText && (
+                  <p className="mt-3 text-sm text-red-500">
+                    <span className="text-muted">Your answer:</span> {item.selectedOptionText}
+                  </p>
+                )}
+                <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
+                  <span className="text-muted">Correct answer:</span> {item.correctOptionText}
+                </p>
+                <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">{item.explanation}</p>
+              </article>
+            ))}
+            {!shown.length && <p className="text-sm text-muted">Nothing here.</p>}
+          </div>
+        </section>
+
+        <div className="mt-10 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            Sit a new exam
+          </button>
+          <Link href="/dashboard/exams" className="rounded-md border border-border px-6 py-3 text-sm font-medium hover:border-emerald-500/40">
+            My exam history
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- exam and review ---------- */
+  const navigator = (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5">
+      {questions.map((q, i) => {
+        const isFlagged = flagged.includes(q.id);
+        const isAnswered = !!answers[q.id];
+        return (
+          <button
+            key={q.id}
+            type="button"
+            onClick={() => {
+              setIndex(i);
+              setView("exam");
+            }}
+            aria-label={`Question ${i + 1}${isAnswered ? ", answered" : ", not answered"}${isFlagged ? ", flagged" : ""}`}
+            className={`relative h-9 rounded border font-mono text-xs transition ${
+              i === index && view === "exam"
+                ? "border-foreground font-semibold"
+                : isAnswered
+                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : "border-border text-muted hover:border-emerald-500/50"
+            }`}
+          >
+            {i + 1}
+            {isFlagged && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <div className="sticky top-16 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{meta.title}</p>
+        <span className="font-mono text-xs text-muted">
+          {answered}/{questions.length} answered
+        </span>
+        {secondsLeft !== null && (
+          <span
+            role="timer"
+            aria-label="Time left"
+            className={`rounded px-2.5 py-1 font-mono text-sm font-semibold tabular-nums ${lowTime ? "bg-red-500/10 text-red-500" : "bg-surface-secondary"}`}
+          >
+            {clock(secondsLeft)}
+          </span>
+        )}
+        {view === "exam" && (
+          <button type="button" onClick={() => setView("review")} className="rounded-md border border-foreground/70 px-4 py-2 text-sm font-medium transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white">
+            Review &amp; submit
+          </button>
+        )}
+      </div>
+
+      {view === "review" ? (
+        <section className="mx-auto max-w-3xl">
+          <p className="kicker">Before you submit</p>
+          <h1 className="mt-3 text-3xl font-semibold">Check your exam</h1>
+          <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
+            {[
+              ["Answered", answered],
+              ["Not answered", unanswered],
+              ["Flagged", flagged.length],
+            ].map(([label, value]) => (
+              <div key={label} className="bg-surface px-5 py-4">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className={`mt-1 font-display text-2xl ${label === "Not answered" && unanswered ? "text-amber-600" : ""}`}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-6 text-sm text-muted">Pick a number to go back to that question. Flagged questions have an amber dot.</p>
+          <div className="mt-4">{navigator}</div>
+          {unanswered > 0 && <p className="mt-6 rounded-md bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">{unanswered} {unanswered === 1 ? "question isn't" : "questions aren't"} answered. Unanswered questions count as wrong.</p>}
+          {error && <p className="mt-5 rounded-md bg-red-500/10 p-4 text-sm text-red-500">{error}</p>}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button type="button" onClick={() => setView("exam")} className="rounded-md border border-border px-6 py-3 text-sm font-medium hover:border-emerald-500/40">
+              Back to the questions
+            </button>
+            <button type="button" onClick={submit} disabled={busy} className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+              {busy ? "Marking…" : "Submit exam"}
+            </button>
+          </div>
+        </section>
+      ) : current ? (
+        <div className="grid gap-8 lg:grid-cols-[1fr_15rem]">
+          <section>
+            <div className="flex items-center justify-between gap-4">
+              <p className="font-mono text-xs uppercase tracking-wide text-muted">
+                Question {index + 1} of {questions.length}
+              </p>
+              <button
+                type="button"
+                onClick={() => toggleFlag(current.id)}
+                aria-pressed={flagged.includes(current.id)}
+                className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition ${
+                  flagged.includes(current.id) ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-border text-muted hover:border-amber-500/60"
+                }`}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+                  <path d="M5 21V4h11l-2 4 2 4H5" />
+                </svg>
+                {flagged.includes(current.id) ? "Flagged" : "Flag for review"}
+              </button>
+            </div>
+            <div key={current.id} className="rise">
+              <QuestionText text={current.text} className="mt-5 text-lg font-medium leading-8" />
+              <div className="mt-6 space-y-3" role="radiogroup" aria-label="Answers">
+                {current.options.map((option, i) => {
+                  const selected = answers[current.id] === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => choose(current.id, option.id)}
+                      className={`flex w-full items-start gap-4 rounded-md border p-4 text-left text-[15px] leading-6 transition ${
+                        selected ? "border-emerald-500 bg-emerald-500/10" : "border-border bg-surface hover:border-emerald-500/50"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold ${
+                          selected ? "border-emerald-500 bg-emerald-500 text-white" : "border-border text-muted"
+                        }`}
+                      >
+                        {LETTERS[i]}
+                      </span>
+                      <span className="pt-0.5">{option.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-5">
+              <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium disabled:opacity-40">
+                ← Previous
+              </button>
+              {index < questions.length - 1 ? (
+                <button type="button" onClick={() => setIndex((i) => i + 1)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+                  Next →
+                </button>
+              ) : (
+                <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+                  Review &amp; submit →
+                </button>
+              )}
+            </div>
+            <p className="mt-4 hidden text-xs text-muted sm:block">Keys: A–D or 1–4 to answer, ← → to move.</p>
+          </section>
+          <aside className="lg:sticky lg:top-36 lg:self-start">
+            <p className="text-xs font-semibold text-muted">All questions</p>
+            <div className="mt-3">{navigator}</div>
+          </aside>
+        </div>
+      ) : null}
+    </div>
+  );
+}

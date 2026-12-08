@@ -5,6 +5,7 @@ import { toClientLesson } from "@/lib/lessons/content";
 import { LessonWorkspace } from "@/components/learning/lesson-workspace";
 import { getStudent } from "@/lib/student-auth";
 import { ensureEnrollments } from "@/lib/enrollment";
+import { setActiveCourse } from "@/lib/active-course";
 import { toQuiz } from "@/lib/lessons/quiz";
 import { canOpenModule, getAccess, lockFor } from "@/lib/billing/access";
 
@@ -50,7 +51,12 @@ export default async function LearnPage({
   if (!course || !course.isPublished) notFound();
 
   const student = await getStudent();
-  if (student) await ensureEnrollments(student.id);
+  if (student) {
+    await ensureEnrollments(student.id);
+    // Opening a course makes it the one labs, exams and the daily review follow.
+    const current = await prisma.course.findUnique({ where: { slug }, select: { id: true } });
+    if (current) await setActiveCourse(student.id, current.id);
+  }
   const access = await getAccess(student?.id ?? null);
   const lock = lockFor(access, !!student);
   const [savedLessons, savedCourseProgress] = student

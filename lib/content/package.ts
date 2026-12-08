@@ -11,6 +11,8 @@ import { lintLesson } from "@/lib/lessons/validate";
  *   modules/01-<name>/module.json       { key, title, description }
  *   modules/01-<name>/lessons/01-<name>.md   one lesson (header + lesson content)
  *   modules/01-<name>/questions.json    the module's question bank (optional)
+ *   exams/questions*.json               questions written for the mock exams (optional, one or more files)
+ *   exams/exams.json                    timed mock exams drawn from every bank (optional)
  *
  * Folder and file name prefixes set the order. The format is documented in
  * content/COURSE-FORMAT.md. Nothing here touches the database.
@@ -52,13 +54,31 @@ export type PackageQuestion = {
 
 export type PackageModule = { key: string; dir: string; title: string; description: string | null; lessons: PackageLesson[]; questions: PackageQuestion[] };
 
+/** A timed mock exam. Questions are drawn from every question bank in the course, by domain. */
+export type PackageExam = {
+  key: string;
+  title: string;
+  description: string | null;
+  questionCount: number;
+  timeLimitMinutes: number | null;
+  passingScore: number;
+  /** Exam domain ("1.0") → share of the questions. Only these domains are used. */
+  weights: Record<string, number>;
+};
+
 export type CoursePackage = {
   slug: string;
   details: { name: string; fullName: string; provider: string; category: string; level: string; description: string };
   objectives: { code: string; title: string; description: string | null }[];
   modules: PackageModule[];
+  /** exams/questions.json: questions written for the exams, not tied to a lesson. */
+  examQuestions: PackageQuestion[];
+  exams: PackageExam[];
   problems: Problem[];
 };
+
+/** The exam domain of a question ("1.0"), from its first objective. */
+export const domainOf = (objectives: string[]) => (objectives[0] ? `${objectives[0].split(".")[0]}.0` : null);
 
 export async function listPackages(): Promise<string[]> {
   try {
@@ -147,6 +167,8 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     details: { name: "", fullName: "", provider: "", category: "", level: "", description: "" },
     objectives: [],
     modules: [],
+    examQuestions: [],
+    exams: [],
     problems,
   };
 
@@ -180,12 +202,59 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     for (const code of codes) if (!objectiveCodes.has(code)) problem(file, `Objective "${code}" isn't in course.json.`, line);
   };
 
+  const questionIds = new Set<string>();
+
+  /** Reads a questions.json file (missing is fine) into target. */
+  const readQuestions = async (questionFile: string, target: PackageQuestion[]) => {
+    let rawQuestions: unknown = null;
+    try {
+      rawQuestions = await readJson(questionFile);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") problem(questionFile, `Can't read questions.json: ${error instanceof Error ? error.message : error}`);
+    }
+    if (rawQuestions !== null && !Array.isArray(rawQuestions)) problem(questionFile, "questions.json must be a list.");
+    for (const [index, item] of (Array.isArray(rawQuestions) ? rawQuestions : []).entries()) {
+      const raw = item as Record<string, unknown>;
+      const where = `Question ${index + 1}`;
+      const id = text(raw.id, 60);
+      if (!/^[a-z][a-z0-9-]{0,59}$/.test(id)) problem(questionFile, `${where}: "id" is required (lowercase letters, numbers, hyphens).`);
+      else if (questionIds.has(id)) problem(questionFile, `${where}: id "${id}" is used twice.`);
+      questionIds.add(id);
+      const options = (Array.isArray(raw.options) ? raw.options : []).map((option) => ({
+        text: text((option as Record<string, unknown>).text, 500),
+        correct: (option as Record<string, unknown>).correct === true,
+      }));
+      if (options.length < 2 || options.some((option) => !option.text)) problem(questionFile, `${where} (${id}): needs at least two options, each with text.`);
+      if (options.filter((option) => option.correct).length !== 1) problem(questionFile, `${where} (${id}): needs exactly one correct option.`);
+      const question: PackageQuestion = {
+        id,
+        file: path.relative(CONTENT_ROOT, questionFile),
+        text: text(raw.question, 2000),
+        explanation: text(raw.explanation, 2000),
+        topic: text(raw.topic, 120),
+        difficulty: text(raw.difficulty, 40) || "Beginner",
+        lessonKey: text(raw.lesson, 40) || null,
+        objectives: list(Array.isArray(raw.objectives) ? (raw.objectives as string[]) : []),
+        options,
+      };
+      if (!question.text) problem(questionFile, `${where} (${id}): "question" is required.`);
+      if (!question.explanation) problem(questionFile, `${where} (${id}): "explanation" is required.`);
+      if (!question.topic) problem(questionFile, `${where} (${id}): "topic" is required.`);
+      if (!DIFFICULTIES.includes(question.difficulty)) problem(questionFile, `${where} (${id}): difficulty must be ${DIFFICULTIES.join(", ")}.`);
+      const domain = text(raw.domain, 10);
+      if (domain && question.objectives.some((code) => `${code.split(".")[0]}.0` !== domain)) {
+        problem(questionFile, `${where} (${id}): domain ${domain} doesn't match objectives ${question.objectives.join(", ")}.`);
+      }
+      checkObjectives(questionFile, question.objectives);
+      target.push(question);
+    }
+  };
+
   // modules
   const moduleDirs = await sortedEntries(path.join(root, "modules"), "dir", /^\d+-/);
   if (!moduleDirs.length) problem(path.join(root, "modules"), "No module folders found (expected modules/01-name/).");
   const moduleKeys = new Set<string>();
   const lessonKeys = new Map<string, string>();
-  const questionIds = new Set<string>();
 
   for (const dirName of moduleDirs) {
     const dir = path.join(root, "modules", dirName);
@@ -254,58 +323,66 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     }
 
     // question bank
-    const questionFile = path.join(dir, "questions.json");
-    let rawQuestions: unknown = null;
-    try {
-      rawQuestions = await readJson(questionFile);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") problem(questionFile, `Can't read questions.json: ${error instanceof Error ? error.message : error}`);
-    }
-    if (rawQuestions !== null && !Array.isArray(rawQuestions)) problem(questionFile, "questions.json must be a list.");
-    for (const [index, item] of (Array.isArray(rawQuestions) ? rawQuestions : []).entries()) {
-      const raw = item as Record<string, unknown>;
-      const where = `Question ${index + 1}`;
-      const id = text(raw.id, 60);
-      if (!/^[a-z][a-z0-9-]{0,59}$/.test(id)) problem(questionFile, `${where}: "id" is required (lowercase letters, numbers, hyphens).`);
-      else if (questionIds.has(id)) problem(questionFile, `${where}: id "${id}" is used twice.`);
-      questionIds.add(id);
-      const options = (Array.isArray(raw.options) ? raw.options : []).map((option) => ({
-        text: text((option as Record<string, unknown>).text, 500),
-        correct: (option as Record<string, unknown>).correct === true,
-      }));
-      if (options.length < 2 || options.some((option) => !option.text)) problem(questionFile, `${where} (${id}): needs at least two options, each with text.`);
-      if (options.filter((option) => option.correct).length !== 1) problem(questionFile, `${where} (${id}): needs exactly one correct option.`);
-      const question: PackageQuestion = {
-        id,
-        file: path.relative(CONTENT_ROOT, questionFile),
-        text: text(raw.question, 2000),
-        explanation: text(raw.explanation, 2000),
-        topic: text(raw.topic, 120),
-        difficulty: text(raw.difficulty, 40) || "Beginner",
-        lessonKey: text(raw.lesson, 40) || null,
-        objectives: list(Array.isArray(raw.objectives) ? (raw.objectives as string[]) : []),
-        options,
-      };
-      if (!question.text) problem(questionFile, `${where} (${id}): "question" is required.`);
-      if (!question.explanation) problem(questionFile, `${where} (${id}): "explanation" is required.`);
-      if (!question.topic) problem(questionFile, `${where} (${id}): "topic" is required.`);
-      if (!DIFFICULTIES.includes(question.difficulty)) problem(questionFile, `${where} (${id}): difficulty must be ${DIFFICULTIES.join(", ")}.`);
-      const domain = text(raw.domain, 10);
-      if (domain && question.objectives.some((code) => `${code.split(".")[0]}.0` !== domain)) {
-        problem(questionFile, `${where} (${id}): domain ${domain} doesn't match objectives ${question.objectives.join(", ")}.`);
-      }
-      checkObjectives(questionFile, question.objectives);
-      mod.questions.push(question);
-    }
+    await readQuestions(path.join(dir, "questions.json"), mod.questions);
     pkg.modules.push(mod);
   }
 
+  // exams
+  const examDir = path.join(root, "exams");
+  // exams/questions.json, or several files such as questions-1-network-fundamentals.json.
+  for (const fileName of await sortedEntries(examDir, "file", /^questions.*\.json$/)) {
+    await readQuestions(path.join(examDir, fileName), pkg.examQuestions);
+  }
+  const examFile = path.join(examDir, "exams.json");
+  let rawExams: unknown = null;
+  try {
+    rawExams = await readJson(examFile);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") problem(examFile, `Can't read exams.json: ${error instanceof Error ? error.message : error}`);
+  }
+  if (rawExams !== null && !Array.isArray(rawExams)) problem(examFile, "exams.json must be a list.");
+  const domainCodes = new Set(pkg.objectives.map((objective) => objective.code).filter((code) => /^\d+\.0$/.test(code)));
+  const poolByDomain = new Map<string, number>();
+  for (const question of [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions]) {
+    const domain = domainOf(question.objectives);
+    if (domain) poolByDomain.set(domain, (poolByDomain.get(domain) ?? 0) + 1);
+  }
+  const examKeys = new Set<string>();
+  for (const [index, item] of (Array.isArray(rawExams) ? rawExams : []).entries()) {
+    const raw = item as Record<string, unknown>;
+    const where = `Exam ${index + 1}`;
+    const key = text(raw.key, 40);
+    if (!KEY.test(key)) problem(examFile, `${where}: "key" is required (letters, numbers, ".", "-", "_").`);
+    else if (examKeys.has(key)) problem(examFile, `${where}: key "${key}" is used twice.`);
+    examKeys.add(key);
+    const title = text(raw.title, 150);
+    if (!title) problem(examFile, `${where}: "title" is required.`);
+    const whole = (value: unknown, min: number, max: number) => (Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : null);
+    const questionCount = whole(raw.questionCount, 1, 200);
+    if (questionCount === null) problem(examFile, `${where}: "questionCount" must be a whole number from 1 to 200.`);
+    const timeLimitMinutes = raw.timeLimitMinutes == null ? null : whole(raw.timeLimitMinutes, 1, 300);
+    if (raw.timeLimitMinutes != null && timeLimitMinutes === null) problem(examFile, `${where}: "timeLimitMinutes" must be a whole number from 1 to 300.`);
+    const passingScore = whole(raw.passingScore, 1, 100);
+    if (passingScore === null) problem(examFile, `${where}: "passingScore" must be a whole number from 1 to 100.`);
+    const weights: Record<string, number> = {};
+    const rawWeights = raw.domains && typeof raw.domains === "object" && !Array.isArray(raw.domains) ? (raw.domains as Record<string, unknown>) : {};
+    for (const [code, weight] of Object.entries(rawWeights)) {
+      if (!domainCodes.has(code)) problem(examFile, `${where}: "${code}" isn't an exam domain in course.json (domains look like "1.0").`);
+      else if (typeof weight !== "number" || !(weight > 0)) problem(examFile, `${where}: the share for ${code} must be a number above 0.`);
+      else weights[code] = weight;
+    }
+    if (!Object.keys(weights).length) problem(examFile, `${where}: "domains" must list at least one exam domain and its share, e.g. { "1.0": 20 }.`);
+    const pool = Object.keys(weights).reduce((sum, code) => sum + (poolByDomain.get(code) ?? 0), 0);
+    if (questionCount && pool < questionCount) problem(examFile, `${where}: only ${pool} questions are available in its domains, fewer than the ${questionCount} it asks for.`, undefined, "warning");
+    if (questionCount && passingScore && title && KEY.test(key)) {
+      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights });
+    }
+  }
+
   // Questions may only point at lessons in this package.
-  for (const mod of pkg.modules) {
-    for (const question of mod.questions) {
-      if (question.lessonKey && !lessonKeys.has(question.lessonKey)) {
-        problems.push({ file: question.file, level: "error", message: `Question "${question.id}" refers to lesson "${question.lessonKey}", which isn't in this course.` });
-      }
+  for (const question of [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions]) {
+    if (question.lessonKey && !lessonKeys.has(question.lessonKey)) {
+      problems.push({ file: question.file, level: "error", message: `Question "${question.id}" refers to lesson "${question.lessonKey}", which isn't in this course.` });
     }
   }
   return pkg;
