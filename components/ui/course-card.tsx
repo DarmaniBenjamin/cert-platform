@@ -32,7 +32,7 @@ export function CourseCard({ name, fullName, category, level, description, href 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
         {counts.length > 0 && <span className="font-mono text-xs text-muted">{counts.join(" · ")}</span>}
         <Link href={href} className="font-medium text-emerald-700 transition hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300">
-          Open the course outline →
+          Open the course outline <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1">→</span>
         </Link>
       </div>
     </article>

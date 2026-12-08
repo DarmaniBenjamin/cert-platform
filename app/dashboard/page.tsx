@@ -80,8 +80,8 @@ export default async function DashboardPage() {
     <div className="space-y-12">
       <section className="grid gap-8 border-b border-border pb-10 lg:grid-cols-[1fr_20rem] lg:items-end">
         <div className="max-w-2xl">
-          <p className="kicker">{isNew ? "Your first day" : "Your study desk"}</p>
-          <h1 className="mt-4 text-4xl leading-tight sm:text-5xl">
+          <p className="rise rise-1 kicker">{isNew ? "Your first day" : "Your study desk"}</p>
+          <h1 className="rise rise-2 mt-4 text-4xl leading-tight sm:text-5xl">
             {isNew ? `Welcome to PassPath, ${firstName}.` : `Welcome back, ${firstName}.`}
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-7 text-muted">
@@ -107,7 +107,7 @@ export default async function DashboardPage() {
             <span className="font-display text-4xl">{percent}%</span>
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-sm bg-surface-secondary">
-            <div className="h-full bg-emerald-500" style={{ width: `${percent}%` }} />
+            <div className="grow-bar h-full bg-emerald-500" style={{ width: `${percent}%` }} />
           </div>
           <p className="mt-2 text-xs text-muted">
             {completedEnrolledLessons} of {totalLessons} lessons completed
@@ -152,7 +152,7 @@ export default async function DashboardPage() {
                     <p className="mt-1 text-sm text-muted">{course.fullName}</p>
                     <div className="mt-4 flex items-center gap-3">
                       <div className="h-1.5 flex-1 overflow-hidden rounded-sm bg-surface-secondary">
-                        <div className="h-full bg-emerald-500" style={{ width: `${coursePercent}%` }} />
+                        <div className="grow-bar h-full bg-emerald-500" style={{ width: `${coursePercent}%` }} />
                       </div>
                       <span className="shrink-0 font-mono text-xs text-muted">
                         {completedCount}/{count} · {coursePercent}%

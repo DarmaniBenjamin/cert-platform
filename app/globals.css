@@ -56,7 +56,7 @@
   --color-accent: var(--accent);
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-display: var(--font-serif), "Iowan Old Style", Charter, Georgia, serif;
+  --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   /* Tighter corners than Tailwind's defaults: cards read as paper, not bubbles. */
   --radius-xl: 0.625rem;
   --radius-2xl: 0.75rem;
@@ -86,15 +86,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: var(--foreground);
 }
 
-/* Headings use the serif; body text stays in the sans. */
+/* Headings: the same tech sans, tighter and a little heavier. */
 @layer base {
   h1, h2, .font-display {
-    font-family: var(--font-serif), "Iowan Old Style", "Charter", Georgia, serif;
-    font-optical-sizing: auto;
-    letter-spacing: -0.012em;
+    font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.025em;
   }
-  h1 { font-weight: 500; }
-  h2 { font-weight: 500; }
+  h1 { font-weight: 600; }
+  h2 { font-weight: 600; }
 }
 
 /* Small label above a heading: a short rule, then the words, in the code font. */
@@ -178,6 +177,46 @@ button, a { -webkit-tap-highlight-color: transparent; }
   to { opacity: 1; transform: scale(1); }
 }
 
+/* Motion: the landing intro rises in, the sample lab types itself out, bars fill. */
+.rise {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: rise .8s cubic-bezier(.2,.75,.25,1) forwards;
+}
+.rise-1 { animation-delay: .05s; }
+.rise-2 { animation-delay: .15s; }
+.rise-3 { animation-delay: .27s; }
+.rise-4 { animation-delay: .4s; }
+
+.type-line {
+  display: block;
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  animation: type-line .45s steps(28, end) forwards;
+}
+.pop-in {
+  opacity: 0;
+  transform: translateX(-6px);
+  animation: pop-in .35s ease-out forwards;
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: .55em;
+  height: 1.05em;
+  margin-left: .2em;
+  vertical-align: text-bottom;
+  background: #6ee7b7;
+  animation: caret 1s steps(1) infinite;
+}
+.grow-bar { transform-origin: left; animation: grow-bar 1s cubic-bezier(.2,.75,.25,1) both; }
+
+@keyframes rise { to { opacity: 1; transform: none; } }
+@keyframes type-line { 0% { opacity: 1; } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes pop-in { to { opacity: 1; transform: none; } }
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes grow-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
@@ -186,6 +225,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
     transition-duration: .01ms !important;
   }
   .scroll-reveal.is-waiting { opacity: 1; transform: none; }
+  .rise, .type-line, .pop-in { opacity: 1; transform: none; clip-path: none; }
 }
 
 

@@ -47,6 +47,24 @@ export default async function CoursePage({
     (total, module) => total + module.lessons.length, 0
   );
 
+  // Objectives come as a flat list (1.0, 1.1, 1.1.a, …). Group them into exam domains so the page stays short.
+  type Topic = { id: string; code: string; title: string; details: string[] };
+  const domains: { id: string; code: string; title: string; weight: string; topics: Topic[] }[] = [];
+  for (const objective of course.objectives) {
+    const parts = objective.code.split(".");
+    const domain = domains[domains.length - 1];
+    if (parts.length === 2 && parts[1] === "0") {
+      const weight = /(\d+\s*%)/.exec(objective.description ?? "")?.[1] ?? "";
+      domains.push({ id: objective.id, code: objective.code, title: objective.title, weight, topics: [] });
+    } else if (domain && parts.length >= 3 && domain.topics.length) {
+      domain.topics[domain.topics.length - 1].details.push(objective.title);
+    } else if (domain) {
+      domain.topics.push({ id: objective.id, code: objective.code, title: objective.title, details: [] });
+    } else {
+      domains.push({ id: objective.id, code: objective.code, title: objective.title, weight: "", topics: [] });
+    }
+  }
+
   return (
     <main className="min-h-screen bg-background text-foreground">
       <SiteHeader position="sticky" />
@@ -90,31 +108,40 @@ export default async function CoursePage({
       </section>
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[1fr_320px] lg:px-10">
         <div>
-          <p className="kicker">Course overview</p>
-          <h2 className="mt-4 text-3xl font-semibold tracking-tight">What you&apos;ll learn</h2>
-          <p className="mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-8 text-muted">{course.description}</p>
-
-          {course.objectives.length > 0 && (
-            <div className="mt-12">
-              <p className="kicker">Certification objectives</p>
-              <h3 className="mt-4 text-2xl font-semibold tracking-tight">What this certification covers</h3>
-              <p className="mt-3 text-sm leading-7 text-muted">
-                Review the official exam objectives covered by this certification.
-              </p>
-              <ol className="mt-6 border-t border-foreground/80">
-                {course.objectives.map((objective) => (
-                  <li key={objective.id} className="grid grid-cols-[3.5rem_1fr] gap-x-3 border-b border-border py-5">
-                    <p className="font-mono text-sm text-emerald-700 dark:text-emerald-400">{objective.code}</p>
-                    <div>
-                      <h4 className="font-semibold">{objective.title}</h4>
-                      {objective.description && (
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted">{objective.description}</p>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
+          <p className="kicker">Exam topics</p>
+          <h2 className="mt-4 text-3xl">What the exam covers</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-muted">
+            The official exam domains. Open one to see its topics; every topic is taught in the modules below.
+          </p>
+          {domains.length > 0 ? (
+            <div className="mt-6 border-t border-foreground/80">
+              {domains.map((domain) => (
+                <details key={domain.id} className="group border-b border-border">
+                  <summary className="grid cursor-pointer list-none grid-cols-[3rem_1fr_auto] items-center gap-x-3 py-4 [&::-webkit-details-marker]:hidden">
+                    <span className="font-mono text-sm text-emerald-700 dark:text-emerald-400">{domain.code}</span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{domain.title}</span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {domain.weight ? `${domain.weight} of the exam · ` : ""}
+                        {domain.topics.length} topic{domain.topics.length === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                    <span aria-hidden className="font-mono text-lg text-emerald-600 transition group-open:rotate-45 dark:text-emerald-400">+</span>
+                  </summary>
+                  <ol className="space-y-3 pb-5 pl-[3.75rem]">
+                    {domain.topics.map((topic) => (
+                      <li key={topic.id} className="text-sm leading-6">
+                        <span className="mr-2 font-mono text-xs text-muted">{topic.code}</span>
+                        {topic.title}
+                        {topic.details.length > 0 && <span className="mt-0.5 block text-xs leading-5 text-muted">{topic.details.join(" · ")}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ))}
             </div>
+          ) : (
+            <p className="mt-6 max-w-3xl whitespace-pre-wrap text-sm leading-8 text-muted">{course.description}</p>
           )}
         </div>
         <aside className="h-fit border-l-2 border-emerald-500 pl-6">

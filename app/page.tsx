@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { CourseCard } from "@/components/ui/course-card";
 import { SiteHeader } from "@/components/ui/site-header";
 import { SiteFooter } from "@/components/ui/site-footer";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 
 /** How one lesson goes, start to finish. */
 const steps = [
@@ -68,47 +69,62 @@ async function PublishedCourses() {
 
   return (
     <div className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
-      {courses.map(({ modules, ...course }) => (
-        <CourseCard
-          key={course.slug}
-          {...course}
-          modules={modules.length}
-          lessons={modules.reduce((sum, module) => sum + module._count.lessons, 0)}
-          href={`/courses/${course.slug}`}
-        />
+      {courses.map(({ modules, ...course }, index) => (
+        <ScrollReveal key={course.slug} delay={(index % 2) * 120}>
+          <CourseCard
+            {...course}
+            modules={modules.length}
+            lessons={modules.reduce((sum, module) => sum + module._count.lessons, 0)}
+            href={`/courses/${course.slug}`}
+          />
+        </ScrollReveal>
       ))}
     </div>
   );
 }
 
-/** A real-looking lab session, so visitors see what "hands-on" means here. */
+/** The sample lab session typed out on the landing page: [prompt, typed text, style]. */
+const SESSION: [string, string, "cmd" | "log" | "ok" | "out"][] = [
+  ["R1#", "configure terminal", "cmd"],
+  ["R1(config)#", "interface g0/0", "cmd"],
+  ["R1(config-if)#", "ip address 10.0.12.1 255.255.255.252", "cmd"],
+  ["R1(config-if)#", "no shutdown", "cmd"],
+  ["", "%LINK-3-UPDOWN: Interface GigabitEthernet0/0, changed state to up", "log"],
+  ["R1(config-if)#", "end", "cmd"],
+  ["R1#", "ping 10.0.12.2", "cmd"],
+  ["", "!!!!!", "ok"],
+  ["", "Success rate is 100 percent (5/5)", "out"],
+];
+const LINE_GAP = 0.55; // seconds between lines
+
+/** A real-looking lab session, so visitors see what "hands-on" means here. It types itself out once. */
 function LabSnippet() {
+  const tasksAt = 0.9 + SESSION.length * LINE_GAP;
   return (
-    <figure className="relative min-w-0">
+    <figure className="rise rise-3 relative min-w-0">
       <div className="overflow-hidden rounded-lg border border-border bg-[#0b100e] text-[13px] leading-6 text-emerald-50/90 shadow-[6px_6px_0_0_rgba(16,185,129,0.25)]">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[11px] text-emerald-50/50">
           <span>Example lab · point-to-point link</span>
           <span>R1 console</span>
         </div>
         <pre className="overflow-x-auto px-4 py-3 font-mono">
-          <span className="text-emerald-50/50">R1#</span> configure terminal{"\n"}
-          <span className="text-emerald-50/50">R1(config)#</span> interface g0/0{"\n"}
-          <span className="text-emerald-50/50">R1(config-if)#</span> ip address 10.0.12.1 255.255.255.252{"\n"}
-          <span className="text-emerald-50/50">R1(config-if)#</span> no shutdown{"\n"}
-          <span className="text-emerald-50/40">%LINK-3-UPDOWN: Interface GigabitEthernet0/0, changed state to up</span>
-          {"\n"}
-          <span className="text-emerald-50/50">R1(config-if)#</span> end{"\n"}
-          <span className="text-emerald-50/50">R1#</span> ping 10.0.12.2{"\n"}
-          <span className="text-emerald-300">!!!!!</span>
-          {"\n"}Success rate is 100 percent (5/5)
+          {SESSION.map(([prompt, text, kind], index) => (
+            <span key={index} className="type-line whitespace-pre" style={{ animationDelay: `${0.9 + index * LINE_GAP}s` }}>
+              {prompt && <span className="text-emerald-50/50">{prompt} </span>}
+              <span className={kind === "log" ? "text-emerald-50/40" : kind === "ok" ? "text-emerald-300" : ""}>{text}</span>
+            </span>
+          ))}
+          <span className="type-line caret text-emerald-50/50" style={{ animationDelay: `${tasksAt}s` }}>
+            R1#
+          </span>
         </pre>
         <div className="space-y-1 border-t border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-[12px]">
-          <p className="text-emerald-300">✓ Task 1 · G0/0 addressed and up</p>
-          <p className="text-emerald-300">✓ Task 2 · R1 can reach R2</p>
-          <p className="text-emerald-50/50">○ Task 3 · Add a description to the link</p>
+          <p className="pop-in text-emerald-300" style={{ animationDelay: `${0.9 + 4 * LINE_GAP}s` }}>✓ Task 1 · G0/0 addressed and up</p>
+          <p className="pop-in text-emerald-300" style={{ animationDelay: `${tasksAt}s` }}>✓ Task 2 · R1 can reach R2</p>
+          <p className="pop-in text-emerald-50/50" style={{ animationDelay: `${tasksAt + 0.2}s` }}>○ Task 3 · Add a description to the link</p>
         </div>
       </div>
-      <figcaption className="mt-3 font-display text-sm italic text-muted">What a lab looks like: you type, the site checks.</figcaption>
+      <figcaption className="mt-3 text-sm text-muted">What a lab looks like: you type, the site checks.</figcaption>
     </figure>
   );
 }
@@ -122,15 +138,15 @@ export default function Home() {
       <section className="ruled border-b border-border [--margin:0px] lg:[--margin:3.5rem]">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20 lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-14 lg:pl-24">
           <div className="min-w-0">
-            <p className="kicker">CCNA 200-301 · more certifications on the way</p>
-            <h1 className="mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.2rem] xl:text-[3.5rem]">
+            <p className="rise rise-1 kicker">CCNA 200-301 · more certifications on the way</p>
+            <h1 className="rise rise-2 mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.2rem] xl:text-[3.5rem]">
               Learn networking by <span className="marker">typing the commands</span>, not watching someone else type them.
             </h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-muted">
+            <p className="rise rise-3 mt-6 max-w-xl text-[17px] leading-8 text-muted">
               PassPath is a study site for IT certifications. Each lesson ends in a lab where you configure routers and switches in a simulated
               Cisco CLI, and the site checks your work. When the topics stick, take a timed practice exam.
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <div className="rise rise-4 mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
               <Link
                 href="/register"
                 className="rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.35)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.35)]"
@@ -158,12 +174,14 @@ export default function Home() {
           </div>
           <ol className="border-t border-foreground/80">
             {steps.map((step, index) => (
-              <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-x-4 border-b border-border py-6 sm:grid-cols-[4.5rem_1fr] sm:py-7">
-                <span className="font-display text-3xl italic leading-none text-emerald-600 dark:text-emerald-400 sm:text-4xl">{index + 1}</span>
+              <li key={step.title} className="border-b border-border">
+                <ScrollReveal delay={index * 110} className="group grid grid-cols-[3rem_1fr] gap-x-4 py-6 transition-colors sm:grid-cols-[4.5rem_1fr] sm:py-7">
+                <span className="font-mono text-2xl font-medium leading-none text-emerald-600 dark:text-emerald-400 sm:text-3xl">{String(index + 1).padStart(2, "0")}</span>
                 <div>
                   <h3 className="text-lg font-semibold">{step.title}</h3>
                   <p className="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{step.text}</p>
                 </div>
+                </ScrollReveal>
               </li>
             ))}
           </ol>
@@ -193,7 +211,8 @@ export default function Home() {
       {/* A note from the person behind it. Edit the wording in app/page.tsx. */}
       <section id="about" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
         <p className="kicker">Why this exists</p>
-        <div className="mt-6 space-y-5 font-display text-xl leading-9 sm:text-[1.4rem] sm:leading-10">
+        <ScrollReveal>
+        <div className="mt-6 space-y-5 text-xl leading-9 sm:text-[1.35rem] sm:leading-10">
           <p>
             I set up and look after networks for businesses in Grenada, and I&apos;m working through the Cisco track myself. Most of the prep I tried was
             video after video. I&apos;d nod along, then freeze the first time I had to configure something from a blank prompt.
@@ -204,10 +223,11 @@ export default function Home() {
           </p>
         </div>
         <p className="mt-8 text-sm text-muted">
-          <span className="font-display text-lg italic text-foreground">Darmani Benjamin</span>
+          <span className="text-lg font-semibold text-foreground">Darmani Benjamin</span>
           <span className="mx-2">·</span>
           built PassPath
         </p>
+        </ScrollReveal>
       </section>
 
       {/* Questions */}
