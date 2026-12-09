@@ -417,15 +417,19 @@ export function routingTable(t: Topology, dev: Device, options: { noBgp?: boolea
     entries.push({ code: "S*", network: "0.0.0.0", prefix: 0, nextHop: ifc.dhcpGateway, distance: 254 });
   }
 
-  // OSPF routes (computed by the control plane) lose to connected and static routes.
+  // OSPF routes (AD 110) lose to connected and ordinary static routes, but beat a floating static route
+  // (one given an administrative distance above 110), which only takes over when OSPF loses the route.
   for (const route of dev.ospfRoutes ?? []) {
-    if (entries.some((entry) => entry.network === route.network && entry.prefix === route.prefix)) continue;
+    const existing = entries.find((entry) => entry.network === route.network && entry.prefix === route.prefix);
+    if (existing && existing.distance <= 110) continue;
     // A summary's discard route points at Null0 (packets for missing parts are dropped).
     if (route.iface === "Null0") {
+      if (existing) entries.splice(entries.indexOf(existing), 1);
       entries.push({ code: route.code as RouteEntry["code"], network: route.network, prefix: route.prefix, iface: "Null0", distance: 110, metric: route.metric });
       continue;
     }
     if (!ifaces.some((ifc) => ifc.name === route.iface && sameSubnet(ifc.ip, route.nextHop, ifc.mask))) continue;
+    if (existing) entries.splice(entries.indexOf(existing), 1);
     entries.push({ code: route.code as RouteEntry["code"], network: route.network, prefix: route.prefix, iface: route.iface, nextHop: route.nextHop, distance: 110, metric: route.metric });
   }
 

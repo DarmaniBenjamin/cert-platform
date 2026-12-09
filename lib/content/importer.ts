@@ -268,6 +268,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
   const bank = new Map<string, { all: string[]; created: string[] }>();
   /** Database question id → exam domain ("1.0"), for drawing mock exams. */
   const questionDomains = new Map<string, string>();
+  const questionDifficulty = new Map<string, string>();
   const banks = [
     ...pkg.modules
       .filter((mod) => !items.some((item) => item.kind === "module" && item.key === mod.key && item.action === "deleted"))
@@ -300,6 +301,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
       if (questionId) {
         moduleBank.all.push(questionId);
         if (domain) questionDomains.set(questionId, domain);
+        questionDifficulty.set(questionId, data.difficulty);
       }
       if (!apply || !courseId) continue;
       const lessonId = question.lessonKey ? (lessonIds.get(question.lessonKey) ?? null) : null;
@@ -315,6 +317,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
         moduleBank.all.push(created.id);
         moduleBank.created.push(created.id);
         if (domain) questionDomains.set(created.id, domain);
+        questionDifficulty.set(created.id, data.difficulty);
       } else if (action === "update" && questionId) {
         await db.question.update({ where: { id: questionId }, data: fields });
         await db.answerOption.deleteMany({ where: { questionId } });
@@ -376,13 +379,15 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
 
   // Mock exams draw from every bank in the course, limited to their domains.
   const everyQuestion = [...bank.values()];
-  const inDomains = (ids: string[], weights: Record<string, number>) => [...new Set(ids)].filter((id) => (questionDomains.get(id) ?? "") in weights);
+  // A hard exam ("difficulty": "Advanced") only takes questions of that difficulty.
+  const inDomains = (ids: string[], weights: Record<string, number>, difficulties: string[] | null = null) =>
+    [...new Set(ids)].filter((id) => (questionDomains.get(id) ?? "") in weights && (!difficulties || difficulties.includes(questionDifficulty.get(id) ?? "")));
   for (const exam of pkg.exams) {
     const record = records.get(keyOf("exam", exam.key));
     if (!record) {
       note({ kind: "exam", key: exam.key, label: exam.title, action: "create" });
       if (!apply || !courseId) continue;
-      const pool = inDomains(everyQuestion.flatMap((b) => b.all), exam.weights);
+      const pool = inDomains(everyQuestion.flatMap((b) => b.all), exam.weights, exam.difficulties);
       const created = await db.assessment.create({
         data: {
           title: exam.title,
@@ -415,8 +420,10 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
     }
     // New questions in its domains join the exam; questions you removed stay removed.
     const fresh = apply
-      ? inDomains(everyQuestion.flatMap((b) => b.created), exam.weights)
-      : [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions].filter((q) => !records.has(keyOf("question", q.id)) && (domainOf(q.objectives) ?? "") in exam.weights).map((q) => q.id);
+      ? inDomains(everyQuestion.flatMap((b) => b.created), exam.weights, exam.difficulties)
+      : [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions]
+          .filter((q) => !records.has(keyOf("question", q.id)) && (domainOf(q.objectives) ?? "") in exam.weights && (!exam.difficulties || exam.difficulties.includes(q.difficulty)))
+          .map((q) => q.id);
     // Exam labs come only from the package (there is nothing to edit them in the admin), so they always follow it.
     const labsJson = exam.labs.length ? JSON.stringify(exam.labs) : null;
     const labsChanged = (current.examLabs ?? null) !== labsJson || current.labCount !== exam.labCount;

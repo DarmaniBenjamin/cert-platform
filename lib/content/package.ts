@@ -68,6 +68,8 @@ export type PackageExam = {
   /** Exam labs (simulations) this exam can include, by id, and how many each sitting draws. */
   labs: string[];
   labCount: number;
+  /** Only questions of these difficulties (e.g. ["Advanced"] for a hard exam); null for all. */
+  difficulties: string[] | null;
 };
 
 export type CoursePackage = {
@@ -374,11 +376,7 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
   }
   if (rawExams !== null && !Array.isArray(rawExams)) problem(examFile, "exams.json must be a list.");
   const domainCodes = new Set(pkg.objectives.map((objective) => objective.code).filter((code) => /^\d+\.0$/.test(code)));
-  const poolByDomain = new Map<string, number>();
-  for (const question of [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions]) {
-    const domain = domainOf(question.objectives);
-    if (domain) poolByDomain.set(domain, (poolByDomain.get(domain) ?? 0) + 1);
-  }
+  const everyQuestion = [...pkg.modules.flatMap((mod) => mod.questions), ...pkg.examQuestions];
   const examKeys = new Set<string>();
   for (const [index, item] of (Array.isArray(rawExams) ? rawExams : []).entries()) {
     const raw = item as Record<string, unknown>;
@@ -404,8 +402,12 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
       else weights[code] = weight;
     }
     if (!Object.keys(weights).length) problem(examFile, `${where}: "domains" must list at least one exam domain and its share, e.g. { "1.0": 20 }.`);
-    const pool = Object.keys(weights).reduce((sum, code) => sum + (poolByDomain.get(code) ?? 0), 0);
-    if (questionCount && pool < questionCount) problem(examFile, `${where}: only ${pool} questions are available in its domains, fewer than the ${questionCount} it asks for.`, undefined, "warning");
+    // "difficulty": "Advanced" (or a list) limits the exam to questions of those difficulties.
+    const rawDifficulty = raw.difficulty == null ? null : Array.isArray(raw.difficulty) ? raw.difficulty : [raw.difficulty];
+    const difficulties = rawDifficulty ? rawDifficulty.filter((item): item is string => typeof item === "string" && DIFFICULTIES.includes(item)) : null;
+    if (rawDifficulty && (!difficulties?.length || difficulties.length !== rawDifficulty.length)) problem(examFile, `${where}: "difficulty" must be one or more of ${DIFFICULTIES.join(", ")}.`);
+    const pool = everyQuestion.filter((question) => (domainOf(question.objectives) ?? "") in weights && (!difficulties || difficulties.includes(question.difficulty))).length;
+    if (questionCount && pool < questionCount) problem(examFile, `${where}: only ${pool} questions are available in its domains${difficulties ? ` at ${difficulties.join("/")} difficulty` : ""}, fewer than the ${questionCount} it asks for.`, undefined, "warning");
     const labs: string[] = [];
     if (raw.labs != null && !Array.isArray(raw.labs)) problem(examFile, `${where}: "labs" must be a list of exam lab ids.`);
     for (const id of Array.isArray(raw.labs) ? raw.labs : []) {
@@ -418,7 +420,7 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     if (labCount === null) problem(examFile, `${where}: "labCount" must be a whole number from 0 to 10.`);
     else if (labCount > labs.length) problem(examFile, `${where}: "labCount" is ${labCount} but only ${labs.length} exam labs are listed.`);
     if (questionCount && passingScore && title && KEY.test(key) && labCount !== null) {
-      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights, labs, labCount: Math.min(labCount, labs.length) });
+      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights, labs, labCount: Math.min(labCount, labs.length), difficulties: difficulties?.length ? difficulties : null });
     }
   }
 

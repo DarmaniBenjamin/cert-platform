@@ -118,7 +118,21 @@ export function TopologyDiagram({ lab, className = "" }: { lab: Lab; className?:
   const pairCount = new Map<string, number>();
   const pairIndex = new Map<string, number>();
   const pairKey = (a: string, b: string) => [a, b].sort().join("|");
-  for (const link of lab.links) pairCount.set(pairKey(link.a.device, link.b.device), (pairCount.get(pairKey(link.a.device, link.b.device)) ?? 0) + 1);
+  // Each device's interfaces on that pair of devices, so parallel cables share one label per end ("G1/0/1,2").
+  const pairIfaces = new Map<string, Map<string, string[]>>();
+  for (const link of lab.links) {
+    const key = pairKey(link.a.device, link.b.device);
+    pairCount.set(key, (pairCount.get(key) ?? 0) + 1);
+    const ends = pairIfaces.get(key) ?? new Map<string, string[]>();
+    ends.set(link.a.device, [...(ends.get(link.a.device) ?? []), short(link.a.iface)]);
+    ends.set(link.b.device, [...(ends.get(link.b.device) ?? []), short(link.b.iface)]);
+    pairIfaces.set(key, ends);
+  }
+  const joined = (names: string[]) => {
+    const cut = names[0].lastIndexOf("/") + 1;
+    const stem = names[0].slice(0, cut);
+    return names.every((name) => name.startsWith(stem) && name.lastIndexOf("/") + 1 === cut) ? stem + names.map((name) => name.slice(cut)).join(",") : names.join(" ");
+  };
 
   return (
     <figure className={className}>
@@ -150,12 +164,19 @@ export function TopologyDiagram({ lab, className = "" }: { lab: Lab; className?:
           const t = Math.min(0.42, 62 / length);
           const pa = at(t);
           const pb = at(1 - t);
+          // Parallel cables: one combined label per end, on the middle of the bundle, drawn with the last cable.
+          const grouped = count > 1;
+          if (grouped && nth < count - 1) return <line key={index} x1={ax} y1={ay} x2={bx} y2={by} stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />;
+          // The last cable is offset by (ox, oy) from the centre line; its labels move back onto the centre.
+          const middle = (point: { x: number; y: number }) => (grouped ? { x: point.x - ox, y: point.y - oy } : point);
+          const labelA = grouped ? joined(pairIfaces.get(key)!.get(a.id)!) : short(link.a.iface);
+          const labelB = grouped ? joined(pairIfaces.get(key)!.get(b.id)!) : short(link.b.iface);
           return (
             <g key={index}>
               <line x1={ax} y1={ay} x2={bx} y2={by} stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />
               {[
-                [pa, short(link.a.iface)],
-                [pb, short(link.b.iface)],
+                [middle(pa), labelA],
+                [middle(pb), labelB],
               ].map(([point, label], end) => (
                 <g key={end}>
                   <rect

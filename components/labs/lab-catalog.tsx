@@ -21,6 +21,9 @@ function readCompleted() {
 
 const LEVELS = ["All", "CCNA", "CCNP"] as const;
 const TS = "Troubleshooting";
+const MASTER = "Master";
+/** Topics with their own section at the bottom, in this order. */
+const SECTIONED = [MASTER, TS];
 
 type CatalogProps = {
   completedIds?: string[];
@@ -35,8 +38,8 @@ type CatalogProps = {
 export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds }: CatalogProps) {
   const scope = labIds ? LABS.filter((lab) => labIds.includes(lab.id)) : LABS;
   const levels = LEVELS.filter((item) => item === "All" || scope.some((lab) => lab.level === item));
-  // Troubleshooting always comes last: it has its own section below the other labs.
-  const topics = ["All topics", ...Array.from(new Set(scope.map((lab) => lab.topic))).sort((a, b) => Number(a === TS) - Number(b === TS))];
+  // Master and Troubleshooting come last: they have their own sections below the other labs.
+  const topics = ["All topics", ...Array.from(new Set(scope.map((lab) => lab.topic))).sort((a, b) => SECTIONED.indexOf(a) - SECTIONED.indexOf(b))];
   const raw = useSyncExternalStore(subscribe, readCompleted, () => "[]");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("All");
   const [topic, setTopic] = useState("All topics");
@@ -51,7 +54,8 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds 
   const completed = completedIds ?? storedCompleted;
 
   const labs = scope.filter((lab) => (level === "All" || lab.level === level) && (topic === "All topics" || lab.topic === topic));
-  const buildLabs = labs.filter((lab) => lab.topic !== TS);
+  const buildLabs = labs.filter((lab) => !SECTIONED.includes(lab.topic));
+  const masterLabs = labs.filter((lab) => lab.topic === MASTER);
   const fixLabs = labs.filter((lab) => lab.topic === TS);
 
   const grid = (items: typeof labs) => (
@@ -66,7 +70,11 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds 
             className="group flex flex-col rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-0.5 hover:border-emerald-500/60 hover:shadow-lg"
           >
             <div className="flex items-center justify-between">
-              <span className={`text-[10px] font-semibold tracking-widest ${lab.topic === TS ? "text-amber-600 dark:text-amber-400" : "text-emerald-500"}`}>
+              <span
+                className={`text-[10px] font-semibold tracking-widest ${
+                  lab.topic === TS ? "text-amber-600 dark:text-amber-400" : lab.topic === MASTER ? "text-violet-600 dark:text-violet-400" : "text-emerald-500"
+                }`}
+              >
                 {lab.level} · {lab.topic.toUpperCase()}
               </span>
               {done ? (
@@ -132,8 +140,27 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds 
 
       {buildLabs.length > 0 && grid(buildLabs)}
 
-      {fixLabs.length > 0 && (
+      {masterLabs.length > 0 && (
         <section className={buildLabs.length ? "mt-14 border-t border-border pt-10" : ""}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-semibold tracking-widest text-violet-600 dark:text-violet-400">MASTER LABS</p>
+              <h2 className="mt-1 text-2xl font-semibold tracking-tight">Put it all together</h2>
+            </div>
+            <span className="text-xs text-muted">
+              {masterLabs.filter((lab) => completed.includes(lab.id)).length}/{masterLabs.length} completed
+            </span>
+          </div>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+            One network that uses every CCNA skill. Build it from blank devices, then fix the same network after a bad week of changes. Do these
+            last: they assume you&apos;ve done the labs above.
+          </p>
+          {grid(masterLabs)}
+        </section>
+      )}
+
+      {fixLabs.length > 0 && (
+        <section className={buildLabs.length || masterLabs.length ? "mt-14 border-t border-border pt-10" : ""}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[10px] font-semibold tracking-widest text-amber-600 dark:text-amber-400">TROUBLESHOOTING</p>

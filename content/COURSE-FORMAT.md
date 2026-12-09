@@ -191,5 +191,7 @@ question by putting it between ``` lines inside the question text.
   different domains where possible. Exam labs always follow the package on
   re-import; the first time an exam gets labs it also takes the package's
   `questionCount` and `timeLimitMinutes`.
-- New questions in an exam's domains join it on later imports. Exams are
-  imported as drafts like everything else.
+- `difficulty` (optional): `"Advanced"` (or a list such as `["Intermediate", "Advanced"]`)
+  limits a hard exam to questions of those difficulties.
+- New questions in an exam's domains (and difficulty) join it on later imports.
+  Exams are imported as drafts like everything else.

@@ -117,6 +117,7 @@ import {
   type Check,
 } from "./checks";
 import { TROUBLESHOOTING_LABS } from "./troubleshooting-labs";
+import { MASTER_LABS } from "./master-labs";
 
 export type LabDeviceSpec =
   | { id: string; label: string; model: ModelId; preset?: string[] }
@@ -134,7 +135,7 @@ export interface LabSpec {
   id: string;
   title: string;
   level: "CCNA" | "CCNP";
-  topic: "Switching" | "Routing" | "Services" | "Security" | "Fundamentals" | "Troubleshooting";
+  topic: "Switching" | "Routing" | "Services" | "Security" | "Fundamentals" | "Troubleshooting" | "Master";
   difficulty: "Easy" | "Medium" | "Hard";
   minutes: number;
   summary: string;
@@ -4544,4 +4545,4 @@ for (const lab of LABS) {
 }
 
 // Troubleshooting labs (their hints are in their own file).
-LABS.push(...TROUBLESHOOTING_LABS);
+LABS.push(...TROUBLESHOOTING_LABS, ...MASTER_LABS);

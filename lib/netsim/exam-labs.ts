@@ -39,6 +39,12 @@ import {
   trunk,
   vlanNamed,
   vtySshOnly,
+  dot1q,
+  ifaceIp,
+  ifaceUp,
+  ipRouting,
+  ipv6Addr,
+  reaches6,
 } from "./checks";
 
 /**
@@ -57,6 +63,7 @@ const pc = (id: string, label: string, ip: string, gateway: string, mask = "255.
 const dhcpPc = (id: string, label: string): LabDeviceSpec => ({ id, label, model: "pc", ip: "", mask: "", gateway: "", dhcp: true });
 
 const MASK24 = "255.255.255.0";
+const ROUTER_LINK = "255.255.255.252";
 
 export const EXAM_LABS: ExamLabSpec[] = [
   {
@@ -524,6 +531,363 @@ export const EXAM_LABS: ExamLabSpec[] = [
       ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
       ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
       ["srv", "FastEthernet0", "r1", "GigabitEthernet0/1"],
+    ],
+    start: "r1",
+  },
+
+  /* ---------------- Addressing (domain 1.0) ---------------- */
+  {
+    id: "exam-addressing",
+    domain: "1.0",
+    title: "Exam lab: subnet and address a router (IPv4 and IPv6)",
+    level: "CCNA",
+    topic: "Fundamentals",
+    difficulty: "Medium",
+    minutes: 12,
+    summary: "Work out the subnets from the host counts, address the router's interfaces with the first usable address, and add IPv6.",
+    scenario:
+      "You have 172.16.10.0/24 to share between three networks, allocated in this order from the start of the block, each as small as possible: LAN A (R1 Gi0/0) needs 100 hosts, LAN B (R1 Gi0/1) needs 50 hosts, and the link to R2 (R1 Gi0/2) is the last /30 in the block. R1 always takes the first usable address on each LAN; on the link, R1 takes the first usable and R2 already has the second. The PCs are already addressed. For IPv6, LAN A is 2001:db8:a::/64 and LAN B is 2001:db8:b::/64.",
+    flagWord: "exam_subnets",
+    tasks: [
+      {
+        title: "LAN A",
+        detail: "Address R1 Gi0/0 with the first usable address of LAN A's subnet and bring it up.",
+        check: all(ifaceIp("r1", "GigabitEthernet0/0", "172.16.10.1", "255.255.255.128"), ifaceUp("r1", "GigabitEthernet0/0")),
+      },
+      {
+        title: "LAN B",
+        detail: "Address R1 Gi0/1 with the first usable address of LAN B's subnet and bring it up.",
+        check: all(ifaceIp("r1", "GigabitEthernet0/1", "172.16.10.129", "255.255.255.192"), ifaceUp("r1", "GigabitEthernet0/1")),
+      },
+      {
+        title: "Link to R2",
+        detail: "Address R1 Gi0/2 on the last /30 of the block and bring it up. R1 must reach R2.",
+        check: all(ifaceIp("r1", "GigabitEthernet0/2", "172.16.10.253", "255.255.255.252"), reaches("pca", "172.16.10.254")),
+      },
+      {
+        title: "IPv6",
+        detail: "Enable IPv6 routing on R1. Give Gi0/0 2001:db8:a::1/64, and give Gi0/1 an address in 2001:db8:b::/64 built with EUI-64.",
+        check: all(ipv6Routing("r1"), ipv6Addr("r1", "GigabitEthernet0/0", "2001:db8:a::1", 64), ipv6Addr("r1", "GigabitEthernet0/1", "2001:db8:b::", 64, true)),
+      },
+      {
+        title: "Connectivity",
+        detail: "PC-A must reach PC-B over IPv4 (172.16.10.140) and over IPv6 (SLAAC).",
+        check: all(reaches("pca", "172.16.10.140"), reaches6("pca", "pcb")),
+      },
+    ],
+    devices: [
+      pc("pca", "PC-A", "172.16.10.10", "172.16.10.1", "255.255.255.128"),
+      pc("pcb", "PC-B", "172.16.10.140", "172.16.10.129", "255.255.255.192"),
+      { id: "r1", label: "R1", model: "2911", preset: ["hostname R1"] },
+      {
+        id: "r2",
+        label: "R2",
+        model: "2911",
+        preset: ["hostname R2", "interface gigabitethernet0/0", "ip address 172.16.10.254 255.255.255.252", "no shutdown", "exit", "ip route 172.16.10.0 255.255.255.0 172.16.10.253"],
+      },
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      { id: "s2", label: "S2", model: "2960", preset: ["hostname S2"] },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/2", "r2", "GigabitEthernet0/0"],
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["r1", "GigabitEthernet0/1", "s2", "GigabitEthernet0/1"],
+      ["pca", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pcb", "FastEthernet0", "s2", "FastEthernet0/1"],
+    ],
+    start: "r1",
+  },
+
+  /* ---------------- Hard: campus (domain 2.0) ---------------- */
+  {
+    id: "exam-hard-campus",
+    domain: "2.0",
+    title: "Exam lab (hard): campus switching with a Layer 3 core",
+    level: "CCNA",
+    topic: "Switching",
+    difficulty: "Hard",
+    minutes: 18,
+    summary: "Two access switches and a Layer 3 core: VLANs, an LACP bundle, trunks with a native VLAN, the root bridge, SVIs and port security.",
+    scenario:
+      "DSW1 is a Catalyst 3650 core. ASW1 connects to it with two links (ASW1 Gi0/1–2 to DSW1 Gi1/0/1–2) and ASW2 with one (ASW2 Gi0/1 to DSW1 Gi1/0/3). PC1 is on ASW1 Fa0/1 in VLAN 10 (192.168.10.10, gateway .1) and PC2 is on ASW2 Fa0/1 in VLAN 20 (192.168.20.10, gateway .1). VLAN 99 is the native VLAN on every trunk. Nothing is configured except the hostnames.",
+    flagWord: "exam_campus",
+    tasks: [
+      {
+        title: "VLANs",
+        detail: "On all three switches, create VLAN 10 (USERS), VLAN 20 (VOICE) and VLAN 99 (NATIVE). Make ASW1 Fa0/1 an access port in VLAN 10 and ASW2 Fa0/1 an access port in VLAN 20.",
+        check: all(
+          vlanNamed("dsw1", 10, "USERS"),
+          vlanNamed("dsw1", 20, "VOICE"),
+          vlanNamed("dsw1", 99, "NATIVE"),
+          vlanNamed("asw1", 10, "USERS"),
+          vlanNamed("asw2", 20, "VOICE"),
+          vlanNamed("asw1", 99, "NATIVE"),
+          vlanNamed("asw2", 99, "NATIVE"),
+          accessPort("asw1", "FastEthernet0/1", 10),
+          accessPort("asw2", "FastEthernet0/1", 20)
+        ),
+      },
+      {
+        title: "LACP bundle",
+        detail: "Bundle the two DSW1–ASW1 links into port-channel 1 with LACP (both links in the bundle).",
+        check: all(bundled("dsw1", 1, 2, "LACP"), bundled("asw1", 1, 2, "LACP")),
+      },
+      {
+        title: "Trunks",
+        detail: "Make Port-channel 1 (both ends) and the DSW1–ASW2 link (both ends) static 802.1Q trunks with native VLAN 99, allowing only VLANs 10, 20 and 99.",
+        check: all(
+          trunk("dsw1", "Port-channel1"),
+          trunk("asw1", "Port-channel1"),
+          trunk("dsw1", "GigabitEthernet1/0/3"),
+          trunk("asw2", "GigabitEthernet0/1"),
+          nativeVlan("dsw1", "Port-channel1", 99),
+          nativeVlan("asw1", "Port-channel1", 99),
+          nativeVlan("dsw1", "GigabitEthernet1/0/3", 99),
+          nativeVlan("asw2", "GigabitEthernet0/1", 99),
+          allowedExactly("dsw1", "Port-channel1", [10, 20, 99]),
+          allowedExactly("dsw1", "GigabitEthernet1/0/3", [10, 20, 99])
+        ),
+      },
+      {
+        title: "Root bridge",
+        detail: "Make DSW1 the root bridge for VLANs 10 and 20. Both access switches must agree.",
+        check: all(stpRootIs("asw1", 10, "dsw1"), stpRootIs("asw2", 20, "dsw1")),
+      },
+      {
+        title: "Inter-VLAN routing",
+        detail: "On DSW1, enable IP routing and create SVIs 192.168.10.1/24 (VLAN 10) and 192.168.20.1/24 (VLAN 20).",
+        check: all(ipRouting("dsw1"), ifaceIp("dsw1", "Vlan10", "192.168.10.1", MASK24), ifaceIp("dsw1", "Vlan20", "192.168.20.1", MASK24), ifaceUp("dsw1", "Vlan20")),
+      },
+      {
+        title: "Port security",
+        detail: "On ASW2 Fa0/1: port security with at most 1 MAC address, sticky, violation mode protect.",
+        check: portSecurity("asw2", "FastEthernet0/1", { max: 1, sticky: true, violation: "protect" }),
+      },
+      {
+        title: "Connectivity",
+        detail: "PC1 must reach PC2 (192.168.20.10).",
+        check: all(reaches("pc1", "192.168.20.10"), bundled("dsw1", 1, 2), accessPort("asw2", "FastEthernet0/1", 20)),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.10", "192.168.10.1"),
+      pc("pc2", "PC2", "192.168.20.10", "192.168.20.1"),
+      { id: "dsw1", label: "DSW1", model: "3650", preset: ["hostname DSW1"] },
+      { id: "asw1", label: "ASW1", model: "2960", preset: ["hostname ASW1"] },
+      { id: "asw2", label: "ASW2", model: "2960", preset: ["hostname ASW2"] },
+    ],
+    links: [
+      ["dsw1", "GigabitEthernet1/0/1", "asw1", "GigabitEthernet0/1"],
+      ["dsw1", "GigabitEthernet1/0/2", "asw1", "GigabitEthernet0/2"],
+      ["dsw1", "GigabitEthernet1/0/3", "asw2", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "asw1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "asw2", "FastEthernet0/1"],
+    ],
+    start: "dsw1",
+  },
+
+  /* ---------------- Hard: routing (domain 3.0) ---------------- */
+  {
+    id: "exam-hard-routing",
+    domain: "3.0",
+    title: "Exam lab (hard): OSPF with a backup path and IPv6 routes",
+    level: "CCNA",
+    topic: "Routing",
+    difficulty: "Hard",
+    minutes: 18,
+    summary: "OSPF on three routers with router IDs, point-to-point links, a passive LAN and a shared default route, plus a floating static backup and IPv6 static routes.",
+    scenario:
+      "R1 connects to R2 (R1 Gi0/1 10.0.12.1/30 – R2 Gi0/0 10.0.12.2) and to R3 (R1 Gi0/2 10.0.13.1/30 – R3 Gi0/0 10.0.13.2). R2 connects to R3 (R2 Gi0/1 10.0.23.1/30 – R3 Gi0/1 10.0.23.2). R1's LAN is 192.168.1.0/24 on Gi0/0 with PC1. R3 Gi0/2 (203.0.113.2/30) goes to the ISP (203.0.113.1), which hosts 8.8.8.8 and routes 192.168.0.0/16 and 10.0.0.0/8 back to R3. IPv6 runs on the R1–R2 link (2001:db8:12::1 and ::2) and on R1's LAN (2001:db8:1::1/64), and R2 has a loopback 2001:db8:22::22/128. All interfaces are addressed and up; nothing else is configured.",
+    flagWord: "exam_backbone",
+    tasks: [
+      {
+        title: "OSPF everywhere",
+        detail: "Run OSPF process 1 in area 0 on R1, R2 and R3 with router IDs 1.1.1.1, 2.2.2.2 and 3.3.3.3. Advertise every 10.0.x.x link and R1's LAN (not the ISP link). Every router must have two FULL neighbors.",
+        check: all(ospfRid("r1", "1.1.1.1"), ospfRid("r2", "2.2.2.2"), ospfRid("r3", "3.3.3.3"), ospfFull("r1", 2), ospfFull("r2", 2), ospfFull("r3", 2)),
+      },
+      {
+        title: "Tune the links",
+        detail: "Make R1's LAN interface passive, and set the OSPF network type to point-to-point on both ends of the R1–R3 link.",
+        check: all(ospfPassive("r1", "GigabitEthernet0/0"), ospfP2p("r1", "GigabitEthernet0/2"), ospfP2p("r3", "GigabitEthernet0/0"), ospfFull("r1", 2)),
+      },
+      {
+        title: "Share the default route",
+        detail: "Give R3 a default route to the ISP and advertise it into OSPF. R1 must learn it as O*E2.",
+        check: all(routeIs("r1", "0.0.0.0", 0, "O*E2"), staticRoute("r3", "0.0.0.0", "0.0.0.0", "203.0.113.1")),
+      },
+      {
+        title: "Floating static backup",
+        detail: "On R1, add a backup default route through R2 (10.0.12.2) with administrative distance 250, so it's only used if OSPF loses the default route.",
+        check: all(staticRoute("r1", "0.0.0.0", "0.0.0.0", "10.0.12.2", 250), routeIs("r1", "0.0.0.0", 0, "O*E2")),
+      },
+      {
+        title: "IPv6 static routes",
+        detail: "Enable IPv6 routing on R1 and R2. On R1, add a static route to 2001:db8:22::22/128 through 2001:db8:12::2; on R2, add a static route to 2001:db8:1::/64 through 2001:db8:12::1.",
+        check: all(ipv6Routing("r1"), ipv6Routing("r2"), ipv6Route("r1", "2001:db8:22::22", 128, "2001:db8:12::2"), ipv6Route("r2", "2001:db8:1::", 64, "2001:db8:12::1")),
+      },
+      {
+        title: "Connectivity",
+        detail: "PC1 must reach 8.8.8.8.",
+        check: reaches("pc1", "8.8.8.8"),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.1.10", "192.168.1.1"),
+      {
+        id: "r1",
+        label: "R1",
+        model: "2911",
+        preset: [
+          "hostname R1",
+          "interface gigabitethernet0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "ipv6 address 2001:db8:1::1/64",
+          "no shutdown",
+          "interface gigabitethernet0/1",
+          "ip address 10.0.12.1 255.255.255.252",
+          "ipv6 address 2001:db8:12::1/64",
+          "no shutdown",
+          "interface gigabitethernet0/2",
+          "ip address 10.0.13.1 255.255.255.252",
+          "no shutdown",
+        ],
+      },
+      {
+        id: "r2",
+        label: "R2",
+        model: "2911",
+        preset: [
+          "hostname R2",
+          "interface gigabitethernet0/0",
+          "ip address 10.0.12.2 255.255.255.252",
+          "ipv6 address 2001:db8:12::2/64",
+          "no shutdown",
+          "interface gigabitethernet0/1",
+          "ip address 10.0.23.1 255.255.255.252",
+          "no shutdown",
+          "interface loopback 0",
+          "ipv6 address 2001:db8:22::22/128",
+        ],
+      },
+      {
+        id: "r3",
+        label: "R3",
+        model: "2911",
+        preset: [
+          "hostname R3",
+          "interface gigabitethernet0/0",
+          "ip address 10.0.13.2 255.255.255.252",
+          "no shutdown",
+          "interface gigabitethernet0/1",
+          "ip address 10.0.23.2 255.255.255.252",
+          "no shutdown",
+          "interface gigabitethernet0/2",
+          "ip address 203.0.113.2 255.255.255.252",
+          "no shutdown",
+        ],
+      },
+      {
+        id: "isp",
+        label: "ISP",
+        model: "4331",
+        preset: [
+          "hostname ISP",
+          "interface gigabitethernet0/0/0",
+          "ip address 203.0.113.1 255.255.255.252",
+          "no shutdown",
+          "interface loopback 0",
+          "ip address 8.8.8.8 255.255.255.255",
+          "exit",
+          "ip route 192.168.0.0 255.255.0.0 203.0.113.2",
+          "ip route 10.0.0.0 255.0.0.0 203.0.113.2",
+        ],
+      },
+    ],
+    links: [
+      ["pc1", "FastEthernet0", "r1", "GigabitEthernet0/0"],
+      ["r1", "GigabitEthernet0/1", "r2", "GigabitEthernet0/0"],
+      ["r1", "GigabitEthernet0/2", "r3", "GigabitEthernet0/0"],
+      ["r2", "GigabitEthernet0/1", "r3", "GigabitEthernet0/1"],
+      ["r3", "GigabitEthernet0/2", "isp", "GigabitEthernet0/0/0"],
+    ],
+    start: "r1",
+  },
+
+  /* ---------------- Hard: edge services (domain 4.0) ---------------- */
+  {
+    id: "exam-hard-edge",
+    domain: "4.0",
+    title: "Exam lab (hard): branch edge with router-on-a-stick, DHCP and PAT",
+    level: "CCNA",
+    topic: "Services",
+    difficulty: "Hard",
+    minutes: 18,
+    summary: "One router does it all: routes two VLANs on subinterfaces, serves DHCP to both, translates both to the internet, syncs its clock and logs to a server.",
+    scenario:
+      "R1 Gi0/0 is a trunk to S1, which has PC1 on Fa0/1 (VLAN 10) and PC2 on Fa0/2 (VLAN 20); both PCs use DHCP. VLAN 10 is 192.168.10.0/24 and VLAN 20 is 192.168.20.0/24, with R1 as .1 in each. R1 Gi0/1 (203.0.113.2/30) goes to the ISP (203.0.113.1), which hosts 8.8.8.8 and is also an NTP server; the ISP only routes public addresses. The syslog server will be 192.168.10.50. Only the hostnames are configured.",
+    flagWord: "exam_edge",
+    tasks: [
+      {
+        title: "Switch side",
+        detail: "On S1, create VLANs 10 and 20, put Fa0/1 in VLAN 10 and Fa0/2 in VLAN 20, and make Gi0/1 a static trunk.",
+        check: all(accessPort("s1", "FastEthernet0/1", 10), accessPort("s1", "FastEthernet0/2", 20), trunk("s1", "GigabitEthernet0/1")),
+      },
+      {
+        title: "Router-on-a-stick",
+        detail: "On R1, create subinterfaces Gi0/0.10 and Gi0/0.20 for VLANs 10 and 20 with addresses .1 in each subnet, and bring Gi0/0 up.",
+        check: all(
+          dot1q("r1", "GigabitEthernet0/0.10", 10),
+          dot1q("r1", "GigabitEthernet0/0.20", 20),
+          ifaceIp("r1", "GigabitEthernet0/0.10", "192.168.10.1", MASK24),
+          ifaceIp("r1", "GigabitEthernet0/0.20", "192.168.20.1", MASK24),
+          ifaceUp("r1", "GigabitEthernet0/0.20")
+        ),
+      },
+      {
+        title: "DHCP for both VLANs",
+        detail: "Create a DHCP pool for each VLAN (default router .1, DNS 8.8.8.8) and exclude .1 to .20 in each. Both PCs must lease an address (ipconfig /renew).",
+        check: all(
+          dhcpPool("r1", "192.168.10.0", "192.168.10.1"),
+          dhcpPool("r1", "192.168.20.0", "192.168.20.1"),
+          dhcpExcludes("r1", "192.168.10.20"),
+          dhcpExcludes("r1", "192.168.20.20"),
+          dhcpLeased("pc1", "192.168.10.0", MASK24),
+          dhcpLeased("pc2", "192.168.20.0", MASK24)
+        ),
+      },
+      {
+        title: "PAT",
+        detail: "Address Gi0/1 (203.0.113.2/30), add a default route to the ISP, and translate both VLANs to Gi0/1's address with NAT overload.",
+        check: all(ifaceIp("r1", "GigabitEthernet0/1", "203.0.113.2", ROUTER_LINK), natRole("r1", "GigabitEthernet0/1", "outside"), natRole("r1", "GigabitEthernet0/0.10", "inside"), natRole("r1", "GigabitEthernet0/0.20", "inside"), natOverload("r1")),
+      },
+      {
+        title: "NTP and syslog",
+        detail: "Make R1 an NTP client of 203.0.113.1 (its clock must be synchronised) and send its logs to 192.168.10.50.",
+        check: all(ntpSynced("r1"), loggingHost("r1", "192.168.10.50")),
+      },
+      {
+        title: "Connectivity",
+        detail: "Both PCs must reach 8.8.8.8.",
+        check: all(reaches("pc1", "8.8.8.8"), reaches("pc2", "8.8.8.8")),
+      },
+    ],
+    devices: [
+      dhcpPc("pc1", "PC1"),
+      dhcpPc("pc2", "PC2"),
+      { id: "r1", label: "R1", model: "2911", preset: ["hostname R1"] },
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      {
+        id: "isp",
+        label: "ISP",
+        model: "4331",
+        preset: ["hostname ISP", "interface gigabitethernet0/0/0", "ip address 203.0.113.1 255.255.255.252", "no shutdown", "interface loopback 0", "ip address 8.8.8.8 255.255.255.255", "exit", "ntp master 3"],
+      },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/1", "isp", "GigabitEthernet0/0/0"],
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
     ],
     start: "r1",
   },

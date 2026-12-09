@@ -15,11 +15,15 @@
       "6.0": 10
     },
     "labs": [
+      "exam-addressing",
       "exam-access-layer",
       "exam-etherchannel-stp",
+      "exam-hard-campus",
       "exam-ospf",
       "exam-static-routing",
+      "exam-hard-routing",
       "exam-ip-services",
+      "exam-hard-edge",
       "exam-device-security"
     ],
     "labCount": 3
@@ -40,25 +44,58 @@
       "6.0": 10
     },
     "labs": [
+      "exam-addressing",
       "exam-access-layer",
       "exam-etherchannel-stp",
+      "exam-hard-campus",
       "exam-ospf",
       "exam-static-routing",
+      "exam-hard-routing",
       "exam-ip-services",
+      "exam-hard-edge",
       "exam-device-security"
     ],
     "labCount": 1
   },
   {
+    "key": "ccna-final-challenge",
+    "title": "CCNA Final Challenge (hard)",
+    "description": "The hardest exam on PassPath: 70 advanced questions (subnetting, show output to interpret, troubleshooting scenarios) and 4 hard labs from different exam topics, in 130 minutes, with a pass mark of 85%. If you pass this comfortably, you're ready for the real CCNA.",
+    "questionCount": 70,
+    "timeLimitMinutes": 130,
+    "passingScore": 85,
+    "domains": {
+      "1.0": 20,
+      "2.0": 20,
+      "3.0": 25,
+      "4.0": 10,
+      "5.0": 15,
+      "6.0": 10
+    },
+    "difficulty": "Advanced",
+    "labs": [
+      "exam-addressing",
+      "exam-hard-campus",
+      "exam-hard-routing",
+      "exam-hard-edge",
+      "exam-device-security"
+    ],
+    "labCount": 4
+  },
+  {
     "key": "topic-exam-1",
     "title": "Topic exam 1: Network Fundamentals",
-    "description": "25 timed questions on exam topic 1.0 Network Fundamentals only. Use it to check one area before a full exam.",
-    "questionCount": 25,
-    "timeLimitMinutes": 30,
+    "description": "22 timed questions on exam topic 1.0 Network Fundamentals only, plus one lab where you subnet and address a router. Use it to check one area before a full exam.",
+    "questionCount": 22,
+    "timeLimitMinutes": 35,
     "passingScore": 82,
     "domains": {
       "1.0": 1
-    }
+    },
+    "labs": [
+      "exam-addressing"
+    ],
+    "labCount": 1
   },
   {
     "key": "topic-exam-2",
@@ -72,7 +109,8 @@
     },
     "labs": [
       "exam-access-layer",
-      "exam-etherchannel-stp"
+      "exam-etherchannel-stp",
+      "exam-hard-campus"
     ],
     "labCount": 1
   },
@@ -88,7 +126,8 @@
     },
     "labs": [
       "exam-ospf",
-      "exam-static-routing"
+      "exam-static-routing",
+      "exam-hard-routing"
     ],
     "labCount": 1
   },
@@ -103,7 +142,8 @@
       "4.0": 1
     },
     "labs": [
-      "exam-ip-services"
+      "exam-ip-services",
+      "exam-hard-edge"
     ],
     "labCount": 1
   },

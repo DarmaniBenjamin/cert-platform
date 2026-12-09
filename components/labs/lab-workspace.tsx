@@ -15,7 +15,7 @@ const MONO = {
 
 export function LabWorkspace({ labId }: { labId: string }) {
   const spec = findLab(labId)!;
-  const troubleshooting = spec.topic === "Troubleshooting";
+  const troubleshooting = spec.topic === "Troubleshooting" || spec.id === "master-troubleshoot";
   const [lab, setLab] = useState(() => new Lab(spec));
   const [, setVersion] = useState(0);
   const [started, setStarted] = useState(false);
