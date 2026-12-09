@@ -18,6 +18,13 @@ export const STUDENT_PASSWORD_RULE = "Use 10 to 128 characters.";
 export const studentPasswordOk = (password: unknown): password is string =>
   typeof password === "string" && password.length >= 10 && password.length <= 128;
 
+/**
+ * The password hash of an invited account that hasn't chosen a password yet. It can never
+ * match a password (verifyPassword needs "salt:key"), so the account can't be signed in to
+ * until the invite link is used (or the password is reset).
+ */
+export const NO_PASSWORD_YET = "invited:";
+
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const derived = (await scrypt(password, salt, 64)) as Buffer;

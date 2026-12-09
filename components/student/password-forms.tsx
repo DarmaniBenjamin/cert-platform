@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormStatus, buttonClass, inputClass, useJsonForm } from "@/components/student/form-kit";
 import { Recaptcha } from "@/components/ui/recaptcha";
@@ -76,6 +77,46 @@ export function ResetPasswordForm({ token }: { token: string }) {
       </label>
       <FormStatus error={mismatch || error} message="" />
       <button disabled={busy} className={buttonClass}>{busy ? "Saving…" : "Set new password"}</button>
+    </form>
+  );
+}
+
+/** Accepting an invite: choose a password; the account is confirmed and signed in, then off to the dashboard. */
+export function AcceptInviteForm({ token }: { token: string }) {
+  const router = useRouter();
+  const [mismatch, setMismatch] = useState("");
+  // Signed in now (the server set the session cookie): open the dashboard.
+  const { busy, error, message, submit } = useJsonForm("/api/student/invite/accept", "POST", () => {
+    router.replace("/dashboard");
+    router.refresh();
+  });
+
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(event) => {
+        const form = new FormData(event.currentTarget);
+        const password = String(form.get("password") || "");
+        if (password !== String(form.get("confirm") || "")) {
+          event.preventDefault();
+          setMismatch("The two passwords don't match.");
+          return;
+        }
+        setMismatch("");
+        submit(event, { token, password });
+      }}
+    >
+      <label className="block text-sm">
+        Password
+        <input name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={inputClass} />
+        <span className="mt-1 block text-xs text-muted">Use at least 10 characters.</span>
+      </label>
+      <label className="block text-sm">
+        Type it again
+        <input name="confirm" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className={inputClass} />
+      </label>
+      <FormStatus error={mismatch || error} message={message} />
+      <button disabled={busy || !!message} className={buttonClass}>{busy ? "Saving…" : message ? "Opening your dashboard…" : "Set password and continue"}</button>
     </form>
   );
 }

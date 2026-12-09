@@ -12,13 +12,14 @@ import { clearAttempts } from "@/lib/rate-limit";
  * new link cancels any unused link of the same kind.
  */
 
-export type TokenPurpose = "reset" | "verify" | "verify-code" | "email-change";
+export type TokenPurpose = "reset" | "verify" | "verify-code" | "email-change" | "invite";
 
 const LIFETIME_MS: Record<TokenPurpose, number> = {
   reset: 60 * 60 * 1000,
   verify: 48 * 60 * 60 * 1000,
   "verify-code": 60 * 60 * 1000,
   "email-change": 60 * 60 * 1000,
+  invite: 7 * 24 * 60 * 60 * 1000,
 };
 
 /** Wrong codes allowed before the code stops working (a new one can be sent). */
@@ -93,6 +94,34 @@ export async function sendPasswordResetEmail(request: Request, student: Recipien
       footer: "If you didn't ask for this, you can ignore this email. Your password stays the same.",
     })
   );
+}
+
+/**
+ * Invite someone an admin added (a tester, for example): an email with the site's address and
+ * a link to choose a password. Choosing it also confirms the email address and signs them in.
+ * Returns an error message, or null when the email was sent.
+ */
+export async function sendInviteEmail(request: Request, student: Recipient, invitedBy: string) {
+  const base = await publicUrl(request);
+  if (!base) return "Set the site address in Admin → Settings → Email first: the invite link needs it.";
+  const token = await issue(student.id, "invite");
+  const firstName = student.name.trim().split(/\s+/)[0] || student.name;
+  const sent = await sendMail(
+    linkEmail({
+      to: student.email,
+      subject: `You're invited to try PassPath`,
+      greeting: `Hi ${firstName},`,
+      lines: [
+        `${invitedBy} invited you to test PassPath, a CCNA course with step-by-step lessons, hands-on CLI labs and practice exams.`,
+        `The site is at ${base}. An account is ready for you as ${student.email}: choose a password with the button below and you're in. Setting it also confirms your email address.`,
+        "The link works once and expires in 7 days.",
+      ],
+      button: "Set my password",
+      url: `${base}/accept-invite?token=${token}`,
+      footer: "If you weren't expecting this, you can ignore this email and no account will be used.",
+    })
+  );
+  return sent ? null : "The invite email couldn't be sent. Check Admin → Settings → Email, then send it again.";
 }
 
 /**

@@ -9,6 +9,8 @@ export type StudentRow = {
   email: string;
   registered: string;
   deactivatedAt: string | null;
+  /** Invited but hasn't chosen a password yet. */
+  invited: boolean;
   courses: string[];
   counts: { enrollments: number; lessons: number; lessonActivity: number; labs: number; attempts: number };
 };
@@ -79,6 +81,10 @@ export function StudentTable({ students, empty }: { students: StudentRow[]; empt
                   {student.deactivatedAt ? (
                     <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-400" title={`Deactivated ${student.deactivatedAt}`}>
                       Deactivated
+                    </span>
+                  ) : student.invited ? (
+                    <span className="rounded-md bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-600 dark:text-sky-400" title="Invited: hasn't set a password yet">
+                      Invite sent
                     </span>
                   ) : (
                     <span className="rounded-md bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">Active</span>

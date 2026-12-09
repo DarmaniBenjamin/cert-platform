@@ -3,6 +3,8 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { StudentTable, type StudentRow } from "@/components/admin/student-table";
+import { InviteTester } from "@/components/admin/invite-tester";
+import { NO_PASSWORD_YET } from "@/lib/student-auth";
 
 export const instant = false;
 
@@ -44,6 +46,7 @@ export default async function AdminStudentsPage({ searchParams }: Props) {
     email: student.email,
     registered: student.createdAt.toLocaleDateString(),
     deactivatedAt: student.deactivatedAt ? student.deactivatedAt.toLocaleDateString() : null,
+    invited: student.passwordHash === NO_PASSWORD_YET,
     courses: student.enrollments.map(({ course }) => course.name),
     counts: {
       enrollments: student._count.enrollments,
@@ -101,6 +104,8 @@ export default async function AdminStudentsPage({ searchParams }: Props) {
           </div>
         </section>
 
+        <InviteTester />
+
         <section className="mt-10 overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border px-6 py-5">
             <div>
@@ -142,7 +147,7 @@ export default async function AdminStudentsPage({ searchParams }: Props) {
         <section className="mt-10 rounded-2xl border border-border bg-surface">
           <div className="border-b border-border px-6 py-5">
             <h2 className="font-semibold">Recent student account changes</h2>
-            <p className="mt-1 text-xs text-muted">Audit log of deactivations, reactivations and deletions.</p>
+            <p className="mt-1 text-xs text-muted">Audit log of invites, deactivations, reactivations and deletions.</p>
           </div>
           {auditEntries.length === 0 ? (
             <p className="px-6 py-8 text-sm text-muted">No account changes yet.</p>
