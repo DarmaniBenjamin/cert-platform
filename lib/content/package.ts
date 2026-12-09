@@ -70,6 +70,8 @@ export type PackageExam = {
   labCount: number;
   /** Only questions of these difficulties (e.g. ["Advanced"] for a hard exam); null for all. */
   difficulties: string[] | null;
+  /** Only questions with these topics (e.g. a routing-decisions drill); null for all. */
+  topics: string[] | null;
 };
 
 export type CoursePackage = {
@@ -406,8 +408,17 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     const rawDifficulty = raw.difficulty == null ? null : Array.isArray(raw.difficulty) ? raw.difficulty : [raw.difficulty];
     const difficulties = rawDifficulty ? rawDifficulty.filter((item): item is string => typeof item === "string" && DIFFICULTIES.includes(item)) : null;
     if (rawDifficulty && (!difficulties?.length || difficulties.length !== rawDifficulty.length)) problem(examFile, `${where}: "difficulty" must be one or more of ${DIFFICULTIES.join(", ")}.`);
-    const pool = everyQuestion.filter((question) => (domainOf(question.objectives) ?? "") in weights && (!difficulties || difficulties.includes(question.difficulty))).length;
-    if (questionCount && pool < questionCount) problem(examFile, `${where}: only ${pool} questions are available in its domains${difficulties ? ` at ${difficulties.join("/")} difficulty` : ""}, fewer than the ${questionCount} it asks for.`, undefined, "warning");
+    // "topics": ["Longest prefix match", ...] limits the exam to questions with those topics.
+    const rawTopics = raw.topics == null ? null : Array.isArray(raw.topics) ? raw.topics : [raw.topics];
+    const topics = rawTopics ? rawTopics.filter((item): item is string => typeof item === "string" && item.trim() !== "").map((item) => item.trim()) : null;
+    if (rawTopics && (!topics?.length || topics.length !== rawTopics.length)) problem(examFile, `${where}: "topics" must be a list of question topics.`);
+    for (const topic of topics ?? []) {
+      if (!everyQuestion.some((question) => question.topic === topic)) problem(examFile, `${where}: no question has the topic "${topic}".`, undefined, "warning");
+    }
+    const pool = everyQuestion.filter(
+      (question) => (domainOf(question.objectives) ?? "") in weights && (!difficulties || difficulties.includes(question.difficulty)) && (!topics || topics.includes(question.topic))
+    ).length;
+    if (questionCount && pool < questionCount) problem(examFile, `${where}: only ${pool} questions are available in its domains${difficulties ? ` at ${difficulties.join("/")} difficulty` : ""}${topics ? " with its topics" : ""}, fewer than the ${questionCount} it asks for.`, undefined, "warning");
     const labs: string[] = [];
     if (raw.labs != null && !Array.isArray(raw.labs)) problem(examFile, `${where}: "labs" must be a list of exam lab ids.`);
     for (const id of Array.isArray(raw.labs) ? raw.labs : []) {
@@ -420,7 +431,7 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     if (labCount === null) problem(examFile, `${where}: "labCount" must be a whole number from 0 to 10.`);
     else if (labCount > labs.length) problem(examFile, `${where}: "labCount" is ${labCount} but only ${labs.length} exam labs are listed.`);
     if (questionCount && passingScore && title && KEY.test(key) && labCount !== null) {
-      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights, labs, labCount: Math.min(labCount, labs.length), difficulties: difficulties?.length ? difficulties : null });
+      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights, labs, labCount: Math.min(labCount, labs.length), difficulties: difficulties?.length ? difficulties : null, topics: topics?.length ? topics : null });
     }
   }
 

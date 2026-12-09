@@ -193,5 +193,7 @@ question by putting it between ``` lines inside the question text.
   `questionCount` and `timeLimitMinutes`.
 - `difficulty` (optional): `"Advanced"` (or a list such as `["Intermediate", "Advanced"]`)
   limits a hard exam to questions of those difficulties.
-- New questions in an exam's domains (and difficulty) join it on later imports.
+- `topics` (optional): a list of question topics, such as `["Longest prefix match", "Administrative distance"]`,
+  limits the exam to questions with those topics (a drill on one skill).
+- New questions in an exam's domains (and difficulty and topics) join it on later imports.
   Exams are imported as drafts like everything else.

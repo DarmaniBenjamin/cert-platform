@@ -83,6 +83,69 @@
     "labCount": 4
   },
   {
+    "key": "subnetting-drill",
+    "title": "Subnetting drill",
+    "description": "30 timed subnetting questions: subnet, broadcast and host ranges, masks for a number of hosts or subnets, which subnet a host is in, VLSM, summaries, wildcard masks and IPv6 prefixes. Plus one lab where you subnet and address a router. Aim for 85% inside the time: on the CCNA, subnetting has to be fast as well as right.",
+    "questionCount": 30,
+    "timeLimitMinutes": 40,
+    "passingScore": 85,
+    "domains": {
+      "1.0": 1
+    },
+    "topics": [
+      "Subnetting",
+      "IPv4 subnetting",
+      "VLSM",
+      "Route summarization",
+      "ACL wildcard",
+      "Default gateway",
+      "IPv6 addressing"
+    ],
+    "labs": [
+      "exam-addressing"
+    ],
+    "labCount": 1
+  },
+  {
+    "key": "routing-decisions",
+    "title": "Routing decisions drill",
+    "description": "30 questions on how a router picks a path: longest prefix match, administrative distance for the same prefix, metrics, equal-cost paths, floating static and default routes, summary routes and IPv6, mostly from real routing-table output. Plus one routing lab. Pass with 85% and routing questions on the CCNA won't catch you out.",
+    "questionCount": 30,
+    "timeLimitMinutes": 45,
+    "passingScore": 85,
+    "domains": {
+      "3.0": 1
+    },
+    "topics": [
+      "Longest prefix match",
+      "Administrative distance",
+      "Route selection",
+      "Routing table",
+      "Routing metrics",
+      "Equal-cost paths",
+      "OSPF cost",
+      "Static routes",
+      "Floating static route",
+      "Floating static",
+      "Default route",
+      "Gateway of last resort",
+      "No matching route",
+      "Summary routes",
+      "Exit interface",
+      "Next hop",
+      "Forwarding decision",
+      "Forwarding decisions",
+      "IPv6 routing",
+      "IPv6 static",
+      "IPv6 static routes"
+    ],
+    "labs": [
+      "exam-static-routing",
+      "exam-hard-routing"
+    ],
+    "labCount": 1
+  },
+  {
     "key": "topic-exam-1",
     "title": "Topic exam 1: Network Fundamentals",
     "description": "22 timed questions on exam topic 1.0 Network Fundamentals only, plus one lab where you subnet and address a router. Use it to check one area before a full exam.",
