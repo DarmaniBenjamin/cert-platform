@@ -66,12 +66,6 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
 
         <div className="flex shrink-0 items-center gap-3">
           {adminName && <span className="hidden text-xs text-muted 2xl:inline">{adminName}</span>}
-          <Link
-            href="/"
-            className="hidden text-xs font-medium text-muted underline-offset-4 transition hover:text-foreground hover:underline sm:block"
-          >
-            View website ↗
-          </Link>
           <button
             type="button"
             onClick={signOut}
@@ -84,7 +78,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
             name={adminName || "Admin"}
             subtitle="Administrator"
             showName={false}
-            links={[{ href: "/admin/settings", label: "Settings" }, { href: "/", label: "View website ↗" }]}
+            links={[{ href: "/admin/settings", label: "Settings" }]}
             onLogout={signOut}
           />
           <NavMenu
@@ -93,9 +87,6 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
             items={navigation.map((item) => ({ ...item, active: isActive(item.href) }))}
             footer={
               <>
-                <Link href="/" className="rounded-md border border-border px-4 py-2.5 text-sm font-medium text-muted transition hover:text-foreground">
-                  View website ↗
-                </Link>
                 <button
                   type="button"
                   onClick={signOut}

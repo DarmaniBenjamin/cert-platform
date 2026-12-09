@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Lab } from "@/lib/netsim/lab";
+import { buildFrames, type Frame } from "@/components/labs/terminal-playback";
 import { MODELS } from "@/lib/netsim/catalog";
 
 /** Phones and tablets: a touch screen with no physical keyboard keys like Tab and the arrows. */
@@ -60,11 +61,34 @@ export function LabConsole({
   const [typing, setTyping] = useState(false);
   // Bottom edge of the visible screen (above the on-screen keyboard), for the key bar.
   const [visibleBottom, setVisibleBottom] = useState<number | null>(null);
+  // Output still being "printed", like a real console: a ping shows its ! one at a time, and so on.
+  const [playback, setPlayback] = useState<{ device: string; base: number; frames: Frame[]; step: number } | null>(null);
 
   const current = lab.devices[active] ? active : lab.startDevice;
   const device = lab.device(current);
   const prompt = lab.prompt(current);
   const secret = lab.isSecret(current);
+  const playing = playback && playback.device === current ? playback : null;
+  const screen = playing ? [...device.screen.slice(0, playing.base), ...playing.frames[playing.step].lines] : device.screen;
+
+  // Show the next frame when its time comes; the prompt returns when the output is done.
+  useEffect(() => {
+    if (!playback) return;
+    const next = playback.frames[playback.step + 1];
+    if (!next) {
+      const done = setTimeout(() => setPlayback(null), 0);
+      return () => clearTimeout(done);
+    }
+    const timer = setTimeout(() => setPlayback((value) => (value ? { ...value, step: value.step + 1 } : value)), next.delay);
+    return () => clearTimeout(timer);
+  }, [playback]);
+
+  /** Ctrl+C or Ctrl+Shift+6 (the IOS escape sequence): stop waiting and show the rest now. */
+  function abort() {
+    if (!playback) return false;
+    setPlayback(null);
+    return true;
+  }
 
   useEffect(() => {
     const element = screenRef.current;
@@ -91,6 +115,7 @@ export function LabConsole({
   }, [touch, typing]);
 
   function switchDevice(id: string) {
+    setPlayback(null);
     setActive(id);
     setInput("");
     setHistoryIndex(-1);
@@ -98,7 +123,16 @@ export function LabConsole({
   }
 
   function run() {
+    if (playing) return; // like a real console, a new command waits until the output is done
+    const before = device.screen.length;
+    const command = input;
     lab.submit(current, input);
+    const after = lab.device(current).screen;
+    // Only when the command added to the screen (not after "clear" or a reload that replaced it).
+    if (!secret && after.length > before) {
+      const frames = buildFrames(command, after.slice(before));
+      if (frames.length > 1) setPlayback({ device: current, base: before, frames, step: 0 });
+    }
     if (input.trim() && !secret) {
       setHistories((previous) => ({ ...previous, [current]: [...(previous[current] ?? []), input] }));
     }
@@ -156,6 +190,11 @@ export function LabConsole({
       return;
     }
 
+    if (playing && (event.key === "?" || event.key === "Tab")) {
+      event.preventDefault();
+      return;
+    }
+
     if (event.key === "?") {
       if (help()) event.preventDefault();
       return;
@@ -175,7 +214,14 @@ export function LabConsole({
 
     if (event.ctrlKey && (event.key === "c" || event.key === "C") && !window.getSelection()?.toString()) {
       event.preventDefault();
-      setInput("");
+      if (!abort()) setInput("");
+      return;
+    }
+
+    // Ctrl+Shift+6: the Cisco escape sequence that stops a ping or traceroute.
+    if (event.ctrlKey && event.shiftKey && (event.key === "^" || event.key === "6" || event.code === "Digit6")) {
+      event.preventDefault();
+      abort();
       return;
     }
 
@@ -198,7 +244,9 @@ export function LabConsole({
     } else if (id === "up") historyUp();
     else if (id === "down") historyDown();
     else if (id === "ctrl-z") endConfig();
-    else if (id === "ctrl-c") setInput("");
+    else if (id === "ctrl-c") {
+      if (!abort()) setInput("");
+    }
     else insert(id);
   }
 
@@ -282,13 +330,13 @@ export function LabConsole({
             if (!window.getSelection()?.toString()) inputRef.current?.focus();
           }}
         >
-          {device.screen.map((line, index) => (
+          {screen.map((line, index) => (
             <div key={index} className="min-h-5 whitespace-pre-wrap break-all">
               {line}
             </div>
           ))}
 
-          <div className="flex min-h-5 items-center">
+          <div className={`flex min-h-5 items-center ${playing ? "opacity-0" : ""}`}>
             <span className="whitespace-pre text-emerald-300">{prompt}</span>
             <input
               ref={inputRef}
@@ -339,7 +387,13 @@ export function LabConsole({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#111a17] px-5 py-3">
         <span className="text-[10px] text-white/40">
-          {touch ? "Tab, ?, history and Ctrl keys are in the bar above your keyboard" : "Enter: run · ?: help · Tab: complete · ↑/↓: history · Ctrl+Z: end"}
+          {playing
+            ? touch
+              ? "Output still printing: tap ^C to stop waiting"
+              : "Output still printing: Ctrl+C or Ctrl+Shift+6 to stop waiting"
+            : touch
+              ? "Tab, ?, history and Ctrl keys are in the bar above your keyboard"
+              : "Enter: run · ?: help · Tab: complete · ↑/↓: history · Ctrl+Z: end"}
         </span>
         <div className="flex flex-wrap gap-2">
           <Link
@@ -351,6 +405,7 @@ export function LabConsole({
           <button
             type="button"
             onClick={() => {
+              setPlayback(null);
               lab.clearScreen(current);
               onChange();
               inputRef.current?.focus();
@@ -362,6 +417,7 @@ export function LabConsole({
           <button
             type="button"
             onClick={() => {
+              setPlayback(null);
               setHistories({});
               setInput("");
               onReset();

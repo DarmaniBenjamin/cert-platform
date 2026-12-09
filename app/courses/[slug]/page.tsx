@@ -9,6 +9,21 @@ import { SiteFooter } from "@/components/ui/site-footer";
 
 export const instant = false;
 
+/** The course's title and description in search results and link previews (its image is opengraph-image.tsx). */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  await io();
+  const course = await prisma.course.findUnique({ where: { slug }, select: { fullName: true, description: true, isPublished: true } });
+  if (!course?.isPublished) return { title: "Course not found" };
+  const description = course.description.length > 200 ? `${course.description.slice(0, 197).trimEnd()}…` : course.description;
+  return {
+    title: course.fullName,
+    description,
+    openGraph: { type: "website", siteName: "PassPath", locale: "en_US", title: `${course.fullName} | PassPath`, description, url: `/courses/${slug}` },
+    twitter: { card: "summary_large_image", title: `${course.fullName} | PassPath`, description },
+  };
+}
+
 export default async function CoursePage({
   params,
 }: {

@@ -18,14 +18,31 @@ const monoFont = JetBrains_Mono({
   weight: ["400", "500", "600"],
 });
 
+const description =
+  "Pass the CCNA by doing it: short lessons, real Cisco commands in your browser, troubleshooting labs and timed mock exams with labs.";
+
 export const metadata: Metadata = {
+  // Link previews need full addresses for their images: APP_URL is the site's public address (for example https://passpath.org).
+  metadataBase: new URL(process.env.APP_URL || "https://passpath.org"),
   title: {
-    default: "PassPath | IT Certification Training",
+    default: "PassPath | CCNA Training with Hands-On Labs",
     template: "%s | PassPath",
   },
-  description:
-    "Prepare for IT certifications through structured lessons, interactive networking labs, practice questions and mock exams.",
+  description,
   applicationName: "PassPath",
+  // The card shown when a link is shared (WhatsApp, iMessage, Facebook, LinkedIn, X). The image is app/opengraph-image.tsx.
+  openGraph: {
+    type: "website",
+    siteName: "PassPath",
+    locale: "en_US",
+    title: "PassPath | CCNA Training with Hands-On Labs",
+    description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PassPath | CCNA Training with Hands-On Labs",
+    description,
+  },
 };
 
 export default function RootLayout({
