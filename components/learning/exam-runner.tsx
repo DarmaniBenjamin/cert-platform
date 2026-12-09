@@ -267,7 +267,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         </Link>
         <p className="kicker mt-8">Mock exam</p>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">{meta.title}</h1>
-        {meta.description && <p className="mt-4 max-w-2xl text-[15px] leading-7 text-muted">{meta.description}</p>}
+        {meta.description && <p className="mt-4 max-w-2xl text-[0.9375rem] leading-7 text-muted">{meta.description}</p>}
 
         <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
           {[
@@ -396,14 +396,14 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                 return (
                   <article key={lab.labId} className="rounded-md border border-border bg-surface p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                      <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
                         Lab {labIndex + 1} · {domains[lab.domain] ?? lab.domain}
                       </p>
                       <span className={`text-xs font-semibold ${done === lab.tasks.length ? "text-emerald-600 dark:text-emerald-400" : done ? "text-amber-600 dark:text-amber-400" : "text-red-500"}`}>
                         {done}/{lab.tasks.length} tasks
                       </span>
                     </div>
-                    <h3 className="mt-2 text-[15px] font-semibold">{lab.title.replace(/^Exam lab: /, "")}</h3>
+                    <h3 className="mt-2 text-[0.9375rem] font-semibold">{lab.title.replace(/^Exam lab: /, "")}</h3>
                     <ul className="mt-3 divide-y divide-border">
                       {lab.tasks
                         .filter((task) => filter !== "wrong" || !task.passed)
@@ -451,7 +451,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             {shown.map((item) => (
               <article key={item.questionId} className="rounded-md border border-border bg-surface p-5">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                  <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
                     Question {result.results.indexOf(item) + 1}
                     {item.domain && ` · ${domains[item.domain] ?? item.domain}`}
                   </p>
@@ -459,7 +459,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                     {item.isCorrect ? "Correct" : item.selectedOptionText ? "Incorrect" : "Not answered"}
                   </span>
                 </div>
-                <QuestionText text={item.question} className="mt-3 text-[15px] font-medium leading-7" />
+                <QuestionText text={item.question} className="mt-3 text-[0.9375rem] font-medium leading-7" />
                 {!item.isCorrect && item.selectedOptionText && (
                   <p className="mt-3 text-sm text-red-500">
                     <span className="text-muted">Your answer:</span> {item.selectedOptionText}
@@ -666,7 +666,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                       role="radio"
                       aria-checked={selected}
                       onClick={() => choose(current.id, option.id)}
-                      className={`flex w-full items-start gap-4 rounded-md border p-4 text-left text-base leading-7 transition sm:text-[17px] ${
+                      className={`flex w-full items-start gap-4 rounded-md border p-4 text-left text-base leading-7 transition ${
                         selected ? "border-emerald-500 bg-emerald-500/10" : "border-border bg-surface hover:border-emerald-500/50"
                       }`}
                     >

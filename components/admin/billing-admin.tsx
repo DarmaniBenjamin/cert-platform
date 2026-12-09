@@ -138,7 +138,7 @@ export function BillingAdmin({
           ["Paid, last 30 days", formatMoney(revenue30)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-border bg-surface p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</p>
+            <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted">{label}</p>
             <p className="mt-2 text-2xl font-semibold">{value}</p>
           </div>
         ))}
@@ -322,7 +322,7 @@ export function BillingAdmin({
                   <span className="mt-1 block text-xs font-normal text-muted">0 means no discount. 20 means students pay for 9.6 of the 12 months.</span>
                 </label>
                 <div className="rounded-xl bg-surface-secondary p-4 text-sm">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">What students will see</p>
+                  <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted">What students will see</p>
                   <p className="mt-2 text-lg font-semibold">{formatMoney(yearlyCents)} a year</p>
                   <p className="mt-1 text-xs text-muted">
                     {formatMoney(Math.round(yearlyCents / 12))} a month · saves {formatMoney(Math.max(0, monthlyCents * 12 - yearlyCents))} compared with paying monthly
@@ -467,7 +467,7 @@ export function BillingAdmin({
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       <span className="truncate">{sub.name}</span>
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${status.tone}`}>{status.label}</span>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold ${status.tone}`}>{status.label}</span>
                     </p>
                     <p className="mt-1 break-all text-xs text-muted">{sub.email}</p>
                     <p className="mt-1 text-xs text-muted">

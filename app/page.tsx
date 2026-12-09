@@ -97,13 +97,16 @@ const SESSION: [string, string, "cmd" | "log" | "ok" | "out"][] = [
 ];
 const LINE_GAP = 0.55; // seconds between lines
 
-/** A real-looking lab session, so visitors see what "hands-on" means here. It types itself out once. */
+/**
+ * A real-looking lab session, so visitors see what "hands-on" means here. It types itself out once.
+ * Its console text stays a fixed 13px (not scaled up with the rest of the page) so the lines fit the box.
+ */
 function LabSnippet() {
   const tasksAt = 0.9 + SESSION.length * LINE_GAP;
   return (
     <figure className="rise rise-3 relative min-w-0">
       <div className="overflow-hidden rounded-lg border border-border bg-[#0b100e] text-[13px] leading-6 text-emerald-50/90 shadow-[6px_6px_0_0_rgba(16,185,129,0.25)]">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[11px] text-emerald-50/50">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[0.6875rem] text-emerald-50/50">
           <span>Example lab · point-to-point link</span>
           <span>R1 console</span>
         </div>
@@ -118,7 +121,7 @@ function LabSnippet() {
             R1#
           </span>
         </pre>
-        <div className="space-y-1 border-t border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-[12px]">
+        <div className="space-y-1 border-t border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-[0.75rem]">
           <p className="pop-in text-emerald-300" style={{ animationDelay: `${0.9 + 4 * LINE_GAP}s` }}>✓ Task 1 · G0/0 addressed and up</p>
           <p className="pop-in text-emerald-300" style={{ animationDelay: `${tasksAt}s` }}>✓ Task 2 · R1 can reach R2</p>
           <p className="pop-in text-emerald-50/50" style={{ animationDelay: `${tasksAt + 0.2}s` }}>○ Task 3 · Add a description to the link</p>
@@ -142,7 +145,7 @@ export default function Home() {
             <h1 className="rise rise-2 mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.2rem] xl:text-[3.5rem]">
               Learn networking by <span className="marker">typing the commands</span>, not watching someone else type them.
             </h1>
-            <p className="rise rise-3 mt-6 max-w-xl text-[17px] leading-8 text-muted">
+            <p className="rise rise-3 mt-6 max-w-xl text-[1.0625rem] leading-8 text-muted">
               PassPath is a study site for IT certifications. Each lesson ends in a lab where you configure routers and switches in a simulated
               Cisco CLI, and the site checks your work. When the topics stick, take a timed practice exam.
             </p>
@@ -184,7 +187,7 @@ export default function Home() {
                 <span className="font-mono text-2xl font-medium leading-none text-emerald-600 dark:text-emerald-400 sm:text-3xl">{String(index + 1).padStart(2, "0")}</span>
                 <div>
                   <h3 className="text-lg font-semibold">{step.title}</h3>
-                  <p className="mt-2 max-w-2xl text-[15px] leading-7 text-muted">{step.text}</p>
+                  <p className="mt-2 max-w-2xl text-[0.9375rem] leading-7 text-muted">{step.text}</p>
                 </div>
                 </ScrollReveal>
               </li>
@@ -246,13 +249,13 @@ export default function Home() {
             {questions.map((item, index) => (
               <ScrollReveal key={item.q} delay={index * 90}>
               <details className="group border-b border-border">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[1.0625rem] font-medium [&::-webkit-details-marker]:hidden">
                   {item.q}
                   <span aria-hidden className="font-mono text-lg text-emerald-600 transition group-open:rotate-45 dark:text-emerald-400">
                     +
                   </span>
                 </summary>
-                <p className="max-w-2xl pb-6 text-[15px] leading-7 text-muted">{item.a}</p>
+                <p className="max-w-2xl pb-6 text-[0.9375rem] leading-7 text-muted">{item.a}</p>
               </details>
               </ScrollReveal>
             ))}

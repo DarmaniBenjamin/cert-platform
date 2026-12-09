@@ -71,6 +71,12 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
+  /* Everything is sized in rem, so this scales all text (and spacing with it) a step up
+     from the browser's 16px for easier reading: 17px on phones, 18px from tablet width. */
+  font-size: 106.25%;
+}
+@media (min-width: 640px) {
+  html { font-size: 112.5%; }
 }
 
 body {

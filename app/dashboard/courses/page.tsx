@@ -33,7 +33,7 @@ export default async function StudentCoursesPage() {
     <div className="mx-auto max-w-6xl">
       <p className="rise rise-1 kicker">Courses</p>
       <h1 className="rise rise-2 mt-4 text-4xl sm:text-5xl">My courses</h1>
-      <p className="mt-3 text-[15px] text-muted">Every course you&apos;re enrolled in, with where you left off.</p>
+      <p className="mt-3 text-[0.9375rem] text-muted">Every course you&apos;re enrolled in, with where you left off.</p>
 
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         {courses.map((course) => {
@@ -46,7 +46,7 @@ export default async function StudentCoursesPage() {
               <div className="flex items-start gap-4">
                 <CourseIcon name={course.name} category={course.category} provider={course.provider} imageUrl={course.imageUrl} size={64} />
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                  <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
                     {course.category} <span className="mx-1 text-border">/</span> {course.level}
                   </p>
                   <h2 className="mt-1.5 text-2xl leading-tight">{course.name}</h2>

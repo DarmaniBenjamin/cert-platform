@@ -40,9 +40,9 @@ export async function ExamHub({ course, studentId, access }: { course: { id: str
 
   const best = (id: string, pass: number) => {
     const b = bestOf.get(id);
-    if (!b) return <span className="font-mono text-[11px] text-muted">not taken</span>;
+    if (!b) return <span className="font-mono text-[0.6875rem] text-muted">not taken</span>;
     return (
-      <span className={`font-mono text-[11px] ${b.score >= pass ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+      <span className={`font-mono text-[0.6875rem] ${b.score >= pass ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
         best {b.score}% · {b.tries} {b.tries === 1 ? "try" : "tries"}
       </span>
     );
@@ -67,7 +67,7 @@ export async function ExamHub({ course, studentId, access }: { course: { id: str
               href={href(main.id)}
               className="group relative overflow-hidden rounded-md border border-emerald-500/40 bg-emerald-500/[0.06] p-6 transition hover:border-emerald-500"
             >
-              <p className="font-mono text-[11px] uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+              <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
                 {count(main)} questions · {main.timeLimitMinutes ? `${main.timeLimitMinutes} min` : "untimed"} · pass {main.passingScore}%
               </p>
               <p className="mt-3 font-display text-2xl leading-tight">{main.title}</p>
@@ -81,7 +81,7 @@ export async function ExamHub({ course, studentId, access }: { course: { id: str
               {wide.map((a) => (
                 <Link key={a.id} href={href(a.id)} className="group flex flex-col justify-between rounded-md border border-border bg-surface p-5 transition hover:border-emerald-500/50">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                    <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
                       {count(a)} questions · {a.timeLimitMinutes ? `${a.timeLimitMinutes} min` : "untimed"}
                     </p>
                     <p className="mt-2 font-semibold">{a.title}</p>
@@ -122,7 +122,7 @@ export async function ExamHub({ course, studentId, access }: { course: { id: str
               <li key={a.id}>
                 <Link href={href(a.id)} className="group flex items-center gap-4 py-3 text-sm transition hover:bg-surface/60">
                   <span className="min-w-0 flex-1 truncate">{a.title.replace(/^Module (\d+) quiz:\s*/i, "$1 · ")}</span>
-                  <span className="hidden shrink-0 font-mono text-[11px] text-muted sm:inline">{count(a)} q</span>
+                  <span className="hidden shrink-0 font-mono text-[0.6875rem] text-muted sm:inline">{count(a)} q</span>
                   <span className="w-36 shrink-0 text-right">
                     {best(a.id, a.passingScore)}
                   </span>

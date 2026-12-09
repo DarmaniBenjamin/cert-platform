@@ -182,7 +182,7 @@ export default async function CoursePage({
                   <h3 className="font-semibold">
                     {module.title}
                     {billingOn && module.freeInTrial && (
-                      <span className="ml-2 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[10px] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
+                      <span className="ml-2 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[0.625rem] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
                         FREE TRIAL
                       </span>
                     )}

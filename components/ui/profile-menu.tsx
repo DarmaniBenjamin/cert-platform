@@ -76,7 +76,7 @@ export function ProfileMenu({
         {showName && (
           <span className="hidden min-w-0 text-right sm:block">
             <span className="block max-w-36 truncate text-sm font-semibold group-hover:text-emerald-500">{name}</span>
-            <span className="block text-[11px] text-muted">{subtitle}</span>
+            <span className="block text-[0.6875rem] text-muted">{subtitle}</span>
           </span>
         )}
         <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface font-display text-base font-semibold text-emerald-700 group-hover:border-emerald-500 dark:text-emerald-400">

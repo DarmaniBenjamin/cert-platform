@@ -117,7 +117,7 @@ export function NavMenu({
                     href={item.href}
                     aria-current={item.active ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center justify-between border-l-2 px-4 py-3.5 text-[15px] font-medium transition ${
+                    className={`flex items-center justify-between border-l-2 px-4 py-3.5 text-[0.9375rem] font-medium transition ${
                       item.active ? "border-emerald-500 bg-emerald-500/10 text-foreground" : "border-transparent text-foreground hover:bg-surface-secondary"
                     }`}
                   >

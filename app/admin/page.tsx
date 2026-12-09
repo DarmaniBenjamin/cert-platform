@@ -84,7 +84,7 @@ export default async function AdminDashboardPage() {
           <div className="max-w-2xl">
             <p className="kicker">Admin</p>
             <h1 className="mt-4 text-4xl sm:text-5xl">Overview</h1>
-            <p className="mt-3 text-[15px] leading-7 text-muted">
+            <p className="mt-3 text-[0.9375rem] leading-7 text-muted">
               {studentCount.toLocaleString()} students, {publishedCount.toLocaleString()} published course{publishedCount === 1 ? "" : "s"} and{" "}
               {enrollmentCount.toLocaleString()} enrolments so far.
             </p>
@@ -141,7 +141,7 @@ export default async function AdminDashboardPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate font-semibold">{course.name}</p>
-                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+                        <span className={`rounded-full px-2.5 py-1 text-[0.625rem] font-semibold ${
                           course.isPublished
                             ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                             : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
@@ -189,7 +189,7 @@ export default async function AdminDashboardPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{student.name}</p>
                       <p className="truncate text-xs text-muted">{student.email}</p>
-                      <p className="mt-1 text-[10px] text-muted">
+                      <p className="mt-1 text-[0.625rem] text-muted">
                         {student._count.enrollments} courses · {student._count.lessonProgress} lessons · {student._count.labProgress} labs
                       </p>
                     </div>

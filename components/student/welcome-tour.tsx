@@ -175,7 +175,7 @@ export function WelcomeTour({ autoStart }: { autoStart: boolean }) {
       )}
       {/* Clicking outside the card does nothing, so a stray click doesn't end the tour. */}
       <div key={index} className="pop-in fixed rounded-md border border-border bg-background p-5 shadow-2xl" style={cardStyle}>
-        <p className="font-mono text-[11px] uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+        <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
           {index + 1} of {STEPS.length}
         </p>
         <h2 id="tour-title" className="mt-2 text-lg font-semibold">

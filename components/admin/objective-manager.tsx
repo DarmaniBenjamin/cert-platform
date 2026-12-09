@@ -153,7 +153,7 @@ export function ObjectiveManager({
   );
   const coverage = (item: Objective) =>
     item._count ? (
-      <span className={`shrink-0 font-mono text-[11px] ${item._count.lessons ? "text-muted" : "text-amber-600 dark:text-amber-400"}`} title="Lessons · questions linked to this objective">
+      <span className={`shrink-0 font-mono text-[0.6875rem] ${item._count.lessons ? "text-muted" : "text-amber-600 dark:text-amber-400"}`} title="Lessons · questions linked to this objective">
         {item._count.lessons}L · {item._count.questions}Q
       </span>
     ) : null;
@@ -237,7 +237,7 @@ export function ObjectiveManager({
               <section key={group.key}>
                 <div className="group flex items-center gap-3 px-4 py-3">
                   <button type="button" onClick={toggle} aria-expanded={isOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                    <span className={`text-[10px] text-muted transition ${isOpen ? "rotate-90" : ""}`} aria-hidden>▶</span>
+                    <span className={`text-[0.625rem] text-muted transition ${isOpen ? "rotate-90" : ""}`} aria-hidden>▶</span>
                     {group.domain ? (
                       <>
                         <span className="w-10 shrink-0 font-mono text-sm font-semibold text-emerald-600 dark:text-emerald-400">{group.domain.code}</span>
@@ -249,7 +249,7 @@ export function ObjectiveManager({
                     ) : (
                       <span className="font-semibold">Other objectives</span>
                     )}
-                    <span className="shrink-0 font-mono text-[11px] text-muted">{group.children.length}</span>
+                    <span className="shrink-0 font-mono text-[0.6875rem] text-muted">{group.children.length}</span>
                   </button>
                   {group.domain && actions(group.domain, domainIndex)}
                 </div>

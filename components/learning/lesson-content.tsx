@@ -72,8 +72,8 @@ function Lines({ lines }: { lines: Inline[][] }) {
 export function Terminal({ text, label }: { text: string; label?: string }) {
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b1110]">
-      {label && <div className="border-b border-white/10 px-4 py-2 text-[10px] font-semibold tracking-widest text-white/40">{label.toUpperCase()}</div>}
-      <pre style={MONO} className="overflow-x-auto px-4 py-3 text-[13px] leading-6 text-emerald-100/90 sm:text-[14.5px]">
+      {label && <div className="border-b border-white/10 px-4 py-2 text-[0.625rem] font-semibold tracking-widest text-white/40">{label.toUpperCase()}</div>}
+      <pre style={MONO} className="overflow-x-auto px-4 py-3 text-[0.8125rem] leading-6 text-emerald-100/90 sm:text-[0.875rem]">
         {text.split("\n").map((line, index) => {
           const prompt = line.match(/^(\S+?[#>]\s?)(.*)$/);
           return (
@@ -248,7 +248,7 @@ export function TaskCard({ index, lab }: { index: number; lab: LessonLabView }) 
     <div className={`rounded-xl border p-4 transition ${done ? "border-emerald-500/50 bg-emerald-500/5" : "border-border bg-surface-secondary/30"}`}>
       <div className="flex gap-3">
         <span
-          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold ${
             done ? "bg-emerald-500 text-black" : "border border-border text-muted"
           }`}
           aria-label={done ? "Complete" : "Not complete"}
@@ -260,10 +260,10 @@ export function TaskCard({ index, lab }: { index: number; lab: LessonLabView }) 
             <p className={`text-sm font-semibold ${done ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
               Lab task {index + 1}: {task.title}
             </p>
-            {optional && <span className="rounded-md border border-border px-2 py-0.5 text-[10px] text-muted">Optional</span>}
+            {optional && <span className="rounded-md border border-border px-2 py-0.5 text-[0.625rem] text-muted">Optional</span>}
           </div>
           <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
-          <p className="mt-2 text-[11px] text-muted">
+          <p className="mt-2 text-[0.6875rem] text-muted">
             {done ? "Checked against your live network ✓" : lab.started ? "Not done yet — use the console on the right." : "Start the lab on the right to work on this task."}
           </p>
           {task.hint && (
@@ -278,7 +278,7 @@ export function TaskCard({ index, lab }: { index: number; lab: LessonLabView }) 
                 {open ? "Hide correction" : "Show correction"}
               </button>
               {open && (
-                <div style={MONO} className="mt-2 rounded-lg bg-[#0b1110] px-3 py-2.5 text-[11px] leading-5">
+                <div style={MONO} className="mt-2 rounded-lg bg-[#0b1110] px-3 py-2.5 text-[0.6875rem] leading-5">
                   {task.hint.map(([prompt, command], line) =>
                     prompt ? (
                       <div key={line} className="flex gap-1.5">
@@ -309,13 +309,13 @@ function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock
       return <h3 className="pt-2 text-lg font-semibold tracking-tight">{block.text}</h3>;
     case "paragraph":
       return (
-        <p className="text-sm leading-7 text-foreground/85 sm:text-[15px]">
+        <p className="text-sm leading-7 text-foreground/85 sm:text-[0.9375rem]">
           <Lines lines={block.lines} />
         </p>
       );
     case "list":
       return (
-        <ul className="list-disc space-y-1.5 pl-6 text-sm leading-7 text-foreground/85 sm:text-[15px]">
+        <ul className="list-disc space-y-1.5 pl-6 text-sm leading-7 text-foreground/85 sm:text-[0.9375rem]">
           {block.items.map((item, index) => (
             <li key={index}>
               <InlineText parts={item} />
@@ -437,7 +437,7 @@ export function LessonContent({
               />
               <span className="flex-1 text-sm font-semibold">{title}</span>
               {total > 0 && (
-                <span className="text-[11px] text-muted">
+                <span className="text-[0.6875rem] text-muted">
                   {done}/{total}
                 </span>
               )}

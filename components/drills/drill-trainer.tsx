@@ -103,11 +103,11 @@ export function DrillTrainer() {
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">{item.label}</p>
               {(best[item.id] ?? 0) >= MASTERY && (
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">MASTERED</span>
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[0.625rem] font-semibold text-emerald-600 dark:text-emerald-300">MASTERED</span>
               )}
             </div>
             <p className="mt-1 text-xs leading-5 text-muted">{item.blurb}</p>
-            <p className="mt-2 text-[11px] text-muted">Best streak: {best[item.id] ?? 0}</p>
+            <p className="mt-2 text-[0.6875rem] text-muted">Best streak: {best[item.id] ?? 0}</p>
           </button>
         ))}
         <p className="px-1 text-xs leading-5 text-muted">
@@ -135,7 +135,7 @@ export function DrillTrainer() {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[10px] font-semibold tracking-widest text-emerald-500">
+              <span className="text-[0.625rem] font-semibold tracking-widest text-emerald-500">
                 {question.topic === "ipv6" ? "IPV6" : "IPV4 SUBNETTING"} · {question.title.toUpperCase()}
               </span>
               <div className="flex gap-4 text-xs text-muted">

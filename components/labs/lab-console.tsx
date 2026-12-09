@@ -295,7 +295,7 @@ export function LabConsole({
           </div>
           <span className="text-xs font-medium text-white/70">PASSPATH DEVICE CONSOLE</span>
         </div>
-        <span className="text-[10px] tracking-wider text-emerald-400">SIMULATED LAB</span>
+        <span className="text-[0.625rem] tracking-wider text-emerald-400">SIMULATED LAB</span>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-white/10 bg-[#0e1714] px-5 py-3">
@@ -313,7 +313,7 @@ export function LabConsole({
             {lab.displayName(id)}
           </button>
         ))}
-        <span className="ml-auto self-center text-[10px] text-white/40">
+        <span className="ml-auto self-center text-[0.625rem] text-white/40">
           {device.kind === "pc" ? "Windows Command Prompt" : MODELS[device.ios!.modelId].label}
         </span>
       </div>
@@ -323,7 +323,7 @@ export function LabConsole({
           ref={screenRef}
           style={TERMINAL_FONT}
           aria-hidden={!started || !!overlay}
-          className={`h-[560px] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[13px] ${
+          className={`h-[560px] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[0.8125rem] ${
             started && !overlay ? "" : "pointer-events-none select-none blur-[3px]"
           }`}
           onClick={() => {
@@ -346,7 +346,7 @@ export function LabConsole({
               onFocus={() => setTyping(true)}
               onBlur={() => setTyping(false)}
               style={TERMINAL_FONT}
-              className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-xs outline-none ring-0 focus:ring-0 sm:text-[13px] ${
+              className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-xs outline-none ring-0 focus:ring-0 sm:text-[0.8125rem] ${
                 secret ? "text-transparent caret-emerald-300" : "text-white caret-emerald-300"
               }`}
               autoComplete="off"
@@ -364,12 +364,12 @@ export function LabConsole({
         {!started && (
           <div className="absolute inset-0 flex items-center justify-center bg-[#0b1110]/60 p-6">
             <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#111a17]/95 p-6 text-center shadow-2xl">
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-semibold tracking-widest text-emerald-300">
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[0.625rem] font-semibold tracking-widest text-emerald-300">
                 {lab.spec.level} LAB
               </span>
               <h3 className="mt-4 text-lg font-semibold text-white">{lab.spec.title}</h3>
               <p className="mt-2 text-xs leading-5 text-white/60">{lab.spec.summary}</p>
-              <p className="mt-3 text-[11px] text-white/40">
+              <p className="mt-3 text-[0.6875rem] text-white/40">
                 {lab.order.filter((id) => lab.device(id).kind !== "pc").length} network devices ·{" "}
                 {lab.order.filter((id) => lab.device(id).kind === "pc").length} PCs · {lab.spec.tasks.length} tasks
               </p>
@@ -386,7 +386,7 @@ export function LabConsole({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#111a17] px-5 py-3">
-        <span className="text-[10px] text-white/40">
+        <span className="text-[0.625rem] text-white/40">
           {playing
             ? touch
               ? "Output still printing: tap ^C to stop waiting"

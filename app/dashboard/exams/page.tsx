@@ -35,7 +35,7 @@ export default async function StudentExamsPage({ searchParams }: { searchParams:
           <CourseSwitcher courses={courses.map(({ id, name }) => ({ id, name }))} activeId={active?.id ?? null} />
         </div>
         <h1 className="rise rise-2 mt-3 text-4xl">Test yourself</h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
+        <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-muted">
           Mock exams are timed and weighted like the real exam; module quizzes are short and untimed. The daily review on your overview covers what you&apos;ve already finished.
         </p>
       </header>

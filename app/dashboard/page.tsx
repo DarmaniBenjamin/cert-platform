@@ -89,7 +89,7 @@ export default async function DashboardPage() {
           <h1 className="rise rise-2 mt-4 text-4xl leading-tight sm:text-5xl">
             {isNew ? `Welcome to PassPath, ${firstName}.` : `Welcome back, ${firstName}.`}
           </h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-7 text-muted">
+          <p className="mt-4 max-w-xl text-[0.9375rem] leading-7 text-muted">
             {isNew
               ? "Your account is ready. Start with the first lesson: it walks you through the topic, then you practise it in a lab."
               : "Pick up where you left off. One lesson and its lab is a good day's work."}
@@ -155,7 +155,7 @@ export default async function DashboardPage() {
                 <article key={course.id} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-4 border-b border-border py-6 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-x-6">
                   <CourseIcon name={course.name} category={course.category} provider={course.provider} imageUrl={course.imageUrl} size={60} />
                   <div className="min-w-0">
-                    <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+                    <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
                       {course.provider} <span className="mx-1 text-border">/</span> {course.level}
                     </p>
                     <h3 className="mt-2 font-display text-2xl leading-tight">{course.name}</h3>

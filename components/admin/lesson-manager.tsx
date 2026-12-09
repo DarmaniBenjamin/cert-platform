@@ -275,7 +275,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
             {view !== "preview" && draft.rich && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {SNIPPETS.map((snippet) => (
-                  <button key={snippet.label} type="button" onClick={() => insert(snippet.text)} className="rounded-lg border border-border px-2.5 py-1 text-[11px] hover:border-emerald-500/50 hover:text-primary">
+                  <button key={snippet.label} type="button" onClick={() => insert(snippet.text)} className="rounded-lg border border-border px-2.5 py-1 text-[0.6875rem] hover:border-emerald-500/50 hover:text-primary">
                     + {snippet.label}
                   </button>
                 ))}
@@ -283,7 +283,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
                   type="button"
                   disabled={uploading}
                   onClick={() => fileInput.current?.click()}
-                  className="rounded-lg border border-emerald-500/40 px-2.5 py-1 text-[11px] text-emerald-700 hover:bg-emerald-500/10 disabled:opacity-50 dark:text-emerald-300"
+                  className="rounded-lg border border-emerald-500/40 px-2.5 py-1 text-[0.6875rem] text-emerald-700 hover:bg-emerald-500/10 disabled:opacity-50 dark:text-emerald-300"
                 >
                   {uploading ? "Uploading…" : "+ Upload image"}
                 </button>
@@ -299,7 +299,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
                 />
                 {spec &&
                   spec.tasks.map((task, index) => (
-                    <button key={task.title} type="button" onClick={() => insert(`[task ${index + 1}]`)} className="rounded-lg border border-sky-500/40 px-2.5 py-1 text-[11px] text-sky-700 hover:bg-sky-500/10 dark:text-sky-300" title={task.title}>
+                    <button key={task.title} type="button" onClick={() => insert(`[task ${index + 1}]`)} className="rounded-lg border border-sky-500/40 px-2.5 py-1 text-[0.6875rem] text-sky-700 hover:bg-sky-500/10 dark:text-sky-300" title={task.title}>
                       + Task {index + 1}
                     </button>
                   ))}
@@ -379,7 +379,7 @@ export function LessonManager({ courseId, moduleId, initialLessons }: LessonMana
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-[11px] text-muted">Tasks not placed in the content with “+ Task N” are listed after the lesson. Unchecked tasks show as optional.</p>
+                  <p className="mt-2 text-[0.6875rem] text-muted">Tasks not placed in the content with “+ Task N” are listed after the lesson. Unchecked tasks show as optional.</p>
                 </div>
               </div>
             )}
@@ -489,7 +489,7 @@ function BlockList({ blocks, openBlock, onOpen, onChange }: { blocks: string[]; 
   if (!blocks.length) {
     return <p className="mt-3 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted">Add content with the buttons above, or switch to Text and type.</p>;
   }
-  const iconButton = "rounded-md border border-border px-2 py-1 text-[11px] text-muted transition hover:border-emerald-500/50 hover:text-foreground disabled:opacity-30";
+  const iconButton = "rounded-md border border-border px-2 py-1 text-[0.6875rem] text-muted transition hover:border-emerald-500/50 hover:text-foreground disabled:opacity-30";
   return (
     <ol className="mt-3 space-y-2">
       {blocks.map((block, index) => {
@@ -498,7 +498,7 @@ function BlockList({ blocks, openBlock, onOpen, onChange }: { blocks: string[]; 
         return (
           <li key={index} className={`rounded-xl border ${open ? "border-emerald-500/50" : "border-border"} bg-background`}>
             <div className="flex items-center gap-2 px-3 py-2">
-              <span className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${info.kind === "Section" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-surface-secondary text-muted"}`}>{info.kind}</span>
+              <span className={`shrink-0 rounded-md px-2 py-0.5 text-[0.625rem] font-semibold ${info.kind === "Section" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-surface-secondary text-muted"}`}>{info.kind}</span>
               <button type="button" onClick={() => onOpen(open ? null : index)} className="min-w-0 flex-1 truncate text-left text-xs">
                 {info.text || "(empty)"}
               </button>
@@ -586,7 +586,7 @@ function DraftPreview({ draft }: { draft: Draft }) {
             ))}
         </div>
       )}
-      <p className="text-center text-[11px] text-muted">Save, then use “Preview as student” to try the lab beside the lesson.</p>
+      <p className="text-center text-[0.6875rem] text-muted">Save, then use “Preview as student” to try the lab beside the lesson.</p>
     </div>
   );
 }

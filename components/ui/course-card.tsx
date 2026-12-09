@@ -16,7 +16,7 @@ export function CourseCard({ name, fullName, category, level, description, href 
   const counts = [modules ? `${modules} module${modules === 1 ? "" : "s"}` : "", lessons ? `${lessons} lesson${lessons === 1 ? "" : "s"}` : ""].filter(Boolean);
   return (
     <article className="group flex h-full flex-col border-t-2 border-foreground/80 pb-8 pt-5">
-      <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+      <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
         {category} <span className="mx-1 text-border">/</span> {level}
       </p>
 
@@ -27,7 +27,7 @@ export function CourseCard({ name, fullName, category, level, description, href 
       </h3>
       <p className="mt-1 text-sm text-muted">{fullName}</p>
 
-      <p className="mt-4 line-clamp-5 flex-1 text-[15px] leading-7 text-muted sm:line-clamp-none">{description}</p>
+      <p className="mt-4 line-clamp-5 flex-1 text-[0.9375rem] leading-7 text-muted sm:line-clamp-none">{description}</p>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
         {counts.length > 0 && <span className="font-mono text-xs text-muted">{counts.join(" · ")}</span>}

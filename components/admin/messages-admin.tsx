@@ -66,13 +66,13 @@ export function MessagesAdmin({ rows }: { rows: MessageRow[] }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${KIND_TONE[row.kind] ?? KIND_TONE.other}`}>{contactKindLabel(row.kind)}</span>
-                {row.status === "new" && <span className="rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">New</span>}
+                <span className={`rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold ${KIND_TONE[row.kind] ?? KIND_TONE.other}`}>{contactKindLabel(row.kind)}</span>
+                {row.status === "new" && <span className="rounded-md bg-emerald-500 px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-wider text-black">New</span>}
                 <span className="text-xs text-muted">{row.sent}</span>
               </div>
               <p className="mt-2 text-sm font-semibold">
                 {row.name} <span className="break-all font-normal text-muted">&lt;{row.email}&gt;</span>
-                {row.isStudent && <span className="ml-2 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">student</span>}
+                {row.isStudent && <span className="ml-2 text-[0.6875rem] font-medium text-emerald-600 dark:text-emerald-400">student</span>}
               </p>
               {row.page && (
                 <p className="mt-1 text-xs text-muted">
@@ -121,7 +121,7 @@ export function MessagesAdmin({ rows }: { rows: MessageRow[] }) {
             </div>
           </div>
           <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6">{row.message}</p>
-          {row.userAgent && <p className="mt-3 break-all text-[11px] text-muted/80">{row.userAgent}</p>}
+          {row.userAgent && <p className="mt-3 break-all text-[0.6875rem] text-muted/80">{row.userAgent}</p>}
         </article>
       ))}
     </div>

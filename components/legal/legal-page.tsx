@@ -33,7 +33,7 @@ export function LegalPage({ path, title, intro, children }: { path: string; titl
         <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-muted">Last updated {LEGAL.updated}</p>
         <p className="mt-6 text-base leading-7">{intro}</p>
-        <div className="legal mt-8 space-y-8 text-[15px] leading-7">{children}</div>
+        <div className="legal mt-8 space-y-8 text-[0.9375rem] leading-7">{children}</div>
         <p className="mt-12 rounded-2xl border border-border bg-surface px-5 py-4 text-sm leading-6 text-muted">
           Questions about this page? <Link href="/contact" className="font-semibold text-emerald-600 underline underline-offset-2 dark:text-emerald-400">Contact us</Link> and we&apos;ll reply by email.
         </p>

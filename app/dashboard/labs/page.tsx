@@ -30,7 +30,7 @@ export default async function StudentLabsPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <section className="border-b border-border bg-surface px-6 py-10">
-        <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[10px] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
+        <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[0.625rem] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
           HANDS-ON LABS
         </span>
 
@@ -54,7 +54,7 @@ export default async function StudentLabsPage() {
           className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 transition hover:border-emerald-500"
         >
           <div>
-            <p className="text-[10px] font-semibold tracking-widest text-emerald-500">
+            <p className="text-[0.625rem] font-semibold tracking-widest text-emerald-500">
               DRILLS
             </p>
             <p className="mt-1 text-base font-semibold">

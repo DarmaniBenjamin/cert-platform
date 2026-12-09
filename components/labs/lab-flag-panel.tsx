@@ -199,7 +199,7 @@ export function LabFlagPanel({
     <section className={`rounded-lg border bg-surface p-5 ${done ? "border-emerald-500/50" : "border-border"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg">Submit your flag</h2>
-        <span className="font-mono text-[11px] text-muted">{done ? "lab completed" : `${doneCount}/${taskCount} tasks`}</span>
+        <span className="font-mono text-[0.6875rem] text-muted">{done ? "lab completed" : `${doneCount}/${taskCount} tasks`}</span>
       </div>
       <p className="mt-1 text-xs leading-5 text-muted">
         {done
@@ -295,7 +295,7 @@ export function LabCompleteCard({ flag, title, where = "in â€œSubmit your flagâ€
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <p className="mt-4 text-[11px] leading-5 text-white/50">Paste it {where}.</p>
+      <p className="mt-4 text-[0.6875rem] leading-5 text-white/50">Paste it {where}.</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <button
           type="button"

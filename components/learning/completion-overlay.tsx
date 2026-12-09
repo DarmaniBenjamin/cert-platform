@@ -84,7 +84,7 @@ export function CompletionOverlay({
         >
           {kind === "course" ? "🏆" : "✓"}
         </span>
-        <p className="relative mt-6 text-[11px] font-semibold tracking-[0.22em] text-emerald-600 dark:text-emerald-400">{eyebrow}</p>
+        <p className="relative mt-6 text-[0.6875rem] font-semibold tracking-[0.22em] text-emerald-600 dark:text-emerald-400">{eyebrow}</p>
         <h2 id="completion-title" className="relative mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
           {title}
         </h2>
@@ -98,7 +98,7 @@ export function CompletionOverlay({
 
         {next && (
           <div className="relative mt-6 rounded-2xl border border-border bg-surface p-4 text-left">
-            <p className="text-[10px] font-semibold tracking-[0.18em] text-muted">
+            <p className="text-[0.625rem] font-semibold tracking-[0.18em] text-muted">
               UP NEXT{kind === "module" ? ` · MODULE ${String(next.moduleNumber).padStart(2, "0")}` : ""}
             </p>
             <p className="mt-1.5 text-sm font-semibold leading-6">

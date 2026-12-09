@@ -427,7 +427,7 @@ export function QuestionManager({
                     aria-expanded={isOpen}
                     className="flex w-full items-start gap-3 py-3 text-left transition hover:bg-surface/60"
                   >
-                    <span className={`mt-1 text-[10px] text-muted transition ${isOpen ? "rotate-90" : ""}`} aria-hidden>
+                    <span className={`mt-1 text-[0.625rem] text-muted transition ${isOpen ? "rotate-90" : ""}`} aria-hidden>
                       ▶
                     </span>
                     <span className="min-w-0 flex-1">
@@ -437,7 +437,7 @@ export function QuestionManager({
                       </span>
                     </span>
                     <span
-                      className={`shrink-0 rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
+                      className={`shrink-0 rounded px-2 py-0.5 font-mono text-[0.625rem] uppercase ${
                         question.difficulty === "Advanced"
                           ? "bg-red-500/10 text-red-600 dark:text-red-400"
                           : question.difficulty === "Intermediate"

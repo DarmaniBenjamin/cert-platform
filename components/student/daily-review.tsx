@@ -35,7 +35,7 @@ function localDay() {
 function Streak({ days }: { days: number }) {
   if (!days) return null;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 font-mono text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-400">
       <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
         <path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5.5C9.7 10 11 11 12 11c-1.5-3 0-6 0-9z" />
       </svg>
@@ -239,11 +239,11 @@ export function DailyReview() {
       </div>
 
       <div key={question.id + String(question.retry)} className="rise mt-5">
-        <p className="font-mono text-[11px] uppercase tracking-wide text-muted">
+        <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
           {question.retry ? <span className="text-amber-600 dark:text-amber-400">Second try · </span> : null}
           From: {question.lessonTitle}
         </p>
-        <QuestionText text={question.text} className="mt-2 text-[16px] font-medium leading-7" />
+        <QuestionText text={question.text} className="mt-2 text-[1rem] font-medium leading-7" />
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
           {question.options.map((option, i) => {
             const isPicked = feedback?.optionId === option.id;
@@ -263,7 +263,7 @@ export function DailyReview() {
                 onClick={() => answer(question, option.id)}
                 className={`flex items-start gap-3 rounded-md border bg-background p-3.5 text-left text-sm leading-6 transition ${tone}`}
               >
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border font-mono text-[11px] font-semibold ${feedback && isRight ? "border-emerald-500 bg-emerald-500 text-white" : feedback && isPicked ? "border-red-500 bg-red-500 text-white" : "border-border text-muted"}`}>
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border font-mono text-[0.6875rem] font-semibold ${feedback && isRight ? "border-emerald-500 bg-emerald-500 text-white" : feedback && isPicked ? "border-red-500 bg-red-500 text-white" : "border-border text-muted"}`}>
                   {LETTERS[i]}
                 </span>
                 <span>{option.text}</span>

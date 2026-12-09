@@ -344,7 +344,7 @@ export function BillingPanel({ view }: { view: BillingView }) {
                 >
                   <span className="flex items-center justify-between gap-2 text-sm font-semibold">
                     {label}
-                    {badge && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">{badge}</span>}
+                    {badge && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[0.6875rem] text-emerald-600 dark:text-emerald-400">{badge}</span>}
                   </span>
                   <span className="mt-1 block text-lg font-semibold">
                     {amount} <span className="text-xs font-normal text-muted">{unit}</span>
@@ -411,13 +411,13 @@ export function BillingPanel({ view }: { view: BillingView }) {
                 return (
                   <li key={saved.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5">
                     <span className="flex min-w-0 items-center gap-3">
-                      <span aria-hidden className="flex h-8 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-background text-[10px] font-bold uppercase tracking-wide text-muted">
+                      <span aria-hidden className="flex h-8 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-background text-[0.625rem] font-bold uppercase tracking-wide text-muted">
                         {saved.brand.slice(0, 4)}
                       </span>
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                           {saved.brand} ending {saved.last4}
-                          {saved.isDefault && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Default</span>}
+                          {saved.isDefault && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400">Default</span>}
                         </span>
                         <span className={`block text-xs ${expired ? "text-red-500" : "text-muted"}`}>
                           {expired ? "Expired" : "Expires"} {String(saved.expMonth).padStart(2, "0")}/{String(saved.expYear).slice(-2)}

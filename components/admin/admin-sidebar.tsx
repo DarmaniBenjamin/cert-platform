@@ -43,7 +43,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
           <Link href="/admin" aria-label="PassPath admin home" className="inline-flex shrink-0 text-xl sm:text-[1.4rem]">
             <Logo />
           </Link>
-          <span className="hidden font-mono text-[11px] text-muted sm:inline xl:hidden 2xl:inline">/ admin</span>
+          <span className="hidden font-mono text-[0.6875rem] text-muted sm:inline xl:hidden 2xl:inline">/ admin</span>
         </div>
 
         <nav aria-label="Admin navigation" className="hidden items-stretch gap-6 text-sm xl:flex 2xl:gap-7">

@@ -71,20 +71,20 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds 
           >
             <div className="flex items-center justify-between">
               <span
-                className={`text-[10px] font-semibold tracking-widest ${
+                className={`text-[0.625rem] font-semibold tracking-widest ${
                   lab.topic === TS ? "text-amber-600 dark:text-amber-400" : lab.topic === MASTER ? "text-violet-600 dark:text-violet-400" : "text-emerald-500"
                 }`}
               >
                 {lab.level} · {lab.topic.toUpperCase()}
               </span>
               {done ? (
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[0.625rem] font-semibold text-emerald-600 dark:text-emerald-300">
                   ✓ COMPLETED
                 </span>
               ) : locked ? (
-                <span className="text-[11px] text-muted" aria-label="Locked">🔒</span>
+                <span className="text-[0.6875rem] text-muted" aria-label="Locked">🔒</span>
               ) : freeIds.includes(lab.id) ? (
-                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[0.625rem] font-semibold text-emerald-600 dark:text-emerald-300">
                   FREE TRIAL
                 </span>
               ) : null}
@@ -144,7 +144,7 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds 
         <section className={buildLabs.length ? "mt-14 border-t border-border pt-10" : ""}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold tracking-widest text-violet-600 dark:text-violet-400">MASTER LABS</p>
+              <p className="text-[0.625rem] font-semibold tracking-widest text-violet-600 dark:text-violet-400">MASTER LABS</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">Put it all together</h2>
             </div>
             <span className="text-xs text-muted">
@@ -163,7 +163,7 @@ export function LabCatalog({ completedIds, openIds = null, freeIds = [], labIds 
         <section className={buildLabs.length || masterLabs.length ? "mt-14 border-t border-border pt-10" : ""}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold tracking-widest text-amber-600 dark:text-amber-400">TROUBLESHOOTING</p>
+              <p className="text-[0.625rem] font-semibold tracking-widest text-amber-600 dark:text-amber-400">TROUBLESHOOTING</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight">Find it and fix it</h2>
             </div>
             <span className="text-xs text-muted">

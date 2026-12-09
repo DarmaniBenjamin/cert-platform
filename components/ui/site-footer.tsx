@@ -24,7 +24,7 @@ export function SiteFooter({ tagline }: { tagline?: string }) {
           <span>© 2026 PassPath. All rights reserved.</span>
           <span>{tagline ?? "Made in Grenada."}</span>
         </div>
-        <p className="text-[11px] leading-5 text-muted/80">
+        <p className="text-[0.6875rem] leading-5 text-muted/80">
           PassPath is an independent training site and is not affiliated with or endorsed by Cisco. Cisco, CCNA and CCNP are trademarks of Cisco Systems, Inc.
         </p>
       </div>

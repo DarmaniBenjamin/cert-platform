@@ -46,7 +46,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
             </Link>
             <SoundToggle />
           </div>
-          <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-semibold tracking-widest">
+          <div className="mt-4 flex flex-wrap gap-2 text-[0.625rem] font-semibold tracking-widest">
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-600 dark:text-emerald-300">{spec.level}</span>
             <span className="rounded-md border border-border px-2.5 py-1 text-muted">{spec.topic.toUpperCase()}</span>
             <span className="rounded-md border border-border px-2.5 py-1 text-muted">{spec.difficulty.toUpperCase()}</span>
@@ -70,7 +70,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
             {spec.tasks.map((task, index) => (
               <li key={task.title} className="flex gap-3">
                 <span
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold ${
                     progress[index] ? "bg-emerald-500 text-black" : "border border-border text-muted"
                   }`}
                   aria-label={progress[index] ? "Complete" : "Not complete"}
@@ -91,7 +91,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
                           real exam nobody tells you what&apos;s wrong. Use these only as a guide when you&apos;re stuck.
                         </p>
                       )}
-                      <div style={MONO} className="mt-1.5 rounded-lg bg-[#0b1110] px-3 py-2.5 text-[11px] leading-5">
+                      <div style={MONO} className="mt-1.5 rounded-lg bg-[#0b1110] px-3 py-2.5 text-[0.6875rem] leading-5">
                         {task.hint.map(([prompt, command], line) =>
                           prompt ? (
                             <div key={line} className="flex gap-1.5">
@@ -116,7 +116,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
         <div className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="text-lg">Topology</h2>
           <TopologyDiagram lab={lab} className="mt-4 rounded-xl border border-border bg-background p-2" />
-          <div style={MONO} className="mt-4 space-y-2 text-[11px] leading-5 text-muted">
+          <div style={MONO} className="mt-4 space-y-2 text-[0.6875rem] leading-5 text-muted">
             {lab.cabling().map((cable, index) => (
               <p key={index}>
                 <span className="text-foreground">{cable.a}</span> {cable.aIf} ── {cable.bIf} <span className="text-foreground">{cable.b}</span>

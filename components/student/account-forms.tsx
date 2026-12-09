@@ -204,7 +204,7 @@ export function VerifyBanner({ email }: { email: string }) {
   return (
     <div id="confirm-email" className="scroll-mt-24 border-l-2 border-amber-500 py-1 pl-4 text-sm">
       <p className="font-medium">Confirm your email</p>
-      <p className="mt-1 min-w-0 text-[13px] leading-6 text-muted">
+      <p className="mt-1 min-w-0 text-[0.8125rem] leading-6 text-muted">
         We sent a 6-digit code to <span className="break-all text-foreground">{email}</span> so password resets and receipts reach you.
       </p>
       <form

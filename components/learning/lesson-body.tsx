@@ -250,7 +250,7 @@ function LabBrief({ lesson, lab, labState }: { lesson: LessonData; lab: LessonLa
 
   return (
     <div className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 sm:p-6">
-      <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold tracking-widest">
+      <div className="flex flex-wrap items-center gap-2 text-[0.625rem] font-semibold tracking-widest">
         <span className="rounded-md bg-emerald-500/15 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">HANDS-ON LAB</span>
         <span className="rounded-md border border-border px-2.5 py-1 text-muted">{spec.level}</span>
         <span className="rounded-md border border-border px-2.5 py-1 text-muted">~{spec.minutes} MIN</span>

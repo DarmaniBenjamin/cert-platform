@@ -28,7 +28,7 @@ export default async function CoursesPage() {
           <Link href="/" className="text-sm text-muted transition hover:text-emerald-500">← Back to home</Link>
           <p className="mt-8 kicker">Find your learning path</p>
           <h1 className="mt-4 text-4xl sm:text-5xl">Courses</h1>
-          <p className="mt-5 max-w-2xl text-[15px] leading-7 text-muted">
+          <p className="mt-5 max-w-2xl text-[0.9375rem] leading-7 text-muted">
             Each course follows the official exam topics, in order. Lessons are short and every one ends in a lab, with practice exams along the way.
           </p>
         </div>
