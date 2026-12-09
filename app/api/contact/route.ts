@@ -26,7 +26,10 @@ export async function POST(request: Request) {
   const name = text(body?.name, 100) || student?.name || "";
   const email = (text(body?.email, 200) || student?.email || "").toLowerCase();
   const message = text(body?.message, 5000);
-  const page = text(body?.page, 300).startsWith("/") ? text(body?.page, 300) : "";
+  // The page the message was sent from, shown as a link in the admin inbox: only paths on this
+  // site. "//other-site.com" and "/\other-site.com" also start with "/" but open another website.
+  const rawPage = text(body?.page, 300);
+  const page = /^\/(?![/\\])/.test(rawPage) ? rawPage : "";
 
   if (!name) return NextResponse.json({ error: "Please enter your name." }, { status: 400 });
   if (!EMAIL.test(email)) return NextResponse.json({ error: "Please enter your email address so we can reply." }, { status: 400 });

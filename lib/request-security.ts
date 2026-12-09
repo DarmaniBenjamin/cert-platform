@@ -43,7 +43,15 @@ export function isHttps(request: Request) {
   return (forwarded ?? new URL(request.url).protocol.replace(":", "")) === "https";
 }
 
-/** The visitor's IP address, for sign-in throttling. */
+/**
+ * The visitor's IP address, for rate limits and sign-in throttling.
+ *
+ * nginx (deploy/linode-setup.sh) adds the real address to the END of X-Forwarded-For
+ * ($proxy_add_x_forwarded_for). Anything before it was sent by the visitor and can be made up,
+ * so reading the first entry let anyone dodge every per-address limit by sending a fake
+ * X-Forwarded-For with each request. The last entry is the one our own proxy wrote.
+ */
 export function clientAddress(headers: Headers) {
-  return headers.get("x-forwarded-for")?.split(",")[0].trim() || headers.get("x-real-ip")?.trim() || "local";
+  const forwarded = headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()).filter(Boolean);
+  return forwarded?.[forwarded.length - 1] || headers.get("x-real-ip")?.trim() || "local";
 }

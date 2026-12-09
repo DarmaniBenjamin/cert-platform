@@ -77,9 +77,14 @@ export function MessagesAdmin({ rows }: { rows: MessageRow[] }) {
               {row.page && (
                 <p className="mt-1 text-xs text-muted">
                   From{" "}
-                  <Link href={row.page.split(" · ")[0]} className="break-all font-mono underline underline-offset-2" target="_blank">
-                    {row.page}
-                  </Link>
+                  {/* Only pages on this site become links (older messages were saved before the server checked this). */}
+                  {/^\/(?![/\\])/.test(row.page) ? (
+                    <Link href={row.page.split(" · ")[0]} className="break-all font-mono underline underline-offset-2" target="_blank" rel="noopener noreferrer">
+                      {row.page}
+                    </Link>
+                  ) : (
+                    <span className="break-all font-mono">{row.page}</span>
+                  )}
                 </p>
               )}
             </div>

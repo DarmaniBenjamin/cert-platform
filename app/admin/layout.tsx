@@ -11,7 +11,7 @@ function HeaderFallback() {
 }
 
 function PageFallback() {
-  return <p className="px-6 py-20 text-center text-sm text-muted">Loading workspace…</p>;
+  return <p className="px-6 py-20 text-center text-sm text-muted">Loading…</p>;
 }
 
 /** Nothing in the admin area renders until the session is confirmed in the database. */

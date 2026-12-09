@@ -45,3 +45,23 @@ export function minutesLeft(rules: Rule[]) {
   const until = Math.max(0, ...rules.map(({ key }) => hits.get(key)?.until ?? 0));
   return Math.max(1, Math.ceil((until - now) / 60000));
 }
+
+/**
+ * Count this request and say whether it goes over a limit, in one step. For endpoints
+ * that are limited on every call (not only on failures):
+ *
+ *   if (overLimit([{ key: `verify:${who}`, limit: 30, windowMs: 60_000 }])) return 429
+ */
+export function overLimit(rules: Rule[]) {
+  if (isLimited(rules)) return true;
+  countAttempt(rules);
+  return false;
+}
+
+/** The answer to send when overLimit() says no. */
+export function tooManyRequests(message = "Too many requests. Wait a minute and try again.") {
+  return new Response(JSON.stringify({ error: message }), {
+    status: 429,
+    headers: { "Content-Type": "application/json", "Retry-After": "60" },
+  });
+}

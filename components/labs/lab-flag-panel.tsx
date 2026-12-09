@@ -81,7 +81,8 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
           await fetch("/api/student/progress/lab", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ labId: spec.id }),
+            // The server checks the flag again before it records the lab as finished.
+            body: JSON.stringify({ labId: spec.id, flag: flagInput }),
           });
         }
         setFlagResult("correct");

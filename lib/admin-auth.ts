@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -67,10 +67,13 @@ export async function destroyAdminSession() {
   jar.delete(ADMIN_COOKIE);
 }
 
-/** For admin pages: the signed-in admin, or a redirect to the admin sign-in page. */
+/**
+ * For admin pages: the signed-in admin. Anyone else gets the normal "page not found" page,
+ * so the admin area doesn't reveal that it exists or where to sign in (admins use /admin-login).
+ */
 export async function requireAdminPage(): Promise<AdminUser> {
   const admin = await getAdmin();
-  if (!admin) redirect("/admin-login");
+  if (!admin) notFound();
   return admin;
 }
 
@@ -82,7 +85,8 @@ export async function requireAdminPage(): Promise<AdminUser> {
  */
 export async function adminGuard(): Promise<Response | null> {
   const admin = await getAdmin();
-  if (!admin) return NextResponse.json({ error: "Admin sign-in required." }, { status: 401 });
+  // "Not found" rather than "sign in required", so the admin API doesn't reveal that it exists.
+  if (!admin) return NextResponse.json({ error: "Not found. If you're an admin, sign in again at /admin-login." }, { status: 404 });
   const head = await headers();
   if (!isSameOrigin(head)) return NextResponse.json({ error: "Cross-site request blocked." }, { status: 403 });
   return null;
