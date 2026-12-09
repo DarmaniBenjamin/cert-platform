@@ -30,8 +30,8 @@ type FlagResult = "idle" | "checking" | "correct" | "wrong" | "error";
  * progress, exactly as before. Lessons pass false so a lesson's copy of a lab
  * never changes the student's standalone LabProgress.
  */
-export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean; onAccepted?: () => void } = {}) {
-  const { recordStandalone = true, onAccepted } = options;
+export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean; onAccepted?: () => void; onShowFlagBox?: () => void } = {}) {
+  const { recordStandalone = true, onAccepted, onShowFlagBox } = options;
   const [reveal, setReveal] = useState<Reveal>({ state: "locked" });
   const [flagInput, setFlagInput] = useState("");
   const [flagResult, setFlagResult] = useState<FlagResult>("idle");
@@ -111,14 +111,21 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
     setCardClosed(false);
   }
 
-  /** Close the card and put the cursor in the flag box (below the lab instructions). */
+  /**
+   * Close the card and put the cursor in the flag box. In a lesson the box is in the
+   * lesson's last section, so `onShowFlagBox` opens it first and this waits for it to appear.
+   */
   function goToFlagBox() {
     setCardClosed(true);
-    requestAnimationFrame(() => {
+    onShowFlagBox?.();
+    let tries = 0;
+    const focus = () => {
       const input = document.getElementById(FLAG_INPUT_ID) as HTMLInputElement | null;
+      if (!input && tries++ < 20) return void setTimeout(focus, 50);
       input?.scrollIntoView({ behavior: "smooth", block: "center" });
       input?.focus({ preventScroll: true });
-    });
+    };
+    requestAnimationFrame(focus);
   }
 
   const showCard = reveal.state === "revealed" && !cardClosed && flagResult !== "correct";
@@ -146,25 +153,46 @@ export type LabFlag = ReturnType<typeof useLabFlag>;
  * Plays a chime when the student's own commands complete a task. Progress that
  * appears right after the page opens is restored work, so it stays quiet.
  */
-function useTaskSounds(doneCount: number, taskCount: number) {
+export function useTaskSounds(doneCount: number, taskCount: number, enabled = true) {
   const previous = useRef(doneCount);
   const mountedAt = useRef<number | null>(null);
   useEffect(() => {
     mountedAt.current ??= Date.now();
     const settled = Date.now() - mountedAt.current > 2500;
-    if (settled && doneCount > previous.current) playSound(doneCount === taskCount ? "complete" : "task");
+    if (enabled && settled && doneCount > previous.current) playSound(doneCount === taskCount ? "complete" : "task");
     previous.current = doneCount;
-  }, [doneCount, taskCount]);
+  }, [doneCount, taskCount, enabled]);
 }
 
 /**
- * Where the student hands in the flag: at the bottom of the lab instructions.
+ * Where the student hands in the flag: at the bottom of the lab instructions, or in a
+ * lesson, at the end of the lesson in place of the "Complete lesson" button.
  * The flag itself is shown on the "lab complete" card over the terminal.
+ *
+ * In a lesson the task sounds are played by the lab pane instead (`sounds={false}`),
+ * because this box is only on the page while the lesson's last section is open.
+ * `onGetFlag` adds a button for a lab that already passes (work restored from an
+ * earlier visit), since the flag is otherwise only requested after a command.
  */
-export function LabFlagPanel({ flag, doneCount, taskCount }: { flag: LabFlag; doneCount: number; taskCount: number }) {
+export function LabFlagPanel({
+  flag,
+  doneCount,
+  taskCount,
+  lesson = false,
+  sounds = true,
+  onGetFlag,
+}: {
+  flag: LabFlag;
+  doneCount: number;
+  taskCount: number;
+  lesson?: boolean;
+  sounds?: boolean;
+  onGetFlag?: () => void;
+}) {
   const { reveal, flagInput, setFlagInput, flagResult, setFlagResult, copied, submitFlag, copyFlag } = flag;
-  useTaskSounds(doneCount, taskCount);
+  useTaskSounds(doneCount, taskCount, sounds);
   const done = flagResult === "correct";
+  const allPass = taskCount > 0 && doneCount === taskCount;
 
   return (
     <section className={`rounded-lg border bg-surface p-5 ${done ? "border-emerald-500/50" : "border-border"}`}>
@@ -174,11 +202,21 @@ export function LabFlagPanel({ flag, doneCount, taskCount }: { flag: LabFlag; do
       </div>
       <p className="mt-1 text-xs leading-5 text-muted">
         {done
-          ? "Flag accepted. This lab is marked as complete."
+          ? lesson
+            ? "Flag accepted. The lab and this lesson are complete."
+            : "Flag accepted. This lab is marked as complete."
           : reveal.state === "revealed"
-            ? "Every task passes. Paste the flag from the terminal here."
-            : "Finish every task and the terminal gives you a flag. Paste it here to complete the lab."}
+            ? `Every task passes. Paste the flag from the terminal here${lesson ? " to complete the lab and this lesson" : ""}.`
+            : lesson
+              ? "Finish every lab task and the terminal gives you a flag. Paste it here to complete the lab and this lesson."
+              : "Finish every task and the terminal gives you a flag. Paste it here to complete the lab."}
       </p>
+
+      {onGetFlag && allPass && reveal.state === "locked" && !done && (
+        <button type="button" onClick={onGetFlag} className="text-link mt-3 text-xs font-semibold">
+          Every task already passes: get my flag
+        </button>
+      )}
 
       {reveal.state === "revealed" && !done && (
         <p className="mt-3 flex items-center gap-2 text-xs">
@@ -234,7 +272,7 @@ export function LabFlagPanel({ flag, doneCount, taskCount }: { flag: LabFlag; do
 }
 
 /** Shown in the middle of the blurred terminal once every task passes, like the Start lab card. */
-export function LabCompleteCard({ flag, title }: { flag: LabFlag; title: string }) {
+export function LabCompleteCard({ flag, title, where = "in “Submit your flag” at the bottom of the lab instructions" }: { flag: LabFlag; title: string; where?: string }) {
   const { reveal, copied, copyFlag, goToFlagBox, closeCard } = flag;
   if (reveal.state !== "revealed") return null;
   return (
@@ -256,7 +294,7 @@ export function LabCompleteCard({ flag, title }: { flag: LabFlag; title: string 
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <p className="mt-4 text-[11px] leading-5 text-white/50">Paste it in &ldquo;Submit your flag&rdquo; at the bottom of the lab instructions.</p>
+      <p className="mt-4 text-[11px] leading-5 text-white/50">Paste it {where}.</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <button
           type="button"

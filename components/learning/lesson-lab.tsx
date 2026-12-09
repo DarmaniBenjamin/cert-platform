@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
 import type { LabSpec } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
-import { LabCompleteCard, LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
+import { LabCompleteCard, LabFlagPanel, useLabFlag, useTaskSounds } from "@/components/labs/lab-flag-panel";
 import { labStateKey, useStored, writeStored } from "@/components/learning/lesson-store";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
 
@@ -45,8 +45,22 @@ export type ServerCheck = "idle" | "checking" | "ok" | "failed";
  * through /api/student/lessons/[id]/lab, and in this browser), never in the
  * standalone lab's progress.
  */
-export function useLessonLab(opts: { lessonId: string; spec: LabSpec; required: number[]; mode: LessonMode; serverSaved: SavedLab | null; serverCompleted: boolean }) {
+export function useLessonLab(opts: {
+  lessonId: string;
+  spec: LabSpec;
+  required: number[];
+  mode: LessonMode;
+  serverSaved: SavedLab | null;
+  serverCompleted: boolean;
+  /** The flag was accepted (only used when the flag box is in the lesson). */
+  onFlagAccepted?: () => void;
+  /** Show the lesson's flag box: switch to the lesson and open its last section. */
+  onShowFlagBox?: () => void;
+}) {
   const { lessonId, spec, required, mode, serverSaved } = opts;
+  // A lesson that needs every task of the lab is finished with the lab's flag, in place of the
+  // "Complete lesson" button. A lesson that uses only some tasks never gets a flag, so it keeps the button.
+  const flagInLesson = required.length === spec.tasks.length;
   const key = labStateKey(lessonId, spec.id);
   const raw = useStored(key);
   const localSaved = useMemo(() => (mode === "preview" ? null : parseSaved(raw)), [raw, mode]);
@@ -57,7 +71,11 @@ export function useLessonLab(opts: { lessonId: string; spec: LabSpec; required: 
   const [, setVersion] = useState(0);
   const [consoleKey, setConsoleKey] = useState(0);
   const [serverCheck, setServerCheck] = useState<ServerCheck>("idle");
-  const flag = useLabFlag(spec, { recordStandalone: false });
+  const flag = useLabFlag(spec, {
+    recordStandalone: false,
+    onAccepted: flagInLesson ? opts.onFlagAccepted : undefined,
+    onShowFlagBox: flagInLesson ? opts.onShowFlagBox : undefined,
+  });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<Lab | null>(null);
 
@@ -168,13 +186,15 @@ export function useLessonLab(opts: { lessonId: string; spec: LabSpec; required: 
   // Lesson lab completion as recorded by the server (earlier visit) or confirmed now.
   const verified = opts.serverCompleted || serverCheck === "ok";
 
-  return { lab: active, started, progress, saved, flag, consoleKey, serverCheck, verified, start, onChange, reset, mode };
+  return { lab: active, started, progress, saved, flag, flagInLesson, consoleKey, serverCheck, verified, start, onChange, reset, mode };
 }
 
 export type LessonLabState = ReturnType<typeof useLessonLab>;
 
 export function LessonLabPanel({ state }: { state: LessonLabState }) {
-  const { lab, started, progress, saved, flag, consoleKey, start, onChange, reset, mode } = state;
+  const { lab, started, progress, saved, flag, flagInLesson, consoleKey, start, onChange, reset, mode } = state;
+  // With the flag box in the lesson, the task chimes are played here, where the lab always is.
+  useTaskSounds(progress.filter(Boolean).length, progress.length, flagInLesson);
   return (
     <div className="space-y-3">
       {mode === "preview" && (
@@ -195,14 +215,18 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
         started={started}
         onStart={start}
         onReset={reset}
-        overlay={flag.showCard ? <LabCompleteCard flag={flag} title={lab.spec.title} /> : null}
+        overlay={
+          flag.showCard ? (
+            <LabCompleteCard flag={flag} title={lab.spec.title} where={flagInLesson ? "in the flag box at the end of the lesson to complete the lab and the lesson" : undefined} />
+          ) : null
+        }
       />
       {/* The diagram goes under the terminal, so the terminal is the first thing in the lab pane. */}
       <details className="group rounded-xl border border-border bg-surface" open>
         <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-muted">Network diagram</summary>
         <TopologyDiagram lab={lab} className="border-t border-border px-2 pb-2" />
       </details>
-      <LabFlagPanel flag={flag} doneCount={progress.filter(Boolean).length} taskCount={progress.length} />
+      {!flagInLesson && <LabFlagPanel flag={flag} doneCount={progress.filter(Boolean).length} taskCount={progress.length} />}
     </div>
   );
 }

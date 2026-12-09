@@ -508,29 +508,37 @@ export function LessonWorkspace({
                     )}
                   </>
                 }
-                footer={(progress) => (
-                  <div className="mt-8 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold">{isCompleted ? "Lesson completed ✓" : "You've reached the end of this lesson"}</p>
-                        <p className="mt-1 text-xs leading-5 text-muted">
-                          {progress.total > progress.done
-                            ? `${progress.total - progress.done} of ${progress.total} checkpoints still open. You can finish them now or later.`
-                            : nextLocation
-                              ? `Up next: ${modules[nextLocation.moduleIndex].lessons[nextLocation.lessonIndex].title}`
-                              : "This is the last lesson in the course."}
-                        </p>
+                onLabFlagAccepted={(progress) => {
+                  if (!isCompleted) finishLesson(progress);
+                }}
+                footer={(progress, flagBox) =>
+                  // A lesson with a lab is completed with the lab's flag, in place of the button.
+                  flagBox && !isCompleted ? (
+                    <div className="mt-8">{flagBox}</div>
+                  ) : (
+                    <div className="mt-8 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 sm:p-6">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold">{isCompleted ? "Lesson completed ✓" : "You've reached the end of this lesson"}</p>
+                          <p className="mt-1 text-xs leading-5 text-muted">
+                            {progress.total > progress.done
+                              ? `${progress.total - progress.done} of ${progress.total} checkpoints still open. You can finish them now or later.`
+                              : nextLocation
+                                ? `Up next: ${modules[nextLocation.moduleIndex].lessons[nextLocation.lessonIndex].title}`
+                                : "This is the last lesson in the course."}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => finishLesson(progress)}
+                          className="w-full shrink-0 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
+                        >
+                          {isCompleted ? (nextLocation ? "Continue →" : "Finish course") : "Complete lesson ✓"}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => finishLesson(progress)}
-                        className="w-full shrink-0 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-emerald-500/10 transition duration-200 hover:-translate-y-0.5 hover:opacity-90 sm:w-auto"
-                      >
-                        {isCompleted ? (nextLocation ? "Continue →" : "Finish course") : "Complete lesson ✓"}
-                      </button>
                     </div>
-                  </div>
-                )}
+                  )
+                }
               />
             </div>
           ) : (

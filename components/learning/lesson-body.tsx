@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { findLab, type LabSpec } from "@/lib/netsim/labs";
 import { parseLabTasks, referencedTasks, type ClientLesson, type PublicSection } from "@/lib/lessons/content";
 import { LessonContent, TaskCard, type Answers, type LessonApi, type LessonLabView } from "@/components/learning/lesson-content";
+import { LabFlagPanel } from "@/components/labs/lab-flag-panel";
 import { LessonLabPanel, useLessonLab, type LessonLabState, type LessonMode, type SavedLab } from "@/components/learning/lesson-lab";
 import { answersKey, useStored, writeStored } from "@/components/learning/lesson-store";
 import { SoundToggle } from "@/components/ui/sounds";
@@ -16,8 +17,13 @@ export type LessonProgress = { done: number; total: number };
 type Props = {
   lesson: LessonData;
   header: ReactNode;
-  /** The "complete lesson" step: shown inside the last section, or after the content when it has no sections. */
-  footer: (progress: LessonProgress) => ReactNode;
+  /**
+   * The "complete lesson" step: shown inside the last section, or after the content when it has no sections.
+   * For a lesson finished with its lab's flag, `flagBox` is the flag box to show in place of the button.
+   */
+  footer: (progress: LessonProgress, flagBox?: ReactNode) => ReactNode;
+  /** The lab's flag was accepted in the flag box, which completes the lesson. */
+  onLabFlagAccepted?: (progress: LessonProgress) => void;
   mode: LessonMode;
 };
 
@@ -131,10 +137,35 @@ function questionIdsOf(sections: PublicSection[]) {
 
 const EMPTY: PublicSection[] = [{ title: null, blocks: [{ type: "paragraph", lines: [[{ kind: "text", text: "Lesson content will be available soon." }]] }] }];
 
-function Reading({ lesson, header, footer, answers, lab, labState }: Props & { answers: AnswerState; lab: LessonLabView | null; labState?: LessonLabState }) {
+function Reading({
+  lesson,
+  header,
+  footer,
+  answers,
+  lab,
+  labState,
+  flagRequest = 0,
+  progressRef,
+}: Props & {
+  answers: AnswerState;
+  lab: LessonLabView | null;
+  labState?: LessonLabState;
+  /** Goes up each time the student asks for the flag box; opens the last section. */
+  flagRequest?: number;
+  /** Receives the checkpoint count, for the lesson completed by the flag. */
+  progressRef?: { current: LessonProgress };
+}) {
   const sections = lesson.sections?.length ? lesson.sections : EMPTY;
   const firstTitled = sections.findIndex((section) => section.title !== null);
+  const lastTitled = sections.reduce((last, section, index) => (section.title !== null ? index : last), -1);
   const [openSections, setOpenSections] = useState<number[]>(firstTitled >= 0 ? [firstTitled] : []);
+
+  // "Go to the flag box": the box is in the last section, so open it (adjusted during render, as React recommends).
+  const [seenRequest, setSeenRequest] = useState(flagRequest);
+  if (flagRequest !== seenRequest) {
+    setSeenRequest(flagRequest);
+    if (lastTitled >= 0 && !openSections.includes(lastTitled)) setOpenSections([...openSections, lastTitled]);
+  }
 
   // Continue: close this section, open the next titled one and bring it into view.
   function continueFrom(index: number) {
@@ -149,7 +180,21 @@ function Reading({ lesson, header, footer, answers, lab, labState }: Props & { a
   const unplaced = lab ? lab.required.filter((index) => !inline.has(index)) : [];
   const total = questions.length + (lab?.required.length ?? 0);
   const done = questions.filter((id) => answers.correct.includes(id)).length + (lab ? lab.required.filter((index) => lab.progress[index]).length : 0);
-  const finish = footer({ done, total });
+  const flagBox =
+    lab && labState?.flagInLesson ? (
+      <LabFlagPanel
+        flag={labState.flag}
+        doneCount={labState.progress.filter(Boolean).length}
+        taskCount={labState.progress.length}
+        lesson
+        sounds={false}
+        onGetFlag={() => labState.flag.maybeRequest(labState.lab)}
+      />
+    ) : undefined;
+  const finish = footer({ done, total }, flagBox);
+  useEffect(() => {
+    if (progressRef) progressRef.current = { done, total };
+  }, [progressRef, done, total]);
   // With lab tasks listed after the sections, the finish step goes after them instead.
   const sectioned = lesson.format === "rich" && firstTitled >= 0 && unplaced.length === 0;
 
@@ -242,8 +287,22 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
   const { lesson, spec, mode, activity } = props;
   const required = useMemo(() => parseLabTasks(lesson.labTasks, spec.tasks.length), [lesson.labTasks, spec.tasks.length]);
   const serverSaved = useMemo(() => (activity?.lab ? { snapshot: activity.lab.snapshot, savedAt: activity.lab.savedAt } : null), [activity]);
-  const labState = useLessonLab({ lessonId: lesson.id, spec, required, mode, serverSaved, serverCompleted: !!activity?.lab?.completedAt });
   const [pane, setPane] = useState<"lesson" | "lab">("lesson");
+  const [flagRequest, setFlagRequest] = useState(0);
+  const progressRef = useRef<LessonProgress>({ done: 0, total: 0 });
+  const labState = useLessonLab({
+    lessonId: lesson.id,
+    spec,
+    required,
+    mode,
+    serverSaved,
+    serverCompleted: !!activity?.lab?.completedAt,
+    onFlagAccepted: () => props.onLabFlagAccepted?.(progressRef.current),
+    onShowFlagBox: () => {
+      setPane("lesson");
+      setFlagRequest((value) => value + 1);
+    },
+  });
   const view: LessonLabView = { tasks: spec.tasks, progress: labState.progress, required, started: labState.started };
 
   return (
@@ -268,7 +327,7 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
 
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className={`min-w-0 ${pane === "lesson" ? "block" : "hidden xl:block"}`}>
-          <Reading {...props} lab={view} labState={labState} />
+          <Reading {...props} lab={view} labState={labState} flagRequest={flagRequest} progressRef={progressRef} />
         </div>
         <div className={`min-w-0 ${pane === "lab" ? "block" : "hidden xl:block"} xl:sticky xl:top-[calc(var(--learn-bar,0px)+1rem)] xl:self-start`}>
           <LessonLabPanel state={labState} />
