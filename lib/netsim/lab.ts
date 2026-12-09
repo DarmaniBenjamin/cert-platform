@@ -2,7 +2,7 @@ import type { Device, IosConfig, Link, ModelId, PcConfig, Topology } from "./typ
 import { MODELS } from "./catalog";
 import { iosBoot, iosComplete, iosCtrlZ, iosHelp, iosPrompt, iosSubmit } from "./ios/engine";
 import { LABS, type LabSpec } from "./labs";
-import { sandbox } from "./checks";
+import { proofDone, proofsOf, sandbox } from "./checks";
 import { shortName } from "./net";
 import { converge } from "./converge";
 import { PC_PROMPT, pcSubmit } from "./pc";
@@ -57,7 +57,7 @@ function pcDevice(id: string, hostname: string, ip: string, mask: string, gatewa
   };
 }
 
-export type LabSnapshot = Record<string, { cfg?: IosConfig; startup?: IosConfig | null; pc?: PcConfig; dhcpBindings?: undefined; ran?: string[] }>;
+export type LabSnapshot = Record<string, { cfg?: IosConfig; startup?: IosConfig | null; pc?: PcConfig; dhcpBindings?: undefined; ran?: string[]; proved?: string[] }>;
 
 export class Lab implements Topology {
   spec: LabSpec;
@@ -157,16 +157,46 @@ export class Lab implements Topology {
     return dev.ios?.cfg.hostname ?? dev.pc!.hostname;
   }
 
+  /**
+   * The last task of a practice lab is the student's own verification: its pings only
+   * count once the student has run them successfully. Exam labs are marked on the
+   * configuration alone, as before.
+   */
+  private get lastNeedsProof() {
+    return !("domain" in this.spec);
+  }
+
   /** Which tasks are currently complete (graded on a private copy of the lab). */
   progress(): boolean[] {
-    return this.spec.tasks.map((task) => {
+    const last = this.spec.tasks.length - 1;
+    return this.spec.tasks.map((task, index) => {
       try {
         // A fresh copy per task, so one task's test traffic can't satisfy another.
-        return task.check(sandbox(this));
+        if (!task.check(sandbox(this))) return false;
+        return index !== last || !this.lastNeedsProof || proofsOf(task.check).every((proof) => proofDone(this, proof));
       } catch {
         return false;
       }
     });
+  }
+
+  /**
+   * The tests still to run when the last task's network is ready but the student hasn't
+   * run them yet, e.g. [{ from: "PC1", command: "ping 192.168.1.11" }]. Empty otherwise.
+   */
+  proofsToRun(): { from: string; command: string }[] {
+    const task = this.spec.tasks[this.spec.tasks.length - 1];
+    if (!task || !this.lastNeedsProof) return [];
+    try {
+      if (!task.check(sandbox(this))) return [];
+      const seen = new Set<string>();
+      return proofsOf(task.check)
+        .filter((proof) => !proofDone(this, proof))
+        .map((proof) => ({ from: this.displayName(proof.device), command: `ping ${proof.target(this) ?? ""}` }))
+        .filter((item) => !seen.has(item.from + item.command) && !!seen.add(item.from + item.command));
+    } catch {
+      return [];
+    }
   }
 
   /** Device state the server needs to re-grade the lab. */
@@ -174,7 +204,10 @@ export class Lab implements Topology {
     return Object.fromEntries(
       this.order.map((id) => {
         const dev = this.devices[id];
-        const ran = dev.ran?.length ? { ran: dev.ran } : {};
+        const ran = {
+          ...(dev.ran?.length ? { ran: dev.ran } : {}),
+          ...(dev.proved?.length ? { proved: dev.proved } : {}),
+        };
         return [id, dev.ios ? { cfg: dev.ios.cfg, startup: dev.ios.startup, ...ran } : { pc: dev.pc, dhcpBindings: undefined, ...ran }];
       })
     );
@@ -194,6 +227,7 @@ export class Lab implements Topology {
         dev.pc = { ...dev.pc, ip: String(item.pc.ip ?? ""), mask: String(item.pc.mask ?? ""), gateway: String(item.pc.gateway ?? ""), dhcp: !!item.pc.dhcp };
       }
       if (Array.isArray(item.ran)) dev.ran = item.ran.filter((cmd): cmd is string => typeof cmd === "string").slice(-300).map((cmd) => cmd.slice(0, 200));
+      if (Array.isArray(item.proved)) dev.proved = item.proved.filter((ip): ip is string => typeof ip === "string").slice(-100).map((ip) => ip.slice(0, 60).toLowerCase());
     }
     converge(lab, false);
     return lab;

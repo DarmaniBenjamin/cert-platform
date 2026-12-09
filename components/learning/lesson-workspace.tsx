@@ -209,6 +209,7 @@ export function LessonWorkspace({
           assessmentsHref={`/courses/${courseSlug}/assessments`}
           coursesHref="/dashboard/courses"
           previewMode={previewMode}
+          stayLabel={hasLab ? "Stay and explore the lab" : undefined}
         />
       )}
 
@@ -516,6 +517,9 @@ export function LessonWorkspace({
                   flagBox && !isCompleted ? (
                     <div className="mt-8">{flagBox}</div>
                   ) : (
+                    <>
+                    {/* Redoing the lab of a finished lesson: the flag still has somewhere to go. */}
+                    {flagBox && <div className="mt-8">{flagBox}</div>}
                     <div className="mt-8 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 sm:p-6">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
@@ -537,6 +541,7 @@ export function LessonWorkspace({
                         </button>
                       </div>
                     </div>
+                    </>
                   )
                 }
               />

@@ -1,6 +1,6 @@
 import type { Device, Topology } from "./types";
 import { dhcpLease, findIface, peerOf, physUp, ping } from "./net";
-import { isIp, maskToPrefix } from "./util";
+import { isIp, maskToPrefix, noteProof } from "./util";
 import { format6, kindOf6, linkLocalFor, parse6, pcIpv6, ping6 } from "./ipv6";
 import { pcSsh, pcTelnet, remoteOf, remoteSubmit } from "./remote";
 
@@ -147,6 +147,7 @@ function windowsPing(t: Topology, dev: Device, args: string[]) {
   const result = ping(t, dev, host);
 
   if (result.ok) {
+    noteProof(dev, host);
     const target = Object.values(t.devices).find((item) =>
       item.pc ? item.pc.ip === host : item.ios?.cfg.ifaces.some((ifc) => ifc.ip === host)
     );
@@ -192,6 +193,7 @@ function windowsPing6(t: Topology, dev: Device, host: string, count: number) {
   }
   const result = ping6(t, dev, dst, kindOf6(dst) === "link-local" ? dev.pc!.ifaceName : undefined);
   if (result.ok) {
+    noteProof(dev, shown);
     out.push(...Array(count).fill(`Reply from ${shown}: time<1ms`), ...stats(count), "Approximate round trip times in milli-seconds:", "    Minimum = 0ms, Maximum = 0ms, Average = 0ms");
   } else if (result.reason === "noroute") {
     out.push(...Array(count).fill("PING: transmit failed. General failure."), ...stats(0));
@@ -217,6 +219,7 @@ function tracert(t: Topology, dev: Device, host?: string) {
     if (result.reason === "noroute" || !mediaConnected(t, dev)) return ["Unable to contact IP driver. General failure."];
     const out = ["", `Tracing route to ${format6(dst)} over a maximum of 30 hops`, ""];
     result.hops.forEach((hop, index) => out.push(`  ${index + 1}    <1 ms    <1 ms    <1 ms  ${hop}`));
+    if (result.ok) noteProof(dev, format6(dst));
     if (!result.ok) for (let hop = result.hops.length + 1; hop <= 30; hop++) out.push(`${String(hop).padStart(3)}     *        *        *     Request timed out.`);
     out.push("", "Trace complete.");
     return out;
@@ -237,6 +240,7 @@ function tracert(t: Topology, dev: Device, host?: string) {
     out.push(`  ${result.hops.length + 1}  ${result.blockedBy}  reports: Destination net unreachable.`, "", "Trace complete.");
     return out;
   }
+  if (result.ok) noteProof(dev, host);
   if (!result.ok) {
     for (let hop = result.hops.length + 1; hop <= 30; hop++) {
       out.push(`${String(hop).padStart(3)}     *        *        *     Request timed out.`);

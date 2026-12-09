@@ -138,3 +138,12 @@ export function iosClock(ms: number) {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `*${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}:${pad2(date.getUTCSeconds())}.${String(date.getUTCMilliseconds()).padStart(3, "0")} UTC ${days[date.getUTCDay()]} ${months[date.getUTCMonth()]} ${date.getUTCDate()} ${date.getUTCFullYear()}`;
 }
+
+/** Remember that the student's own ping or traceroute from dev reached target (see Device.proved). */
+export function noteProof(dev: { proved?: string[] }, target: string) {
+  const value = target.toLowerCase();
+  dev.proved ??= [];
+  if (dev.proved.includes(value)) return;
+  dev.proved.push(value);
+  if (dev.proved.length > 100) dev.proved.splice(0, dev.proved.length - 100);
+}

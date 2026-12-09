@@ -469,6 +469,12 @@ export interface Device {
    * check that something was looked at, not only configured.
    */
   ran?: string[];
+  /**
+   * Addresses the student pinged (or traced) successfully from this device, e.g.
+   * "192.168.1.11" or "2001:db8:1::10". A lab's last "verify" task only passes once the
+   * student has run the test themselves, not just when the network would pass it.
+   */
+  proved?: string[];
 }
 
 export interface LinkEnd {

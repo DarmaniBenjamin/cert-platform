@@ -19,6 +19,25 @@ export function sandbox(t: Topology): Topology {
 
 export type Check = (t: Topology) => boolean;
 
+/**
+ * A test the student has to run themselves: a successful ping (or traceroute) from
+ * `device` to the address `target` gives. Reachability checks carry these, and a lab's
+ * last task only passes once they are done (see Lab.progress), so the flag comes from the
+ * student's own verification and not only from a network that would pass it.
+ */
+export type Proof = { device: string; target: (t: Topology) => string | null };
+
+const withProofs = (check: Check, proofs: Proof[]): Check => Object.assign(check, { proofs });
+
+/** The proofs a check carries (through all(...)). */
+export const proofsOf = (check: Check): Proof[] => (check as Check & { proofs?: Proof[] }).proofs ?? [];
+
+/** The student already ran this proof successfully. */
+export const proofDone = (t: Topology, proof: Proof) => {
+  const target = proof.target(t);
+  return !!target && !!t.devices[proof.device]?.proved?.includes(target.toLowerCase());
+};
+
 const dev = (t: Topology, id: string) => t.devices[id];
 const ifc = (t: Topology, id: string, name: string): Iface | undefined => (dev(t, id) ? findIface(dev(t, id), name) : undefined);
 
@@ -102,12 +121,20 @@ export const dhcpLeased = (id: string, network: string, mask: string): Check => 
 };
 
 /** Run a ping on a private copy so grading never adds ARP or MAC entries. */
-export const reaches = (id: string, ip: string): Check => (t) => {
-  const copy = sandbox(t);
-  return !!copy.devices[id] && ping(copy, copy.devices[id], ip).ok;
-};
+export const reaches = (id: string, ip: string): Check =>
+  withProofs(
+    (t) => {
+      const copy = sandbox(t);
+      return !!copy.devices[id] && ping(copy, copy.devices[id], ip).ok;
+    },
+    [{ device: id, target: () => ip }]
+  );
 
-export const all = (...checks: Check[]): Check => (t) => checks.every((check) => check(t));
+export const all = (...checks: Check[]): Check =>
+  withProofs(
+    (t) => checks.every((check) => check(t)),
+    checks.flatMap((check) => proofsOf(check))
+  );
 
 export const blocked = (id: string, ip: string): Check => (t) => !reaches(id, ip)(t);
 
@@ -255,10 +282,25 @@ export const ipv6LinkLocal = (id: string, name: string, addr: string): Check => 
 };
 
 /** Device id can ping the first global IPv6 address of device targetId. */
-export const reaches6 = (id: string, targetId: string): Check => (t) => {
-  const target = dev(t, targetId) ? ifaces6(t, dev(t, targetId)).flatMap((item) => item.globals)[0] : undefined;
-  return !!target && !!dev(t, id) && ping6(t, dev(t, id), target.value).ok;
-};
+const firstGlobal6 = (t: Topology, targetId: string) =>
+  dev(t, targetId) ? ifaces6(t, dev(t, targetId)).flatMap((item) => item.globals)[0] : undefined;
+
+export const reaches6 = (id: string, targetId: string): Check =>
+  withProofs(
+    (t) => {
+      const target = firstGlobal6(t, targetId);
+      return !!target && !!dev(t, id) && ping6(t, dev(t, id), target.value).ok;
+    },
+    [
+      {
+        device: id,
+        target: (t) => {
+          const target = firstGlobal6(t, targetId);
+          return target ? format6(target.value) : null;
+        },
+      },
+    ]
+  );
 
 export const ipv6Text = format6;
 
@@ -487,12 +529,16 @@ export const routeMapHas = (id: string, name: string, want: { action?: "permit" 
 export const policyOn = (id: string, name: string, map: string): Check => (t) => ifc(t, id, name)?.policy === map;
 
 /** A ping from id to ip succeeds and passes through hop (on a private copy). */
-export const pathVia = (id: string, ip: string, hop: string): Check => (t) => {
-  const copy = sandbox(t);
-  if (!copy.devices[id]) return false;
-  const result = ping(copy, copy.devices[id], ip);
-  return result.ok && result.hops.includes(hop);
-};
+export const pathVia = (id: string, ip: string, hop: string): Check =>
+  withProofs(
+    (t) => {
+      const copy = sandbox(t);
+      if (!copy.devices[id]) return false;
+      const result = ping(copy, copy.devices[id], ip);
+      return result.ok && result.hops.includes(hop);
+    },
+    [{ device: id, target: () => ip }]
+  );
 
 export const aclEntry = (id: string, name: string, action: "permit" | "deny", src: string, wild: string): Check => (t) =>
   !!dev(t, id)?.ios?.cfg.acls.some((acl) => acl.name === name && acl.entries.some((entry) => entry.action === action && entry.src?.addr === src && entry.src.wild === wild));

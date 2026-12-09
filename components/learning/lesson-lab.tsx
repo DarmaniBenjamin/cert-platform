@@ -162,6 +162,8 @@ export function useLessonLab(opts: {
   function start() {
     setLab(active);
     setConsoleKey((value) => value + 1);
+    // Restored work that already passes every task (proof pings included) gets its flag straight away.
+    flag.maybeRequest(active);
   }
 
   function onChange() {
@@ -216,7 +218,7 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
         onReset={reset}
         overlay={
           flag.showCard ? (
-            <LabCompleteCard flag={flag} title={lab.spec.title} where={flagInLesson ? "in the flag box at the end of the lesson to complete the lab and the lesson" : undefined} />
+            <LabCompleteCard flag={flag} />
           ) : null
         }
       />

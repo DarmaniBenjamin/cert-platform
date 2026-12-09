@@ -5,6 +5,7 @@ import type { LabTask } from "@/lib/netsim/labs";
 import type { Inline, PublicBlock, PublicSection } from "@/lib/lessons/content";
 import { playSound } from "@/components/ui/sounds";
 import { LessonDrill } from "@/components/learning/lesson-drill";
+import { ProofNote } from "@/components/labs/lab-flag-panel";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -24,6 +25,8 @@ export type LessonLabView = {
   progress: boolean[];
   required: number[];
   started: boolean;
+  /** Tests the student still has to run for the last task (see Lab.proofsToRun). */
+  proofs?: { from: string; command: string }[];
 };
 
 type Props = {
@@ -266,6 +269,7 @@ export function TaskCard({ index, lab }: { index: number; lab: LessonLabView }) 
           <p className="mt-2 text-[0.6875rem] text-muted">
             {done ? "Checked against your live network ✓" : lab.started ? "Not done yet — use the console on the right." : "Start the lab on the right to work on this task."}
           </p>
+          {!done && index === lab.tasks.length - 1 && <ProofNote items={lab.proofs ?? []} />}
           {task.hint && (
             <div className="mt-3">
               <button

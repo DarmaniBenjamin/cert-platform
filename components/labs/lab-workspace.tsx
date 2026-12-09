@@ -3,15 +3,24 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Lab } from "@/lib/netsim/lab";
-import { findLab } from "@/lib/netsim/labs";
+import { LABS, findLab, type LabSpec } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
-import { LabCompleteCard, LabFlagPanel, useLabFlag } from "@/components/labs/lab-flag-panel";
+import { LabCompleteCard, LabFlagPanel, ProofNote, useLabFlag } from "@/components/labs/lab-flag-panel";
+import { LabDoneOverlay } from "@/components/labs/lab-done-overlay";
 import { SoundToggle } from "@/components/ui/sounds";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
+
+/** The lab to suggest after this one: the next in the same topic, otherwise the next in the list. */
+function nextLab(spec: LabSpec) {
+  const index = LABS.findIndex((item) => item.id === spec.id);
+  const after = LABS.slice(index + 1);
+  const next = after.find((item) => item.topic === spec.topic) ?? after[0] ?? null;
+  return next ? { id: next.id, title: next.title, topic: next.topic } : null;
+}
 
 export function LabWorkspace({ labId }: { labId: string }) {
   const spec = findLab(labId)!;
@@ -20,10 +29,15 @@ export function LabWorkspace({ labId }: { labId: string }) {
   const [, setVersion] = useState(0);
   const [started, setStarted] = useState(false);
   const [labKey, setLabKey] = useState(0);
-  const flag = useLabFlag(spec);
+  // The full-screen "lab complete" card, opened when the flag is accepted.
+  const [celebrate, setCelebrate] = useState(false);
+  const flag = useLabFlag(spec, { onAccepted: () => setCelebrate(true) });
 
   const progress = lab.progress();
   const doneCount = progress.filter(Boolean).length;
+  const last = spec.tasks.length - 1;
+  // Once the last task's network is ready: the tests the student still has to run themselves.
+  const proofs = started && !progress[last] ? lab.proofsToRun() : [];
 
   function refresh() {
     setVersion((value) => value + 1);
@@ -37,6 +51,8 @@ export function LabWorkspace({ labId }: { labId: string }) {
   }
 
   return (
+    <>
+    {celebrate && <LabDoneOverlay title={spec.title} next={nextLab(spec)} onStay={() => setCelebrate(false)} />}
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
       <aside className="space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
         <div className="rounded-2xl border border-border bg-surface p-5">
@@ -80,6 +96,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
                 <div className="min-w-0">
                   <p className={`text-sm font-semibold ${progress[index] ? "text-emerald-600 dark:text-emerald-300" : ""}`}>{task.title}</p>
                   <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
+                  {index === last && !progress[index] && <ProofNote items={proofs} />}
                   {task.hint && (
                     <details className="mt-1.5 text-xs text-muted">
                       <summary className="cursor-pointer select-none text-emerald-600 dark:text-emerald-300">
@@ -154,9 +171,10 @@ export function LabWorkspace({ labId }: { labId: string }) {
           started={started}
           onStart={() => setStarted(true)}
           onReset={reset}
-          overlay={flag.showCard ? <LabCompleteCard flag={flag} title={spec.title} /> : null}
+          overlay={flag.showCard ? <LabCompleteCard flag={flag} /> : null}
         />
       </div>
     </div>
+    </>
   );
 }

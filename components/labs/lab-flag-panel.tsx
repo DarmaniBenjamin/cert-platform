@@ -36,8 +36,6 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
   const [flagInput, setFlagInput] = useState("");
   const [flagResult, setFlagResult] = useState<FlagResult>("idle");
   const [copied, setCopied] = useState(false);
-  // The "lab complete" card over the terminal; closed by the student, shown again after a reset.
-  const [cardClosed, setCardClosed] = useState(false);
 
   /** Call after every console change: asks for the flag once every task passes. */
   function maybeRequest(lab: Lab) {
@@ -109,15 +107,13 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
 
   function reset() {
     setReveal({ state: "locked" });
-    setCardClosed(false);
   }
 
   /**
-   * Close the card and put the cursor in the flag box. In a lesson the box is in the
-   * lesson's last section, so `onShowFlagBox` opens it first and this waits for it to appear.
+   * Put the cursor in the flag box (the card stays until the flag is accepted). In a lesson the
+   * box is in the lesson's last section, so `onShowFlagBox` opens it first and this waits for it.
    */
   function goToFlagBox() {
-    setCardClosed(true);
     onShowFlagBox?.();
     let tries = 0;
     const focus = () => {
@@ -129,7 +125,8 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
     requestAnimationFrame(focus);
   }
 
-  const showCard = reveal.state === "revealed" && !cardClosed && flagResult !== "correct";
+  // The "lab complete" card stays over the terminal until the flag is accepted.
+  const showCard = reveal.state === "revealed" && flagResult !== "correct";
 
   return {
     reveal,
@@ -143,7 +140,6 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
     copyFlag,
     reset,
     showCard,
-    closeCard: () => setCardClosed(true),
     goToFlagBox,
   };
 }
@@ -167,74 +163,35 @@ export function useTaskSounds(doneCount: number, taskCount: number, enabled = tr
 
 /**
  * Where the student hands in the flag: at the bottom of the lab instructions, or in a
- * lesson, at the end of the lesson in place of the "Complete lesson" button.
- * The flag itself is shown on the "lab complete" card over the terminal.
+ * lesson, at the end of the lesson in place of the "Complete lesson" button. It is only
+ * the box and the Submit button; the flag itself is on the "lab complete" card over the
+ * terminal, and an accepted flag opens the full-screen completion card.
  *
  * In a lesson the task sounds are played by the lab pane instead (`sounds={false}`),
  * because this box is only on the page while the lesson's last section is open.
- * `onGetFlag` adds a button for a lab that already passes (work restored from an
- * earlier visit), since the flag is otherwise only requested after a command.
  */
 export function LabFlagPanel({
   flag,
   doneCount,
   taskCount,
-  lesson = false,
   sounds = true,
-  onGetFlag,
 }: {
   flag: LabFlag;
   doneCount: number;
   taskCount: number;
-  lesson?: boolean;
   sounds?: boolean;
-  onGetFlag?: () => void;
 }) {
-  const { reveal, flagInput, setFlagInput, flagResult, setFlagResult, copied, submitFlag, copyFlag } = flag;
+  const { flagInput, setFlagInput, flagResult, setFlagResult, submitFlag } = flag;
   useTaskSounds(doneCount, taskCount, sounds);
   const done = flagResult === "correct";
-  const allPass = taskCount > 0 && doneCount === taskCount;
 
   return (
-    <section className={`rounded-lg border bg-surface p-5 ${done ? "border-emerald-500/50" : "border-border"}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg">Submit your flag</h2>
-        <span className="font-mono text-[0.6875rem] text-muted">{done ? "lab completed" : `${doneCount}/${taskCount} tasks`}</span>
-      </div>
-      <p className="mt-1 text-xs leading-5 text-muted">
-        {done
-          ? lesson
-            ? "Flag accepted. The lab and this lesson are complete."
-            : "Flag accepted. This lab is marked as complete."
-          : reveal.state === "revealed"
-            ? `Every task passes. Paste the flag from the terminal here${lesson ? " to complete the lab and this lesson" : ""}.`
-            : lesson
-              ? "Finish every lab task and the terminal gives you a flag. Paste it here to complete the lab and this lesson."
-              : "Finish every task and the terminal gives you a flag. Paste it here to complete the lab."}
-      </p>
-
-      {onGetFlag && allPass && reveal.state === "locked" && !done && (
-        <button type="button" onClick={onGetFlag} className="text-link mt-3 text-xs font-semibold">
-          Every task already passes: get my flag
-        </button>
-      )}
-
-      {reveal.state === "revealed" && !done && (
-        <p className="mt-3 flex items-center gap-2 text-xs">
-          <code style={MONO} className="min-w-0 flex-1 truncate rounded bg-surface-secondary px-2 py-1 text-foreground">
-            {reveal.flag}
-          </code>
-          <button type="button" onClick={() => copyFlag(reveal.flag)} className="text-link shrink-0">
-            {copied ? "Copied" : "Copy"}
-          </button>
-        </p>
-      )}
-      {reveal.state === "checking" && <p className="mt-3 text-xs text-muted">Checking your network…</p>}
-      {reveal.state === "failed" && <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">{reveal.message}</p>}
-
-      {!done && (
+    <section className={`rounded-lg border bg-surface p-4 ${done ? "border-emerald-500/50" : "border-border"}`}>
+      {done ? (
+        <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">✓ Lab completed</p>
+      ) : (
         <form
-          className="mt-4 flex gap-2"
+          className="flex gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             void submitFlag();
@@ -265,16 +222,19 @@ export function LabFlagPanel({
           </button>
         </form>
       )}
-      {done && <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400">✓ Lab completed</p>}
       {flagResult === "wrong" && <p className="mt-2 text-xs text-red-500">That flag isn&apos;t right. Check it and try again.</p>}
       {flagResult === "error" && <p className="mt-2 text-xs text-red-500">Couldn&apos;t check the flag. Try again.</p>}
     </section>
   );
 }
 
-/** Shown in the middle of the blurred terminal once every task passes, like the Start lab card. */
-export function LabCompleteCard({ flag, title, where = "in “Submit your flag” at the bottom of the lab instructions" }: { flag: LabFlag; title: string; where?: string }) {
-  const { reveal, copied, copyFlag, goToFlagBox, closeCard } = flag;
+/**
+ * Shown in the middle of the blurred terminal once every task passes: the flag and a
+ * Copy button, nothing else. Copying also takes the student to the flag box (in a lesson,
+ * that opens the lesson's last section). The card goes away once the flag is accepted.
+ */
+export function LabCompleteCard({ flag }: { flag: LabFlag }) {
+  const { reveal, copied, copyFlag, goToFlagBox } = flag;
   if (reveal.state !== "revealed") return null;
   return (
     <div role="dialog" aria-label="Lab complete" className="w-full max-w-sm rounded-lg border border-emerald-500/40 bg-[#111a17]/95 p-6 text-center shadow-2xl">
@@ -282,36 +242,41 @@ export function LabCompleteCard({ flag, title, where = "in “Submit your flag�
         ✓
       </span>
       <h3 className="mt-4 font-display text-2xl text-white">Lab complete</h3>
-      <p className="mt-1 text-xs leading-5 text-white/60">Every task in &ldquo;{title}&rdquo; passes. Here&apos;s your flag:</p>
       <div className="mt-4 flex items-center gap-2 rounded-md border border-white/10 bg-black/40 p-2 text-left">
         <code style={MONO} className="min-w-0 flex-1 break-all px-1 text-xs text-emerald-200">
           {reveal.flag}
         </code>
         <button
           type="button"
-          onClick={() => copyFlag(reveal.flag)}
+          onClick={async () => {
+            await copyFlag(reveal.flag);
+            goToFlagBox();
+          }}
           className="shrink-0 rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-emerald-400"
         >
-          {copied ? "Copied" : "Copy"}
+          {copied ? "Copied" : "Copy flag"}
         </button>
       </div>
-      <p className="mt-4 text-[0.6875rem] leading-5 text-white/50">Paste it {where}.</p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <button
-          type="button"
-          onClick={goToFlagBox}
-          className="rounded-md bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-emerald-400"
-        >
-          Go to the flag box
-        </button>
-        <button
-          type="button"
-          onClick={closeCard}
-          className="rounded-md border border-white/15 px-4 py-2.5 text-sm text-white/70 transition hover:border-white/40 hover:text-white"
-        >
-          Keep exploring
-        </button>
-      </div>
+    </div>
+  );
+}
+
+/**
+ * Under a lab's last task once its network is ready: the tests the student still has to
+ * run themselves before the lab counts as finished.
+ */
+export function ProofNote({ items }: { items: { from: string; command: string }[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-800 dark:text-amber-300">
+      <p>The network is ready. Run the test yourself to finish the lab:</p>
+      <ul style={MONO} className="mt-1 space-y-0.5">
+        {items.map((item) => (
+          <li key={item.from + item.command}>
+            {item.from}: <span className="font-semibold">{item.command}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

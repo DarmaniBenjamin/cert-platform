@@ -51,8 +51,11 @@ Cisco provides a set of features that each guard against a different mistake or 
 **PortFast** (Lesson 5.3) makes an access port forward immediately. Configure it on ports that connect to **one end device**: PCs, printers, servers.
 
 ```cli
+S2(config-if)# switchport mode access
 S2(config-if)# spanning-tree portfast
 ```
+
+IOS answers with a warning and a reminder that PortFast "will only have effect when the interface is in a non-trunking mode". Neither is an error: the port is an access port, so PortFast works.
 
 **BPDU guard** goes with it. A port to an end device should **never** receive a BPDU; if it does, someone has connected a switch, so BPDU guard puts the port in the **err-disabled** state immediately:
 

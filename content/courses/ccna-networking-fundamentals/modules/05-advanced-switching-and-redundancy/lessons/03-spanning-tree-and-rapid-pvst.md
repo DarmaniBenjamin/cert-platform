@@ -182,9 +182,19 @@ A port connected to a PC can never create a loop, so waiting for spanning tree t
 
 ```cli
 SW1(config)# interface fa0/1
+SW1(config-if)# switchport mode access
 SW1(config-if)# spanning-tree portfast
+%Warning: portfast should only be enabled on ports connected to a single
+ host. Connecting hubs, concentrators, switches, bridges, etc... to this
+ interface  when portfast is enabled, can cause temporary bridging loops.
+ Use with CAUTION
+
+%Portfast has been configured on FastEthernet0/1 but will only
+ have effect when the interface is in a non-trunking mode.
 SW1(config-if)# spanning-tree bpduguard enable
 ```
+
+IOS prints both messages every time, so they are not errors. The second one is a reminder: PortFast is ignored on a trunk. That is why the port is made an access port first with `switchport mode access`. A port left on its default dynamic mode could become a trunk through DTP, and PortFast would then do nothing.
 
 PortFast should only be used on ports to end devices. **BPDU guard** protects it: if a BPDU ever arrives (someone plugs in a switch), the port is **err-disabled**. You'll explore it, with root guard and the other protections, in the next lesson.
 

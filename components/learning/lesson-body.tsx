@@ -187,9 +187,7 @@ function Reading({
         flag={labState.flag}
         doneCount={labState.progress.filter(Boolean).length}
         taskCount={labState.progress.length}
-        lesson
         sounds={false}
-        onGetFlag={() => labState.flag.maybeRequest(labState.lab)}
       />
     ) : undefined;
   const finish = footer({ done, total }, flagBox);
@@ -314,7 +312,15 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
       setFlagRequest((value) => value + 1);
     },
   });
-  const view: LessonLabView = { tasks: spec.tasks, progress: labState.progress, required, started: labState.started };
+  const last = spec.tasks.length - 1;
+  const view: LessonLabView = {
+    tasks: spec.tasks,
+    progress: labState.progress,
+    required,
+    started: labState.started,
+    // The tests left to run once the last task's network is ready (shown under that task).
+    proofs: labState.started && !labState.progress[last] ? labState.lab.proofsToRun() : [],
+  };
 
   return (
     <div>

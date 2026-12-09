@@ -24,6 +24,7 @@ import {
   parseVlanList,
   prefixToMask,
   classfulPrefix,
+  noteProof,
 } from "../util";
 import type { Ctx, Node, Param } from "./parser";
 import { parseIfaceName } from "./parser";
@@ -1008,6 +1009,7 @@ function iosPing6(c: Ctx, target: string) {
     return;
   }
   if (result.ok) {
+    noteProof(c.dev, format6(dst));
     c.out.push(
       result.ndMiss ? ".!!!!" : "!!!!!",
       `Success rate is ${result.ndMiss ? "80 percent (4/5)" : "100 percent (5/5)"}, round-trip min/avg/max = 0/0/1 ms`,
@@ -1027,6 +1029,7 @@ function iosPing(c: Ctx) {
   c.out.push("Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${target}, timeout is 2 seconds:`);
 
   if (result.ok) {
+    noteProof(c.dev, target);
     c.out.push(
       result.arpMiss ? ".!!!!" : "!!!!!",
       result.arpMiss
@@ -1048,6 +1051,7 @@ function iosTraceroute(c: Ctx) {
     const result = ping6(c.t, c.dev, dst);
     c.out.push("Type escape sequence to abort.", `Tracing the route to ${format6(dst, true)}`, "");
     result.hops.forEach((hop, index) => c.out.push(`  ${index + 1} ${parse6(hop) !== null ? format6(parse6(hop)!, true) : hop} 0 msec 0 msec 0 msec`));
+    if (result.ok) noteProof(c.dev, format6(dst));
     if (!result.ok) for (let hop = result.hops.length + 1; hop <= 30; hop++) c.out.push(`  ${hop}  *  *  *`);
     c.out.push("");
     return;
@@ -1057,6 +1061,7 @@ function iosTraceroute(c: Ctx) {
   const result = ping(c.t, c.dev, target);
   c.out.push("Type escape sequence to abort.", `Tracing the route to ${target}`, "VRF info: (vrf in name/id, vrf out name/id)");
   result.hops.forEach((hop, index) => c.out.push(`  ${index + 1} ${hop} 0 msec 0 msec 0 msec`));
+  if (result.ok) noteProof(c.dev, target);
 
   if (!result.ok) {
     for (let hop = result.hops.length + 1; hop <= 30; hop++) c.out.push(`  ${hop}  *    *    *    `);

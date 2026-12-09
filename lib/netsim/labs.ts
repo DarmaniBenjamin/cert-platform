@@ -3640,7 +3640,9 @@ const HINTS: Record<string, Hint[]> = {
     ],
     [
       ["ASW1(config)#", "interface fastethernet0/1"],
+      ["ASW1(config-if)#", "switchport mode access"],
       ["ASW1(config-if)#", "spanning-tree portfast"],
+      ["", "— IOS always adds “will only have effect when the interface is in a non-trunking mode”: a reminder, not an error. PortFast only works on an access port, so set switchport mode access first —"],
       ["ASW1(config-if)#", "spanning-tree bpduguard enable"],
       ["C:\\>", "ping 192.168.10.1"],
     ],
@@ -3991,7 +3993,9 @@ const HINTS: Record<string, Hint[]> = {
     [
       ...enterConfig("S2"),
       ["S2(config)#", "interface range fa0/1 - 2, fa0/24"],
+      ["S2(config-if-range)#", "switchport mode access"],
       ["S2(config-if-range)#", "spanning-tree portfast"],
+      ["", "— IOS always adds “will only have effect when the interface is in a non-trunking mode”: a reminder, not an error. PortFast only works on an access port, so set switchport mode access first —"],
       ["S2(config-if-range)#", "spanning-tree bpduguard enable"],
     ],
     [
@@ -4458,7 +4462,9 @@ const HINTS: Record<string, Hint[]> = {
     ],
     [
       ["SW1(config)#", "interface fastethernet0/1"],
+      ["SW1(config-if)#", "switchport mode access"],
       ["SW1(config-if)#", "spanning-tree portfast"],
+      ["", "— IOS always adds “will only have effect when the interface is in a non-trunking mode”: a reminder, not an error. PortFast only works on an access port, so set switchport mode access first —"],
       ["SW1(config-if)#", "spanning-tree bpduguard enable"],
       ["SW1(config-if)#", "end"],
       ["", "— repeat on SW2, then on PC1 —"],

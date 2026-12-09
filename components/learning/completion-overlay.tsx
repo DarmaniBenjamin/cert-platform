@@ -30,6 +30,7 @@ export function CompletionOverlay({
   assessmentsHref,
   coursesHref,
   previewMode,
+  stayLabel = "Stay on this lesson",
 }: {
   celebration: Celebration;
   onNext: () => void;
@@ -37,6 +38,8 @@ export function CompletionOverlay({
   assessmentsHref: string;
   coursesHref: string;
   previewMode: boolean;
+  /** The quiet "stay here" link, e.g. "Stay and explore the lab" for a lesson with a lab. */
+  stayLabel?: string;
 }) {
   const first = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const { kind, progress, next } = celebration;
@@ -142,7 +145,7 @@ export function CompletionOverlay({
         </div>
 
         <button type="button" onClick={onClose} className="relative mt-5 text-xs font-medium text-muted underline-offset-4 hover:text-foreground hover:underline">
-          Stay on this lesson
+          {stayLabel}
         </button>
       </div>
     </div>
