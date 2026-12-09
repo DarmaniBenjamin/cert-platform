@@ -188,10 +188,6 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
           {new Date(saved.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} will be restored when you start the lab.
         </p>
       )}
-      <details className="group rounded-xl border border-border bg-surface" open>
-        <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-muted">Network diagram</summary>
-        <TopologyDiagram lab={lab} className="border-t border-border px-2 pb-2" />
-      </details>
       <LabConsole
         key={consoleKey}
         lab={lab}
@@ -201,6 +197,11 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
         onReset={reset}
         overlay={flag.showCard ? <LabCompleteCard flag={flag} title={lab.spec.title} /> : null}
       />
+      {/* The diagram goes under the terminal, so the terminal is the first thing in the lab pane. */}
+      <details className="group rounded-xl border border-border bg-surface" open>
+        <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-muted">Network diagram</summary>
+        <TopologyDiagram lab={lab} className="border-t border-border px-2 pb-2" />
+      </details>
       <LabFlagPanel flag={flag} doneCount={progress.filter(Boolean).length} taskCount={progress.length} />
     </div>
   );
