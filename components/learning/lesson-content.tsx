@@ -73,7 +73,7 @@ export function Terminal({ text, label }: { text: string; label?: string }) {
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b1110]">
       {label && <div className="border-b border-white/10 px-4 py-2 text-[10px] font-semibold tracking-widest text-white/40">{label.toUpperCase()}</div>}
-      <pre style={MONO} className="overflow-x-auto px-4 py-3 text-xs leading-5 text-emerald-100/90 sm:text-[13px]">
+      <pre style={MONO} className="overflow-x-auto px-4 py-3 text-[13px] leading-6 text-emerald-100/90 sm:text-[14.5px]">
         {text.split("\n").map((line, index) => {
           const prompt = line.match(/^(\S+?[#>]\s?)(.*)$/);
           return (

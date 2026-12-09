@@ -10,7 +10,7 @@ export function QuestionText({ text, className = "" }: { text: string; className
         index % 2 === 1 ? (
           <pre
             key={index}
-            className="my-3 overflow-x-auto rounded-md border border-border bg-[#0b1210] px-4 py-3 font-mono text-[12.5px] leading-6 text-emerald-100"
+            className="my-3 overflow-x-auto rounded-md border border-border bg-[#0b1210] px-4 py-3.5 font-mono text-[14px] leading-7 text-emerald-50 sm:text-[15.5px]"
           >
             {part}
           </pre>

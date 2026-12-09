@@ -666,7 +666,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                       role="radio"
                       aria-checked={selected}
                       onClick={() => choose(current.id, option.id)}
-                      className={`flex w-full items-start gap-4 rounded-md border p-4 text-left text-[15px] leading-6 transition ${
+                      className={`flex w-full items-start gap-4 rounded-md border p-4 text-left text-base leading-7 transition sm:text-[17px] ${
                         selected ? "border-emerald-500 bg-emerald-500/10" : "border-border bg-surface hover:border-emerald-500/50"
                       }`}
                     >
