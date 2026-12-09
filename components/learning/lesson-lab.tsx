@@ -6,7 +6,6 @@ import type { LabSpec } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
 import { LabCompleteCard, LabFlagPanel, useLabFlag, useTaskSounds } from "@/components/labs/lab-flag-panel";
 import { labStateKey, useStored, writeStored } from "@/components/learning/lesson-store";
-import { TopologyDiagram } from "@/components/labs/topology-diagram";
 
 export type SavedLab = { snapshot: LabSnapshot; savedAt: number };
 
@@ -221,11 +220,6 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
           ) : null
         }
       />
-      {/* The diagram goes under the terminal, so the terminal is the first thing in the lab pane. */}
-      <details className="group rounded-xl border border-border bg-surface" open>
-        <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-muted">Network diagram</summary>
-        <TopologyDiagram lab={lab} className="border-t border-border px-2 pb-2" />
-      </details>
       {!flagInLesson && <LabFlagPanel flag={flag} doneCount={progress.filter(Boolean).length} taskCount={progress.length} />}
     </div>
   );

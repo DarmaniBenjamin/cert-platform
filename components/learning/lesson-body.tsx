@@ -5,6 +5,7 @@ import { findLab, type LabSpec } from "@/lib/netsim/labs";
 import { parseLabTasks, referencedTasks, type ClientLesson, type PublicSection } from "@/lib/lessons/content";
 import { LessonContent, TaskCard, type Answers, type LessonApi, type LessonLabView } from "@/components/learning/lesson-content";
 import { LabFlagPanel } from "@/components/labs/lab-flag-panel";
+import { TopologyDiagram } from "@/components/labs/topology-diagram";
 import { LessonLabPanel, useLessonLab, type LessonLabState, type LessonMode, type SavedLab } from "@/components/learning/lesson-lab";
 import { answersKey, useStored, writeStored } from "@/components/learning/lesson-store";
 import { SoundToggle } from "@/components/ui/sounds";
@@ -279,6 +280,16 @@ function LabBrief({ lesson, lab, labState }: { lesson: LessonData; lab: LessonLa
         {!labState.verified && labState.serverCheck === "checking" && <span>Saving and checking with the server…</span>}
         {labState.serverCheck === "failed" && <span className="text-amber-600 dark:text-amber-300">Could not reach the server — your work is kept in this browser.</span>}
       </div>
+      {/* The network diagram lives here with the lab brief, closed until the student opens it; the lab pane is only the terminal. */}
+      <details className="group mt-4 rounded-xl border border-border bg-surface">
+        <summary className="flex cursor-pointer select-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-semibold [&::-webkit-details-marker]:hidden">
+          <span>Network diagram</span>
+          <span aria-hidden className="text-muted transition group-open:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <TopologyDiagram lab={labState.lab} className="border-t border-border px-2 pb-2" />
+      </details>
     </div>
   );
 }
