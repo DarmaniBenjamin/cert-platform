@@ -89,7 +89,7 @@ export function DrillTrainer() {
   const mastered = (best[mode] ?? 0) >= MASTERY;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[16.6667rem_minmax(0,1fr)]">
       <aside className="space-y-4">
         {MODES.map((item) => (
           <button

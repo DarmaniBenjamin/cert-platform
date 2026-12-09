@@ -10,7 +10,7 @@ export default function AdminLabsPage() {
 
   return (
     <main className="min-h-screen">
-      <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      <div className="mx-auto max-w-[83.3333rem] min-[2400px]:max-w-[120rem] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
         <section className="border-b border-border pb-8">
           <p className="kicker">Admin</p>
           <h1 className="mt-4 text-4xl sm:text-5xl">Labs</h1>

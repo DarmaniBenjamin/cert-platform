@@ -121,7 +121,7 @@ export default async function CoursePage({
           </div>
         </div>
       </section>
-      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[1fr_320px] lg:px-10">
+      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[1fr_17.7778rem] lg:px-10">
         <div>
           <p className="kicker">Exam topics</p>
           <h2 className="mt-4 text-3xl">What the exam covers</h2>

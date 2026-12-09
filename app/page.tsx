@@ -99,13 +99,13 @@ const LINE_GAP = 0.55; // seconds between lines
 
 /**
  * A real-looking lab session, so visitors see what "hands-on" means here. It types itself out once.
- * Its console text stays a fixed 13px (not scaled up with the rest of the page) so the lines fit the box.
+ * Its console text is 13px at the normal 18px page size and grows with the page on big screens, so the lines always fit the box.
  */
 function LabSnippet() {
   const tasksAt = 0.9 + SESSION.length * LINE_GAP;
   return (
     <figure className="rise rise-3 relative min-w-0">
-      <div className="overflow-hidden rounded-lg border border-border bg-[#0b100e] text-[13px] leading-6 text-emerald-50/90 shadow-[6px_6px_0_0_rgba(16,185,129,0.25)]">
+      <div className="overflow-hidden rounded-lg border border-border bg-[#0b100e] text-[length:max(13px,0.7222rem)] leading-6 text-emerald-50/90 shadow-[6px_6px_0_0_rgba(16,185,129,0.25)]">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[0.6875rem] text-emerald-50/50">
           <span>Example lab · point-to-point link</span>
           <span>R1 console</span>
@@ -134,7 +134,7 @@ function LabSnippet() {
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-background pt-[65px] text-foreground sm:pt-[69px]">
+    <main className="min-h-screen bg-background pt-[3.8125rem] text-foreground sm:pt-[4.0625rem]">
       <SiteHeader />
 
       {/* Intro on notebook paper */}

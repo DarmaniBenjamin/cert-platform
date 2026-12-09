@@ -84,7 +84,7 @@ export default async function AdminCoursesPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left">
+              <table className="w-full min-w-[47.2222rem] text-left">
                 <thead className="border-b border-border bg-background/50">
                   <tr className="text-xs text-muted">
                     <th className="px-6 py-4 font-medium">Course</th>

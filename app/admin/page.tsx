@@ -79,7 +79,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <main className="min-h-screen">
-      <div className="mx-auto max-w-[1600px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      <div className="mx-auto max-w-[88.8889rem] min-[2400px]:max-w-[120rem] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
         <section className="flex flex-col justify-between gap-6 border-b border-border pb-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="kicker">Admin</p>
@@ -212,7 +212,7 @@ export default async function AdminDashboardPage() {
             <p className="px-6 py-10 text-sm text-muted">No assessment attempts have been recorded yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] text-left">
+              <table className="w-full min-w-[34.4444rem] text-left">
                 <thead className="bg-background/50 text-xs text-muted">
                   <tr>
                     <th className="px-5 py-3 font-medium sm:px-6">Student</th>

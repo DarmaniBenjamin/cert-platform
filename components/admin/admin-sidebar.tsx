@@ -38,7 +38,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1600px] items-stretch justify-between gap-x-4 px-4 sm:px-8">
+      <div className="mx-auto flex max-w-[88.8889rem] min-[2400px]:max-w-[120rem] items-stretch justify-between gap-x-4 px-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-3 py-3.5">
           <Link href="/admin" aria-label="PassPath admin home" className="inline-flex shrink-0 text-xl sm:text-[1.4rem]">
             <Logo />

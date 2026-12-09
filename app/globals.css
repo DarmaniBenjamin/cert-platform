@@ -78,6 +78,12 @@ html {
 @media (min-width: 640px) {
   html { font-size: 112.5%; }
 }
+/* Big and ultra-wide screens: grow the whole site with the window instead of leaving a small
+   island in the middle. 18px at 1536x864, then in step with the window's width or height
+   (whichever is smaller, so a 21:9 screen isn't scaled past its height), up to 26px. */
+@media (min-width: 1600px) {
+  html { font-size: clamp(112.5%, min(1.1719vw, 2.0833vh), 162.5%); }
+}
 
 body {
   min-height: 100vh;

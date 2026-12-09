@@ -53,7 +53,7 @@ export function LabWorkspace({ labId }: { labId: string }) {
   return (
     <>
     {celebrate && <LabDoneOverlay title={spec.title} next={nextLab(spec)} onStay={() => setCelebrate(false)} />}
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(17.7778rem,23.3333rem)_minmax(0,1fr)]">
       <aside className="space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
         <div className="rounded-2xl border border-border bg-surface p-5">
           <div className="flex items-center justify-between gap-3">

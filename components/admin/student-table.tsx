@@ -57,7 +57,7 @@ export function StudentTable({ students, empty }: { students: StudentRow[]; empt
         </div>
       ) : (
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] text-left">
+        <table className="w-full min-w-[55.5556rem] text-left">
           <thead className="border-b border-border bg-background/50">
             <tr className="text-xs text-muted">
               <th className="px-6 py-4 font-medium">Student</th>

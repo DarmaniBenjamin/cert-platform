@@ -332,7 +332,7 @@ function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock
         <figure className="space-y-2">
           {/* Lesson images are author-supplied URLs of any size, so a plain img is used. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={block.src} alt={block.caption || "Lesson illustration"} loading="lazy" className="mx-auto max-h-[420px] w-auto max-w-full rounded-xl border border-border bg-white" />
+          <img src={block.src} alt={block.caption || "Lesson illustration"} loading="lazy" className="mx-auto max-h-[23.3333rem] w-auto max-w-full rounded-xl border border-border bg-white" />
           {block.caption && <figcaption className="text-center text-xs italic text-muted">{block.caption}</figcaption>}
         </figure>
       );

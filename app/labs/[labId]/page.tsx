@@ -43,7 +43,7 @@ export default async function LabPage({ params }: PageProps) {
   if (!student) redirect("/login");
   return (
     <StudentShell name={student.name} emailVerified={student.emailVerified} billing={billingNotice(await getAccess(student.id))}>
-      <section className="mx-auto max-w-[1500px]">
+      <section className="mx-auto max-w-[83.3333rem] min-[2400px]:max-w-[120rem]">
         <Suspense fallback={<p className="py-20 text-center text-sm text-muted">Loading lab…</p>}>
           <LabContent params={params} studentId={student.id} />
         </Suspense>

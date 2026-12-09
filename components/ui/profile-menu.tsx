@@ -106,7 +106,7 @@ export function ProfileMenu({
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${dark ? "bg-emerald-500" : "bg-zinc-300 dark:bg-zinc-600"}`}
             >
               <span className="sr-only">{switchLabel}</span>
-              <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${dark ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+              <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${dark ? "translate-x-[1.2222rem]" : "translate-x-0.5"}`} />
             </button>
           </div>
 

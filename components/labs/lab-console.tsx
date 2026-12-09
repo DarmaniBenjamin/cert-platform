@@ -323,7 +323,7 @@ export function LabConsole({
           ref={screenRef}
           style={TERMINAL_FONT}
           aria-hidden={!started || !!overlay}
-          className={`h-[560px] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[0.8125rem] ${
+          className={`h-[31.1111rem] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[0.8125rem] ${
             started && !overlay ? "" : "pointer-events-none select-none blur-[3px]"
           }`}
           onClick={() => {

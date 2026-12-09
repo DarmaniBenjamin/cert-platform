@@ -223,7 +223,7 @@ export function LessonWorkspace({
         /* Signed-in students have the student navigation at the top, so this bar only holds the
            lesson-list button: on phones and tablets, and beside a lab on large screens. */
         <div ref={bar} className={`sticky top-[var(--shell-bar,0px)] z-30 border-b border-border bg-surface/90 px-4 py-2.5 backdrop-blur-xl sm:px-6 ${hasLab ? "lg:px-7" : "lg:hidden"}`}>
-          <div className={`flex items-center justify-between gap-3 ${hasLab ? "mx-auto max-w-[1700px]" : ""}`}>
+          <div className={`flex items-center justify-between gap-3 ${hasLab ? "mx-auto max-w-[94.4444rem] min-[2400px]:max-w-[130rem]" : ""}`}>
             <p className="min-w-0 truncate text-sm font-semibold">{courseName}</p>
             <button
               type="button"
@@ -244,7 +244,7 @@ export function LessonWorkspace({
         </div>
       ) : (
         <div ref={bar} className="sticky top-[var(--shell-bar,0px)] z-30 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4 lg:px-7">
-          <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${hasLab ? "mx-auto max-w-[1700px]" : ""}`}>
+          <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${hasLab ? "mx-auto max-w-[94.4444rem] min-[2400px]:max-w-[130rem]" : ""}`}>
             <div className="min-w-0 flex-1">
               {previewMode ? (
                 <Link
@@ -299,7 +299,7 @@ export function LessonWorkspace({
         </div>
       )}
 
-      <div className={`mx-auto grid ${hasLab ? (sidebarOpen ? "max-w-[1700px] lg:grid-cols-[300px_1fr]" : "max-w-[1700px]") : "lg:grid-cols-[340px_1fr] xl:grid-cols-[380px_1fr] 2xl:grid-cols-[420px_1fr]"}`}>
+      <div className={`mx-auto grid ${hasLab ? (sidebarOpen ? "max-w-[94.4444rem] min-[2400px]:max-w-[130rem] lg:grid-cols-[16.6667rem_1fr]" : "max-w-[94.4444rem] min-[2400px]:max-w-[130rem]") : "lg:grid-cols-[18.8889rem_1fr] xl:grid-cols-[21.1111rem_1fr] 2xl:grid-cols-[23.3333rem_1fr]"}`}>
         {/* Phones and tablets: the lesson list slides in from the left over the page. */}
         <div
           aria-hidden

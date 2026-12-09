@@ -69,7 +69,7 @@ export function NavMenu({
         onClick={() => setOpen(true)}
         className={`${hidden} flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-foreground transition hover:border-emerald-500/40`}
       >
-        <span aria-hidden className="flex w-[18px] flex-col gap-[4px]">
+        <span aria-hidden className="flex w-[1rem] flex-col gap-[4px]">
           <span className="h-0.5 rounded bg-current" />
           <span className="h-0.5 rounded bg-current" />
           <span className="h-0.5 rounded bg-current" />
