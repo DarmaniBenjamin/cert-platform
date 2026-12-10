@@ -19,6 +19,8 @@ model Course {
   imageUrl    String?
   price       Float    @default(0)
   isPublished Boolean  @default(false)
+  /// Open to every signed-in student with no plan or trial (the free starter course). Set from course.json "free".
+  isFree      Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

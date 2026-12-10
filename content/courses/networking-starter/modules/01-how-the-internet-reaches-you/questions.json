@@ -1,0 +1,242 @@
+[
+  {
+    "id": "s01-q01",
+    "lesson": "1.1",
+    "topic": "Network devices",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.1"],
+    "question": "Which device connects the PCs inside one office network?",
+    "options": [
+      { "text": "A router", "correct": false },
+      { "text": "A switch", "correct": true },
+      { "text": "A modem", "correct": false },
+      { "text": "A server", "correct": false }
+    ],
+    "explanation": "A switch connects the devices inside one LAN and sends each message out of the port that leads to its destination. A router connects different networks."
+  },
+  {
+    "id": "s01-q02",
+    "lesson": "1.1",
+    "topic": "Network devices",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.1"],
+    "question": "An office wants its LAN to reach the internet. Which device joins the two networks?",
+    "options": [
+      { "text": "A switch", "correct": false },
+      { "text": "An access point", "correct": false },
+      { "text": "A router", "correct": true },
+      { "text": "A printer", "correct": false }
+    ],
+    "explanation": "Routers connect different networks, such as an office LAN and the internet provider's network."
+  },
+  {
+    "id": "s01-q03",
+    "lesson": "1.1",
+    "topic": "Network types",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.1"],
+    "question": "A company joins its offices in two different cities. What kind of network is that?",
+    "options": [
+      { "text": "A WAN", "correct": true },
+      { "text": "A LAN", "correct": false },
+      { "text": "A broadcast domain", "correct": false },
+      { "text": "A VLAN", "correct": false }
+    ],
+    "explanation": "A WAN (wide area network) joins networks that are far apart. A LAN covers one place, such as a single office."
+  },
+  {
+    "id": "s01-q04",
+    "lesson": "1.1",
+    "topic": "Network devices",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.1"],
+    "question": "Which of these is an end device (host)?",
+    "options": [
+      { "text": "A switch", "correct": false },
+      { "text": "A router", "correct": false },
+      { "text": "A patch cable", "correct": false },
+      { "text": "A laptop", "correct": true }
+    ],
+    "explanation": "End devices, or hosts, are where data starts and finishes: laptops, PCs, phones, printers and servers. Switches and routers move data between them."
+  },
+  {
+    "id": "s01-q05",
+    "lesson": "1.1",
+    "topic": "Network devices",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.1"],
+    "question": "Which device lets phones and laptops join the network over Wi-Fi?",
+    "options": [
+      { "text": "A switch", "correct": false },
+      { "text": "An access point", "correct": true },
+      { "text": "A router's console port", "correct": false },
+      { "text": "A server", "correct": false }
+    ],
+    "explanation": "An access point (AP) connects wireless devices to the wired network. A home Wi-Fi box usually combines a router, a switch and an access point."
+  },
+  {
+    "id": "s01-q06",
+    "lesson": "1.2",
+    "topic": "IPv4 addresses",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.2"],
+    "question": "Which of these is a valid IPv4 address?",
+    "options": [
+      { "text": "192.168.1.256", "correct": false },
+      { "text": "10.0.0", "correct": false },
+      { "text": "172.16.4.20", "correct": true },
+      { "text": "192.168.1.1.1", "correct": false }
+    ],
+    "explanation": "An IPv4 address is four numbers from 0 to 255 separated by dots. 256 is too large, and the others have the wrong number of parts."
+  },
+  {
+    "id": "s01-q07",
+    "lesson": "1.2",
+    "topic": "IPv4 addresses",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.2"],
+    "question": "With the subnet mask 255.255.255.0, which address is on the same network as 192.168.10.5?",
+    "options": [
+      { "text": "192.168.11.5", "correct": false },
+      { "text": "192.169.10.5", "correct": false },
+      { "text": "10.168.10.5", "correct": false },
+      { "text": "192.168.10.200", "correct": true }
+    ],
+    "explanation": "With 255.255.255.0 (/24), the first three numbers are the network part. Only 192.168.10.200 shares 192.168.10."
+  },
+  {
+    "id": "s01-q08",
+    "lesson": "1.2",
+    "topic": "IPv4 addresses",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.2"],
+    "question": "What does the subnet mask tell a device?",
+    "options": [
+      { "text": "Which part of an IP address is the network and which is the host", "correct": true },
+      { "text": "The address of the router", "correct": false },
+      { "text": "The MAC address of the network card", "correct": false },
+      { "text": "How fast the network is", "correct": false }
+    ],
+    "explanation": "The mask marks where the network part ends: each 255 belongs to the network part and the 0 to the host part."
+  },
+  {
+    "id": "s01-q09",
+    "lesson": "1.2",
+    "topic": "IPv4 addresses",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.2"],
+    "question": "Which of these is a private IPv4 address, used inside home and office networks?",
+    "options": [
+      { "text": "8.8.8.8", "correct": false },
+      { "text": "1.1.1.1", "correct": false },
+      { "text": "10.20.30.40", "correct": true },
+      { "text": "142.250.80.46", "correct": false }
+    ],
+    "explanation": "10.x.x.x, 172.16–172.31.x.x and 192.168.x.x are private ranges. The others are public internet addresses."
+  },
+  {
+    "id": "s01-q10",
+    "lesson": "1.3",
+    "topic": "How data travels",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.3"],
+    "question": "A PC wants to send data to a device on a different network. Where does it send the packet first?",
+    "options": [
+      { "text": "Directly to the destination", "correct": false },
+      { "text": "Its default gateway", "correct": true },
+      { "text": "To every device on its network", "correct": false },
+      { "text": "To the switch's IP address", "correct": false }
+    ],
+    "explanation": "A device can only deliver directly to devices on its own network. Everything else goes to its default gateway, the router on its network."
+  },
+  {
+    "id": "s01-q11",
+    "lesson": "1.3",
+    "topic": "How data travels",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.3"],
+    "question": "A PC can ping other PCs on its own network but can't reach any website. What is the most likely cause?",
+    "options": [
+      { "text": "A bad subnet mask on the website", "correct": false },
+      { "text": "The switch is turned off", "correct": false },
+      { "text": "The PC has no MAC address", "correct": false },
+      { "text": "A missing or wrong default gateway", "correct": true }
+    ],
+    "explanation": "Local traffic works, so the PC's address and the switch are fine. Reaching other networks needs the default gateway, so that is the first setting to check."
+  },
+  {
+    "id": "s01-q12",
+    "lesson": "1.3",
+    "topic": "How data travels",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.3"],
+    "question": "What does ARP do?",
+    "options": [
+      { "text": "Gives a PC its IP address", "correct": false },
+      { "text": "Finds the MAC address that belongs to an IP address on the same network", "correct": true },
+      { "text": "Translates website names into IP addresses", "correct": false },
+      { "text": "Encrypts traffic", "correct": false }
+    ],
+    "explanation": "ARP asks the local network 'who has this IP address?' with a broadcast, and the owner replies with its MAC address."
+  },
+  {
+    "id": "s01-q13",
+    "lesson": "1.3",
+    "topic": "How data travels",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.3"],
+    "question": "Why is data split into small packets?",
+    "options": [
+      { "text": "So many conversations can share the links, and only lost pieces need resending", "correct": true },
+      { "text": "Because cables can only carry numbers", "correct": false },
+      { "text": "So the data is encrypted", "correct": false },
+      { "text": "Because routers can only store one packet at a time", "correct": false }
+    ],
+    "explanation": "Small packets let many conversations share the same links, and if one is lost only that piece is sent again."
+  },
+  {
+    "id": "s01-q14",
+    "lesson": "1.4",
+    "topic": "Testing connectivity",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.4"],
+    "question": "Which Windows command shows a PC's IP address, subnet mask and default gateway?",
+    "options": [
+      { "text": "ping", "correct": false },
+      { "text": "tracert", "correct": false },
+      { "text": "ipconfig", "correct": true },
+      { "text": "arp -a", "correct": false }
+    ],
+    "explanation": "ipconfig shows the PC's own IP settings. ping tests reachability, tracert shows the path, and arp -a shows learned MAC addresses."
+  },
+  {
+    "id": "s01-q15",
+    "lesson": "1.4",
+    "topic": "Testing connectivity",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": ["1.4"],
+    "question": "Which command shows every router (hop) on the way to a destination?",
+    "options": [
+      { "text": "ping", "correct": false },
+      { "text": "ipconfig", "correct": false },
+      { "text": "hostname", "correct": false },
+      { "text": "tracert", "correct": true }
+    ],
+    "explanation": "tracert lists each hop between you and the destination, so you can see where traffic goes, or where it stops."
+  }
+]

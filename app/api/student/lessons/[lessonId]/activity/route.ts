@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   const { lessonId } = await params;
   const lesson = await findStudentLesson(lessonId);
   if (!lesson) return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
-  const locked = await guardModule(lesson.module.freeInTrial);
+  const locked = await guardModule(lesson.module);
   if (locked) return locked;
   return NextResponse.json(await lessonActivity(student.id, lesson), { headers: { "Cache-Control": "no-store" } });
 }

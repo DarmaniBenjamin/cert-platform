@@ -30,6 +30,7 @@ export default async function LearnPage({
       name: true,
       fullName: true,
       isPublished: true,
+      isFree: true,
       modules: {
         orderBy: { position: "asc" },
         select: {
@@ -110,10 +111,10 @@ export default async function LearnPage({
       modules={course.modules
         .filter((module) => module.lessons.length > 0)
         .map(({ assessments, freeInTrial, ...module }) => {
-          const open = canOpenModule(access, freeInTrial);
+          const open = canOpenModule(access, { freeInTrial, course });
           return {
             ...module,
-            free: access.billingOn && freeInTrial,
+            free: access.billingOn && freeInTrial && !course.isFree,
             quiz: open ? toQuiz(assessments[0], assessments[0] ? quizzes.get(assessments[0].id) ?? null : null) : null,
             // Locked lessons are sent as titles only: their content never reaches the browser.
             lessons: module.lessons.map((lesson) =>
@@ -123,7 +124,7 @@ export default async function LearnPage({
             ),
           };
         })}
-      lock={access.level === "full" ? null : lock}
+      lock={access.level === "full" || (course.isFree && access.signedIn) ? null : course.isFree ? { ...lock, freeCourse: true } : lock}
       studentSignedIn={!!student}
       initialCompletedLessonIds={initialCompletedLessonIds}
       initialLastLessonId={initialLastLessonId}

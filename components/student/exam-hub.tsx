@@ -20,6 +20,7 @@ export async function ExamHub({ course, studentId, access }: { course: { id: str
         questionCount: true,
         timeLimitMinutes: true,
         module: { select: { freeInTrial: true, position: true } },
+        course: { select: { isFree: true } },
         _count: { select: { questions: true } },
       },
     }),
@@ -29,7 +30,7 @@ export async function ExamHub({ course, studentId, access }: { course: { id: str
   ]);
   const bestOf = new Map(bestRows.map((row) => [row.assessmentId, { score: row._max.score ?? 0, tries: row._count }]));
   const href = (id: string) => `/courses/${course.slug}/assessments/${id}`;
-  const open = (a: (typeof assessments)[number]) => canOpenModule(access, a.module?.freeInTrial ?? false);
+  const open = (a: (typeof assessments)[number]) => canOpenModule(access, { freeInTrial: a.module?.freeInTrial ?? false, course: a.course });
 
   const exams = assessments.filter((a) => a.type === "MOCK");
   const [main, ...others] = [...exams].sort((a, b) => b.questionCount - a.questionCount);

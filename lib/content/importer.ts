@@ -138,7 +138,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
   }
 
   // Course: created once; never overwritten afterwards (edit details in the admin).
-  const existingCourse = await db.course.findUnique({ where: { slug: pkg.slug }, select: { id: true, name: true, imageUrl: true } });
+  const existingCourse = await db.course.findUnique({ where: { slug: pkg.slug }, select: { id: true, name: true, imageUrl: true, isFree: true } });
   const courseRecord = records.get(keyOf("course", "course"));
   let courseId: string | null = existingCourse?.id ?? null;
   if (existingCourse && courseRecord?.recordId !== existingCourse.id) {
@@ -159,7 +159,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
 
   if (apply && !courseId) {
     const course = await db.course.create({
-      data: { ...pkg.details, imageUrl: pkg.image, slug: pkg.slug, price: 0, isPublished: false },
+      data: { ...pkg.details, imageUrl: pkg.image, slug: pkg.slug, price: 0, isPublished: false, isFree: pkg.free },
       select: { id: true },
     });
     courseId = course.id;
@@ -167,6 +167,10 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
   } else if (apply && courseId && pkg.image && !existingCourse?.imageUrl) {
     // A logo added to course.json later is filled in, but never replaces an image set in the admin.
     await db.course.update({ where: { id: courseId }, data: { imageUrl: pkg.image } });
+  }
+  // Whether the course is free always follows course.json.
+  if (apply && courseId && existingCourse && existingCourse.isFree !== pkg.free) {
+    await db.course.update({ where: { id: courseId }, data: { isFree: pkg.free } });
   }
 
   // Objectives: missing codes are added; existing ones are left alone.

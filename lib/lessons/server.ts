@@ -1,14 +1,15 @@
 import "server-only";
+import { MODULE_ACCESS } from "@/lib/billing/access";
 import { prisma } from "@/lib/prisma";
 import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
 import { findLab } from "@/lib/netsim/labs";
 import { checkLessonAnswer, lessonCorrection, lessonFormat, parseLabTasks, questionIds } from "@/lib/lessons/content";
 
-/** A lesson students may use: published, in a published course. Check guardModule(lesson.module.freeInTrial) before using it. */
+/** A lesson students may use: published, in a published course. Check guardModule(lesson.module) before using it. */
 export async function findStudentLesson(lessonId: string) {
   return prisma.lesson.findFirst({
     where: { id: lessonId, isPublished: true, module: { course: { isPublished: true } } },
-    select: { id: true, content: true, contentFormat: true, labId: true, labTasks: true, module: { select: { freeInTrial: true } } },
+    select: { id: true, content: true, contentFormat: true, labId: true, labTasks: true, module: { select: MODULE_ACCESS } },
   });
 }
 

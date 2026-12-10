@@ -24,17 +24,25 @@ export function validDay(value: unknown): value is string {
 
 export type PoolQuestion = GradableQuestion & { lessonTitle: string };
 
+/** Without a plan the daily review is locked, unless the student's current course is free. */
+export async function reviewLocked(studentId: string, access: Access) {
+  if (!access.billingOn || access.level !== "none") return false;
+  const { active } = await getActiveCourse(studentId);
+  return !active?.isFree;
+}
+
 /** Questions from lessons of the student's current course that they have completed and can still open. */
 export async function reviewPool(studentId: string, access: Access): Promise<PoolQuestion[]> {
-  if (access.level === "none") return [];
   const { active } = await getActiveCourse(studentId);
   if (!active) return [];
+  // Without a plan, only free courses are open.
+  if (access.level === "none" && !active.isFree) return [];
   const rows = await prisma.question.findMany({
     where: {
       lesson: {
         isPublished: true,
         progress: { some: { studentId } },
-        module: { courseId: active.id, course: { isPublished: true }, ...(access.level === "trial" ? { freeInTrial: true } : {}) },
+        module: { courseId: active.id, course: { isPublished: true }, ...(access.level === "trial" && !active.isFree ? { freeInTrial: true } : {}) },
       },
     },
     select: { ...gradableSelect, lesson: { select: { title: true } } },

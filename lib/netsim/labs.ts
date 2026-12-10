@@ -134,7 +134,7 @@ export interface LabTask {
 export interface LabSpec {
   id: string;
   title: string;
-  level: "CCNA" | "CCNP";
+  level: "Starter" | "CCNA" | "CCNP";
   topic: "Switching" | "Routing" | "Services" | "Security" | "Fundamentals" | "Troubleshooting" | "Master";
   difficulty: "Easy" | "Medium" | "Hard";
   minutes: number;
@@ -943,6 +943,75 @@ export const LABS: LabSpec[] = [
       ["pc3", "FastEthernet0", "r3", "GigabitEthernet0/0"],
     ],
     start: "r1",
+  },
+  {
+    id: "starter-first-ping",
+    title: "Your first ping",
+    level: "Starter",
+    topic: "Fundamentals",
+    difficulty: "Easy",
+    minutes: 10,
+    summary: "Two small networks joined by a router. Find a PC's address, ping your neighbours and trace a path to another network.",
+    scenario:
+      "A small office has two networks: the front desk on 192.168.1.0/24 and the back office on 192.168.2.0/24. Router R1 joins them. You are sitting at PC-A at the front desk. Find out who you are on the network, test your neighbours, then send your first message to another network and watch the path it takes.",
+    flagWord: "first_ping",
+    tasks: [
+      {
+        title: "Find your own address",
+        detail: "On PC-A, run ipconfig and find its IPv4 address and default gateway.",
+        check: ran("pca", /^ipconfig/),
+      },
+      {
+        title: "Ping a neighbour on your network",
+        detail: "From PC-A, ping PC-C (192.168.1.11), the other PC at the front desk.",
+        check: ran("pca", /^ping .*192\.168\.1\.11$/),
+      },
+      {
+        title: "Ping your default gateway",
+        detail: "From PC-A, ping the router's address on your network (192.168.1.1). This is the door out of your network.",
+        check: ran("pca", /^ping .*192\.168\.1\.1$/),
+      },
+      {
+        title: "Trace the path to another network",
+        detail: "From PC-A, run tracert 192.168.2.10 to see every router your traffic passes through on the way to PC-B.",
+        check: ran("pca", /^tracert .*192\.168\.2\.10$/),
+      },
+      {
+        title: "Reach the back office",
+        detail: "From PC-A, ping PC-B (192.168.2.10) on the other network. Your ping must succeed to finish the lab.",
+        check: all(ran("pca", /^ping .*192\.168\.2\.10$/), reaches("pca", "192.168.2.10")),
+      },
+    ],
+    devices: [
+      pc("pca", "PC-A", "192.168.1.10", "192.168.1.1"),
+      pc("pcc", "PC-C", "192.168.1.11", "192.168.1.1"),
+      pc("pcb", "PC-B", "192.168.2.10", "192.168.2.1"),
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      { id: "s2", label: "S2", model: "2960", preset: ["hostname S2"] },
+      {
+        id: "r1",
+        label: "R1",
+        model: "2911",
+        preset: [
+          "hostname R1",
+          "interface GigabitEthernet0/0",
+          "ip address 192.168.1.1 255.255.255.0",
+          "no shutdown",
+          "exit",
+          "interface GigabitEthernet0/1",
+          "ip address 192.168.2.1 255.255.255.0",
+          "no shutdown",
+        ],
+      },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["r1", "GigabitEthernet0/1", "s2", "GigabitEthernet0/1"],
+      ["pca", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pcc", "FastEthernet0", "s1", "FastEthernet0/2"],
+      ["pcb", "FastEthernet0", "s2", "FastEthernet0/1"],
+    ],
+    start: "pca",
   },
   {
     id: "network-tour",

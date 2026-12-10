@@ -60,7 +60,7 @@ export function studyPlan(missed: (LessonLink & { topic: string })[]): StudyItem
 export async function nextAfterModule(slug: string, moduleId: string | null): Promise<NextStep> {
   const back: NextStep = { label: "Continue learning", detail: "Back to your course", href: `/courses/${slug}/learn` };
   if (!moduleId) return back;
-  const current = await prisma.module.findUnique({ where: { id: moduleId }, select: { position: true, courseId: true } });
+  const current = await prisma.module.findUnique({ where: { id: moduleId }, select: { position: true, courseId: true, course: { select: { isFree: true } } } });
   if (!current) return back;
   const next = await prisma.module.findFirst({
     where: { courseId: current.courseId, position: { gt: current.position }, lessons: { some: { isPublished: true } } },
@@ -68,6 +68,8 @@ export async function nextAfterModule(slug: string, moduleId: string | null): Pr
     select: { title: true, position: true, lessons: { where: { isPublished: true }, orderBy: { position: "asc" }, take: 1, select: { id: true, title: true, position: true } } },
   });
   if (!next?.lessons[0]) {
+    // The end of a free course leads on to the full courses; the end of a full course, to its practice exams.
+    if (current.course.isFree) return { label: "Continue", detail: "You've finished this free course: next, the full courses", href: "/dashboard/courses" };
     return { label: "Continue", detail: "That was the last module: next, put it all together in the practice exams", href: "/dashboard/exams" };
   }
   return {

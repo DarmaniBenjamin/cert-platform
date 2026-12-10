@@ -79,6 +79,8 @@ export type CoursePackage = {
   details: { name: string; fullName: string; provider: string; category: string; level: string; description: string };
   /** course.json "image": the course logo, a /path on this site or an https:// address. */
   image: string | null;
+  /** course.json "free": true makes the whole course open to every signed-in student, with no plan. */
+  free: boolean;
   objectives: { code: string; title: string; description: string | null }[];
   modules: PackageModule[];
   /** exams/questions.json: questions written for the exams, not tied to a lesson. */
@@ -178,6 +180,7 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     slug,
     details: { name: "", fullName: "", provider: "", category: "", level: "", description: "" },
     image: null,
+    free: false,
     objectives: [],
     modules: [],
     examQuestions: [],
@@ -200,6 +203,8 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
       if (/^(https:\/\/|\/)[^\s"'<>]+$/.test(image)) pkg.image = image;
       else problem(courseFile, `"image" must be a /path on this site or an https:// address.`);
     }
+    if (raw.free !== undefined && typeof raw.free !== "boolean") problem(courseFile, `"free" must be true or false.`);
+    pkg.free = raw.free === true;
     const seen = new Set<string>();
     for (const [index, item] of (Array.isArray(raw.objectives) ? raw.objectives : []).entries()) {
       const objective = item as Record<string, unknown>;

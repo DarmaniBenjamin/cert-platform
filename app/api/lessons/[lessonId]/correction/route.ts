@@ -9,7 +9,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   const { lessonId } = await params;
   const lesson = await findStudentLesson(lessonId);
   if (!lesson) return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
-  const locked = await guardModule(lesson.module.freeInTrial);
+  const locked = await guardModule(lesson.module);
   if (locked) return locked;
   const id = new URL(request.url).searchParams.get("id") ?? "";
   const text = correctionText(lesson, id);

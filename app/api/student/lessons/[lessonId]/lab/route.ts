@@ -12,7 +12,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
   const { lessonId } = await params;
   const lesson = await findStudentLesson(lessonId);
   if (!lesson) return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
-  const locked = await guardModule(lesson.module.freeInTrial);
+  const locked = await guardModule(lesson.module);
   if (locked) return locked;
 
   const raw = await request.text();

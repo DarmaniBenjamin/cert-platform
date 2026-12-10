@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { currentAccess } from "@/lib/billing/access";
 import { safeJson } from "@/lib/assessments/exam";
-import { DAILY_COUNT, pickQuestions, reviewPool, reviewQuestions, reviewView, streak, validDay } from "@/lib/review/daily";
+import { DAILY_COUNT, pickQuestions, reviewLocked, reviewPool, reviewQuestions, reviewView, streak, validDay } from "@/lib/review/daily";
 
 /**
  * The daily review.
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const ctx = await context(new URL(request.url).searchParams.get("day"));
   if ("error" in ctx) return ctx.error;
   const { student, access, day } = ctx;
-  if (access.level === "none" && access.billingOn) return NextResponse.json({ status: "locked" });
+  if (await reviewLocked(student.id, access)) return NextResponse.json({ status: "locked" });
 
   const [review, days] = await Promise.all([
     prisma.dailyReview.findUnique({ where: { studentId_day: { studentId: student.id, day } } }),
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   const ctx = await context(body.day);
   if ("error" in ctx) return ctx.error;
   const { student, access, day } = ctx;
-  if (access.level === "none" && access.billingOn) return NextResponse.json({ error: "Start your plan to use the daily review." }, { status: 403 });
+  if (await reviewLocked(student.id, access)) return NextResponse.json({ error: "Start your plan to use the daily review." }, { status: 403 });
 
   if (body.action === "start") {
     let review = await prisma.dailyReview.findUnique({ where: { studentId_day: { studentId: student.id, day } } });

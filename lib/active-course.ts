@@ -9,13 +9,13 @@ import { LABS } from "@/lib/netsim/labs";
  * enrolled course.
  */
 
-export type ActiveCourse = { id: string; slug: string; name: string; fullName: string };
+export type ActiveCourse = { id: string; slug: string; name: string; fullName: string; isFree: boolean };
 
 export async function studentCourses(studentId: string): Promise<ActiveCourse[]> {
   const enrollments = await prisma.enrollment.findMany({
     where: { studentId, course: { isPublished: true } },
     orderBy: { createdAt: "asc" },
-    select: { course: { select: { id: true, slug: true, name: true, fullName: true } } },
+    select: { course: { select: { id: true, slug: true, name: true, fullName: true, isFree: true } } },
   });
   return enrollments.map((e) => e.course);
 }

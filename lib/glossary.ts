@@ -574,6 +574,8 @@ export function splitGlossary(text: string, only?: ReadonlySet<string>): Glossar
   for (const match of text.matchAll(matcher.regex)) {
     const entry = entryFor(match[1], matcher.byKey);
     if (!entry || (only && !only.has(entry.term))) continue;
+    // Device names such as "PC-A" or "R-1" are names, not the term.
+    if (/^-[A-Za-z0-9](?![A-Za-z0-9])/.test(text.slice(match.index! + match[0].length))) continue;
     if (match.index! > last) pieces.push({ text: text.slice(last, match.index) });
     pieces.push({ text: match[0], entry });
     last = match.index! + match[0].length;

@@ -36,7 +36,7 @@ export default async function CoursePage({
     where: { slug },
     select: {
       name: true, fullName: true, category: true,
-      level: true, description: true, isPublished: true,
+      level: true, description: true, isPublished: true, isFree: true,
       objectives: {
         orderBy: { position: "asc" },
         select: { id: true, code: true, title: true, description: true },
@@ -93,10 +93,15 @@ export default async function CoursePage({
             <p className="mt-7 max-w-2xl text-sm leading-8 text-muted sm:text-base">{course.description}</p>
             <div className="mt-8 flex flex-wrap gap-4">
               <span className="rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted">{course.level}</span>
-              <span className="rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted">{course.modules.length} modules</span>
+              <span className="rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted">{course.modules.length} {course.modules.length === 1 ? "module" : "modules"}</span>
               <span className="rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted">{lessonCount} published lessons</span>
             </div>
-            {billingOn && (
+            {billingOn && course.isFree && (
+              <p className="mt-6 text-sm text-muted">
+                <strong className="text-foreground">Free course.</strong> Every lesson, lab and quiz is free with a PassPath account. No card needed.
+              </p>
+            )}
+            {billingOn && !course.isFree && (
               <p className="mt-6 text-sm text-muted">
                 {billing.trialDays > 0 ? (
                   <>
@@ -181,7 +186,7 @@ export default async function CoursePage({
                 <div className="min-w-0">
                   <h3 className="font-semibold">
                     {module.title}
-                    {billingOn && module.freeInTrial && (
+                    {billingOn && module.freeInTrial && !course.isFree && (
                       <span className="ml-2 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 align-middle text-[0.625rem] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
                         FREE TRIAL
                       </span>

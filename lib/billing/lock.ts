@@ -1,10 +1,25 @@
 import { formatMoney } from "@/lib/billing/money";
 
 /** Why something is locked, as plain data a page can hand to the browser. */
-export type LockState = { reason: "guest" | "start" | "trial" | "lapsed"; trialDays: number; price: string };
+export type LockState = {
+  reason: "guest" | "start" | "trial" | "lapsed";
+  trialDays: number;
+  price: string;
+  /** A free course: a guest only needs an account, no plan. */
+  freeCourse?: boolean;
+};
 
-export function lockText({ reason, trialDays, price }: LockState) {
+export function lockText({ reason, trialDays, price, freeCourse }: LockState) {
   const trial = trialDays > 0 ? `${trialDays}-day free trial` : "";
+  if (reason === "guest" && freeCourse) {
+    return {
+      title: "Create a free account to start",
+      text: "This course is completely free. Create an account and every lesson, lab and quiz opens. No card needed.",
+      href: "/register",
+      cta: "Create free account",
+      second: { href: "/login", label: "I have an account" },
+    };
+  }
   switch (reason) {
     case "guest":
       return {

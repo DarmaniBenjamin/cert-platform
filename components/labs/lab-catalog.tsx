@@ -19,7 +19,7 @@ function readCompleted() {
   }
 }
 
-const LEVELS = ["All", "CCNA", "CCNP"] as const;
+const LEVELS = ["All", "Starter", "CCNA", "CCNP"] as const;
 const TS = "Troubleshooting";
 const MASTER = "Master";
 /** Topics with their own section at the bottom, in this order. */

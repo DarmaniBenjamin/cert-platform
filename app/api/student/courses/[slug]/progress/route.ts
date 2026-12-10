@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
 import { ensureEnrollments } from "@/lib/enrollment";
-import { guardModule } from "@/lib/billing/access";
+import { guardModule, MODULE_ACCESS } from "@/lib/billing/access";
 
 export async function POST(
   request: Request,
@@ -43,13 +43,13 @@ export async function POST(
         isPublished: true,
         module: { courseId: course.id },
       },
-      select: { id: true, module: { select: { freeInTrial: true } } },
+      select: { id: true, module: { select: MODULE_ACCESS } },
     });
 
     if (!lesson) {
       return NextResponse.json({ error: "Lesson not found." }, { status: 404 });
     }
-    const locked = await guardModule(lesson.module.freeInTrial);
+    const locked = await guardModule(lesson.module);
     if (locked) return locked;
 
     await prisma.studentCourseProgress.upsert({

@@ -25,13 +25,13 @@ export default async function StudentAssessmentPage({
       isPublished: true,
       course: { slug, isPublished: true },
     },
-    select: { id: true, title: true, type: true, module: { select: { freeInTrial: true } } },
+    select: { id: true, title: true, type: true, module: { select: { freeInTrial: true } }, course: { select: { isFree: true } } },
   });
 
   if (!assessment) notFound();
 
   const { student, access } = await currentAccess();
-  if (!canOpenModule(access, assessment.module?.freeInTrial ?? false)) {
+  if (!canOpenModule(access, { freeInTrial: assessment.module?.freeInTrial ?? false, course: assessment.course })) {
     return (
       <StudentFrame>
         <div className="mx-auto max-w-2xl">

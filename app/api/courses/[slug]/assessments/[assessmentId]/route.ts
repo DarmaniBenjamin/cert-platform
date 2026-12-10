@@ -44,6 +44,7 @@ async function getAssessment(slug: string, assessmentId: string) {
       courseId: true,
       moduleId: true,
       module: { select: { freeInTrial: true } },
+      course: { select: { isFree: true } },
       questions: { orderBy: { position: "asc" }, select: { question: { select: gradableSelect } } },
     },
   });
@@ -86,7 +87,7 @@ async function load(params: RouteParams["params"]) {
   const assessment = await getAssessment(slug, assessmentId);
   if (!assessment) return { error: NextResponse.json({ error: "Assessment not found." }, { status: 404 }) };
   // Module quizzes follow their module; course-wide exams need the full plan.
-  const locked = await guardModule(assessment.module?.freeInTrial ?? false);
+  const locked = await guardModule({ freeInTrial: assessment.module?.freeInTrial ?? false, course: assessment.course });
   if (locked) return { error: locked };
   const questions = pool(assessment);
   if (!questions.length) return { error: NextResponse.json({ error: "This assessment does not have any questions yet." }, { status: 422 }) };

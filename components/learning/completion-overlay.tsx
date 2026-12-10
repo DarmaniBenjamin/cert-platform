@@ -64,7 +64,7 @@ export function CompletionOverlay({
     kind === "course" ? "You reached the end of the course!" : kind === "module" ? "Module complete!" : "Nice work!";
   const text =
     kind === "course"
-      ? `You've worked through every lesson. ${celebration.completedLessons} of ${celebration.totalLessons} lessons are marked complete.`
+      ? `You've worked through every lesson. ${celebration.completedLessons} of ${celebration.totalLessons} lessons are marked complete.${celebration.quizHref ? " Finish with the module quiz." : ""}`
       : kind === "module"
         ? `You finished "${celebration.moduleTitle}". ${celebration.quizHref ? "Check what you've learned with the module quiz, or move straight on." : "Time to move on to the next topic."}`
         : `You finished "${celebration.lessonTitle}".`;
@@ -127,6 +127,16 @@ export function CompletionOverlay({
               <button ref={first} type="button" onClick={onClose} className={primary}>
                 Close
               </button>
+            ) : celebration.quizHref ? (
+              /* The last module's quiz is still ahead: it comes before anything else. */
+              <>
+                <Link ref={first} href={celebration.quizHref} className={primary}>
+                  Take the module quiz
+                </Link>
+                <Link href={coursesHref} className={secondary}>
+                  Back to my courses
+                </Link>
+              </>
             ) : (
               <>
                 <Link ref={first} href={assessmentsHref} className={primary}>
