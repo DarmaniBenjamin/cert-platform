@@ -193,8 +193,18 @@ function splitAnswer(text: string): [string, string | null] {
   return [text.slice(0, at).trim(), text.slice(at + 3)];
 }
 
+/**
+ * The form typed answers are compared in: lower case, no trailing full stop, and list
+ * separators treated alike, so "1,6,11", "1, 6, 11", "1 6 11" and "1, 6 and 11" all match.
+ */
 export function normaliseAnswer(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[.!]+$/, "")
+    .replace(/\s*(?:,|;|&|\band\b)\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function isShortAnswerCorrect(block: Extract<Block, { type: "short" }>, value: string) {
