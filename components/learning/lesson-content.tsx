@@ -7,7 +7,6 @@ import { playSound } from "@/components/ui/sounds";
 import { LessonDrill } from "@/components/learning/lesson-drill";
 import { ProofNote } from "@/components/labs/lab-flag-panel";
 import { GlossaryText } from "@/components/ui/glossary-term";
-import { splitGlossaryAll } from "@/lib/glossary";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -44,14 +43,13 @@ type Props = {
 };
 
 function InlineText({ parts }: { parts: Inline[] }) {
-  // Glossary words are marked once per paragraph or list item (the first time they appear).
-  const glossary = splitGlossaryAll(parts.map((part) => (part.kind === "code" ? "" : part.text)));
+  // Every glossary word in the text gets a popup, however often it appears (not inside code).
   return (
     <>
       {parts.map((part, index) =>
         part.kind === "bold" ? (
           <strong key={index} className="font-semibold text-foreground">
-            <GlossaryText pieces={glossary[index]} />
+            <GlossaryText text={part.text} />
           </strong>
         ) : part.kind === "code" ? (
           <code key={index} style={MONO} className="rounded bg-surface-secondary px-1.5 py-0.5 text-[0.85em] text-emerald-700 dark:text-emerald-300">
@@ -59,7 +57,7 @@ function InlineText({ parts }: { parts: Inline[] }) {
           </code>
         ) : (
           <span key={index}>
-            <GlossaryText pieces={glossary[index]} />
+            <GlossaryText text={part.text} />
           </span>
         )
       )}
@@ -153,7 +151,9 @@ function ShortQuestion({ block, done, api, onCorrect }: { block: Extract<PublicB
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-foreground/90">{block.question}</p>
+      <p className="text-sm text-foreground/90">
+        <GlossaryText text={block.question} only={block.gloss} />
+      </p>
       <form
         className="flex flex-col gap-2 sm:flex-row"
         onSubmit={async (event) => {
@@ -207,7 +207,9 @@ function ChoiceQuestion({ block, done, api, onCorrect }: { block: Extract<Public
   const [result, setResult] = useState<"idle" | "checking" | "right" | "wrong" | "error">("idle");
   return (
     <div className="space-y-2">
-      <p className="text-sm text-foreground/90">{block.question}</p>
+      <p className="text-sm text-foreground/90">
+        <GlossaryText text={block.question} only={block.gloss} />
+      </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {block.options.map((option) => {
           const chosen = picked === option;
@@ -270,11 +272,13 @@ export function TaskCard({ index, lab }: { index: number; lab: LessonLabView }) 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className={`text-sm font-semibold ${done ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
-              Lab task {index + 1}: {task.title}
+              Lab task {index + 1}: <GlossaryText text={task.title} />
             </p>
             {optional && <span className="rounded-md border border-border px-2 py-0.5 text-[0.625rem] text-muted">Optional</span>}
           </div>
-          <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            <GlossaryText text={task.detail} />
+          </p>
           <p className="mt-2 text-[0.6875rem] text-muted">
             {done
               ? "Checked against your live network ✓"
@@ -333,7 +337,11 @@ type Shared = Pick<Props, "answers" | "api" | "lab"> & { onCorrect: (id: string)
 function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock } & Shared) {
   switch (block.type) {
     case "heading":
-      return <h3 className="pt-2 text-lg font-semibold tracking-tight">{block.text}</h3>;
+      return (
+        <h3 className="pt-2 text-lg font-semibold tracking-tight">
+          <GlossaryText text={block.text} />
+        </h3>
+      );
     case "paragraph":
       return (
         <p className="text-sm leading-7 text-foreground/85 sm:text-[0.9375rem]">

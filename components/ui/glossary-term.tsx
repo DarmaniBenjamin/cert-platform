@@ -121,12 +121,11 @@ export function GlossaryTerm({ entry, children }: { entry: GlossaryEntry; childr
 }
 
 /**
- * Plain text with glossary words made explainable, each marked the first time it appears.
- * Pass `pieces` (from splitGlossaryAll) instead of `text` when several pieces of text form
- * one paragraph, so a word isn't marked again in each of them.
+ * Plain text with every glossary word in it made explainable. `only` limits it to those
+ * terms (lesson questions, where the server leaves out anything that would give the answer).
  */
-export function GlossaryText({ text, pieces: given }: { text?: string; pieces?: GlossaryPiece[] }) {
-  const pieces = given ?? splitGlossary(text ?? "");
+export function GlossaryText({ text, only }: { text: string; only?: string[] }) {
+  const pieces: GlossaryPiece[] = splitGlossary(text, only && new Set(only));
   return (
     <>
       {pieces.map((piece, index) =>

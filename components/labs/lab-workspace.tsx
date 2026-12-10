@@ -9,6 +9,7 @@ import { LabCompleteCard, LabFlagPanel, ProofNote, useLabFlag } from "@/componen
 import { LabDoneOverlay } from "@/components/labs/lab-done-overlay";
 import { SoundToggle } from "@/components/ui/sounds";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
+import { GlossaryText } from "@/components/ui/glossary-term";
 import { restoreLab, saveStatusText, useLabLiveSave, type SavedLabWork } from "@/components/labs/lab-save";
 
 const MONO = {
@@ -121,8 +122,12 @@ export function LabWorkspace({ labId, owner, serverSaved }: { labId: string; own
                   {progress[index] ? "✓" : index + 1}
                 </span>
                 <div className="min-w-0">
-                  <p className={`text-sm font-semibold ${progress[index] ? "text-emerald-600 dark:text-emerald-300" : ""}`}>{task.title}</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
+                  <p className={`text-sm font-semibold ${progress[index] ? "text-emerald-600 dark:text-emerald-300" : ""}`}>
+                    <GlossaryText text={task.title} />
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    <GlossaryText text={task.detail} />
+                  </p>
                   {index === last && !progress[index] && <ProofNote items={proofs} />}
                   {task.hint && (
                     <details className="mt-1.5 text-xs text-muted">

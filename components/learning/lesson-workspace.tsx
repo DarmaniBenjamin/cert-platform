@@ -8,6 +8,7 @@ import { LockedPanel } from "@/components/billing/locked-panel";
 import type { LockState } from "@/lib/billing/lock";
 import { CompletionOverlay, type Celebration } from "@/components/learning/completion-overlay";
 import { playSound } from "@/components/ui/sounds";
+import { GlossaryText } from "@/components/ui/glossary-term";
 
 /** locked: the visitor's plan doesn't include it; only the title is sent. */
 type Lesson = LessonData & { locked?: boolean };
@@ -504,7 +505,7 @@ export function LessonWorkspace({
 
                     {currentLesson.description && (
                       <p className="mt-4 text-sm leading-7 text-muted sm:text-base">
-                        {currentLesson.description}
+                        <GlossaryText text={currentLesson.description} />
                       </p>
                     )}
                   </>

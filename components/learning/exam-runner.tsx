@@ -567,9 +567,13 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                               {task.passed ? "✓" : "✗"}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="font-medium">{task.title}</span>
+                              <span className="font-medium">
+                                <GlossaryText text={task.title} />
+                              </span>
                               <span className="sr-only">{task.passed ? " (done)" : " (not done)"}</span>
-                              <span className="mt-0.5 block text-muted">{task.detail}</span>
+                              <span className="mt-0.5 block text-muted">
+                                <GlossaryText text={task.detail} />
+                              </span>
                               {!task.passed && task.review && <LabTaskReview review={task.review} />}
                             </span>
                           </li>

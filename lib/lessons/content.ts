@@ -26,7 +26,7 @@
  *   [drill mask, subnet-facts 5]  practice drill; 5 correct answers completes it
  */
 
-import { GLOSSARY } from "@/lib/glossary";
+import { GLOSSARY, glossaryTermsIn, type GlossaryEntry } from "@/lib/glossary";
 
 export type Inline = { kind: "text" | "bold" | "code"; text: string };
 
@@ -270,9 +270,49 @@ export function parseLabTasks(value: string | null | undefined, taskCount: numbe
 
 export type PublicBlock =
   | Exclude<Block, { type: "short" | "choice" | "correction" }>
-  | { type: "short"; id: string; question: string }
-  | { type: "choice"; id: string; question: string; options: string[] }
+  | { type: "short"; id: string; question: string; gloss: string[] }
+  | { type: "choice"; id: string; question: string; options: string[]; gloss: string[] }
   | { type: "correction"; id: string; label: string };
+
+/** Words that say nothing about an answer, so they are ignored when comparing texts. */
+const FILLER = new Set(
+  "a an the it its is are was be been to of in on at by for from with as and or but not no so if then than that this these those which what when where why how who does do did can could should would will may must such each every any all both one only also into out over under up down your you their they there here".split(" ")
+);
+
+/** Lower-case word stems ("broadcasting", "broadcasts" → "broadcast"), for comparing texts. */
+const stemsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^a-z0-9+]+/)
+    .filter(Boolean)
+    .map((word) => (word.length > 4 ? word.replace(/(?:ing|ed|es|s|d)$/, "") : word));
+
+const namesOf = (entry: GlossaryEntry) => [entry.term, ...(entry.also ?? []), ...(entry.full ? [entry.full.replace(/\s*\(.*?\)/g, "")] : [])];
+
+/**
+ * The glossary terms in a question that may get a popup. A term is left out when its popup
+ * would use any meaningful word of an answer that the question doesn't already contain, or
+ * names a glossary term that is in the answer, so a popup can never give the answer away.
+ */
+export function safeQuestionGlossary(question: string, answers: string[]) {
+  const asked = glossaryTermsIn(question);
+  const inQuestion = new Set(stemsOf(question));
+  const answerStems = new Set(answers.flatMap((answer) => stemsOf(answer)).filter((stem) => !FILLER.has(stem) && !inQuestion.has(stem)));
+  const answerEntries = answers.flatMap((answer) => glossaryTermsIn(answer)).filter((entry) => !asked.includes(entry));
+  return asked
+    .filter((entry) => {
+      if (answerEntries.includes(entry)) return false;
+      // The popup's text, with any acronyms in it spelled out too ("OS" also reads "operating system").
+      const popup = [entry.full ?? "", entry.def, ...glossaryTermsIn(entry.def).flatMap(namesOf)].join(" ");
+      const popupStems = new Set(stemsOf(popup));
+      if ([...answerStems].some((stem) => popupStems.has(stem))) return false;
+      // ...or that contains a whole answer, even one made of words from the question.
+      const popupText = ` ${stemsOf(popup).join(" ")} `;
+      if (answers.some((answer) => stemsOf(answer).some((stem) => !FILLER.has(stem)) && popupText.includes(` ${stemsOf(answer).join(" ")} `))) return false;
+      return !answerEntries.some((other) => namesOf(other).some((name) => stemsOf(name).every((stem) => popupStems.has(stem))));
+    })
+    .map((entry) => entry.term);
+}
 
 export type PublicSection = { title: string | null; blocks: PublicBlock[] };
 
@@ -280,8 +320,15 @@ export function publicSections(sections: Section[]): PublicSection[] {
   return sections.map((section) => ({
     title: section.title,
     blocks: section.blocks.map((block): PublicBlock => {
-      if (block.type === "short") return { type: "short", id: block.id, question: block.question };
-      if (block.type === "choice") return { type: "choice", id: block.id, question: block.question, options: block.options.map((option) => option.text) };
+      if (block.type === "short") return { type: "short", id: block.id, question: block.question, gloss: safeQuestionGlossary(block.question, block.answers) };
+      if (block.type === "choice")
+        return {
+          type: "choice",
+          id: block.id,
+          question: block.question,
+          options: block.options.map((option) => option.text),
+          gloss: safeQuestionGlossary(block.question, block.options.filter((option) => option.correct).map((option) => option.text)),
+        };
       if (block.type === "correction") return { type: "correction", id: block.id, label: block.label };
       return block;
     }),

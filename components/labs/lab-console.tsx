@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import type { Lab } from "@/lib/netsim/lab";
 import { buildFrames, type Frame } from "@/components/labs/terminal-playback";
 import { MODELS } from "@/lib/netsim/catalog";
+import { GlossaryText } from "@/components/ui/glossary-term";
 
 /** Phones and tablets: a touch screen with no physical keyboard keys like Tab and the arrows. */
 const COARSE = "(pointer: coarse)";
@@ -368,7 +369,9 @@ export function LabConsole({
                 {lab.spec.level} LAB
               </span>
               <h3 className="mt-4 text-lg font-semibold text-white">{lab.spec.title}</h3>
-              <p className="mt-2 text-xs leading-5 text-white/60">{lab.spec.summary}</p>
+              <p className="mt-2 text-xs leading-5 text-white/60">
+                <GlossaryText text={lab.spec.summary} />
+              </p>
               <p className="mt-3 text-[0.6875rem] text-white/40">
                 {lab.order.filter((id) => lab.device(id).kind !== "pc").length} network devices ·{" "}
                 {lab.order.filter((id) => lab.device(id).kind === "pc").length} PCs · {lab.spec.tasks.length} tasks
