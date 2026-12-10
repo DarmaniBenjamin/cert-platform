@@ -111,9 +111,19 @@ OSPF's metric is **cost**, calculated per interface as **reference bandwidth ÷ 
 
 - 10 Mb/s Ethernet: 100 ÷ 10 = **10**
 - FastEthernet (100 Mb/s): **1**
-- GigabitEthernet (1000 Mb/s): 100 ÷ 1000 = 0.1, rounded up to **1**
+- GigabitEthernet (1000 Mb/s): 100 ÷ 1000 = 0.1, but a cost can't be lower than **1**, so it is **1**
+- 10 Gigabit (10,000 Mb/s): also **1**
 
-So by default FastEthernet and Gigabit look the same to OSPF. Fix it on **every** router with `auto-cost reference-bandwidth 10000` (in Mb/s, here 10 Gb/s), or set a cost directly on an interface with `ip ospf cost`. A route's metric is the sum of the outgoing interface costs along the path.
+So by default FastEthernet, Gigabit and 10 Gigabit all look the same to OSPF. Fix it on **every** router with `auto-cost reference-bandwidth 10000` (in Mb/s, here 10 Gb/s), or set a cost directly on an interface with `ip ospf cost`. With a reference of 10000 the costs become:
+
+- 10 Mb/s Ethernet: 10000 ÷ 10 = **1000**
+- FastEthernet: 10000 ÷ 100 = **100**
+- GigabitEthernet: 10000 ÷ 1000 = **10**
+- 10 Gigabit: 10000 ÷ 10000 = **1**
+
+A route's metric is the sum of the outgoing interface costs along the path. You can see each interface's cost in the **Cost** column of `show ip ospf interface brief`.
+
+> Don't mix these up with **spanning tree** port costs, which use their own fixed table (short method: 100 for 10 Mb/s, 19 for FastEthernet, 4 for Gigabit, 2 for 10 Gigabit). OSPF cost always comes from reference bandwidth ÷ interface bandwidth.
 
 ? [l81-area0] What is OSPF area 0 called? = backbone | the backbone | backbone area
 
