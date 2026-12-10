@@ -26,6 +26,8 @@
  *   [drill mask, subnet-facts 5]  practice drill; 5 correct answers completes it
  */
 
+import { GLOSSARY } from "@/lib/glossary";
+
 export type Inline = { kind: "text" | "bold" | "code"; text: string };
 
 export type Block =
@@ -207,9 +209,35 @@ export function normaliseAnswer(value: string) {
     .trim();
 }
 
+/** Glossary full names, longest first, each with its acronym: "port address translation" → "pat". */
+let fullNames: [RegExp, string][] | null = null;
+
+/**
+ * A looser form of an answer, for comparing typed answers: an acronym in the glossary and its
+ * full name are the same ("PAT" / "port address translation"), as are hyphens and spaces,
+ * singular and plural, with or without "a"/"the" in front or "port(s)" at the end ("DS" / "DS ports").
+ */
+export function canonicalAnswer(value: string) {
+  fullNames ??= GLOSSARY.filter((entry) => entry.full && entry.term === entry.term.toUpperCase())
+    .map((entry): [string, string] => [normaliseAnswer(entry.full!.replace(/\s*\(.*?\)/g, "")).replace(/-/g, " "), entry.term.toLowerCase()])
+    .sort((a, b) => b[0].length - a[0].length)
+    .map(([full, term]) => [new RegExp(`\\b${full.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}\\b`, "g"), term]);
+  let text = normaliseAnswer(value).replace(/-/g, " ");
+  for (const [full, term] of fullNames) text = text.replace(full, term);
+  return text
+    .replace(/^(?:a|an|the) /, "")
+    .replace(/ ports?$/, "")
+    .split(" ")
+    .map((word) => (word.length >= 4 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word))
+    .join(" ");
+}
+
 export function isShortAnswerCorrect(block: Extract<Block, { type: "short" }>, value: string) {
   const given = normaliseAnswer(value);
-  return given.length > 0 && block.answers.some((answer) => normaliseAnswer(answer) === given);
+  if (!given.length) return false;
+  if (block.answers.some((answer) => normaliseAnswer(answer) === given)) return true;
+  const loose = canonicalAnswer(value);
+  return block.answers.some((answer) => canonicalAnswer(answer) === loose);
 }
 
 export function lessonQuestions(sections: Section[]): QuestionBlock[] {
