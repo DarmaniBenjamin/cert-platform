@@ -53,10 +53,59 @@ type Result = {
     isCorrect: boolean;
     explanation: string;
   }[];
-  labResults?: { labId: string; title: string; domain: string; tasks: { title: string; detail: string; passed: boolean }[] }[];
+  labResults?: { labId: string; title: string; domain: string; tasks: { title: string; detail: string; passed: boolean; review?: TaskReview }[] }[];
+};
+
+/** The review of a lab task that wasn't completed (see lib/assessments/exam-labs.ts). */
+type TaskReview = {
+  explain: string;
+  answer: { device: string; lines: [string, string][] }[];
+  yours: { device: string; prompt: string; command: string; output: string[] }[];
 };
 
 const LETTERS = "ABCDEFGH";
+
+const TERMINAL =
+  "mt-2 overflow-x-auto rounded-md border border-border bg-[#0b1210] px-3 py-2.5 font-mono text-[0.75rem] leading-5 text-emerald-50 sm:text-[0.8125rem]";
+
+/** Why a lab task wasn't done: the explanation, what the student's network showed, and a model answer. */
+function LabTaskReview({ review }: { review: TaskReview }) {
+  return (
+    <div className="mt-3 space-y-3">
+      <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-4 py-3">
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">What was needed</p>
+        <p className="mt-1 leading-7 text-foreground">{review.explain}</p>
+      </div>
+      {review.yours.length > 0 && (
+        <details className="group rounded-md border border-border px-4 py-2.5">
+          <summary className="cursor-pointer select-none text-sm font-medium">What your network showed when you submitted</summary>
+          {review.yours.map((item, index) => (
+            <pre key={index} className={TERMINAL}>
+              <span className="text-emerald-400">{item.prompt} </span>
+              {item.command}
+              {"\n"}
+              {item.output.length ? item.output.join("\n") : "(no output)"}
+            </pre>
+          ))}
+        </details>
+      )}
+      <details className="rounded-md border border-border px-4 py-2.5">
+        <summary className="cursor-pointer select-none text-sm font-medium">Model answer</summary>
+        {review.answer.map((block, index) => (
+          <pre key={index} className={TERMINAL}>
+            {block.lines.map(([prompt, command], line) => (
+              <span key={line} className="block">
+                {prompt ? <span className="text-emerald-400">{prompt}</span> : <span className="italic text-white/50">! </span>}
+                {prompt ? " " : ""}
+                {command}
+              </span>
+            ))}
+          </pre>
+        ))}
+      </details>
+    </div>
+  );
+}
 
 /**
  * This browser's copy of an exam in progress, written on every change. If the connection
@@ -514,10 +563,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                             <span aria-hidden className={`mt-0.5 font-semibold ${task.passed ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>
                               {task.passed ? "✓" : "✗"}
                             </span>
-                            <span className="min-w-0">
+                            <span className="min-w-0 flex-1">
                               <span className="font-medium">{task.title}</span>
                               <span className="sr-only">{task.passed ? " (done)" : " (not done)"}</span>
                               <span className="mt-0.5 block text-muted">{task.detail}</span>
+                              {!task.passed && task.review && <LabTaskReview review={task.review} />}
                             </span>
                           </li>
                         ))}
