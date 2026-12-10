@@ -12,9 +12,10 @@ export default async function CoursesPage() {
   await io();
   const courses = await prisma.course.findMany({
     where: { isPublished: true },
-    orderBy: { createdAt: "desc" },
+    // Free courses first, then the newest.
+    orderBy: [{ isFree: "desc" }, { createdAt: "desc" }],
     select: {
-      slug: true, name: true, fullName: true,
+      slug: true, name: true, fullName: true, isFree: true,
       category: true, level: true, description: true,
       modules: { select: { _count: { select: { lessons: { where: { isPublished: true } } } } } },
     },
@@ -45,10 +46,11 @@ export default async function CoursesPage() {
           </div>
         ) : (
           <div className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
-            {courses.map(({ modules, ...course }) => (
+            {courses.map(({ modules, isFree, ...course }) => (
               <CourseCard
                 key={course.slug}
                 {...course}
+                free={isFree}
                 modules={modules.length}
                 lessons={modules.reduce((sum, module) => sum + module._count.lessons, 0)}
                 href={`/courses/${course.slug}`}

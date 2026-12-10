@@ -12,6 +12,16 @@
     { "code": "1.1", "title": "Describe what a network is and the devices that build it" },
     { "code": "1.2", "title": "Read and describe IPv4 addresses" },
     { "code": "1.3", "title": "Explain how data travels within a network and between networks" },
-    { "code": "1.4", "title": "Test connectivity with ipconfig, ping and tracert" }
+    { "code": "1.4", "title": "Test connectivity with ipconfig, ping and tracert" },
+    { "code": "2.0", "title": "How Devices Find Each Other", "description": "MAC addresses, ARP, DHCP and DNS, and a method for fixing a PC that can't connect." },
+    { "code": "2.1", "title": "Explain how switches and ARP use MAC addresses" },
+    { "code": "2.2", "title": "Explain how DHCP gives devices their settings" },
+    { "code": "2.3", "title": "Explain how DNS turns names into addresses" },
+    { "code": "2.4", "title": "Troubleshoot a PC's IP settings and fix them" },
+    { "code": "3.0", "title": "Your First Cisco Switch", "description": "The Cisco command line, basic configuration and security, and saving your work." },
+    { "code": "3.1", "title": "Move between the Cisco IOS command modes and use the built-in help" },
+    { "code": "3.2", "title": "Configure a device name, passwords and a login banner" },
+    { "code": "3.3", "title": "Verify a configuration with show commands and save it" },
+    { "code": "3.4", "title": "Set up, secure and manage a new switch" }
   ]
 }

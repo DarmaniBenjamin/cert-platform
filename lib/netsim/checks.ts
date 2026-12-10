@@ -424,6 +424,9 @@ export const pcGateway = (id: string, gateway: string): Check => (t) => !!dev(t,
 /** A PC's default gateway, however it was set (static or DHCP). */
 export const pcGatewayIs = (id: string, gateway: string): Check => (t) => dev(t, id)?.pc?.gateway === gateway;
 
+/** A PC has this IPv4 address and mask, set by hand or by DHCP. */
+export const pcIpIs = (id: string, ip: string, mask: string): Check => (t) => dev(t, id)?.pc?.ip === ip && dev(t, id)?.pc?.mask === mask;
+
 export const not = (check: Check): Check => (t) => !check(t);
 
 export const natPoolIs = (id: string, name: string, start: string, end: string): Check => (t) =>

@@ -218,6 +218,9 @@ let fullNames: [RegExp, string][] | null = null;
  * singular and plural, with or without "a"/"the" in front or "port(s)" at the end ("DS" / "DS ports").
  */
 export function canonicalAnswer(value: string) {
+  // A MAC address in any notation (0000.0c07.ac01, 00:00:0c:07:ac:01, 00-00-0C-07-AC-01) is the same address.
+  const mac = value.trim().toLowerCase();
+  if (/^(?:[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}|[0-9a-f]{12})$/.test(mac)) return mac.replace(/[.:-]/g, "");
   fullNames ??= GLOSSARY.filter((entry) => entry.full && entry.term === entry.term.toUpperCase())
     .map((entry): [string, string] => [normaliseAnswer(entry.full!.replace(/\s*\(.*?\)/g, "")).replace(/-/g, " "), entry.term.toLowerCase()])
     .sort((a, b) => b[0].length - a[0].length)

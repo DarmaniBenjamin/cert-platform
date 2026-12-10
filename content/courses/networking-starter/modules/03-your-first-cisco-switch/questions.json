@@ -1,0 +1,242 @@
+[
+  {
+    "id": "s03-q01",
+    "lesson": "3.1",
+    "topic": "IOS modes",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.1"],
+    "question": "Which prompt shows global configuration mode?",
+    "options": [
+      { "text": "Switch>", "correct": false },
+      { "text": "Switch(config)#", "correct": true },
+      { "text": "Switch#", "correct": false },
+      { "text": "Switch(config-if)#", "correct": false }
+    ],
+    "explanation": "(config)# is global configuration mode. > is user EXEC, # is privileged EXEC and (config-if)# is interface configuration."
+  },
+  {
+    "id": "s03-q02",
+    "lesson": "3.1",
+    "topic": "IOS modes",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.1"],
+    "question": "Which command moves from user EXEC mode to privileged EXEC mode?",
+    "options": [
+      { "text": "configure terminal", "correct": false },
+      { "text": "login", "correct": false },
+      { "text": "enable", "correct": true },
+      { "text": "end", "correct": false }
+    ],
+    "explanation": "enable moves from user EXEC (>) to privileged EXEC (#). disable goes back."
+  },
+  {
+    "id": "s03-q03",
+    "lesson": "3.1",
+    "topic": "IOS modes",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.1"],
+    "question": "You are in interface configuration mode. Which command takes you straight back to privileged EXEC mode?",
+    "options": [
+      { "text": "exit", "correct": false },
+      { "text": "disable", "correct": false },
+      { "text": "logout", "correct": false },
+      { "text": "end", "correct": true }
+    ],
+    "explanation": "end (or Ctrl+Z) jumps straight back to privileged EXEC. exit only goes back one level."
+  },
+  {
+    "id": "s03-q04",
+    "lesson": "3.1",
+    "topic": "IOS help",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.1"],
+    "question": "What does '% Invalid input detected at '^' marker.' mean?",
+    "options": [
+      { "text": "IOS didn't recognise the command; the ^ shows where it went wrong", "correct": true },
+      { "text": "The command worked", "correct": false },
+      { "text": "The device needs to restart", "correct": false },
+      { "text": "The password was wrong", "correct": false }
+    ],
+    "explanation": "The ^ points to the first character IOS couldn't understand, usually a typo."
+  },
+  {
+    "id": "s03-q05",
+    "lesson": "3.1",
+    "topic": "IOS help",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.1"],
+    "question": "How do you see which commands are available at the current point in the CLI?",
+    "options": [
+      { "text": "Press Tab", "correct": false },
+      { "text": "Type ?", "correct": true },
+      { "text": "Type help me", "correct": false },
+      { "text": "Press Ctrl+Z", "correct": false }
+    ],
+    "explanation": "? lists the commands or keywords that can come next. Tab completes a partly typed word."
+  },
+  {
+    "id": "s03-q06",
+    "lesson": "3.1",
+    "topic": "Connecting",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.1"],
+    "question": "How do you connect to a brand-new switch that has no IP address yet?",
+    "options": [
+      { "text": "With SSH", "correct": false },
+      { "text": "With a web browser", "correct": false },
+      { "text": "With a console cable to its console port", "correct": true },
+      { "text": "With ping", "correct": false }
+    ],
+    "explanation": "A new device has no address, so the first connection uses the console port. SSH is used once it has an address and is secured."
+  },
+  {
+    "id": "s03-q07",
+    "lesson": "3.2",
+    "topic": "Basic configuration",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.2"],
+    "question": "Which command protects privileged EXEC mode with a hashed password?",
+    "options": [
+      { "text": "enable password", "correct": false },
+      { "text": "service password-encryption", "correct": false },
+      { "text": "password", "correct": false },
+      { "text": "enable secret", "correct": true }
+    ],
+    "explanation": "enable secret stores the password as a strong hash. enable password stores it in plain text."
+  },
+  {
+    "id": "s03-q08",
+    "lesson": "3.2",
+    "topic": "Basic configuration",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.2"],
+    "question": "You set a console password, but the switch never asks for it. What is missing?",
+    "options": [
+      { "text": "The login command under line console 0", "correct": true },
+      { "text": "An enable secret", "correct": false },
+      { "text": "A hostname", "correct": false },
+      { "text": "service password-encryption", "correct": false }
+    ],
+    "explanation": "password sets the password; login tells the line to actually ask for it."
+  },
+  {
+    "id": "s03-q09",
+    "lesson": "3.2",
+    "topic": "Basic configuration",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.2"],
+    "question": "What does service password-encryption do?",
+    "options": [
+      { "text": "Turns on SSH", "correct": false },
+      { "text": "Scrambles plain-text passwords in the configuration", "correct": true },
+      { "text": "Encrypts traffic through the switch", "correct": false },
+      { "text": "Hashes the enable secret", "correct": false }
+    ],
+    "explanation": "It scrambles passwords like the console password so they can't be read at a glance. It is weak; the enable secret already uses a proper hash."
+  },
+  {
+    "id": "s03-q10",
+    "lesson": "3.2",
+    "topic": "Basic configuration",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.2"],
+    "question": "What is the main purpose of a banner motd?",
+    "options": [
+      { "text": "To show the device's IP address", "correct": false },
+      { "text": "To speed up logins", "correct": false },
+      { "text": "To warn people that access is for authorised users only", "correct": true },
+      { "text": "To store the passwords", "correct": false }
+    ],
+    "explanation": "The banner is shown to everyone who connects, before login, and is used for legal warnings."
+  },
+  {
+    "id": "s03-q11",
+    "lesson": "3.3",
+    "topic": "Saving",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.3"],
+    "question": "Where is the running-config stored?",
+    "options": [
+      { "text": "NVRAM", "correct": false },
+      { "text": "Flash", "correct": false },
+      { "text": "A USB drive", "correct": false },
+      { "text": "RAM", "correct": true }
+    ],
+    "explanation": "The running-config is in RAM and is lost on restart. The saved startup-config is in NVRAM."
+  },
+  {
+    "id": "s03-q12",
+    "lesson": "3.3",
+    "topic": "Saving",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.3"],
+    "question": "Which command saves the running configuration so it survives a restart?",
+    "options": [
+      { "text": "show running-config", "correct": false },
+      { "text": "copy running-config startup-config", "correct": true },
+      { "text": "reload", "correct": false },
+      { "text": "erase startup-config", "correct": false }
+    ],
+    "explanation": "copy running-config startup-config (or write memory) saves it. reload restarts the device, and erase startup-config wipes the saved copy."
+  },
+  {
+    "id": "s03-q13",
+    "lesson": "3.3",
+    "topic": "Management",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.3"],
+    "question": "On a basic switch, where is the management IP address configured?",
+    "options": [
+      { "text": "interface vlan 1", "correct": true },
+      { "text": "line console 0", "correct": false },
+      { "text": "interface FastEthernet0/1", "correct": false },
+      { "text": "ip default-gateway", "correct": false }
+    ],
+    "explanation": "A switch's management address goes on a VLAN interface (an SVI), usually interface vlan 1. ip default-gateway only sets its gateway."
+  },
+  {
+    "id": "s03-q14",
+    "lesson": "3.3",
+    "topic": "Management",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.3"],
+    "question": "You gave interface vlan 1 an address, but the switch can't be pinged and show ip interface brief says 'administratively down'. What is missing?",
+    "options": [
+      { "text": "A hostname", "correct": false },
+      { "text": "An enable secret", "correct": false },
+      { "text": "no shutdown on interface vlan 1", "correct": true },
+      { "text": "copy running-config startup-config", "correct": false }
+    ],
+    "explanation": "Administratively down means the interface is shut down in the configuration. no shutdown turns it on."
+  },
+  {
+    "id": "s03-q15",
+    "lesson": "3.4",
+    "topic": "Device setup",
+    "difficulty": "Beginner",
+    "domain": "3.0",
+    "objectives": ["3.4"],
+    "question": "Which command lets a switch be managed from devices on other networks?",
+    "options": [
+      { "text": "hostname", "correct": false },
+      { "text": "banner motd", "correct": false },
+      { "text": "enable secret", "correct": false },
+      { "text": "ip default-gateway", "correct": true }
+    ],
+    "explanation": "ip default-gateway tells the switch which router to use for replies to other networks."
+  }
+]

@@ -51,9 +51,11 @@ async function PublishedCourses() {
   await io();
   const courses = await prisma.course.findMany({
     where: { isPublished: true },
-    orderBy: { createdAt: "asc" },
+    // Free courses first: the easiest place to start.
+    orderBy: [{ isFree: "desc" }, { createdAt: "asc" }],
     select: {
       slug: true,
+      isFree: true,
       name: true,
       fullName: true,
       category: true,
@@ -69,10 +71,11 @@ async function PublishedCourses() {
 
   return (
     <div className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
-      {courses.map(({ modules, ...course }, index) => (
+      {courses.map(({ modules, isFree, ...course }, index) => (
         <ScrollReveal key={course.slug} delay={(index % 2) * 120}>
           <CourseCard
             {...course}
+            free={isFree}
             modules={modules.length}
             lessons={modules.reduce((sum, module) => sum + module._count.lessons, 0)}
             href={`/courses/${course.slug}`}
@@ -80,6 +83,65 @@ async function PublishedCourses() {
         </ScrollReveal>
       ))}
     </div>
+  );
+}
+
+/** The first published free course, if there is one: the landing page leads with it. */
+async function freeCourse() {
+  await io();
+  return prisma.course.findFirst({ where: { isPublished: true, isFree: true }, orderBy: { createdAt: "asc" }, select: { slug: true } });
+}
+
+const heroPrimary =
+  "rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.35)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.35)]";
+
+/** The intro's buttons as they were before free courses: shown while loading and when there's no free course. */
+function TrialButtons() {
+  return (
+    <div className="rise rise-4 mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+      <Link href="/register" className={heroPrimary}>
+        Start with a free trial
+      </Link>
+      <Link href="/courses" className="text-link text-sm font-medium">
+        See what&apos;s in the CCNA course
+      </Link>
+    </div>
+  );
+}
+
+/** The intro's buttons: with a free course, it is the first thing offered. */
+async function HeroButtons() {
+  const free = await freeCourse();
+  if (!free) return <TrialButtons />;
+  return (
+    <div className="rise rise-4 mt-9 flex flex-wrap items-start gap-x-6 gap-y-4">
+      <div>
+        <Link href={`/courses/${free.slug}`} className={`${heroPrimary} inline-block`}>
+          Start free: build your first network
+        </Link>
+        <p className="mt-2.5 font-mono text-[0.6875rem] text-muted">Free course · no card needed</p>
+      </div>
+      <Link href="/register" className="text-link mt-3.5 text-sm font-medium">
+        Or start the full CCNA free trial
+      </Link>
+    </div>
+  );
+}
+
+const lastCallButton =
+  "shrink-0 rounded-md bg-emerald-400 px-6 py-3.5 text-sm font-semibold text-[#062018] shadow-[3px_3px_0_0_rgba(255,255,255,0.18)] transition hover:bg-emerald-300";
+
+/** The closing call to action: the free course when there is one. */
+async function LastCallButton() {
+  const free = await freeCourse();
+  return free ? (
+    <Link href={`/courses/${free.slug}`} className={lastCallButton}>
+      Start the free course
+    </Link>
+  ) : (
+    <Link href="/register" className={lastCallButton}>
+      Create your account
+    </Link>
   );
 }
 
@@ -149,17 +211,9 @@ export default function Home() {
               PassPath is a study site for IT certifications. Each lesson ends in a lab where you configure routers and switches in a simulated
               Cisco CLI, and the site checks your work. When the topics stick, take a timed practice exam.
             </p>
-            <div className="rise rise-4 mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <Link
-                href="/register"
-                className="rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.35)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.35)]"
-              >
-                Start with a free trial
-              </Link>
-              <Link href="/courses" className="text-link text-sm font-medium">
-                See what&apos;s in the CCNA course
-              </Link>
-            </div>
+            <Suspense fallback={<TrialButtons />}>
+              <HeroButtons />
+            </Suspense>
             <ul className="rise rise-5 mt-10 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-muted">
               <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Cisco CLI labs in the browser</li>
               <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Your config is checked for you</li>
@@ -270,12 +324,15 @@ export default function Home() {
             <h2 className="text-3xl text-white sm:text-4xl">Your first lab takes about ten minutes.</h2>
             <p className="mt-3 text-sm text-emerald-50/70">Make an account, open lesson one, and see if this way of studying suits you.</p>
           </div>
-          <Link
-            href="/register"
-            className="shrink-0 rounded-md bg-emerald-400 px-6 py-3.5 text-sm font-semibold text-[#062018] shadow-[3px_3px_0_0_rgba(255,255,255,0.18)] transition hover:bg-emerald-300"
+          <Suspense
+            fallback={
+              <Link href="/register" className={lastCallButton}>
+                Create your account
+              </Link>
+            }
           >
-            Create your account
-          </Link>
+            <LastCallButton />
+          </Suspense>
         </ScrollReveal>
       </section>
 

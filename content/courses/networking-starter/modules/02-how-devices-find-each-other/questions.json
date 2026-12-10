@@ -1,0 +1,242 @@
+[
+  {
+    "id": "s02-q01",
+    "lesson": "2.1",
+    "topic": "MAC addresses",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.1"],
+    "question": "How long is a MAC address?",
+    "options": [
+      { "text": "32 bits", "correct": false },
+      { "text": "48 bits", "correct": true },
+      { "text": "64 bits", "correct": false },
+      { "text": "128 bits", "correct": false }
+    ],
+    "explanation": "A MAC address is 48 bits, written as 12 hexadecimal digits. IPv4 addresses are 32 bits."
+  },
+  {
+    "id": "s02-q02",
+    "lesson": "2.1",
+    "topic": "MAC addresses",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.1"],
+    "question": "What does the OUI, the first half of a MAC address, identify?",
+    "options": [
+      { "text": "The network the device is on", "correct": false },
+      { "text": "The switch port", "correct": false },
+      { "text": "The manufacturer of the network card", "correct": true },
+      { "text": "The device's IP address", "correct": false }
+    ],
+    "explanation": "The OUI (organizationally unique identifier) is assigned to the manufacturer; the second half is the card's own serial number."
+  },
+  {
+    "id": "s02-q03",
+    "lesson": "2.1",
+    "topic": "Switching",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.1"],
+    "question": "How does a switch learn which port a device is connected to?",
+    "options": [
+      { "text": "From the source MAC address of frames it receives", "correct": true },
+      { "text": "From the destination IP address of packets", "correct": false },
+      { "text": "From DHCP", "correct": false },
+      { "text": "An administrator types every address in", "correct": false }
+    ],
+    "explanation": "Each time a frame arrives, the switch records its source MAC address against the port it arrived on."
+  },
+  {
+    "id": "s02-q04",
+    "lesson": "2.1",
+    "topic": "Switching",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.1"],
+    "question": "A switch receives a frame for a MAC address it hasn't learned yet. What does it do?",
+    "options": [
+      { "text": "Drops the frame", "correct": false },
+      { "text": "Sends it back to the sender", "correct": false },
+      { "text": "Sends it to the router", "correct": false },
+      { "text": "Floods it out of every port except the one it came in on", "correct": true }
+    ],
+    "explanation": "Unknown destinations, and broadcasts, are flooded. When the destination replies, the switch learns where it is."
+  },
+  {
+    "id": "s02-q05",
+    "lesson": "2.1",
+    "topic": "ARP",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.1"],
+    "question": "PC-A wants to reach a server on a different network. Whose MAC address does it ARP for?",
+    "options": [
+      { "text": "The server's", "correct": false },
+      { "text": "Its default gateway's", "correct": true },
+      { "text": "The switch's", "correct": false },
+      { "text": "The DNS server's", "correct": false }
+    ],
+    "explanation": "Traffic for another network goes to the default gateway first, so the PC needs the gateway's MAC address, not the remote server's."
+  },
+  {
+    "id": "s02-q06",
+    "lesson": "2.1",
+    "topic": "ARP",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.1"],
+    "question": "How is an ARP request sent?",
+    "options": [
+      { "text": "As a broadcast to every device on the network", "correct": true },
+      { "text": "Directly to the DNS server", "correct": false },
+      { "text": "Only to the router", "correct": false },
+      { "text": "To the internet", "correct": false }
+    ],
+    "explanation": "The PC doesn't know the MAC address yet, so it asks everyone with a broadcast; only the owner of the IP address replies."
+  },
+  {
+    "id": "s02-q07",
+    "lesson": "2.2",
+    "topic": "DHCP",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.2"],
+    "question": "In what order do the DHCP messages happen?",
+    "options": [
+      { "text": "Request, Offer, Discover, Acknowledge", "correct": false },
+      { "text": "Discover, Request, Offer, Acknowledge", "correct": false },
+      { "text": "Discover, Offer, Request, Acknowledge", "correct": true },
+      { "text": "Offer, Discover, Acknowledge, Request", "correct": false }
+    ],
+    "explanation": "DORA: the client Discovers, the server Offers, the client Requests and the server Acknowledges."
+  },
+  {
+    "id": "s02-q08",
+    "lesson": "2.2",
+    "topic": "DHCP",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.2"],
+    "question": "A PC set to DHCP has the address 169.254.80.4. What is the most likely cause?",
+    "options": [
+      { "text": "The PC has a static address", "correct": false },
+      { "text": "No DHCP server answered its request", "correct": true },
+      { "text": "The DNS server is down", "correct": false },
+      { "text": "The PC is working normally", "correct": false }
+    ],
+    "explanation": "Windows gives itself a 169.254.x.x (APIPA) address when no DHCP server answers. Check the cable, the switch port and the DHCP server."
+  },
+  {
+    "id": "s02-q09",
+    "lesson": "2.2",
+    "topic": "DHCP",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.2"],
+    "question": "Which device would usually be given a static address rather than one from DHCP?",
+    "options": [
+      { "text": "A visitor's phone", "correct": false },
+      { "text": "A student laptop", "correct": false },
+      { "text": "The office printer", "correct": true },
+      { "text": "A tablet on guest Wi-Fi", "correct": false }
+    ],
+    "explanation": "Devices other people need to find at a fixed address, such as printers, servers, routers and switches, are normally given static addresses."
+  },
+  {
+    "id": "s02-q10",
+    "lesson": "2.2",
+    "topic": "DHCP",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.2"],
+    "question": "Which command makes a Windows PC ask the DHCP server for an address again?",
+    "options": [
+      { "text": "ipconfig /renew", "correct": true },
+      { "text": "ipconfig /all", "correct": false },
+      { "text": "arp -a", "correct": false },
+      { "text": "tracert", "correct": false }
+    ],
+    "explanation": "ipconfig /renew runs the DHCP request again. ipconfig /release gives the current address back first if needed."
+  },
+  {
+    "id": "s02-q11",
+    "lesson": "2.3",
+    "topic": "DNS",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.3"],
+    "question": "What does DNS do?",
+    "options": [
+      { "text": "Assigns IP addresses", "correct": false },
+      { "text": "Finds MAC addresses", "correct": false },
+      { "text": "Translates names into IP addresses", "correct": true },
+      { "text": "Joins networks together", "correct": false }
+    ],
+    "explanation": "DNS turns a name such as passpath.org into the IP address a computer needs to connect to it."
+  },
+  {
+    "id": "s02-q12",
+    "lesson": "2.3",
+    "topic": "DNS",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.3"],
+    "question": "A PC can ping 8.8.8.8 but can't open any website by name. Which service should you check first?",
+    "options": [
+      { "text": "DHCP", "correct": false },
+      { "text": "ARP", "correct": false },
+      { "text": "The switch", "correct": false },
+      { "text": "DNS", "correct": true }
+    ],
+    "explanation": "Reaching an address proves the network path works. Failing only by name points to DNS."
+  },
+  {
+    "id": "s02-q13",
+    "lesson": "2.3",
+    "topic": "DNS",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.3"],
+    "question": "Which DNS record maps a name to an IPv4 address?",
+    "options": [
+      { "text": "MX", "correct": false },
+      { "text": "A", "correct": true },
+      { "text": "CNAME", "correct": false },
+      { "text": "AAAA", "correct": false }
+    ],
+    "explanation": "An A record holds an IPv4 address; AAAA holds an IPv6 address, MX names the mail server and CNAME is an alias."
+  },
+  {
+    "id": "s02-q14",
+    "lesson": "2.4",
+    "topic": "Troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.4"],
+    "question": "A PC's settings look right, but it can't ping its own default gateway. Where is the problem most likely to be?",
+    "options": [
+      { "text": "Between the PC and its router", "correct": true },
+      { "text": "On the internet", "correct": false },
+      { "text": "In the DNS server", "correct": false },
+      { "text": "In the web browser", "correct": false }
+    ],
+    "explanation": "If even the gateway can't be reached, the fault is local: the address or gateway setting, the cable or the switch."
+  },
+  {
+    "id": "s02-q15",
+    "lesson": "2.4",
+    "topic": "Troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": ["2.4"],
+    "question": "A ping shows 'Reply from 192.168.1.10: Destination host unreachable', where 192.168.1.10 is the PC's own address. What does that mean?",
+    "options": [
+      { "text": "The ping worked", "correct": false },
+      { "text": "The PC couldn't reach the destination: it is reporting an error about itself", "correct": true },
+      { "text": "The destination is turned off but reachable", "correct": false },
+      { "text": "DNS failed", "correct": false }
+    ],
+    "explanation": "The PC is reporting that it couldn't reach the target. Windows still counts these lines as received, so read the reply lines, not just the loss figure."
+  }
+]

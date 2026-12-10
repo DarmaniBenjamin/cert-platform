@@ -1,0 +1,5 @@
+{
+  "key": "s02",
+  "title": "How Devices Find Each Other",
+  "description": "MAC addresses and ARP, how DHCP hands out settings, how DNS turns names into addresses, and a simple method for fixing a PC that can't connect. Ends with a real troubleshooting job."
+}

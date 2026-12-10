@@ -337,8 +337,10 @@ export function LabConsole({
             </div>
           ))}
 
-          <div className={`flex min-h-5 items-center ${playing ? "opacity-0" : ""}`}>
-            <span className="whitespace-pre text-emerald-300">{prompt}</span>
+          {/* A long prompt (such as the setup dialog's question) wraps, and the input then starts on
+              the next line instead of shrinking to nothing on a narrow screen. */}
+          <div className={`flex min-h-5 flex-wrap items-center ${playing ? "opacity-0" : ""}`}>
+            <span className="whitespace-pre-wrap break-words text-emerald-300">{prompt}</span>
             {/* At a password prompt a real device echoes nothing and the cursor stays put, so the
                 input's own caret is hidden and this one stands still while you type. */}
             {secret && typing && <span aria-hidden className="h-[1.1em] w-px shrink-0 animate-pulse bg-emerald-300" />}
@@ -350,7 +352,7 @@ export function LabConsole({
               onFocus={() => setTyping(true)}
               onBlur={() => setTyping(false)}
               style={TERMINAL_FONT}
-              className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-xs outline-none ring-0 focus:ring-0 sm:text-[0.8125rem] ${
+              className={`min-w-[10ch] flex-1 border-0 bg-transparent p-0 text-xs outline-none ring-0 focus:ring-0 sm:text-[0.8125rem] ${
                 secret ? "text-transparent caret-transparent selection:bg-transparent" : "text-white caret-emerald-300"
               }`}
               autoComplete="off"
