@@ -204,7 +204,8 @@ export const MASTER_LABS: LabSpec[] = [
       },
       {
         title: "Save everything",
-        detail: "Save the running configuration on R1, DSW1 and ASW1.",
+        detail:
+          "Ping 8.8.8.8 from PC1, then save the running configuration on R1, DSW1 and ASW1. Save last: anything that changes the running config after a save (even ASW1 learning a sticky MAC address) means it has to be saved again.",
         check: all(saved("r1"), saved("dsw1"), saved("asw1"), ospfNbrFull("r1", "2.2.2.2"), reaches("pc1", "8.8.8.8")),
       },
     ],
@@ -511,7 +512,14 @@ const HINTS: Record<string, Hint[]> = {
       ["R1(config-line)#", "login local"],
       ["R1(config-line)#", "transport input ssh"],
     ],
-    [["R1#", "copy running-config startup-config"], ["DSW1#", "copy running-config startup-config"], ["ASW1#", "copy running-config startup-config"]],
+    [
+      note("test first: PC1's first frames teach ASW1 its sticky MAC address, which is added to the running config"),
+      ["C:\\>", "ping 8.8.8.8"],
+      note("then save (write memory, wr, do wr and copy run start all do the same)"),
+      ["R1#", "copy running-config startup-config"],
+      ["DSW1#", "copy running-config startup-config"],
+      ["ASW1#", "copy running-config startup-config"],
+    ],
   ],
   "master-troubleshoot": [
     [["ASW1#", "show etherchannel summary"], ["DSW1#", "show interfaces trunk"], ["DSW1#", "show ip route"], ["R1#", "show ip ospf neighbor"], ["R1#", "show ip nat statistics"], ["DSW1#", "show access-lists"]],

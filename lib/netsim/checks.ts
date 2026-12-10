@@ -5,6 +5,7 @@ import { ntpState } from "./services";
 import { routesPackets } from "./catalog";
 import { ipToInt, networkOf } from "./util";
 import { ospfInterfaces } from "./ospf";
+import { renderConfig } from "./ios/show";
 
 /**
  * Grading helpers. Checks run against a throwaway copy of the lab so that
@@ -107,9 +108,15 @@ export const secured = (id: string): Check => (t) => {
   return !!cfg?.enableSecret && !!cfg.con.password && cfg.con.login !== "none" && cfg.servicePasswordEncryption;
 };
 
+/**
+ * The running configuration is saved: startup-config reads the same as running-config. Compared as
+ * the text IOS would show, not the stored objects, because traffic updates details that are not
+ * part of the configuration (e.g. the last address port security saw) and must not "unsave" it.
+ */
 export const saved = (id: string): Check => (t) => {
-  const ios = dev(t, id)?.ios;
-  return !!ios?.startup && JSON.stringify(ios.startup) === JSON.stringify(ios.cfg);
+  const device = dev(t, id);
+  const ios = device?.ios;
+  return !!ios?.startup && renderConfig(device, ios.startup).join("\n") === renderConfig(device, ios.cfg).join("\n");
 };
 
 export const dhcpPool = (id: string, network: string, gateway: string): Check => (t) =>
