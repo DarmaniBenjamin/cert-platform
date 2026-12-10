@@ -7,17 +7,21 @@ import { StudentShell } from "@/components/student/student-shell";
 import { getStudent } from "@/lib/student-auth";
 import { ensureEnrollments } from "@/lib/enrollment";
 import { setActiveCourse } from "@/lib/active-course";
-import { toQuiz } from "@/lib/lessons/quiz";
+import { quizStatuses, toQuiz } from "@/lib/lessons/quiz";
 import { canOpenModule, getAccess, lockFor } from "@/lib/billing/access";
 
 export const instant = false;
 
 export default async function LearnPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lesson?: string | string[] }>;
 }) {
   const { slug } = await params;
+  // ?lesson=<id> opens that lesson (links from quiz results), instead of where the student left off.
+  const { lesson: requestedLesson } = await searchParams;
   // Course data is read per request (Prisma reads the clock), not at build time.
   await io();
   const course = await prisma.course.findUnique({
@@ -73,6 +77,18 @@ export default async function LearnPage({
       ])
     : [[], null];
 
+  // The lesson list shows each module quiz as passed, or with the last score, once it has been tried.
+  const quizIds = course.modules.flatMap((module) => module.assessments.map((assessment) => assessment.id));
+  const quizzes = quizStatuses(
+    student && quizIds.length
+      ? await prisma.assessmentAttempt.findMany({
+          where: { studentId: student.id, assessmentId: { in: quizIds } },
+          orderBy: { createdAt: "desc" },
+          select: { assessmentId: true, score: true, passed: true },
+        })
+      : []
+  );
+
   const availableLessonIds = new Set(
     course.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))
   );
@@ -80,9 +96,11 @@ export default async function LearnPage({
     .map((item) => item.lessonId)
     .filter((id) => availableLessonIds.has(id));
   const initialLastLessonId =
-    savedCourseProgress?.lastLessonId && availableLessonIds.has(savedCourseProgress.lastLessonId)
-      ? savedCourseProgress.lastLessonId
-      : null;
+    typeof requestedLesson === "string" && availableLessonIds.has(requestedLesson)
+      ? requestedLesson
+      : savedCourseProgress?.lastLessonId && availableLessonIds.has(savedCourseProgress.lastLessonId)
+        ? savedCourseProgress.lastLessonId
+        : null;
 
   const workspace = (
     <LessonWorkspace
@@ -96,7 +114,7 @@ export default async function LearnPage({
           return {
             ...module,
             free: access.billingOn && freeInTrial,
-            quiz: open ? toQuiz(assessments[0]) : null,
+            quiz: open ? toQuiz(assessments[0], assessments[0] ? quizzes.get(assessments[0].id) ?? null : null) : null,
             // Locked lessons are sent as titles only: their content never reaches the browser.
             lessons: module.lessons.map((lesson) =>
               open

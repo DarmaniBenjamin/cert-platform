@@ -16,6 +16,7 @@ import {
 } from "@/lib/assessments/exam";
 import { cleanLabState, drawLabs, examLabPool, gradeLabs, presentLab, type LabResult } from "@/lib/assessments/exam-labs";
 import type { LabSnapshot } from "@/lib/netsim/lab";
+import { lessonsForQuestions, nextAfterModule, studyPlan } from "@/lib/assessments/study";
 
 type RouteParams = {
   params: Promise<{ slug: string; assessmentId: string }>;
@@ -41,6 +42,7 @@ async function getAssessment(slug: string, assessmentId: string) {
       examLabs: true,
       labCount: true,
       courseId: true,
+      moduleId: true,
       module: { select: { freeInTrial: true } },
       questions: { orderBy: { position: "asc" }, select: { question: { select: gradableSelect } } },
     },
@@ -271,7 +273,21 @@ export async function POST(request: Request, { params }: RouteParams) {
         data: { studentId: student.id, assessmentId: assessment.id, score: graded.score, passed, total: graded.totalQuestions, correct: graded.correctCount },
       });
     }
-    return NextResponse.json({ result: { ...graded, passingScore: assessment.passingScore, passed } });
+    // Each question links back to its lesson; a fail also gets a study plan grouped by lesson, and a
+    // pass gets the next place to carry on learning.
+    const { slug } = await params;
+    const lessons = await lessonsForQuestions(slug, graded.results.map((item) => item.questionId));
+    const missed = graded.results.filter((item) => !item.isCorrect).flatMap((item) => lessons.get(item.questionId) ?? []);
+    return NextResponse.json({
+      result: {
+        ...graded,
+        results: graded.results.map((item) => ({ ...item, lesson: lessons.get(item.questionId) ?? null })),
+        passingScore: assessment.passingScore,
+        passed,
+        study: studyPlan(missed),
+        next: passed ? await nextAfterModule(slug, assessment.moduleId) : null,
+      },
+    });
   } catch (error) {
     console.error("Assessment submission error:", error);
     return NextResponse.json({ error: "Unable to grade this assessment. Please try again." }, { status: 500 });

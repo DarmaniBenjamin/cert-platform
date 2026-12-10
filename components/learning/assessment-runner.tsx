@@ -21,6 +21,8 @@ type Assessment = {
   questions: AssessmentQuestion[];
 };
 
+type LessonLink = { id: string; number: string; title: string; module: string; href: string };
+
 type Result = {
   score: number;
   correctCount: number;
@@ -34,7 +36,12 @@ type Result = {
     correctOptionText: string;
     isCorrect: boolean;
     explanation: string;
+    lesson?: LessonLink | null;
   }[];
+  /** The lessons behind the questions answered wrong, most missed first. */
+  study?: (LessonLink & { missed: number; topics: string[] })[];
+  /** After a pass: where to carry on learning. */
+  next?: { label: string; detail: string; href: string } | null;
 };
 
 export function AssessmentRunner({
@@ -108,6 +115,8 @@ export function AssessmentRunner({
       }
 
       setResult(data.result as Result);
+      // The score, the next step and what to study are at the top of the results.
+      window.scrollTo({ top: 0, behavior: "smooth" });
       if ((data.result as Result).passed) playSound("complete");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to submit assessment.");
@@ -184,7 +193,63 @@ export function AssessmentRunner({
             <p className="mt-2 text-sm text-muted">
               {result.correctCount} out of {result.totalQuestions} correct · Required: {result.passingScore}%
             </p>
+
+            {result.passed ? (
+              <div className="mt-6">
+                <Link
+                  href={result.next?.href ?? `/courses/${slug}/learn`}
+                  className="inline-flex items-center gap-2 rounded-md bg-primary px-8 py-3 text-sm font-semibold text-primary-foreground"
+                >
+                  {result.next?.label ?? "Continue"} <span aria-hidden>→</span>
+                </Link>
+                {result.next?.detail && <p className="mt-3 text-xs text-muted">Next: {result.next.detail}</p>}
+              </div>
+            ) : (
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="rounded-md bg-primary px-8 py-3 text-sm font-semibold text-primary-foreground"
+                >
+                  Try again
+                </button>
+                <p className="mt-3 text-xs text-muted">
+                  You need {result.passingScore}% to move on. Review the lessons below, then try again: you&apos;ll get a fresh set of questions.
+                </p>
+              </div>
+            )}
           </div>
+
+          {!result.passed && !!result.study?.length && (
+            <div className="mt-6 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-6">
+              <h2 className="text-lg font-semibold">What to study before you try again</h2>
+              <p className="mt-1 text-sm text-muted">These are the lessons behind the questions you missed, the weakest first.</p>
+              <ul className="mt-4 space-y-3">
+                {result.study.map((item) => (
+                  <li key={item.id} className="rounded-xl border border-border bg-surface p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted">{item.module}</p>
+                        <p className="mt-0.5 font-medium">
+                          Lesson {item.number}: {item.title}
+                        </p>
+                        <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                          Missed {item.missed} {item.missed === 1 ? "question" : "questions"}
+                          {item.topics.length > 0 && <> · {item.topics.join(", ")}</>}
+                        </p>
+                      </div>
+                      <Link
+                        href={item.href}
+                        className="shrink-0 rounded-md border border-border px-4 py-2 text-xs font-semibold transition hover:border-emerald-500/50"
+                      >
+                        Open lesson {item.number} →
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <h2 className="mt-10 text-xl font-semibold">Answer review</h2>
           <div className="mt-5 space-y-4">
@@ -200,23 +265,33 @@ export function AssessmentRunner({
                 <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">
                   <GlossaryText text={item.explanation} />
                 </p>
+                {!item.isCorrect && item.lesson && (
+                  <Link href={item.lesson.href} className="mt-2 inline-block text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                    Study this in Lesson {item.lesson.number}: {item.lesson.title} →
+                  </Link>
+                )}
               </article>
             ))}
           </div>
 
-          <Link
-            href={`/courses/${slug}/assessments`}
-            className="mt-5 inline-flex rounded-md border border-border px-6 py-3 text-sm font-medium hover:border-emerald-500/40"
-          >
-            Return to assessments
-          </Link>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-8 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
-          >
-            Try again
-          </button>
+          <div className="mt-8">
+            {result.passed ? (
+              <Link
+                href={result.next?.href ?? `/courses/${slug}/learn`}
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-8 py-3 text-sm font-semibold text-primary-foreground"
+              >
+                {result.next?.label ?? "Continue"} <span aria-hidden>→</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="rounded-md bg-primary px-8 py-3 text-sm font-semibold text-primary-foreground"
+              >
+                Try again
+              </button>
+            )}
+          </div>
         </section>
       ) : (
         <section className="mt-10 space-y-5">

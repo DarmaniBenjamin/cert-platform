@@ -8,6 +8,7 @@ import { LockedPanel } from "@/components/billing/locked-panel";
 import type { LockState } from "@/lib/billing/lock";
 import { CompletionOverlay, type Celebration } from "@/components/learning/completion-overlay";
 import { playSound } from "@/components/ui/sounds";
+import type { QuizStatus } from "@/lib/lessons/quiz";
 import { GlossaryText } from "@/components/ui/glossary-term";
 
 /** locked: the visitor's plan doesn't include it; only the title is sent. */
@@ -21,7 +22,7 @@ type CourseModule = {
   /** Included in the free trial (shown as a badge while billing is on). */
   free?: boolean;
   /** The module's practice quiz, shown after its lessons. */
-  quiz?: { id: string; title: string; questionCount: number } | null;
+  quiz?: { id: string; title: string; questionCount: number; status?: QuizStatus | null } | null;
 };
 
 type LessonWorkspaceProps = {
@@ -434,8 +435,25 @@ export function LessonWorkspace({
                               href={`/courses/${courseSlug}/assessments/${module.quiz.id}`}
                               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium text-foreground lg:text-[0.8125rem] transition hover:bg-surface-secondary"
                             >
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-500/60 text-[0.625rem] text-emerald-500">?</span>
-                              <span className="flex-1">Module quiz · {module.quiz.questionCount} questions</span>
+                              {module.quiz.status?.passed ? (
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[0.625rem] font-bold text-black" aria-label="Passed">
+                                  ✓
+                                </span>
+                              ) : module.quiz.status ? (
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-amber-500 text-[0.625rem] font-bold text-amber-600 dark:text-amber-400" aria-label="Not passed yet">
+                                  !
+                                </span>
+                              ) : (
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-emerald-500/60 text-[0.625rem] text-emerald-500">?</span>
+                              )}
+                              <span className="flex-1">
+                                Module quiz · {module.quiz.questionCount} questions
+                                {module.quiz.status?.passed ? (
+                                  <span className="block text-[0.6875rem] font-normal text-emerald-600 dark:text-emerald-400">Passed · best {module.quiz.status.best}%</span>
+                                ) : module.quiz.status ? (
+                                  <span className="block text-[0.6875rem] font-normal text-amber-600 dark:text-amber-400">Not passed yet · last {module.quiz.status.last}% · try again</span>
+                                ) : null}
+                              </span>
                               <span aria-hidden className="text-muted">→</span>
                             </Link>
                           ))}
