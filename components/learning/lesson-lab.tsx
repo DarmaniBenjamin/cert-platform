@@ -108,7 +108,15 @@ export function useLessonLab(opts: {
         if (!response.ok) setServerCheck("failed");
         else setServerCheck(data.completedAt ? "ok" : data.completed ? "ok" : "idle");
       } catch {
+        // No connection: the work is already in this browser. Send it again shortly, or as soon as
+        // the connection is back, unless a newer change has been queued in the meantime.
         setServerCheck("failed");
+        const again = () => {
+          window.removeEventListener("online", again);
+          if (!pending.current && !keepalive) scheduleSync(current);
+        };
+        window.addEventListener("online", again);
+        setTimeout(again, 8000);
       }
       return;
     }
@@ -143,6 +151,27 @@ export function useLessonLab(opts: {
     }, 1200);
   }
 
+  // Closing or hiding the tab: send any unsaved work straight away.
+  useEffect(() => {
+    const flush = () => {
+      if (!pending.current || mode !== "student") return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      const current = pending.current;
+      pending.current = null;
+      void sync(current, JSON.stringify(current.snapshot()).length < 60_000);
+    };
+    const hidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  });
+
   // Leaving the lesson: send any unsaved work straight away.
   useEffect(
     () => () => {
@@ -162,6 +191,8 @@ export function useLessonLab(opts: {
   function start() {
     setLab(active);
     setConsoleKey((value) => value + 1);
+    // Work saved in this browser but never sent (the connection dropped or the tab closed) goes to the account now.
+    if (mode === "student" && saved && saved === localSaved && (!serverSaved || localSaved.savedAt > serverSaved.savedAt)) scheduleSync(active);
     // Restored work that already passes every task (proof pings included) gets its flag straight away.
     flag.maybeRequest(active);
   }

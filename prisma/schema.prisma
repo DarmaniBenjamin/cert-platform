@@ -191,6 +191,7 @@ model Student {
 
   lessonProgress LessonProgress[]
   labProgress  LabProgress[]
+  labSaves     LabSave[]
   lessonActivity LessonActivity[]
   attempts     AssessmentAttempt[]
   examSessions ExamSession[]
@@ -261,6 +262,24 @@ model LabProgress {
   studentId   String
   labId       String
   completedAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, labId])
+  @@index([studentId])
+}
+
+/// A standalone lab in progress: the student's latest device configuration (Lab.snapshot()),
+/// saved live as they work so they pick up where they left off, on any device.
+model LabSave {
+  id        String   @id @default(cuid())
+  studentId String
+  labId     String
+  /// JSON Lab.snapshot().
+  snapshot  String
+  /// When the student made this change; an older copy never replaces a newer one.
+  savedAt   DateTime
+  updatedAt DateTime @updatedAt
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 

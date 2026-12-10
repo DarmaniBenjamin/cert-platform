@@ -8,6 +8,7 @@ import { StudentShell } from "@/components/student/student-shell";
 import { LABS, findLab } from "@/lib/netsim/labs";
 import { billingNotice, canUseLab, getAccess, lockFor } from "@/lib/billing/access";
 import { LockedPanel } from "@/components/billing/locked-panel";
+import { loadLabSave } from "@/lib/labs/save";
 
 type PageProps = {
   params: Promise<{ labId: string }>;
@@ -35,7 +36,8 @@ async function LabContent({ params, studentId }: PageProps & { studentId: string
       </div>
     );
   }
-  return <LabWorkspace labId={labId} />;
+  // The student's saved work, so the lab carries on where they left off.
+  return <LabWorkspace labId={labId} owner={studentId} serverSaved={await loadLabSave(studentId, labId)} />;
 }
 
 export default async function LabPage({ params }: PageProps) {

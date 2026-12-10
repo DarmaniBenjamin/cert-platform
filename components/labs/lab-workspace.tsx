@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Lab } from "@/lib/netsim/lab";
 import { LABS, findLab, type LabSpec } from "@/lib/netsim/labs";
@@ -9,6 +9,7 @@ import { LabCompleteCard, LabFlagPanel, ProofNote, useLabFlag } from "@/componen
 import { LabDoneOverlay } from "@/components/labs/lab-done-overlay";
 import { SoundToggle } from "@/components/ui/sounds";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
+import { restoreLab, saveStatusText, useLabLiveSave, type SavedLabWork } from "@/components/labs/lab-save";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -22,10 +23,26 @@ function nextLab(spec: LabSpec) {
   return next ? { id: next.id, title: next.title, topic: next.topic } : null;
 }
 
-export function LabWorkspace({ labId }: { labId: string }) {
+/**
+ * A standalone lab. `owner` (the student's id) and `serverSaved` (their saved work on the
+ * account) drive the live save: the lab starts from where they left off.
+ */
+export function LabWorkspace({ labId, owner, serverSaved }: { labId: string; owner: string; serverSaved: SavedLabWork | null }) {
   const spec = findLab(labId)!;
   const troubleshooting = spec.topic === "Troubleshooting" || spec.id === "master-troubleshoot";
-  const [lab, setLab] = useState(() => new Lab(spec));
+  const save = useLabLiveSave({ spec, owner, serverSaved });
+  // The lab being worked on; null until Start, when the saved work (or a fresh network) is loaded.
+  const [current, setCurrent] = useState<Lab | null>(null);
+  // Before Start: the saved network (or a fresh one), so task status shows straight away.
+  const idleLab = useMemo(() => {
+    if (current) return null;
+    try {
+      return save.saved?.snapshot ? restoreLab(spec, save.saved.snapshot) : new Lab(spec);
+    } catch {
+      return new Lab(spec);
+    }
+  }, [current, save.saved, spec]);
+  const lab = current ?? idleLab!;
   const [, setVersion] = useState(0);
   const [started, setStarted] = useState(false);
   const [labKey, setLabKey] = useState(0);
@@ -39,15 +56,25 @@ export function LabWorkspace({ labId }: { labId: string }) {
   // Once the last task's network is ready: the tests the student still has to run themselves.
   const proofs = started && !progress[last] ? lab.proofsToRun() : [];
 
-  function refresh() {
-    setVersion((value) => value + 1);
+  function start() {
+    setCurrent(lab);
+    setStarted(true);
+    // Restored work that already passes every task gets its flag straight away.
     flag.maybeRequest(lab);
   }
 
+  function refresh() {
+    setVersion((value) => value + 1);
+    flag.maybeRequest(lab);
+    save.record(lab.snapshot());
+  }
+
   function reset() {
-    setLab(new Lab(spec));
+    setCurrent(new Lab(spec));
     setLabKey((value) => value + 1);
     flag.reset();
+    // The saved copy is cleared too, so the next visit starts fresh as well.
+    save.record(null);
   }
 
   return (
@@ -164,15 +191,31 @@ export function LabWorkspace({ labId }: { labId: string }) {
       </aside>
 
       <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
+        {save.saved && !started && (
+          <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs leading-5 text-emerald-700 dark:text-emerald-300">
+            Welcome back: your saved work from{" "}
+            {new Date(save.saved.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} is loaded. Press Start lab to carry
+            on where you left off, or Reset lab to start over.
+          </p>
+        )}
         <LabConsole
           key={labKey}
           lab={lab}
           onChange={refresh}
           started={started}
-          onStart={() => setStarted(true)}
+          onStart={start}
           onReset={reset}
           overlay={flag.showCard ? <LabCompleteCard flag={flag} /> : null}
         />
+        {started && (
+          <p role="status" className="flex items-center gap-2 px-1 text-xs text-muted">
+            <span
+              aria-hidden
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${save.status === "offline" ? "bg-amber-500" : save.status === "saving" ? "animate-pulse bg-emerald-500" : "bg-emerald-500"}`}
+            />
+            {saveStatusText(save.status)}
+          </p>
+        )}
       </div>
     </div>
     </>

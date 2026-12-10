@@ -6,6 +6,8 @@ import { playSound } from "@/components/ui/sounds";
 import { QuestionText } from "@/components/learning/question-text";
 import { ExamLab, type ExamLabView } from "@/components/learning/exam-lab";
 import type { Lab, LabSnapshot } from "@/lib/netsim/lab";
+import { readStored, writeStored } from "@/components/learning/lesson-store";
+import { saveStatusText, type SaveStatus } from "@/components/labs/lab-save";
 
 type Question = { id: string; text: string; domain: string | null; options: { id: string; text: string }[] };
 
@@ -56,6 +58,23 @@ type Result = {
 
 const LETTERS = "ABCDEFGH";
 
+/**
+ * This browser's copy of an exam in progress, written on every change. If the connection
+ * drops, the answers and lab work are still here; `synced` says whether the account has them.
+ */
+type LocalExam = { answers: Record<string, string>; flagged: string[]; labState: Record<string, LabSnapshot>; index: number; synced: boolean };
+const examKey = (sessionId: string) => `passpath-exam:${sessionId}`;
+
+function readLocalExam(sessionId: string): LocalExam | null {
+  try {
+    const value = JSON.parse(readStored(examKey(sessionId)) ?? "null");
+    if (!value || typeof value.answers !== "object" || !Array.isArray(value.flagged) || typeof value.labState !== "object") return null;
+    return { answers: value.answers, flagged: value.flagged, labState: value.labState, index: Number(value.index) || 0, synced: !!value.synced };
+  } catch {
+    return null;
+  }
+}
+
 function clock(seconds: number) {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);
@@ -92,10 +111,22 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [skew, setSkew] = useState(0);
   const dirty = useRef(false);
   const submitting = useRef(false);
+  // Live save: changes counts edits, so a save only clears `dirty` if nothing changed while it was sent.
+  const changes = useRef(0);
+  const saving = useRef(false);
+  const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveAgain = useRef<() => void>(() => undefined);
+  const [saveState, setSaveState] = useState<SaveStatus>("idle");
+  // An exam already in progress opens straight back where the student was.
+  const [autoResume, setAutoResume] = useState(false);
   const state = useRef({ answers, flagged, session, labWork });
   useEffect(() => {
     state.current = { answers, flagged, session, labWork };
   }, [answers, flagged, session, labWork]);
+  const indexRef = useRef(0);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
 
   const begin = useCallback((data: Session, resume: boolean) => {
     setSkew(new Date(data.serverNow).getTime() - Date.now());
@@ -104,7 +135,19 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     setFlagged(data.flagged);
     setLabWork(data.labState ?? {});
     setLiveLabs(new Map());
-    if (resume) {
+    const itemTotal = data.questions.length + data.labs.length;
+    // This browser's copy: where the student was, and any answers the account never received
+    // (the connection dropped or the browser closed before they were sent).
+    const local = resume ? readLocalExam(data.id) : null;
+    if (local && !local.synced) {
+      setAnswers(local.answers);
+      setFlagged(local.flagged);
+      setLabWork(local.labState);
+      dirty.current = true;
+      changes.current += 1;
+    }
+    if (local && local.index >= 0 && local.index < itemTotal) setIndex(local.index);
+    else if (resume) {
       const firstOpen = data.questions.findIndex((q) => !data.answers[q.id]);
       setIndex(firstOpen < 0 ? 0 : firstOpen);
     } else setIndex(0);
@@ -126,6 +169,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         if (data.session) {
           setSkew(new Date(data.session.serverNow).getTime() - Date.now());
           setSession(data.session);
+          setAutoResume(true);
         }
       })
       .catch((err) => active && setError(err instanceof Error ? err.message : "Unable to load the exam."))
@@ -136,18 +180,56 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   }, [endpoint]);
 
   const send = useCallback(
-    async (action: "start" | "save" | "submit") => {
+    async (action: "start" | "save" | "submit", keepalive = false) => {
       const { answers: a, flagged: f, session: s, labWork: l } = state.current;
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f, labState: l }),
-      });
-      const data = await response.json().catch(() => ({}));
-      return { ok: response.ok, data };
+      const body = JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f, labState: l });
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+          // Requests that may finish after the page closes are limited to 64 KB.
+          keepalive: keepalive && body.length < 60_000,
+        });
+        const data = await response.json().catch(() => ({}));
+        return { ok: response.ok, status: response.status, data };
+      } catch {
+        // No connection.
+        return { ok: false, status: 0, data: {} as Record<string, unknown> };
+      }
     },
     [endpoint]
   );
+
+  /** Send the answers and lab work to the account; on a lost connection, keep trying. */
+  const saveNow = useCallback(
+    async (keepalive = false) => {
+      if (!dirty.current || saving.current || submitting.current) return;
+      const sent = changes.current;
+      saving.current = true;
+      setSaveState("saving");
+      const { ok, status } = await send("save", keepalive);
+      saving.current = false;
+      if (ok) {
+        if (changes.current !== sent) return saveAgain.current();
+        dirty.current = false;
+        setSaveState("saved");
+        const { answers: a, flagged: f, session: s, labWork: l } = state.current;
+        if (s) writeStored(examKey(s.id), JSON.stringify({ answers: a, flagged: f, labState: l, index: indexRef.current, synced: true }));
+        return;
+      }
+      // No connection or a server hiccup: the work stays in this browser; try again shortly.
+      if (status === 0 || status >= 500 || status === 429) {
+        setSaveState("offline");
+        if (retry.current) clearTimeout(retry.current);
+        retry.current = setTimeout(() => saveAgain.current(), 8000);
+      } else setSaveState("idle");
+    },
+    [send]
+  );
+  useEffect(() => {
+    saveAgain.current = () => void saveNow();
+  }, [saveNow]);
 
   async function start() {
     setBusy(true);
@@ -157,6 +239,17 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     if (!ok) return setError(data.error || "Unable to start the exam.");
     begin(data.session as Session, !!session);
   }
+
+  // Coming back to an exam in progress (after a closed tab, a lost connection or on another
+  // device) opens it again at the same place, with the clock still running.
+  useEffect(() => {
+    if (!autoResume) return;
+    const timer = setTimeout(() => {
+      setAutoResume(false);
+      void start();
+    }, 0);
+    return () => clearTimeout(timer);
+  });
 
   const submit = useCallback(async () => {
     if (submitting.current) return;
@@ -171,6 +264,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       return setError(data.error || "Unable to submit the exam. Check your connection and try again.");
     }
     dirty.current = false;
+    if (state.current.session) writeStored(examKey(state.current.session.id), null);
     setResult(data.result as Result);
     // The review opens on the questions that need attention.
     if ((data.result as Result).results.some((r) => !r.isCorrect) || (data.result as Result).labResults?.some((lab) => lab.tasks.some((t) => !t.passed))) setFilter("wrong");
@@ -179,26 +273,31 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     if ((data.result as Result).passed) playSound("complete");
   }, [send]);
 
-  // Save progress a moment after each change, and when the tab is hidden.
+  // Live save: every change goes into this browser at once and to the account a moment later.
   useEffect(() => {
     if (view !== "exam" && view !== "review") return;
+    if (session) writeStored(examKey(session.id), JSON.stringify({ answers, flagged, labState: labWork, index, synced: !dirty.current }));
     if (!dirty.current) return;
-    const timer = setTimeout(() => {
-      dirty.current = false;
-      void send("save");
-    }, 1200);
+    const timer = setTimeout(() => void saveNow(), 1000);
     return () => clearTimeout(timer);
-  }, [answers, flagged, labWork, view, send]);
+  }, [answers, flagged, labWork, index, view, session, saveNow]);
+  // Hiding or closing the tab sends unsaved work straight away; a returning connection retries.
   useEffect(() => {
-    const flush = () => {
-      if (document.visibilityState === "hidden" && dirty.current) {
-        dirty.current = false;
-        void send("save");
-      }
+    const hidden = () => {
+      if (document.visibilityState === "hidden") void saveNow(true);
     };
-    document.addEventListener("visibilitychange", flush);
-    return () => document.removeEventListener("visibilitychange", flush);
-  }, [send]);
+    const leaving = () => void saveNow(true);
+    const online = () => void saveNow();
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", leaving);
+    window.addEventListener("online", online);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", leaving);
+      window.removeEventListener("online", online);
+      if (retry.current) clearTimeout(retry.current);
+    };
+  }, [saveNow]);
 
   // The clock.
   const deadline = session?.expiresAt ? new Date(session.expiresAt).getTime() : null;
@@ -223,14 +322,17 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const currentLab = index >= questions.length ? labs[index - questions.length] : undefined;
   const recordLab = useCallback((labId: string, snapshot: LabSnapshot) => {
     dirty.current = true;
+    changes.current += 1;
     setLabWork((previous) => ({ ...previous, [labId]: snapshot }));
   }, []);
   const choose = useCallback((questionId: string, optionId: string) => {
     dirty.current = true;
+    changes.current += 1;
     setAnswers((previous) => ({ ...previous, [questionId]: optionId }));
   }, []);
   const toggleFlag = useCallback((questionId: string) => {
     dirty.current = true;
+    changes.current += 1;
     setFlagged((previous) => (previous.includes(questionId) ? previous.filter((id) => id !== questionId) : [...previous, questionId]));
   }, []);
   useEffect(() => {
@@ -552,6 +654,17 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{meta.title}</p>
         <span className="font-mono text-xs text-muted">
           {answered}/{questions.length} answered{labs.length ? ` · labs ${labsTouched}/${labs.length}` : ""}
+        </span>
+        <span role="status" title={saveStatusText(saveState)} className="flex max-w-[16rem] items-center gap-1.5 text-xs text-muted">
+          <span
+            aria-hidden
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${saveState === "offline" ? "bg-amber-500" : saveState === "saving" ? "animate-pulse bg-emerald-500" : "bg-emerald-500"}`}
+          />
+          <span className={`hidden sm:inline ${saveState === "offline" ? "text-amber-600 dark:text-amber-400" : ""}`}>
+            {saveState === "offline" ? "Offline: answers kept on this device" : saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "Saves as you go"}
+          </span>
+          {/* Phones: just the dot, plus a word when the connection is lost. */}
+          <span className="sm:hidden">{saveState === "offline" ? <span className="text-amber-600 dark:text-amber-400">Offline</span> : <span className="sr-only">{saveStatusText(saveState)}</span>}</span>
         </span>
         {secondsLeft !== null && (
           <span
