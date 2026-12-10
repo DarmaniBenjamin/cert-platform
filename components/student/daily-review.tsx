@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { playSound } from "@/components/ui/sounds";
 import { QuestionText } from "@/components/learning/question-text";
+import { GlossaryText } from "@/components/ui/glossary-term";
 
 type ReviewQuestion = { id: string; text: string; lessonTitle: string; retry: boolean; options: { id: string; text: string }[] };
 type Review = {
@@ -278,7 +279,9 @@ export function DailyReview() {
           <p className={`font-semibold ${feedback.correct ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
             {feedback.correct ? "Correct." : `Not quite. The answer is ${LETTERS[question.options.findIndex((o) => o.id === feedback.correctOptionId)]}.`}
           </p>
-          <p className="mt-1 text-muted">{feedback.explanation}</p>
+          <p className="mt-1 text-muted">
+            <GlossaryText text={feedback.explanation} />
+          </p>
           {!feedback.correct && <p className="mt-2 text-xs text-muted">This one comes back at the end of today&apos;s review.</p>}
           <button type="button" onClick={next} autoFocus className="mt-4 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
             {feedback.next.status === "done" ? "Finish" : "Next question →"}

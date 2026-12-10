@@ -32,7 +32,9 @@ A link can only send one frame at a time. When more traffic arrives than an inte
 
 ### Deciding what traffic is
 
-**Classification** identifies traffic, for example by ACL, by port number, or by deep inspection with **NBAR**. **Marking** writes the result into the packet so that every later device can trust it without classifying again. Mark as close to the source as possible; the edge where you start trusting marks is the **trust boundary** (often the IP phone or the access switch port).
+**Classification** identifies traffic, for example by ACL, by port number, or by deep inspection with **NBAR** (Network-Based Application Recognition), the Cisco tool that recognises applications by looking inside the packets. **Marking** writes the result into the packet so that every later device can trust it without classifying again. Mark as close to the source as possible.
+
+The point where the network starts trusting the marks is called the **trust boundary**. It is usually the IP phone or the access switch port: marks arriving from beyond it (for example from a user's PC) are not trusted and are re-marked.
 
 Two fields carry marks:
 
@@ -56,9 +58,9 @@ Common DSCP values:
 ( ) In the TCP header
 ( ) In the Ethernet trailer
 
-? [l95-boundary] What is the point where a network starts trusting QoS markings called? = trust boundary | the trust boundary
+? [l95-boundary] What is the point where a network starts trusting QoS markings called? = trust boundary | the trust boundary | trust-boundary | qos trust boundary | a trust boundary
 
-? [l95-nbar] Which Cisco tool classifies traffic by inspecting applications? = nbar
+? [l95-nbar] Which Cisco tool classifies traffic by inspecting applications? = nbar | network-based application recognition | network based application recognition
 
 ## Queuing
 

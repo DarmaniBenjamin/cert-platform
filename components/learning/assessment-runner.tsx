@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { playSound } from "@/components/ui/sounds";
 import { QuestionText } from "@/components/learning/question-text";
+import { GlossaryText } from "@/components/ui/glossary-term";
 
 type AssessmentQuestion = {
   id: string;
@@ -197,7 +198,7 @@ export function AssessmentRunner({
                 <p className="mt-2 text-sm text-muted">Your answer: {item.selectedOptionText}</p>
                 {!item.isCorrect && <p className="mt-2 text-sm text-muted">Correct answer: {item.correctOptionText}</p>}
                 <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">
-                  {item.explanation}
+                  <GlossaryText text={item.explanation} />
                 </p>
               </article>
             ))}

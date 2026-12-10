@@ -8,6 +8,7 @@ import { ExamLab, type ExamLabView } from "@/components/learning/exam-lab";
 import type { Lab, LabSnapshot } from "@/lib/netsim/lab";
 import { readStored, writeStored } from "@/components/learning/lesson-store";
 import { saveStatusText, type SaveStatus } from "@/components/labs/lab-save";
+import { GlossaryText } from "@/components/ui/glossary-term";
 
 type Question = { id: string; text: string; domain: string | null; options: { id: string; text: string }[] };
 
@@ -74,7 +75,9 @@ function LabTaskReview({ review }: { review: TaskReview }) {
     <div className="mt-3 space-y-3">
       <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-4 py-3">
         <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">What was needed</p>
-        <p className="mt-1 leading-7 text-foreground">{review.explain}</p>
+        <p className="mt-1 leading-7 text-foreground">
+          <GlossaryText text={review.explain} />
+        </p>
       </div>
       {review.yours.length > 0 && (
         <details className="group rounded-md border border-border px-4 py-2.5">
@@ -620,7 +623,9 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                 <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
                   <span className="text-muted">Correct answer:</span> {item.correctOptionText}
                 </p>
-                <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">{item.explanation}</p>
+                <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">
+                  <GlossaryText text={item.explanation} />
+                </p>
               </article>
             ))}
             {!shown.length && <p className="text-sm text-muted">Nothing here.</p>}

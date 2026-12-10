@@ -6,6 +6,8 @@ import type { Inline, PublicBlock, PublicSection } from "@/lib/lessons/content";
 import { playSound } from "@/components/ui/sounds";
 import { LessonDrill } from "@/components/learning/lesson-drill";
 import { ProofNote } from "@/components/labs/lab-flag-panel";
+import { GlossaryText } from "@/components/ui/glossary-term";
+import { splitGlossaryAll } from "@/lib/glossary";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -27,6 +29,9 @@ export type LessonLabView = {
   started: boolean;
   /** Tests the student still has to run for the last task (see Lab.proofsToRun). */
   proofs?: { from: string; command: string }[];
+  /** The lab pane is open; openLab opens it (the lab stays closed until the student asks). */
+  open?: boolean;
+  openLab?: () => void;
 };
 
 type Props = {
@@ -39,19 +44,23 @@ type Props = {
 };
 
 function InlineText({ parts }: { parts: Inline[] }) {
+  // Glossary words are marked once per paragraph or list item (the first time they appear).
+  const glossary = splitGlossaryAll(parts.map((part) => (part.kind === "code" ? "" : part.text)));
   return (
     <>
       {parts.map((part, index) =>
         part.kind === "bold" ? (
           <strong key={index} className="font-semibold text-foreground">
-            {part.text}
+            <GlossaryText pieces={glossary[index]} />
           </strong>
         ) : part.kind === "code" ? (
           <code key={index} style={MONO} className="rounded bg-surface-secondary px-1.5 py-0.5 text-[0.85em] text-emerald-700 dark:text-emerald-300">
             {part.text}
           </code>
         ) : (
-          <span key={index}>{part.text}</span>
+          <span key={index}>
+            <GlossaryText pieces={glossary[index]} />
+          </span>
         )
       )}
     </>
@@ -267,7 +276,21 @@ export function TaskCard({ index, lab }: { index: number; lab: LessonLabView }) 
           </div>
           <p className="mt-1 text-xs leading-5 text-muted">{task.detail}</p>
           <p className="mt-2 text-[0.6875rem] text-muted">
-            {done ? "Checked against your live network ✓" : lab.started ? "Not done yet — use the console on the right." : "Start the lab on the right to work on this task."}
+            {done
+              ? "Checked against your live network ✓"
+              : lab.open === false
+                ? "Not done yet."
+                : lab.started
+                  ? "Not done yet — use the console on the right."
+                  : "Start the lab on the right to work on this task."}
+            {!done && lab.open === false && lab.openLab && (
+              <>
+                {" "}
+                <button type="button" onClick={lab.openLab} className="font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400">
+                  Open lab →
+                </button>
+              </>
+            )}
           </p>
           {!done && index === lab.tasks.length - 1 && <ProofNote items={lab.proofs ?? []} />}
           {task.hint && (

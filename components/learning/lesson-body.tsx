@@ -297,6 +297,17 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
   const required = useMemo(() => parseLabTasks(lesson.labTasks, spec.tasks.length), [lesson.labTasks, spec.tasks.length]);
   const serverSaved = useMemo(() => (activity?.lab ? { snapshot: activity.lab.snapshot, savedAt: activity.lab.savedAt } : null), [activity]);
   const [pane, setPane] = useState<"lesson" | "lab">("lesson");
+  // The lesson reads like normal course material; the lab only opens (on the right, or as its
+  // own tab on small screens) when the student presses Open lab.
+  const [labOpen, setLabOpen] = useState(false);
+  const openLab = () => {
+    setLabOpen(true);
+    setPane("lab");
+  };
+  const closeLab = () => {
+    setLabOpen(false);
+    setPane("lesson");
+  };
   const [flagRequest, setFlagRequest] = useState(0);
   const progressRef = useRef<LessonProgress>({ done: 0, total: 0 });
   const labState = useLessonLab({
@@ -320,12 +331,28 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
     started: labState.started,
     // The tests left to run once the last task's network is ready (shown under that task).
     proofs: labState.started && !labState.progress[last] ? labState.lab.proofsToRun() : [],
+    open: labOpen,
+    openLab,
   };
+  const doneCount = labState.progress.filter(Boolean).length;
 
   return (
     <div>
-      {/* Small screens: switch between reading and the simulator. Both stay mounted. */}
-      <div className="sticky top-[var(--learn-bar,0px)] z-20 -mx-5 mb-5 flex gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur xl:hidden" role="tablist">
+      {/* Lab closed: one bar to open it. */}
+      {!labOpen && (
+        <div className="sticky top-[var(--learn-bar,0px)] z-20 -mx-5 mb-5 flex items-center gap-3 border-b border-border bg-background/90 px-5 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
+          <span className="min-w-0 flex-1 truncate text-xs text-muted">
+            <span className="font-semibold text-foreground">Hands-on lab</span> · {spec.title}
+            {doneCount > 0 && ` · ${doneCount}/${spec.tasks.length} tasks`}
+          </span>
+          <button type="button" onClick={openLab} className="shrink-0 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90">
+            Open lab →
+          </button>
+        </div>
+      )}
+
+      {/* Small screens, lab open: switch between reading and the simulator. Both stay mounted. */}
+      <div className={`sticky top-[var(--learn-bar,0px)] z-20 -mx-5 mb-5 gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur xl:hidden ${labOpen ? "flex" : "hidden"}`} role="tablist">
         {(["lesson", "lab"] as const).map((item) => (
           <button
             key={item}
@@ -342,11 +369,19 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <div className={`min-w-0 ${pane === "lesson" ? "block" : "hidden xl:block"}`}>
+      <div className={`grid grid-cols-1 gap-8 ${labOpen ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""}`}>
+        <div className={`min-w-0 ${labOpen && pane !== "lesson" ? "hidden xl:block" : "block"}`}>
           <Reading {...props} lab={view} labState={labState} flagRequest={flagRequest} progressRef={progressRef} />
         </div>
-        <div className={`min-w-0 ${pane === "lab" ? "block" : "hidden xl:block"} xl:sticky xl:top-[calc(var(--learn-bar,0px)+1rem)] xl:self-start`}>
+        {/* Kept mounted while closed, so the consoles keep their history. */}
+        <div
+          className={`min-w-0 ${labOpen ? (pane === "lab" ? "block" : "hidden xl:block") : "hidden"} xl:sticky xl:top-[calc(var(--learn-bar,0px)+1rem)] xl:self-start`}
+        >
+          <div className="mb-3 hidden justify-end xl:flex">
+            <button type="button" onClick={closeLab} className="rounded-md border border-border px-3 py-1.5 text-xs text-muted transition hover:border-foreground/40 hover:text-foreground">
+              Close lab ✕
+            </button>
+          </div>
           <LessonLabPanel state={labState} />
         </div>
       </div>
