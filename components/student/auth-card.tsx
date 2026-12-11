@@ -3,6 +3,8 @@ import { Logo } from "@/components/ui/logo";
 import { Backdrop } from "@/components/ui/backdrop";
 import { NetworkCanvas } from "@/components/ui/network-canvas";
 import { SiteFx } from "@/components/ui/site-fx";
+import { HeroVideo } from "@/components/ui/hero-video";
+import { heroVideo } from "@/lib/hero-video";
 
 const POINTS = ["Cisco CLI labs that run in your browser", "Your config checked task by task", "Timed practice exams with a readiness score"];
 
@@ -11,12 +13,20 @@ const POINTS = ["Cisco CLI labs that run in your browser", "Your config checked 
  * light travelling round its edge and, on wide screens, a panel beside it that says what PassPath is.
  */
 export function AuthCard({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
+  const video = heroVideo();
   return (
     <main className="relative isolate grid min-h-screen bg-background text-foreground lg:grid-cols-[1.1fr_1fr]">
       <Backdrop />
       <SiteFx />
-      <aside className="relative hidden overflow-hidden border-r border-border lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-        <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full" />
+      <aside className={`${video ? "dark text-foreground " : ""}relative hidden overflow-hidden border-r border-border lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16`}>
+        {video ? (
+          <div aria-hidden className="absolute inset-0 -z-10">
+            <HeroVideo {...video} className="h-full w-full object-cover" />
+            <div className="hero-shade absolute inset-0" />
+          </div>
+        ) : (
+          <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full" />
+        )}
         <Link href="/" aria-label="PassPath home" className="inline-flex text-2xl font-semibold">
           <Logo />
         </Link>

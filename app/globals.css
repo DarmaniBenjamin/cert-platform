@@ -261,7 +261,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
    ========================================================================== */
 :root {
   --glow-a: 16 185 129;
-  --glow-b: 20 184 166;
+  --glow-b: 139 92 246;
   --glow-c: 56 189 248;
   --grid-line: rgba(5, 150, 105, 0.1);
   --glass: rgba(255, 255, 255, 0.8);
@@ -317,7 +317,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Words in a heading filled with an emerald-to-sky gradient. */
 .shimmer {
-  background: linear-gradient(100deg, #10b981 0%, #34d399 35%, #38bdf8 100%);
+  background: linear-gradient(100deg, #10b981 0%, #38bdf8 55%, #a78bfa 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -391,7 +391,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @keyframes float { 0%, 100% { transform: translate3d(0, 0, 40px); } 50% { transform: translate3d(0, -12px, 40px); } }
 
 /* The bar under the header that fills as the page scrolls. */
-.scroll-bar { position: fixed; left: 0; top: 0; z-index: 60; height: 2px; width: 100%; transform-origin: left; transform: scaleX(0); will-change: transform; background: linear-gradient(90deg, #10b981, #34d399 50%, #38bdf8); pointer-events: none; }
+.scroll-bar { position: fixed; left: 0; top: 0; z-index: 60; height: 2px; width: 100%; transform-origin: left; transform: scaleX(0); will-change: transform; background: linear-gradient(90deg, #10b981, #38bdf8 50%, #a78bfa); pointer-events: none; }
 
 /* More ways for ScrollReveal to arrive. */
 .scroll-reveal.is-waiting[data-fx="left"] { transform: translateX(-36px); }
@@ -502,3 +502,21 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 767px) {
   .scroll-reveal.is-waiting[data-fx="left"], .scroll-reveal.is-waiting[data-fx="right"] { transform: translateY(28px); }
 }
+
+/* More than one colour. A "tone" class swaps the glow colour for everything inside it, so the
+   same card, number or bar can be green, blue, violet, orange or red. Cards for a course take
+   their colour from the course's icon instead (set inline as --glow-a). */
+.tone-emerald { --glow-a: 16 185 129; }
+.tone-sky { --glow-a: 14 165 233; }
+.tone-violet { --glow-a: 139 92 246; }
+.tone-amber { --glow-a: 245 135 20; }
+.tone-rose { --glow-a: 244 63 94; }
+.tone-text { color: rgb(var(--glow-a)); }
+.tone-fill { background: rgb(var(--glow-a)); }
+.tone-dot { display: inline-block; width: 0.5rem; height: 0.5rem; flex-shrink: 0; border-radius: 50%; background: rgb(var(--glow-a)); box-shadow: 0 0 0 0.25rem rgb(var(--glow-a) / 0.18); }
+.spot:where(.tone, [class*="tone-"]) { background-image: linear-gradient(150deg, rgb(var(--glow-a) / 0.13), transparent 46%); border-color: rgb(var(--glow-a) / 0.24); }
+.spot:where(.tone, [class*="tone-"])::before { background: radial-gradient(16rem circle at var(--mx, 50%) var(--my, 0%), rgb(var(--glow-a)), transparent 70%); }
+.spot:where(.tone, [class*="tone-"])::after { background: radial-gradient(26rem circle at var(--mx, 50%) var(--my, 0%), rgb(var(--glow-a) / 0.16), transparent 62%); }
+
+/* Over the server-room video: darken it so the words stay readable, and fade it into the page at the bottom. */
+.hero-shade { background: linear-gradient(180deg, rgba(4, 9, 7, 0.6) 0%, rgba(4, 9, 7, 0.42) 45%, rgba(4, 9, 7, 0.8) 84%, var(--background) 100%); }

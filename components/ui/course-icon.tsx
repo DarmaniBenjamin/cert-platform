@@ -2,31 +2,41 @@
 
 import { useId } from "react";
 
-type Kind = "starter" | "routing" | "mesh" | "security" | "cloud" | "server" | "general";
+type Kind = "starter" | "routing" | "switching" | "mesh" | "security" | "cloud" | "server" | "general";
+type Look = { kind: Kind; light: string; deep: string };
 
-/** Picks the drawing from the course's category, provider and name. */
-function kindOf(text: string): Kind {
+/** Spare colour pairs for courses that match none of the rules below, picked by the course's name so each keeps its own. */
+const SPARE: [string, string][] = [
+  ["#99f6e4", "#0f766e"],
+  ["#fbcfe8", "#db2777"],
+  ["#bfdbfe", "#2563eb"],
+  ["#d9f99d", "#65a30d"],
+  ["#fecaca", "#dc2626"],
+  ["#e9d5ff", "#7e22ce"],
+];
+
+/** Every course gets its own drawing and colours, worked out from its name, category and provider. */
+function lookOf(text: string): Look {
   const t = text.toLowerCase();
-  if (/secur|cyber|ethical|pentest|defen/.test(t)) return "security";
-  if (/cloud|aws|azure|gcp/.test(t)) return "cloud";
-  if (/server|linux|windows|system|admin/.test(t)) return "server";
-  // Networking courses get a drawing for how far along the track they are.
-  if (/ccnp|ccie|encor|enarsi|professional|enterprise/.test(t)) return "mesh";
-  if (/starter|first network|intro|essentials/.test(t)) return "starter";
-  if (/network|cisco|ccna|rout|switch|juniper/.test(t)) return "routing";
-  return "general";
+  if (/secur|cyber|ethical|pentest|defen/.test(t)) return { kind: "security", light: "#fda4af", deep: "#e11d48" };
+  if (/cloud|aws|azure|gcp/.test(t)) return { kind: "cloud", light: "#a5f3fc", deep: "#0284c7" };
+  if (/server|linux|windows|system|admin/.test(t)) return { kind: "server", light: "#fdba74", deep: "#ea580c" };
+  if (/ccnp|ccie|encor|enarsi|professional|enterprise/.test(t)) return { kind: "mesh", light: "#7dd3fc", deep: "#4f46e5" };
+  if (/starter|first network|intro|essentials/.test(t)) return { kind: "starter", light: "#fde68a", deep: "#f59e0b" };
+  // The CCNA courses: the newer exam version gets the switch, the current one the routing arrows.
+  if (/ccna/.test(t) && /v2|2\.0/.test(t)) return { kind: "switching", light: "#f0abfc", deep: "#9333ea" };
+  if (/fundamental|rout|v1/.test(t)) return { kind: "routing", light: "#6ee7b7", deep: "#059669" };
+  let sum = 0;
+  for (const letter of t) sum = (sum * 31 + letter.charCodeAt(0)) % 9973;
+  const [light, deep] = SPARE[sum % SPARE.length];
+  return { kind: "general", light, deep };
 }
 
-/** Each kind has its own pair of colours, so courses are easy to tell apart at a glance. */
-const TILE: Record<Kind, [string, string]> = {
-  starter: ["#bef264", "#16a34a"],
-  routing: ["#6ee7b7", "#059669"],
-  mesh: ["#7dd3fc", "#4f46e5"],
-  security: ["#fda4af", "#e11d48"],
-  cloud: ["#a5f3fc", "#0284c7"],
-  server: ["#c4b5fd", "#7c3aed"],
-  general: ["#99f6e4", "#0f766e"],
-};
+/** A course's main colour as "r g b", for tinting the card it sits on to match its icon. */
+export function courseTone(name: string, category = "", provider = "") {
+  const { deep } = lookOf(`${category} ${provider} ${name}`);
+  return [1, 3, 5].map((at) => parseInt(deep.slice(at, at + 2), 16)).join(" ");
+}
 
 function Glyph({ kind }: { kind: Kind }) {
   const stroke = { fill: "none", stroke: "#fff", strokeWidth: 2.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -46,6 +56,16 @@ function Glyph({ kind }: { kind: Kind }) {
           <path d="M24 12.5v23M12.5 24h23" />
           <path d="M20.2 16.3L24 12.5l3.8 3.8M20.2 31.7L24 35.5l3.8-3.8M16.3 20.2L12.5 24l3.8 3.8M31.7 20.2L35.5 24l-3.8 3.8" />
           <circle cx="24" cy="24" r="3.4" fill="#fff" stroke="none" />
+        </g>
+      );
+    case "switching":
+      // The front of a switch: a row of ports with traffic crossing above it.
+      return (
+        <g {...stroke}>
+          <rect x="10.5" y="22" width="27" height="13" rx="3" />
+          <path d="M15.5 27.5v2.5M20 27.5v2.5M24.5 27.5v2.5M29 27.5v2.5" />
+          <circle cx="33.3" cy="28.7" r="1.3" fill="#fff" stroke="none" />
+          <path d="M15 16.5h17M28.5 13l3.5 3.5-3.5 3.5" strokeWidth="2.3" />
         </g>
       );
     case "mesh":
@@ -94,7 +114,7 @@ function Glyph({ kind }: { kind: Kind }) {
 
 /**
  * A course's icon: its own image when one is set in Admin → Courses, otherwise a glossy tile
- * with a drawing for the course's subject, in that subject's colours.
+ * with the course's own drawing and colours.
  */
 export function CourseIcon({
   name,
@@ -122,8 +142,7 @@ export function CourseIcon({
       />
     );
   }
-  const kind = kindOf(`${category} ${provider} ${name}`);
-  const [light, deep] = TILE[kind];
+  const { kind, light, deep } = lookOf(`${category} ${provider} ${name}`);
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} role="img" aria-label={`${name} icon`} className="shrink-0" style={{ filter: `drop-shadow(0 6px 10px ${deep}55)` }}>
       <defs>

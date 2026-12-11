@@ -10,6 +10,8 @@ import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { Backdrop } from "@/components/ui/backdrop";
 import { NetworkCanvas } from "@/components/ui/network-canvas";
 import { LABS } from "@/lib/netsim/labs";
+import { HeroVideo } from "@/components/ui/hero-video";
+import { heroVideo } from "@/lib/hero-video";
 
 /** How one lesson goes, start to finish. */
 const steps = [
@@ -106,21 +108,21 @@ async function Stats() {
   return <StatRow items={[[lessons, "lessons"], [LABS.length, "hands-on labs"], [questions, "practice questions"]]} />;
 }
 
+const STAT_TONES = ["tone-emerald", "tone-sky", "tone-violet"];
+
 function StatRow({ items }: { items: [number | null, string][] }) {
   return (
     <dl className="glass grid grid-cols-2 gap-y-6 rounded-2xl px-4 py-6 sm:grid-cols-4 sm:divide-x sm:divide-border sm:px-2">
-      {items.map(([count, label]) => (
-        <div key={label} className="text-center">
-          <dd className="font-mono text-3xl font-semibold tracking-tight sm:text-4xl">
+      {items.map(([count, label], index) => (
+        <div key={label} className={`text-center ${STAT_TONES[index]}`}>
+          <dd className="tone-text font-mono text-3xl font-semibold tracking-tight sm:text-4xl">
             {count === null ? "…" : <CountUp value={count} />}
           </dd>
           <dt className="mt-1 text-xs text-muted">{label}</dt>
         </div>
       ))}
-      <div className="text-center">
-        <dd className="font-mono text-3xl font-semibold tracking-tight sm:text-4xl">
-          <span className="shimmer">0</span>
-        </dd>
+      <div className="tone-rose text-center">
+        <dd className="tone-text font-mono text-3xl font-semibold tracking-tight sm:text-4xl">0</dd>
         <dt className="mt-1 text-xs text-muted">routers to buy</dt>
       </div>
     </dl>
@@ -243,12 +245,15 @@ function LabSnippet() {
 }
 
 /** The feature tiles: each has a small moving picture of the thing it describes. */
-function Tile({ title, text, className = "", children, delay = 0 }: { title: string; text: string; className?: string; children: React.ReactNode; delay?: number }) {
+function Tile({ title, text, tone, className = "", children, delay = 0 }: { title: string; text: string; tone: string; className?: string; children: React.ReactNode; delay?: number }) {
   return (
     <ScrollReveal fx="blur" delay={delay} className={`min-w-0 ${className}`}>
-      <article className="spot flex h-full min-w-0 flex-col overflow-hidden p-5 sm:p-7">
+      <article className={`spot ${tone} flex h-full min-w-0 flex-col overflow-hidden p-5 sm:p-7`}>
         <div className="mb-6 flex min-h-[7.5rem] min-w-0 flex-1 items-end">{children}</div>
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <h3 className="flex items-center gap-2.5 text-lg font-semibold">
+          <i aria-hidden className="tone-dot" />
+          {title}
+        </h3>
         <p className="mt-2 text-[0.9375rem] leading-7 text-muted">{text}</p>
       </article>
     </ScrollReveal>
@@ -262,16 +267,27 @@ const NOTE = [
 ];
 const NOTE_WORDS = NOTE.map((text) => text.split(" "));
 
+/** The four steps each have their own colour, used for the step number and its progress bar. */
+const STEP_TONES = ["tone-emerald", "tone-sky", "tone-violet", "tone-amber"];
+
 export default function Home() {
+  const video = heroVideo();
   return (
     <main className="relative isolate min-h-screen overflow-x-clip bg-background pt-[4.75rem] text-foreground sm:pt-[5rem]">
       <Backdrop />
       <SiteHeader />
 
-      {/* Intro over a living network */}
+      {/* Intro: over the server-room video when there is one (see lib/hero-video.ts), otherwise over the drawn network. */}
       <section className="relative">
-        <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full" />
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-14 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-14">
+        {video ? (
+          <div aria-hidden className="absolute inset-x-0 -top-[4.75rem] bottom-0 -z-10 overflow-hidden sm:-top-20">
+            <HeroVideo {...video} className="h-full w-full object-cover" />
+            <div className="hero-shade absolute inset-0" />
+          </div>
+        ) : (
+          <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full" />
+        )}
+        <div className={`${video ? "dark text-foreground " : ""}mx-auto grid max-w-6xl gap-12 px-5 pb-14 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-14`}>
           <div className="min-w-0">
             <p className="rise rise-1 chip">
               <span className="chip-dot" />
@@ -329,8 +345,8 @@ export default function Home() {
               </h2>
               <div className="relative mt-3 h-[9.25rem] sm:mt-8 sm:h-[13rem]">
                 {steps.map((step, index) => (
-                  <div key={step.title} className="story-step absolute inset-0" style={{ "--i": index } as React.CSSProperties}>
-                    <p className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
+                  <div key={step.title} className={`story-step absolute inset-0 ${STEP_TONES[index]}`} style={{ "--i": index } as React.CSSProperties}>
+                    <p className="tone-text font-mono text-sm">
                       {String(index + 1).padStart(2, "0")} <span className="text-muted">/ 04</span>
                     </p>
                     <h3 className="mt-1 text-2xl font-semibold sm:mt-2 sm:text-4xl">{step.title}</h3>
@@ -340,8 +356,8 @@ export default function Home() {
               </div>
               <div aria-hidden className="mt-2 flex gap-2 sm:mt-6">
                 {steps.map((step, index) => (
-                  <i key={step.title} className="story-dot h-1 flex-1 overflow-hidden rounded-full bg-border" style={{ "--i": index } as React.CSSProperties}>
-                    <b className="block h-full origin-left rounded-full bg-gradient-to-r from-emerald-500 to-sky-400" />
+                  <i key={step.title} className={`story-dot h-1 flex-1 overflow-hidden rounded-full bg-border ${STEP_TONES[index]}`} style={{ "--i": index } as React.CSSProperties}>
+                    <b className="tone-fill block h-full origin-left rounded-full" />
                   </i>
                 ))}
               </div>
@@ -441,7 +457,7 @@ export default function Home() {
           <h2 className="mt-4 text-3xl leading-tight sm:text-[2.6rem]">Built for practice, not for watching.</h2>
         </ScrollReveal>
         <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-6">
-          <Tile className="lg:col-span-4" title="A Cisco CLI that behaves like the real one" text="Routers and switches with config modes, show commands, tab completion and ? help. Nothing to install, nothing to buy.">
+          <Tile tone="tone-emerald" className="lg:col-span-4" title="A Cisco CLI that behaves like the real one" text="Routers and switches with config modes, show commands, tab completion and ? help. Nothing to install, nothing to buy.">
             <pre className="w-full min-w-0 overflow-x-auto rounded-xl bg-[#070c0a] px-4 py-3 font-mono text-[0.6875rem] leading-6 text-emerald-50/85 sm:text-[0.75rem]">
               <span className="block"><span className="text-emerald-50/45">S1(config)# </span>interface range fa0/1 - 12</span>
               <span className="block"><span className="text-emerald-50/45">S1(config-if-range)# </span>switchport mode ?</span>
@@ -450,7 +466,7 @@ export default function Home() {
               <span className="caret block"><span className="text-emerald-50/45">S1(config-if-range)# </span>switchport mode acc</span>
             </pre>
           </Tile>
-          <Tile className="lg:col-span-2" delay={110} title="Checked, task by task" text="The lab reads your running config and the live network, so any correct answer counts.">
+          <Tile tone="tone-sky" className="lg:col-span-2" delay={110} title="Checked, task by task" text="The lab reads your running config and the live network, so any correct answer counts.">
             <ul className="w-full space-y-2 font-mono text-[0.75rem]">
               {["VLAN 10 created", "Ports assigned", "Trunk carries VLAN 10"].map((task, index) => (
                 <li key={task} className="tick flex items-center gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2" style={{ "--i": index } as React.CSSProperties}>
@@ -459,14 +475,14 @@ export default function Home() {
               ))}
             </ul>
           </Tile>
-          <Tile className="lg:col-span-2" title="Troubleshooting labs" text="Networks that start broken. Find the fault with show commands, then fix it, like a real ticket.">
+          <Tile tone="tone-rose" className="lg:col-span-2" title="Troubleshooting labs" text="Networks that start broken. Find the fault with show commands, then fix it, like a real ticket.">
             <div className="w-full space-y-2 font-mono text-[0.75rem]">
               <p className="rounded-lg border border-rose-500/30 bg-rose-500/[0.08] px-3 py-2 text-rose-500 dark:text-rose-300">Gi0/1 · wrong subnet mask</p>
               <p className="pl-3 text-muted">↓ show ip interface brief</p>
               <p className="tick rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2 text-emerald-700 dark:text-emerald-300" style={{ "--i": 1 } as React.CSSProperties}>✓ PC1 reaches PC3</p>
             </div>
           </Tile>
-          <Tile className="lg:col-span-2" delay={110} title="Timed exams and a readiness score" text="Practice exams under the clock, then a score for each exam domain so you know what to go back to.">
+          <Tile tone="tone-violet" className="lg:col-span-2" delay={110} title="Timed exams and a readiness score" text="Practice exams under the clock, then a score for each exam domain so you know what to go back to.">
             <div className="flex w-full items-end gap-5">
               <svg viewBox="0 0 36 36" className="dial h-20 w-20 shrink-0" aria-hidden>
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="3" />
@@ -479,7 +495,7 @@ export default function Home() {
               </div>
             </div>
           </Tile>
-          <Tile className="lg:col-span-2" delay={220} title="Subnetting drills" text="Quick-fire subnet questions until /27 boundaries are something you just see.">
+          <Tile tone="tone-amber" className="lg:col-span-2" delay={220} title="Subnetting drills" text="Quick-fire subnet questions until /27 boundaries are something you just see.">
             <div className="w-full font-mono text-[0.75rem]">
               <p className="text-muted">192.168.10.77 /27</p>
               <p className="mt-2 flex gap-1">

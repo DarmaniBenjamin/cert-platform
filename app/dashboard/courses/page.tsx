@@ -3,7 +3,7 @@ export const instant = false;
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
-import { CourseIcon } from "@/components/ui/course-icon";
+import { CourseIcon, courseTone } from "@/components/ui/course-icon";
 
 export default async function StudentCoursesPage() {
   const student = await getStudent();
@@ -46,7 +46,7 @@ export default async function StudentCoursesPage() {
           const savedLessonId = course.learningProgress[0]?.lastLessonId;
           const certificate = certificates.get(course.id);
           return (
-            <article key={course.id} className="flex flex-col rounded-lg border border-border bg-surface p-6 transition hover:border-emerald-500/50">
+            <article key={course.id} style={{ "--glow-a": courseTone(course.name, course.category, course.provider) } as React.CSSProperties} className="spot spot-lift tone flex flex-col p-6">
               <div className="flex items-start gap-4">
                 <CourseIcon name={course.name} category={course.category} provider={course.provider} imageUrl={course.imageUrl} size={64} />
                 <div className="min-w-0">

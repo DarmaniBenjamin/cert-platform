@@ -5,7 +5,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
 import { VerifyBanner } from "@/components/student/account-forms";
-import { CourseIcon } from "@/components/ui/course-icon";
+import { CourseIcon, courseTone } from "@/components/ui/course-icon";
 import { DailyReview } from "@/components/student/daily-review";
 import { CourseSwitcher } from "@/components/student/course-switcher";
 import { getActiveCourse } from "@/lib/active-course";
@@ -130,10 +130,10 @@ export default async function DashboardPage() {
       </section>
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {stats.map((stat) => (
-          <div key={stat.label} className="spot stat-tile">
+        {stats.map((stat, index) => (
+          <div key={stat.label} className={`spot stat-tile ${["tone-emerald", "tone-sky", "tone-violet", "tone-amber"][index % 4]}`}>
             <dt className="text-xs text-muted">{stat.label}</dt>
-            <dd className="mt-1 text-3xl"><CountUp value={stat.value} /></dd>
+            <dd className="tone-text mt-1 text-3xl"><CountUp value={stat.value} /></dd>
           </div>
         ))}
       </dl>
@@ -154,7 +154,7 @@ export default async function DashboardPage() {
               const coursePercent = count ? Math.round((completedCount / count) * 100) : 0;
               const savedLessonId = course.learningProgress[0]?.lastLessonId;
               return (
-                <article key={course.id} className="spot spot-lift grid grid-cols-[auto_1fr] gap-x-4 gap-y-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-x-6 sm:p-6">
+                <article key={course.id} style={{ "--glow-a": courseTone(course.name, course.category, course.provider) } as React.CSSProperties} className="spot spot-lift tone grid grid-cols-[auto_1fr] gap-x-4 gap-y-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-x-6 sm:p-6">
                   <CourseIcon name={course.name} category={course.category} provider={course.provider} imageUrl={course.imageUrl} size={60} />
                   <div className="min-w-0">
                     <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
