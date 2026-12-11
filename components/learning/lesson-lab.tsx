@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
 import type { LabSpec } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
-import { LabCompleteCard, LabFlagPanel, useLabFlag, useTaskSounds } from "@/components/labs/lab-flag-panel";
+import { LabCompleteCard, useLabFlag, useTaskSounds } from "@/components/labs/lab-flag-panel";
 import { labStateKey, useStored, writeStored } from "@/components/learning/lesson-store";
 
 export type SavedLab = { snapshot: LabSnapshot; savedAt: number };
@@ -248,12 +248,13 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
         onStart={start}
         onReset={reset}
         overlay={
-          flag.showCard ? (
+          // Only a lesson that uses every task of the lab ends with its flag (pasted in the lesson's
+          // finish step). A lesson that uses some of the tasks has no flag box, so no flag card either.
+          flagInLesson && flag.showCard ? (
             <LabCompleteCard flag={flag} />
           ) : null
         }
       />
-      {!flagInLesson && <LabFlagPanel flag={flag} doneCount={progress.filter(Boolean).length} taskCount={progress.length} />}
     </div>
   );
 }
