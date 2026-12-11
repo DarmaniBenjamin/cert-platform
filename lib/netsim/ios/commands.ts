@@ -1289,6 +1289,11 @@ const showNode: Node = k("show", "Show running system information", {
         k("dhcp", "Show items in the DHCP database", {
           children: [
             k("binding", "DHCP address bindings", { only: "routing", run: showDhcpBinding }),
+            k("conflict", "DHCP address conflicts", {
+              only: "routing",
+              // The simulated server never finds an address in use, so the table is always empty.
+              run: (c) => c.out.push("IP address        Detection method   Detection time          VRF"),
+            }),
             k("pool", "DHCP pools information", { only: "routing", run: showDhcpPool }),
             k("snooping", "DHCP snooping", {
               only: "switch",
@@ -3581,6 +3586,17 @@ function showDhcpPool(c: Ctx) {
   for (const pool of c.cfg.dhcpPools) {
     const leased = (c.dev.dhcpBindings ?? []).filter((item) => item.pool === pool.name).length;
     const size = pool.mask ? 2 ** (32 - maskToPrefix(pool.mask)!) - 2 : 0;
+    // Excluded addresses that fall inside this pool's usable range, as IOS counts them.
+    let excluded = 0;
+    if (pool.network && pool.mask) {
+      const first = ipToInt(pool.network) + 1;
+      const last = first + size - 1;
+      for (const [low, high] of c.cfg.dhcpExcluded) {
+        const from = Math.max(first, ipToInt(low));
+        const to = Math.min(last, ipToInt(high || low));
+        if (to >= from) excluded += to - from + 1;
+      }
+    }
     c.out.push(
       "",
       `Pool ${pool.name} :`,
@@ -3588,13 +3604,13 @@ function showDhcpPool(c: Ctx) {
       " Subnet size (first/next)       : 0 / 0",
       ` Total addresses                : ${size}`,
       ` Leased addresses               : ${leased}`,
-      " Excluded addresses             : " + c.cfg.dhcpExcluded.length,
+      ` Excluded addresses             : ${excluded}`,
       " Pending event                  : none",
       ...(pool.network
         ? [
             ` 1 subnet is currently in the pool :`,
             " Current index        IP address range                    Leased/Excluded/Total",
-            ` ${pool.network.padEnd(21)}${pool.network} - ${broadcastOf(pool.network, pool.mask!)}`.padEnd(70) + `${leased} / 0 / ${size}`,
+            ` ${pool.network.padEnd(21)}${pool.network} - ${broadcastOf(pool.network, pool.mask!)}`.padEnd(70) + `${leased} / ${excluded} / ${size}`,
           ]
         : [])
     );

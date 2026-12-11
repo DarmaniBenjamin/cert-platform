@@ -1,11 +1,11 @@
 {
   "slug": "ccna-networking-fundamentals",
-  "name": "CCNA Fundamentals",
-  "fullName": "CCNA Networking Fundamentals – Complete Beginner to CCNA 200-301",
+  "name": "CCNA 200-301 v1.1",
+  "fullName": "CCNA 200-301 v1.1 – Complete Course (exam available until 2 February 2027)",
   "provider": "Cisco",
   "category": "Networking",
   "level": "Beginner to Advanced",
-  "description": "A complete beginner-to-CCNA programme that teaches how computer networks work and how to configure and troubleshoot Cisco network devices. You learn through short, structured lessons, realistic Cisco IOS demonstrations, knowledge checks and hands-on labs in a built-in network simulator, preparing you for the Cisco CCNA 200-301 exam.",
+  "description": "A complete beginner-to-CCNA programme that teaches how computer networks work and how to configure and troubleshoot Cisco network devices. You learn through short, structured lessons, realistic Cisco IOS demonstrations, knowledge checks and hands-on labs in a built-in network simulator, preparing you for the Cisco CCNA 200-301 v1.1 exam. Cisco retires v1.1 after 2 February 2027; if you will sit the exam later, take the CCNA 200-301 v2.0 course instead.",
   "objectives": [
     {
       "code": "1.0",

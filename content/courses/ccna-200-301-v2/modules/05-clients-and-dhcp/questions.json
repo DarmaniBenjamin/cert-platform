@@ -1,0 +1,783 @@
+[
+  {
+    "id": "m03-q17",
+    "lesson": "5.1",
+    "topic": "Client OS",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "Which Windows command displays the MAC address, DHCP server and DNS servers of an adapter?",
+    "options": [
+      {
+        "text": "ipconfig",
+        "correct": false
+      },
+      {
+        "text": "ipconfig /all",
+        "correct": true
+      },
+      {
+        "text": "netstat -r",
+        "correct": false
+      },
+      {
+        "text": "arp -a",
+        "correct": false
+      }
+    ],
+    "explanation": "ipconfig /all adds the physical address, DHCP details and DNS servers to the basic output."
+  },
+  {
+    "id": "m03-q18",
+    "lesson": "5.1",
+    "topic": "Client OS",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "Which Linux command shows an interface's IPv4 and IPv6 addresses?",
+    "options": [
+      {
+        "text": "ip address",
+        "correct": true
+      },
+      {
+        "text": "ip route",
+        "correct": false
+      },
+      {
+        "text": "ipconfig",
+        "correct": false
+      },
+      {
+        "text": "netstat -rn",
+        "correct": false
+      }
+    ],
+    "explanation": "ip address (ip addr or ip a) lists each interface's addresses; ip route shows routes and the gateway."
+  },
+  {
+    "id": "m03-q19",
+    "lesson": "5.1",
+    "topic": "Client OS",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "A Windows PC has the address 169.254.10.20 and cannot reach the internet. What is the most likely cause?",
+    "options": [
+      {
+        "text": "The DNS server is down",
+        "correct": false
+      },
+      {
+        "text": "The PC could not reach a DHCP server",
+        "correct": true
+      },
+      {
+        "text": "The default gateway is shut down",
+        "correct": false
+      },
+      {
+        "text": "The PC has a duplicate static address",
+        "correct": false
+      }
+    ],
+    "explanation": "169.254.0.0/16 is APIPA, assigned when a DHCP client gets no answer."
+  },
+  {
+    "id": "m03-q20",
+    "lesson": "5.1",
+    "topic": "Client OS",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "On macOS, ifconfig shows netmask 0xfffffe00. Which prefix length is that?",
+    "options": [
+      {
+        "text": "/22",
+        "correct": false
+      },
+      {
+        "text": "/23",
+        "correct": true
+      },
+      {
+        "text": "/24",
+        "correct": false
+      },
+      {
+        "text": "/25",
+        "correct": false
+      }
+    ],
+    "explanation": "0xfffffe00 is 255.255.254.0, which is /23."
+  },
+  {
+    "id": "v2-m05-q01",
+    "lesson": "5.2",
+    "topic": "Client troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "A user can ping 8.8.8.8 but browsers say every website \"can't be found\". What is the most likely cause?",
+    "options": [
+      {
+        "text": "The DNS server setting is wrong or the DNS server is down",
+        "correct": true
+      },
+      {
+        "text": "The default gateway is wrong",
+        "correct": false
+      },
+      {
+        "text": "The subnet mask is wrong",
+        "correct": false
+      },
+      {
+        "text": "The Wi-Fi signal is weak",
+        "correct": false
+      }
+    ],
+    "explanation": "Reaching an internet address proves the address, mask, gateway and routing work. Failing only by name points at DNS."
+  },
+  {
+    "id": "v2-m05-q02",
+    "lesson": "5.2",
+    "topic": "Client troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "A finance PC gets 192.168.30.25 from DHCP, but finance uses 192.168.10.0/24. What should you check first?",
+    "options": [
+      {
+        "text": "The PC's MAC address",
+        "correct": false
+      },
+      {
+        "text": "The VLAN of the PC's switch port",
+        "correct": true
+      },
+      {
+        "text": "The PC's DNS servers",
+        "correct": false
+      },
+      {
+        "text": "The router's NAT rules",
+        "correct": false
+      }
+    ],
+    "explanation": "A valid lease from the wrong subnet means the request reached the wrong DHCP scope, usually because the access port is in the wrong VLAN."
+  },
+  {
+    "id": "v2-m05-q03",
+    "lesson": "5.2",
+    "topic": "Client troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "Which Linux command shows whether an Ethernet interface has a physical link?",
+    "options": [
+      {
+        "text": "nslookup",
+        "correct": false
+      },
+      {
+        "text": "traceroute",
+        "correct": false
+      },
+      {
+        "text": "ip link",
+        "correct": true
+      },
+      {
+        "text": "ip route",
+        "correct": false
+      }
+    ],
+    "explanation": "ip link shows each interface's state; state DOWN or NO-CARRIER means no physical link."
+  },
+  {
+    "id": "v2-m05-q04",
+    "lesson": "5.2",
+    "topic": "Wireless clients",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6",
+      "1.5.b"
+    ],
+    "question": "A laptop is connected to the office SSID with a signal of -80 dBm and keeps dropping. What is the best fix?",
+    "options": [
+      {
+        "text": "Renew the DHCP lease",
+        "correct": false
+      },
+      {
+        "text": "Change the DNS server",
+        "correct": false
+      },
+      {
+        "text": "Switch the SSID to WPA2",
+        "correct": false
+      },
+      {
+        "text": "Improve coverage where the user sits: move closer, or move or add an access point",
+        "correct": true
+      }
+    ],
+    "explanation": "-80 dBm is a weak signal; around -70 dBm or better is needed for a reliable connection. The problem is RF coverage, not IP settings."
+  },
+  {
+    "id": "v2-m05-q05",
+    "lesson": "5.2",
+    "topic": "Client troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "A PC can ping its gateway but not 8.8.8.8, and tracert stops after the first hop. Where is the fault most likely to be?",
+    "options": [
+      {
+        "text": "Beyond the gateway: routing, NAT or a firewall",
+        "correct": true
+      },
+      {
+        "text": "The PC's subnet mask",
+        "correct": false
+      },
+      {
+        "text": "The PC's DNS server",
+        "correct": false
+      },
+      {
+        "text": "The PC's cable",
+        "correct": false
+      }
+    ],
+    "explanation": "Reaching the gateway proves the LAN and the PC's settings. Traffic dies after the first router, so look at routing, NAT and filtering beyond it."
+  },
+  {
+    "id": "v2-m05-q06",
+    "lesson": "5.2",
+    "topic": "Client troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.6"
+    ],
+    "question": "Which macOS command lists the details of the Wi-Fi connection, including signal and channel?",
+    "options": [
+      {
+        "text": "ip addr",
+        "correct": false
+      },
+      {
+        "text": "system_profiler SPAirPortDataType",
+        "correct": true
+      },
+      {
+        "text": "ipconfig /all",
+        "correct": false
+      },
+      {
+        "text": "netsh wlan show interfaces",
+        "correct": false
+      }
+    ],
+    "explanation": "On macOS, system_profiler SPAirPortDataType (or Option-clicking the Wi-Fi icon) shows the current network's RSSI, channel, band and security."
+  },
+  {
+    "id": "m09-q01",
+    "lesson": "5.3",
+    "topic": "DHCP",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "What is the correct order of the DHCP exchange?",
+    "options": [
+      {
+        "text": "Request, Offer, Discover, Ack",
+        "correct": false
+      },
+      {
+        "text": "Discover, Offer, Request, Ack",
+        "correct": true
+      },
+      {
+        "text": "Discover, Request, Offer, Ack",
+        "correct": false
+      },
+      {
+        "text": "Offer, Discover, Ack, Request",
+        "correct": false
+      }
+    ],
+    "explanation": "DORA: Discover, Offer, Request, Acknowledge."
+  },
+  {
+    "id": "m09-q02",
+    "lesson": "5.3",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Why is ip helper-address needed when the DHCP server is on another subnet?",
+    "options": [
+      {
+        "text": "Routers do not forward broadcasts, so the relay must forward them as unicast",
+        "correct": true
+      },
+      {
+        "text": "To encrypt DHCP",
+        "correct": false
+      },
+      {
+        "text": "To assign the default gateway",
+        "correct": false
+      },
+      {
+        "text": "To enable DNS",
+        "correct": false
+      }
+    ],
+    "explanation": "The helper address turns the client's broadcast into a unicast to the server, adding giaddr."
+  },
+  {
+    "id": "m09-q03",
+    "lesson": "5.3",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "On which interface is ip helper-address configured?",
+    "options": [
+      {
+        "text": "The interface facing the DHCP server",
+        "correct": false
+      },
+      {
+        "text": "The interface facing the clients",
+        "correct": true
+      },
+      {
+        "text": "Any loopback",
+        "correct": false
+      },
+      {
+        "text": "The WAN interface only",
+        "correct": false
+      }
+    ],
+    "explanation": "It goes on the interface that receives the client broadcasts, usually the clients' gateway interface."
+  },
+  {
+    "id": "m09-q04",
+    "lesson": "5.3",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Which command makes a router interface get its address from an ISP's DHCP server?",
+    "options": [
+      {
+        "text": "ip address dhcp",
+        "correct": true
+      },
+      {
+        "text": "ip dhcp client",
+        "correct": false
+      },
+      {
+        "text": "ip helper-address dhcp",
+        "correct": false
+      },
+      {
+        "text": "dhcp enable",
+        "correct": false
+      }
+    ],
+    "explanation": "ip address dhcp makes the interface a DHCP client; IOS also installs the learned default route with AD 254."
+  },
+  {
+    "id": "m09-q05",
+    "lesson": "5.3",
+    "topic": "DNS",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.4"
+    ],
+    "question": "What does a DNS A record map?",
+    "options": [
+      {
+        "text": "A name to an IPv6 address",
+        "correct": false
+      },
+      {
+        "text": "A name to an IPv4 address",
+        "correct": true
+      },
+      {
+        "text": "An address to a name",
+        "correct": false
+      },
+      {
+        "text": "A domain to its mail server",
+        "correct": false
+      }
+    ],
+    "explanation": "A maps to IPv4, AAAA to IPv6, PTR from address to name, MX to mail servers."
+  },
+  {
+    "id": "m09-q06",
+    "lesson": "5.3",
+    "topic": "DHCP",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "A client shows an address in 169.254.0.0/16. What does this mean?",
+    "options": [
+      {
+        "text": "The DHCP server assigned it",
+        "correct": false
+      },
+      {
+        "text": "The client could not reach a DHCP server and used APIPA",
+        "correct": true
+      },
+      {
+        "text": "The address is a public address",
+        "correct": false
+      },
+      {
+        "text": "DNS failed",
+        "correct": false
+      }
+    ],
+    "explanation": "169.254.x.x is self-assigned when no DHCP server answers."
+  },
+  {
+    "id": "m09-q31",
+    "lesson": "5.3",
+    "topic": "DHCP and DNS",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [
+      "4.4"
+    ],
+    "question": "What does DNS do?",
+    "options": [
+      {
+        "text": "Assigns IP addresses to hosts",
+        "correct": false
+      },
+      {
+        "text": "Resolves names such as www.example.com to IP addresses",
+        "correct": true
+      },
+      {
+        "text": "Translates private addresses to public ones",
+        "correct": false
+      },
+      {
+        "text": "Synchronizes clocks",
+        "correct": false
+      }
+    ],
+    "explanation": "The Domain Name System maps names to IP addresses (and other records) so users don't need to remember addresses."
+  },
+  {
+    "id": "m09-q32",
+    "lesson": "5.3",
+    "topic": "DHCP and DNS",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Which settings does a DHCP server commonly give a client besides its IP address and mask?",
+    "options": [
+      {
+        "text": "The MAC address and VLAN",
+        "correct": false
+      },
+      {
+        "text": "The default gateway and DNS servers",
+        "correct": true
+      },
+      {
+        "text": "The OSPF router ID",
+        "correct": false
+      },
+      {
+        "text": "The switch port number",
+        "correct": false
+      }
+    ],
+    "explanation": "Along with the address and mask, DHCP normally supplies the default gateway, DNS servers, domain name and the lease time."
+  },
+  {
+    "id": "m09-q37",
+    "lesson": "5.3",
+    "topic": "DHCP relay",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Which command makes a Cisco router get its interface address from a DHCP server?",
+    "options": [
+      {
+        "text": "ip dhcp pool WAN",
+        "correct": false
+      },
+      {
+        "text": "ip address dhcp",
+        "correct": true
+      },
+      {
+        "text": "ip helper-address dhcp",
+        "correct": false
+      },
+      {
+        "text": "dhcp client enable",
+        "correct": false
+      }
+    ],
+    "explanation": "ip address dhcp on an interface makes the router a DHCP client on that interface, which is common on ISP-facing links."
+  },
+  {
+    "id": "m09-q38",
+    "lesson": "5.3",
+    "topic": "DHCP relay",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "When a router relays a DHCP Discover, which field does it fill in so the server knows which pool to use?",
+    "options": [
+      {
+        "text": "The client MAC address",
+        "correct": false
+      },
+      {
+        "text": "The giaddr (gateway IP address) field, with the address of the interface that received the request",
+        "correct": true
+      },
+      {
+        "text": "The option 82 circuit ID only",
+        "correct": false
+      },
+      {
+        "text": "The DNS server field",
+        "correct": false
+      }
+    ],
+    "explanation": "The relay agent sets giaddr to the IP address of the receiving interface; the server picks the pool for that subnet."
+  },
+  {
+    "id": "v2-m05-q07",
+    "lesson": "5.4",
+    "topic": "DHCP troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "PCs on R2's LAN get 169.254 addresses. The DHCP server is R1, reachable across a routed link. R2's LAN interface has no ip helper-address. Which fix is needed?",
+    "options": [
+      {
+        "text": "Enable ip routing on R1",
+        "correct": false
+      },
+      {
+        "text": "Add a DHCP pool on the PCs",
+        "correct": false
+      },
+      {
+        "text": "Add ip helper-address with R1's address on R2's LAN interface",
+        "correct": true
+      },
+      {
+        "text": "Add ip helper-address on R1's LAN interface",
+        "correct": false
+      }
+    ],
+    "explanation": "Discovers are broadcasts that R2 won't forward. The relay command on the client-facing interface turns them into unicasts to the server."
+  },
+  {
+    "id": "v2-m05-q08",
+    "lesson": "5.4",
+    "topic": "DHCP troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "show ip dhcp pool shows 254 total addresses, 0 leased and 254 excluded. What will happen to new clients?",
+    "options": [
+      {
+        "text": "They get excluded addresses",
+        "correct": false
+      },
+      {
+        "text": "They get addresses from another pool",
+        "correct": false
+      },
+      {
+        "text": "They keep their previous static addresses",
+        "correct": false
+      },
+      {
+        "text": "They get no address and fall back to 169.254",
+        "correct": true
+      }
+    ],
+    "explanation": "Every address in the pool is excluded, so the server has nothing to offer. The exclusion range is almost certainly mistyped."
+  },
+  {
+    "id": "v2-m05-q09",
+    "lesson": "5.4",
+    "topic": "DHCP troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Clients lease addresses in the right subnet but can't reach anything off their LAN. What should you check in the DHCP pool?",
+    "options": [
+      {
+        "text": "The default-router option",
+        "correct": true
+      },
+      {
+        "text": "The network statement",
+        "correct": false
+      },
+      {
+        "text": "The lease time",
+        "correct": false
+      },
+      {
+        "text": "The excluded addresses",
+        "correct": false
+      }
+    ],
+    "explanation": "A lease in the right subnet proves the pool and network statement match. A wrong default-router option leaves clients stuck on their LAN."
+  },
+  {
+    "id": "v2-m05-q10",
+    "lesson": "5.4",
+    "topic": "DHCP troubleshooting",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "The DHCP relay on R2 points at the right server, and the server's pool is correct, but clients still get no address. Which is the most likely remaining cause?",
+    "options": [
+      {
+        "text": "R2 has no DHCP pool of its own",
+        "correct": false
+      },
+      {
+        "text": "The server has no route back to the client subnet",
+        "correct": true
+      },
+      {
+        "text": "The clients use UDP port 53",
+        "correct": false
+      },
+      {
+        "text": "The pool's lease time is too long",
+        "correct": false
+      }
+    ],
+    "explanation": "The server replies to the relay's giaddr, an address in the client subnet. Without a route back to that subnet, the Offer never arrives."
+  },
+  {
+    "id": "v2-m05-q11",
+    "lesson": "5.4",
+    "topic": "DHCP troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Which command clears the addresses an IOS DHCP server has marked as conflicts once the cause is fixed?",
+    "options": [
+      {
+        "text": "no ip dhcp conflict logging",
+        "correct": false
+      },
+      {
+        "text": "clear arp-cache",
+        "correct": false
+      },
+      {
+        "text": "clear ip dhcp conflict *",
+        "correct": true
+      },
+      {
+        "text": "clear ip dhcp binding *",
+        "correct": false
+      }
+    ],
+    "explanation": "The server marks an address as a conflict when something answers its ping before an offer, and skips it until the conflict is cleared."
+  },
+  {
+    "id": "v2-m05-q12",
+    "lesson": "5.4",
+    "topic": "DHCP troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "After correcting the dns-server option in a DHCP pool, users still use the old DNS server. Why?",
+    "options": [
+      {
+        "text": "The pool must be deleted first",
+        "correct": false
+      },
+      {
+        "text": "DNS options need a router reload",
+        "correct": false
+      },
+      {
+        "text": "The change only affects IPv6 clients",
+        "correct": false
+      },
+      {
+        "text": "Clients keep their old options until they renew their leases",
+        "correct": true
+      }
+    ],
+    "explanation": "Options are delivered with the lease. Existing clients get the new ones at renewal, or straight away with ipconfig /renew."
+  }
+]

@@ -1,0 +1,512 @@
+[
+  {
+    "id": "m06-q01",
+    "lesson": "4.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.b"
+    ],
+    "question": "Which 2.4 GHz channels do not overlap with each other?",
+    "options": [
+      {
+        "text": "1, 5, 9",
+        "correct": false
+      },
+      {
+        "text": "1, 6, 11",
+        "correct": true
+      },
+      {
+        "text": "2, 7, 12",
+        "correct": false
+      },
+      {
+        "text": "1, 4, 8, 11",
+        "correct": false
+      }
+    ],
+    "explanation": "In the 2.4 GHz band, channels 1, 6 and 11 are the standard non-overlapping set."
+  },
+  {
+    "id": "m06-q02",
+    "lesson": "4.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.a"
+    ],
+    "question": "What is the identifier of a wireless network that users see in their list of networks?",
+    "options": [
+      {
+        "text": "BSSID",
+        "correct": false
+      },
+      {
+        "text": "SSID",
+        "correct": true
+      },
+      {
+        "text": "VLAN ID",
+        "correct": false
+      },
+      {
+        "text": "ESSID MAC",
+        "correct": false
+      }
+    ],
+    "explanation": "The SSID is the network name; the BSSID is the AP radio's MAC address."
+  },
+  {
+    "id": "m06-q03",
+    "lesson": "4.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "What is the BSSID of a basic service set?",
+    "options": [
+      {
+        "text": "The network name",
+        "correct": false
+      },
+      {
+        "text": "The MAC address of the AP radio",
+        "correct": true
+      },
+      {
+        "text": "The VLAN of the WLAN",
+        "correct": false
+      },
+      {
+        "text": "The channel number",
+        "correct": false
+      }
+    ],
+    "explanation": "Each BSS is identified by the radio MAC address of its AP, the BSSID."
+  },
+  {
+    "id": "m06-q04",
+    "lesson": "4.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.a"
+    ],
+    "question": "Several APs share one SSID so clients can roam between them. What is this called?",
+    "options": [
+      {
+        "text": "IBSS",
+        "correct": false
+      },
+      {
+        "text": "BSS",
+        "correct": false
+      },
+      {
+        "text": "ESS",
+        "correct": true
+      },
+      {
+        "text": "MBSS",
+        "correct": false
+      }
+    ],
+    "explanation": "An extended service set (ESS) is several BSSs with the same SSID joined by a distribution system."
+  },
+  {
+    "id": "m06-q05",
+    "lesson": "4.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "Why does Wi-Fi use CSMA/CA instead of CSMA/CD?",
+    "options": [
+      {
+        "text": "Radios cannot transmit and detect collisions at the same time",
+        "correct": true
+      },
+      {
+        "text": "Wireless is full duplex",
+        "correct": false
+      },
+      {
+        "text": "Collisions cannot happen on Wi-Fi",
+        "correct": false
+      },
+      {
+        "text": "CSMA/CD is too slow",
+        "correct": false
+      }
+    ],
+    "explanation": "A radio can't listen while it transmits, so Wi-Fi avoids collisions and confirms delivery with ACKs."
+  },
+  {
+    "id": "m06-q06",
+    "lesson": "4.1",
+    "topic": "RF fundamentals",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.b"
+    ],
+    "question": "Which statement comparing 2.4 GHz and 5 GHz is true?",
+    "options": [
+      {
+        "text": "5 GHz travels farther through walls",
+        "correct": false
+      },
+      {
+        "text": "2.4 GHz has more non-overlapping channels",
+        "correct": false
+      },
+      {
+        "text": "5 GHz has more non-overlapping channels but shorter range",
+        "correct": true
+      },
+      {
+        "text": "They use the same channels",
+        "correct": false
+      }
+    ],
+    "explanation": "5 GHz offers many more non-overlapping channels, but higher frequencies are absorbed more, so the range is shorter."
+  },
+  {
+    "id": "m06-q23",
+    "lesson": "4.1",
+    "topic": "Wireless",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "What is an SSID?",
+    "options": [
+      {
+        "text": "The MAC address of an access point",
+        "correct": false
+      },
+      {
+        "text": "The name that identifies a wireless network (WLAN)",
+        "correct": true
+      },
+      {
+        "text": "The channel number",
+        "correct": false
+      },
+      {
+        "text": "The encryption key",
+        "correct": false
+      }
+    ],
+    "explanation": "The Service Set Identifier is the WLAN's name that clients see and join. One AP can offer several SSIDs."
+  },
+  {
+    "id": "m06-q24",
+    "lesson": "4.1",
+    "topic": "Wireless",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "An AP broadcasts two SSIDs, CORP and GUEST, each mapped to a different VLAN. What does each SSID usually have?",
+    "options": [
+      {
+        "text": "Its own AP",
+        "correct": false
+      },
+      {
+        "text": "Its own BSSID (a MAC address used for that WLAN on the radio)",
+        "correct": true
+      },
+      {
+        "text": "Its own physical channel",
+        "correct": false
+      },
+      {
+        "text": "Its own Ethernet cable",
+        "correct": false
+      }
+    ],
+    "explanation": "Each WLAN on an AP radio is advertised with its own BSSID, a MAC address derived from the radio's MAC, while sharing the same channel."
+  },
+  {
+    "id": "m06-q25",
+    "lesson": "4.1",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "Which encryption protocol does WPA2 use?",
+    "options": [
+      {
+        "text": "WEP (RC4)",
+        "correct": false
+      },
+      {
+        "text": "TKIP",
+        "correct": false
+      },
+      {
+        "text": "AES-CCMP",
+        "correct": true
+      },
+      {
+        "text": "DES",
+        "correct": false
+      }
+    ],
+    "explanation": "WPA2 uses AES in CCMP mode. WEP and TKIP are older and weaker; WPA3 uses AES with GCMP as an option."
+  },
+  {
+    "id": "m06-q26",
+    "lesson": "4.1",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "Why is wireless traffic encrypted even on an internal network?",
+    "options": [
+      {
+        "text": "Because radio signals can be captured by anyone in range",
+        "correct": true
+      },
+      {
+        "text": "Because encryption increases range",
+        "correct": false
+      },
+      {
+        "text": "Because it is required for roaming",
+        "correct": false
+      },
+      {
+        "text": "Because clients can't get an IP address without it",
+        "correct": false
+      }
+    ],
+    "explanation": "Radio waves travel beyond walls, so anyone nearby can capture frames. Encryption keeps the data unreadable without the key."
+  },
+  {
+    "id": "m06-q13",
+    "lesson": "4.2",
+    "topic": "Wireless security",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "Which encryption does WPA2 use?",
+    "options": [
+      {
+        "text": "RC4",
+        "correct": false
+      },
+      {
+        "text": "TKIP only",
+        "correct": false
+      },
+      {
+        "text": "AES-CCMP",
+        "correct": true
+      },
+      {
+        "text": "DES",
+        "correct": false
+      }
+    ],
+    "explanation": "WPA2 uses AES with CCMP; WPA3 uses AES-GCMP."
+  },
+  {
+    "id": "m06-q14",
+    "lesson": "4.2",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "What replaces the PSK exchange in WPA3-Personal?",
+    "options": [
+      {
+        "text": "802.1X",
+        "correct": false
+      },
+      {
+        "text": "SAE",
+        "correct": true
+      },
+      {
+        "text": "TKIP",
+        "correct": false
+      },
+      {
+        "text": "WEP",
+        "correct": false
+      }
+    ],
+    "explanation": "Simultaneous Authentication of Equals (SAE) resists offline dictionary attacks against the passphrase."
+  },
+  {
+    "id": "m06-q15",
+    "lesson": "4.2",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "In WPA2-Enterprise, what checks each user's credentials?",
+    "options": [
+      {
+        "text": "The AP using a shared passphrase",
+        "correct": false
+      },
+      {
+        "text": "A RADIUS server using 802.1X/EAP",
+        "correct": true
+      },
+      {
+        "text": "The DHCP server",
+        "correct": false
+      },
+      {
+        "text": "The client itself",
+        "correct": false
+      }
+    ],
+    "explanation": "Enterprise mode uses 802.1X with EAP, with an authentication server such as RADIUS checking each user."
+  },
+  {
+    "id": "m06-q32",
+    "lesson": "4.2",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "Which Wi-Fi feature, introduced alongside WPA3, encrypts each client's traffic on open (no password) guest networks?",
+    "options": [
+      {
+        "text": "SAE",
+        "correct": false
+      },
+      {
+        "text": "OWE (Enhanced Open)",
+        "correct": true
+      },
+      {
+        "text": "TKIP",
+        "correct": false
+      },
+      {
+        "text": "PMF only",
+        "correct": false
+      }
+    ],
+    "explanation": "Opportunistic Wireless Encryption (Wi-Fi Enhanced Open) encrypts traffic on open networks without needing a password."
+  },
+  {
+    "id": "v2-m04-q01",
+    "lesson": "4.2",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "A laptop joins the corporate WPA2-Enterprise SSID but shows a 169.254.x.x address. What has failed?",
+    "options": [
+      {
+        "text": "The RADIUS server's certificate",
+        "correct": false
+      },
+      {
+        "text": "DHCP, after wireless authentication succeeded",
+        "correct": true
+      },
+      {
+        "text": "802.1X authentication",
+        "correct": false
+      },
+      {
+        "text": "The pre-shared key",
+        "correct": false
+      }
+    ],
+    "explanation": "An APIPA address means the client finished joining the WLAN and then got no answer from a DHCP server."
+  },
+  {
+    "id": "v2-m04-q02",
+    "lesson": "4.2",
+    "topic": "Wireless security",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "Which WLAN setting lets WPA3 laptops use SAE while WPA2-only printers still join the same SSID?",
+    "options": [
+      {
+        "text": "WEP compatibility mode",
+        "correct": false
+      },
+      {
+        "text": "Open authentication",
+        "correct": false
+      },
+      {
+        "text": "WPA3 transition mode",
+        "correct": true
+      },
+      {
+        "text": "WPA3-only with PMF required",
+        "correct": false
+      }
+    ],
+    "explanation": "Transition (mixed) mode advertises WPA3-SAE and WPA2-PSK on one SSID; each client uses the strongest method it supports."
+  },
+  {
+    "id": "v2-m04-q03",
+    "lesson": "4.2",
+    "topic": "Wireless security",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.5.c"
+    ],
+    "question": "Which Windows command shows the SSID, authentication type, cipher and signal of the current Wi-Fi connection?",
+    "options": [
+      {
+        "text": "ipconfig /all",
+        "correct": false
+      },
+      {
+        "text": "netsh interface ip show config",
+        "correct": false
+      },
+      {
+        "text": "getmac",
+        "correct": false
+      },
+      {
+        "text": "netsh wlan show interfaces",
+        "correct": true
+      }
+    ],
+    "explanation": "netsh wlan show interfaces reports the wireless connection: SSID, BSSID, radio type, authentication, cipher, channel and signal."
+  }
+]

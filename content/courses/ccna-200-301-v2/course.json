@@ -1,0 +1,272 @@
+{
+  "slug": "ccna-200-301-v2",
+  "name": "CCNA 200-301 v2.0",
+  "fullName": "CCNA 200-301 v2.0 – Complete Course for the 2027 Exam",
+  "provider": "Cisco",
+  "category": "Networking",
+  "level": "Beginner to Advanced",
+  "description": "The complete course for the CCNA 200-301 v2.0 exam, which Cisco runs from 3 February 2027. Short lessons, real Cisco IOS commands in a built-in simulator, troubleshooting labs and timed practice exams cover all 29 v2.0 exam topics, from cabling and subnetting to OSPFv3, Layer 2 security and AI in network operations.",
+  "objectives": [
+    {
+      "code": "1.0",
+      "title": "Network Infrastructure and Connectivity",
+      "description": "Exam domain (25% of the exam)."
+    },
+    {
+      "code": "1.1",
+      "title": "Diagnose interface and cable (copper and fiber) issues: collisions, errors, mismatched duplex and speed, distance, signal levels, pinouts and cable types"
+    },
+    {
+      "code": "1.2",
+      "title": "Describe the role and function of hypervisors, virtual machines and containers"
+    },
+    {
+      "code": "1.3",
+      "title": "Troubleshoot IPv4 address configuration, assignment and subnetting (public and private)"
+    },
+    {
+      "code": "1.4",
+      "title": "Troubleshoot IPv6 address configuration, assignment and prefix sizing (unicast and modified EUI-64)"
+    },
+    {
+      "code": "1.5",
+      "title": "Describe wireless principles"
+    },
+    {
+      "code": "1.5.a",
+      "title": "Band and channel selection"
+    },
+    {
+      "code": "1.5.b",
+      "title": "RF characteristics"
+    },
+    {
+      "code": "1.5.c",
+      "title": "Security protocols"
+    },
+    {
+      "code": "1.5.d",
+      "title": "Sources of interference"
+    },
+    {
+      "code": "1.6",
+      "title": "Troubleshoot wired and wireless client connectivity on Windows, macOS and Linux: IP settings, reachability and wireless security"
+    },
+    {
+      "code": "1.7",
+      "title": "Troubleshoot DHCPv4 client, server and relay on Cisco IOS devices"
+    },
+    {
+      "code": "2.0",
+      "title": "Switching and Network Access",
+      "description": "Exam domain (25% of the exam)."
+    },
+    {
+      "code": "2.1",
+      "title": "Configure and verify switch-to-switch and switch-to-router connectivity"
+    },
+    {
+      "code": "2.1.a",
+      "title": "Layer 2 and Layer 3 physical interfaces"
+    },
+    {
+      "code": "2.1.b",
+      "title": "802.1Q trunks"
+    },
+    {
+      "code": "2.1.c",
+      "title": "EtherChannel with LACP"
+    },
+    {
+      "code": "2.1.d",
+      "title": "Switched virtual interfaces (SVIs)"
+    },
+    {
+      "code": "2.2",
+      "title": "Configure and verify edge port attributes (VLAN, PoE, port channel, LACP)"
+    },
+    {
+      "code": "2.2.a",
+      "title": "Desktops, printers and IoT devices"
+    },
+    {
+      "code": "2.2.b",
+      "title": "Wireless access points (standalone and controller-based)"
+    },
+    {
+      "code": "2.2.c",
+      "title": "VoIP phones"
+    },
+    {
+      "code": "2.2.d",
+      "title": "Virtualized hosts"
+    },
+    {
+      "code": "2.2.e",
+      "title": "Network appliances"
+    },
+    {
+      "code": "2.3",
+      "title": "Validate network documentation using CDP and LLDP"
+    },
+    {
+      "code": "2.4",
+      "title": "Troubleshoot Layer 2 and Layer 3 connectivity and device operation with show commands (including logs), ping, extended ping, traceroute and packet captures"
+    },
+    {
+      "code": "2.5",
+      "title": "Configure and verify Rapid PVST+"
+    },
+    {
+      "code": "2.5.a",
+      "title": "Root and non-root switches"
+    },
+    {
+      "code": "2.5.b",
+      "title": "Port states and roles"
+    },
+    {
+      "code": "2.5.c",
+      "title": "PortFast"
+    },
+    {
+      "code": "2.5.d",
+      "title": "Root guard, loop guard and BPDU guard"
+    },
+    {
+      "code": "3.0",
+      "title": "IP Routing",
+      "description": "Exam domain (20% of the exam)."
+    },
+    {
+      "code": "3.1",
+      "title": "Interpret a routing table to determine the next hop: protocol code, prefix and mask, administrative distance, metric and default route"
+    },
+    {
+      "code": "3.2",
+      "title": "Troubleshoot IPv4 and IPv6 static routes"
+    },
+    {
+      "code": "3.2.a",
+      "title": "Default route"
+    },
+    {
+      "code": "3.2.b",
+      "title": "Network route"
+    },
+    {
+      "code": "3.2.c",
+      "title": "Host route"
+    },
+    {
+      "code": "3.2.d",
+      "title": "Floating static route"
+    },
+    {
+      "code": "3.3",
+      "title": "Configure and verify single-area OSPFv2 and OSPFv3"
+    },
+    {
+      "code": "3.3.a",
+      "title": "Neighbor adjacencies"
+    },
+    {
+      "code": "3.3.b",
+      "title": "Point-to-point networks"
+    },
+    {
+      "code": "3.3.c",
+      "title": "Broadcast networks and DR/BDR election"
+    },
+    {
+      "code": "3.3.d",
+      "title": "Router ID"
+    },
+    {
+      "code": "3.4",
+      "title": "Interpret the operational status of HSRP and VRRP"
+    },
+    {
+      "code": "4.0",
+      "title": "Network Services and Security",
+      "description": "Exam domain (20% of the exam)."
+    },
+    {
+      "code": "4.1",
+      "title": "Configure local usernames and AAA client settings (TACACS+ and RADIUS) for device management access"
+    },
+    {
+      "code": "4.2",
+      "title": "Manage device configuration and software files with SFTP and SCP"
+    },
+    {
+      "code": "4.3",
+      "title": "Configure and verify NAT and PAT on Cisco IOS XE routers"
+    },
+    {
+      "code": "4.4",
+      "title": "Diagnose DNS record problems (A, AAAA, CNAME, MX, NS, PTR) that affect access to hosts, web applications and mail"
+    },
+    {
+      "code": "4.5",
+      "title": "Describe IPsec remote-access and site-to-site VPNs, including protocols and modes"
+    },
+    {
+      "code": "4.6",
+      "title": "Configure and verify IPv4 access control lists: standard, extended, numbered and named"
+    },
+    {
+      "code": "4.7",
+      "title": "Configure and verify Layer 2 security features"
+    },
+    {
+      "code": "4.7.a",
+      "title": "DHCP snooping"
+    },
+    {
+      "code": "4.7.b",
+      "title": "Dynamic ARP inspection"
+    },
+    {
+      "code": "4.7.c",
+      "title": "Storm control"
+    },
+    {
+      "code": "4.7.d",
+      "title": "RA guard"
+    },
+    {
+      "code": "4.7.e",
+      "title": "Port security"
+    },
+    {
+      "code": "5.0",
+      "title": "AI, and Network Operations and Management",
+      "description": "Exam domain (10% of the exam)."
+    },
+    {
+      "code": "5.1",
+      "title": "Describe the role of agentic AI in network operations"
+    },
+    {
+      "code": "5.2",
+      "title": "Select a prompt for a generative AI system to support network operations: data classification, output format, persona and instructions"
+    },
+    {
+      "code": "5.3",
+      "title": "Describe network management approaches: device-based, cloud-based, controller-based, automation-based and infrastructure as code"
+    },
+    {
+      "code": "5.4",
+      "title": "Describe the function of SNMP in network operations"
+    },
+    {
+      "code": "5.5",
+      "title": "Use configuration management tools such as Ansible to run commands"
+    },
+    {
+      "code": "5.6",
+      "title": "Interpret syslog messages: content, severity levels and facilities"
+    }
+  ]
+}

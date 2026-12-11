@@ -1,0 +1,704 @@
+[
+  {
+    "id": "m03-q01",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "How many bits are in an IPv6 address?",
+    "options": [
+      {
+        "text": "32",
+        "correct": false
+      },
+      {
+        "text": "64",
+        "correct": false
+      },
+      {
+        "text": "96",
+        "correct": false
+      },
+      {
+        "text": "128",
+        "correct": true
+      }
+    ],
+    "explanation": "IPv6 addresses are 128 bits, written as eight 16-bit groups of hex digits."
+  },
+  {
+    "id": "m03-q02",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which is the correctly compressed form of 2001:0DB8:0000:0000:0000:00A0:0000:0001?",
+    "options": [
+      {
+        "text": "2001:DB8::A0::1",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8::A0:0:1",
+        "correct": true
+      },
+      {
+        "text": "2001:DB8:0:0:0:A::1",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8::A:0:1",
+        "correct": false
+      }
+    ],
+    "explanation": "Drop leading zeros (00A0 becomes A0, not A) and replace the longest run of zero groups (three groups) with :: once."
+  },
+  {
+    "id": "m03-q03",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "A company receives 2001:DB8:ACAD::/48 from its ISP. How many bits are available for subnet IDs if every LAN uses /64?",
+    "options": [
+      {
+        "text": "8",
+        "correct": false
+      },
+      {
+        "text": "16",
+        "correct": true
+      },
+      {
+        "text": "32",
+        "correct": false
+      },
+      {
+        "text": "64",
+        "correct": false
+      }
+    ],
+    "explanation": "From /48 to /64 there are 16 bits, the fourth group, giving 65,536 subnets."
+  },
+  {
+    "id": "m03-q04",
+    "lesson": "3.1",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which IPv6 prefix contains the address 2001:DB8:CAFE:A1:20C:29FF:FE4F:8E35/64?",
+    "options": [
+      {
+        "text": "2001:DB8:CAFE::/64",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8:CAFE:A1::/64",
+        "correct": true
+      },
+      {
+        "text": "2001:DB8:CAFE:A1:20C::/64",
+        "correct": false
+      },
+      {
+        "text": "2001:DB8::/64",
+        "correct": false
+      }
+    ],
+    "explanation": "A /64 keeps the first four groups and sets the interface ID (last 64 bits) to zero."
+  },
+  {
+    "id": "m03-q05",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which address range is used for IPv6 link-local addresses?",
+    "options": [
+      {
+        "text": "FC00::/7",
+        "correct": false
+      },
+      {
+        "text": "FE80::/10",
+        "correct": true
+      },
+      {
+        "text": "FF00::/8",
+        "correct": false
+      },
+      {
+        "text": "2000::/3",
+        "correct": false
+      }
+    ],
+    "explanation": "Link-local addresses come from FE80::/10 and exist on every IPv6-enabled interface."
+  },
+  {
+    "id": "m03-q06",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "objectives": [],
+    "question": "Which type of IPv6 address is similar to an RFC 1918 private IPv4 address?",
+    "options": [
+      {
+        "text": "Global unicast",
+        "correct": false
+      },
+      {
+        "text": "Link-local",
+        "correct": false
+      },
+      {
+        "text": "Unique local",
+        "correct": true
+      },
+      {
+        "text": "Multicast",
+        "correct": false
+      }
+    ],
+    "explanation": "Unique local addresses (FC00::/7, in practice FD00::/8) are used inside an organization and not routed on the internet."
+  },
+  {
+    "id": "m03-q07",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "objectives": [],
+    "question": "Which multicast group does a Cisco router join only after ipv6 unicast-routing is configured?",
+    "options": [
+      {
+        "text": "FF02::1",
+        "correct": false
+      },
+      {
+        "text": "FF02::2",
+        "correct": true
+      },
+      {
+        "text": "FF02::1:FF00:1",
+        "correct": false
+      },
+      {
+        "text": "FF02::1:2",
+        "correct": false
+      }
+    ],
+    "explanation": "FF02::2 is the all-routers group. All nodes, including routers, are in FF02::1."
+  },
+  {
+    "id": "m03-q08",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Advanced",
+    "objectives": [],
+    "question": "What is the solicited-node multicast address of 2001:DB8:ACAD:1::4A:BC12?",
+    "options": [
+      {
+        "text": "FF02::1:FF4A:BC12",
+        "correct": true
+      },
+      {
+        "text": "FF02::1:FFBC:12",
+        "correct": false
+      },
+      {
+        "text": "FF02::1:FF00:BC12",
+        "correct": false
+      },
+      {
+        "text": "FF02::4A:BC12",
+        "correct": false
+      }
+    ],
+    "explanation": "Take FF02::1:FF and add the last 24 bits (six hex digits) of the unicast address: 4A:BC12."
+  },
+  {
+    "id": "m03-q09",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "objectives": [],
+    "question": "Which statement describes an IPv6 anycast address?",
+    "options": [
+      {
+        "text": "It is delivered to every device in a group",
+        "correct": false
+      },
+      {
+        "text": "It is an address in FF00::/8",
+        "correct": false
+      },
+      {
+        "text": "It is a unicast address assigned to several devices, and packets go to the nearest one",
+        "correct": true
+      },
+      {
+        "text": "It can only be used on one link",
+        "correct": false
+      }
+    ],
+    "explanation": "Anycast uses ordinary unicast addresses configured in several places; routing delivers each packet to the nearest."
+  },
+  {
+    "id": "m03-q10",
+    "lesson": "3.2",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "What is the IPv6 loopback address?",
+    "options": [
+      {
+        "text": "::",
+        "correct": false
+      },
+      {
+        "text": "::1",
+        "correct": true
+      },
+      {
+        "text": "FE80::1",
+        "correct": false
+      },
+      {
+        "text": "127.0.0.1",
+        "correct": false
+      }
+    ],
+    "explanation": "::1 is the loopback address. :: (all zeros) is the unspecified address."
+  },
+  {
+    "id": "m03-q26",
+    "lesson": "3.2",
+    "topic": "IPv6 address types",
+    "difficulty": "Intermediate",
+    "objectives": [],
+    "question": "What is an IPv6 anycast address?",
+    "options": [
+      {
+        "text": "An address that reaches every node on the link",
+        "correct": false
+      },
+      {
+        "text": "A unicast address assigned to several devices, where packets go to the nearest one",
+        "correct": true
+      },
+      {
+        "text": "An address used only for neighbor discovery",
+        "correct": false
+      },
+      {
+        "text": "A link-local address",
+        "correct": false
+      }
+    ],
+    "explanation": "Anycast addresses look like ordinary unicast addresses but are configured on several devices; routing delivers each packet to the closest one."
+  },
+  {
+    "id": "m03-q27",
+    "lesson": "3.2",
+    "topic": "IPv6 address types",
+    "difficulty": "Advanced",
+    "objectives": [],
+    "question": "How does a router know an IPv6 address configured on its interface is anycast?",
+    "options": [
+      {
+        "text": "Anycast addresses start with FF",
+        "correct": false
+      },
+      {
+        "text": "It is configured with the anycast keyword, because anycast addresses use the unicast address space",
+        "correct": true
+      },
+      {
+        "text": "Anycast addresses always end in ::1",
+        "correct": false
+      },
+      {
+        "text": "Anycast is detected automatically by DAD",
+        "correct": false
+      }
+    ],
+    "explanation": "Anycast addresses come from the unicast space, so they can't be recognized by their format; on IOS you add the anycast keyword when configuring the address."
+  },
+  {
+    "id": "m03-q11",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Using modified EUI-64, what interface ID is built from MAC address 00:1A:2B:3C:4D:5E?",
+    "options": [
+      {
+        "text": "001A:2BFF:FE3C:4D5E",
+        "correct": false
+      },
+      {
+        "text": "021A:2BFF:FE3C:4D5E",
+        "correct": true
+      },
+      {
+        "text": "021A:2BFE:FF3C:4D5E",
+        "correct": false
+      },
+      {
+        "text": "001A:2BFE:FF3C:4D5E",
+        "correct": false
+      }
+    ],
+    "explanation": "Split the MAC, insert FFFE in the middle, and flip the 7th bit of the first byte: 00 becomes 02."
+  },
+  {
+    "id": "m03-q12",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which command configures R1 G0/0 to build its IPv6 interface ID from its MAC address?",
+    "options": [
+      {
+        "text": "ipv6 address 2001:db8:1::/64 eui-64",
+        "correct": true
+      },
+      {
+        "text": "ipv6 address autoconfig",
+        "correct": false
+      },
+      {
+        "text": "ipv6 enable",
+        "correct": false
+      },
+      {
+        "text": "ipv6 address 2001:db8:1::1/64 link-local",
+        "correct": false
+      }
+    ],
+    "explanation": "The eui-64 keyword with a /64 prefix tells IOS to build the interface ID from the MAC address."
+  },
+  {
+    "id": "m03-q13",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "A router has IPv6 addresses on two interfaces, but hosts on the LANs receive no router advertisements and IPv6 traffic is not routed. What is missing?",
+    "options": [
+      {
+        "text": "ipv6 enable",
+        "correct": false
+      },
+      {
+        "text": "ipv6 unicast-routing",
+        "correct": true
+      },
+      {
+        "text": "ip routing",
+        "correct": false
+      },
+      {
+        "text": "ipv6 address autoconfig",
+        "correct": false
+      }
+    ],
+    "explanation": "Without ipv6 unicast-routing, a Cisco router neither forwards IPv6 packets nor sends router advertisements."
+  },
+  {
+    "id": "m03-q14",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which NDP message does a host send to find the MAC address of a neighbor?",
+    "options": [
+      {
+        "text": "Router Solicitation",
+        "correct": false
+      },
+      {
+        "text": "Router Advertisement",
+        "correct": false
+      },
+      {
+        "text": "Neighbor Solicitation",
+        "correct": true
+      },
+      {
+        "text": "Neighbor Advertisement",
+        "correct": false
+      }
+    ],
+    "explanation": "A Neighbor Solicitation to the target's solicited-node group replaces the ARP request; the Neighbor Advertisement is the reply."
+  },
+  {
+    "id": "m03-q15",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "With SLAAC, where does a host learn its /64 prefix?",
+    "options": [
+      {
+        "text": "From a DHCPv6 server",
+        "correct": false
+      },
+      {
+        "text": "From the router advertisement",
+        "correct": true
+      },
+      {
+        "text": "From its own MAC address",
+        "correct": false
+      },
+      {
+        "text": "From the DNS server",
+        "correct": false
+      }
+    ],
+    "explanation": "The router advertisement carries the prefix; the host adds its own interface ID."
+  },
+  {
+    "id": "m03-q16",
+    "lesson": "3.3",
+    "topic": "IPv6",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "Which information does a stateful DHCPv6 server NOT provide to clients?",
+    "options": [
+      {
+        "text": "An IPv6 address",
+        "correct": false
+      },
+      {
+        "text": "DNS server addresses",
+        "correct": false
+      },
+      {
+        "text": "A domain name",
+        "correct": false
+      },
+      {
+        "text": "The default gateway",
+        "correct": true
+      }
+    ],
+    "explanation": "IPv6 hosts always learn their default gateway from router advertisements, even when DHCPv6 assigns the address."
+  },
+  {
+    "id": "v2-m03-q01",
+    "lesson": "3.4",
+    "topic": "IPv6 troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "A PC on an IPv6 LAN has only an fe80:: address and no default gateway. The router's LAN interface has 2001:db8:acad:1::1/64. What is the most likely cause?",
+    "options": [
+      {
+        "text": "The PC's DNS server is wrong",
+        "correct": false
+      },
+      {
+        "text": "The router's address should be /48",
+        "correct": false
+      },
+      {
+        "text": "The PC needs a static link-local address",
+        "correct": false
+      },
+      {
+        "text": "ipv6 unicast-routing isn't configured, so the router sends no router advertisements",
+        "correct": true
+      }
+    ],
+    "explanation": "SLAAC hosts learn their prefix and gateway from router advertisements, and a Cisco router only sends them when ipv6 unicast-routing is enabled."
+  },
+  {
+    "id": "v2-m03-q02",
+    "lesson": "3.4",
+    "topic": "IPv6 prefix sizing",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "A LAN interface is configured with 2001:db8:acad:7::1/72. What happens to hosts that use SLAAC?",
+    "options": [
+      {
+        "text": "They can't build global addresses, because SLAAC needs a /64 prefix",
+        "correct": true
+      },
+      {
+        "text": "They build /72 addresses normally",
+        "correct": false
+      },
+      {
+        "text": "They use EUI-72 addresses",
+        "correct": false
+      },
+      {
+        "text": "They get addresses from DHCPv4 instead",
+        "correct": false
+      }
+    ],
+    "explanation": "SLAAC adds a 64-bit interface ID to the advertised prefix, so it only works with /64 prefixes."
+  },
+  {
+    "id": "v2-m03-q03",
+    "lesson": "3.4",
+    "topic": "IPv6 prefix sizing",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "An organisation is given 2001:db8:1000::/48. How many /64 subnets can it create?",
+    "options": [
+      {
+        "text": "16,777,216",
+        "correct": false
+      },
+      {
+        "text": "65,536",
+        "correct": true
+      },
+      {
+        "text": "256",
+        "correct": false
+      },
+      {
+        "text": "4,096",
+        "correct": false
+      }
+    ],
+    "explanation": "From /48 to /64 is 16 bits of subnet ID: 2^16 = 65,536 subnets."
+  },
+  {
+    "id": "v2-m03-q04",
+    "lesson": "3.4",
+    "topic": "IPv6 troubleshooting",
+    "difficulty": "Advanced",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "An engineer configured ipv6 address 2001:db8:acad:9::/64 on an interface, meaning to use EUI-64. Which address does the interface actually have?",
+    "options": [
+      {
+        "text": "An EUI-64 address built from its MAC",
+        "correct": false
+      },
+      {
+        "text": "No global address",
+        "correct": false
+      },
+      {
+        "text": "2001:db8:acad:9::",
+        "correct": true
+      },
+      {
+        "text": "2001:db8:acad:9::1",
+        "correct": false
+      }
+    ],
+    "explanation": "Without the eui-64 keyword the prefix is taken as the full address, which is the subnet-router anycast address. The correct command is ipv6 address 2001:db8:acad:9::/64 eui-64."
+  },
+  {
+    "id": "v2-m03-q05",
+    "lesson": "3.4",
+    "topic": "IPv6 troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "show ipv6 interface shows 2001:DB8:ACAD:1::1 [DUP]. What does that mean?",
+    "options": [
+      {
+        "text": "The address was learned by DHCPv6",
+        "correct": false
+      },
+      {
+        "text": "The address is configured twice on the interface",
+        "correct": false
+      },
+      {
+        "text": "The address is a duplicate of the link-local address",
+        "correct": false
+      },
+      {
+        "text": "Duplicate address detection found another device using that address, so it isn't used",
+        "correct": true
+      }
+    ],
+    "explanation": "Before using an address, IPv6 runs DAD with a neighbor solicitation for it. An answer means a duplicate, and IOS marks it [DUP]."
+  },
+  {
+    "id": "v2-m03-q06",
+    "lesson": "3.4",
+    "topic": "IPv6 troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.4"
+    ],
+    "question": "R1's LAN should be 2001:db8:acad:1::/64, but its interface has 2001:db8:acad:10::1/64. An engineer adds ipv6 address 2001:db8:acad:1::1/64. What else must they do?",
+    "options": [
+      {
+        "text": "Remove the wrong address with no ipv6 address 2001:db8:acad:10::1/64",
+        "correct": true
+      },
+      {
+        "text": "Nothing: the new address replaces the old one",
+        "correct": false
+      },
+      {
+        "text": "Reload the router",
+        "correct": false
+      },
+      {
+        "text": "Add the eui-64 keyword",
+        "correct": false
+      }
+    ],
+    "explanation": "An IPv6 interface can hold several global addresses, so adding the right one leaves the wrong one in place and the router keeps advertising both prefixes."
+  }
+]

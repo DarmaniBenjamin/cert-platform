@@ -120,6 +120,7 @@ import {
 } from "./checks";
 import { TROUBLESHOOTING_LABS } from "./troubleshooting-labs";
 import { MASTER_LABS } from "./master-labs";
+import { V2_LABS } from "./v2-labs";
 
 export type LabDeviceSpec =
   | { id: string; label: string; model: ModelId; preset?: string[] }
@@ -4889,5 +4890,5 @@ for (const lab of LABS) {
   });
 }
 
-// Troubleshooting labs (their hints are in their own file).
-LABS.push(...TROUBLESHOOTING_LABS, ...MASTER_LABS);
+// Troubleshooting, master and CCNA v2.0 labs (their hints are in their own files).
+LABS.push(...TROUBLESHOOTING_LABS, ...MASTER_LABS, ...V2_LABS);
