@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/admin-auth";
@@ -175,6 +176,17 @@ async function PackageCard({ slug, justImported }: { slug: string; justImported:
   );
 }
 
+/** Shown while a package is read and compared with the database, so the page opens straight away. */
+function PackageCardLoading({ slug }: { slug: string }) {
+  return (
+    <section aria-busy className="mt-8 rounded-2xl border border-border bg-surface px-6 py-5">
+      <p className="kicker">content/courses/{slug}</p>
+      <div className="mt-3 h-6 w-64 max-w-full animate-pulse rounded-md bg-background" />
+      <p className="mt-3 text-sm text-muted">Checking the package against the database…</p>
+    </section>
+  );
+}
+
 export default async function AdminImportPage({ searchParams }: { searchParams: Promise<{ imported?: string }> }) {
   await requireAdminPage();
   const { imported } = await searchParams;
@@ -201,7 +213,11 @@ export default async function AdminImportPage({ searchParams }: { searchParams: 
             No course packages found in content/courses.
           </div>
         ) : (
-          slugs.map((slug) => <PackageCard key={slug} slug={slug} justImported={imported === slug} />)
+          slugs.map((slug) => (
+            <Suspense key={slug} fallback={<PackageCardLoading slug={slug} />}>
+              <PackageCard slug={slug} justImported={imported === slug} />
+            </Suspense>
+          ))
         )}
 
         <div className="mt-8">

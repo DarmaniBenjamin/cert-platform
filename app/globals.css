@@ -489,8 +489,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* Progress bars glow as they fill. */
 .skin .grow-bar { background-image: linear-gradient(90deg, #10b981, #34d399 60%, #38bdf8); border-radius: 999px; }
 
-/* Fields light up when you are in them; table rows when you are on them. */
-.skin :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus-visible { outline: none; border-color: rgb(var(--glow-a) / 0.7); box-shadow: 0 0 0 3px rgb(var(--glow-a) / 0.18); }
+/* Fields light up when you are in them; table rows when you are on them. Borderless inputs,
+   such as the lab console's command line, are left alone. */
+.skin :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.border-0), select, textarea):focus-visible { outline: none; border-color: rgb(var(--glow-a) / 0.7); box-shadow: 0 0 0 3px rgb(var(--glow-a) / 0.18); }
 .skin tbody tr { transition: background-color 0.15s ease; }
 .skin tbody tr:hover { background: rgb(var(--glow-a) / 0.045); }
 

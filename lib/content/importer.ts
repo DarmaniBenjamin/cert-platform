@@ -129,6 +129,33 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
   const records = new Map(
     (await db.contentImport.findMany({ where: { key: { startsWith: `${pkg.slug}/` } } })).map((record) => [record.key, record])
   );
+  // Everything imported before is read in two queries up front, instead of one query per lesson
+  // and per question: a course with a thousand questions otherwise takes seconds just to preview.
+  const recordIds = (kind: string) => [...records.values()].filter((record) => record.kind === kind).map((record) => record.recordId);
+  const currentLessons = new Map(
+    (
+      await db.lesson.findMany({
+        where: { id: { in: recordIds("lesson") } },
+        select: { id: true, title: true, description: true, content: true, contentFormat: true, labId: true, labObjectives: true, labTasks: true, isPublished: true },
+      })
+    ).map((lesson) => [lesson.id, lesson])
+  );
+  const currentQuestions = new Map(
+    (
+      await db.question.findMany({
+        where: { id: { in: recordIds("question") } },
+        select: {
+          id: true,
+          text: true,
+          explanation: true,
+          topic: true,
+          difficulty: true,
+          kind: true,
+          options: { select: { text: true, isCorrect: true, position: true, match: true } },
+        },
+      })
+    ).map((question) => [question.id, question])
+  );
   const remember = async (kind: string, key: string, recordId: string, contentHash: string) => {
     if (!apply) return;
     const fullKey = keyOf(kind, key);
@@ -250,10 +277,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
       let action: ItemAction = "create";
       let lessonId: string | null = null;
       if (lessonRecord) {
-        const current = await db.lesson.findUnique({
-          where: { id: lessonRecord.recordId },
-          select: { id: true, title: true, description: true, content: true, contentFormat: true, labId: true, labObjectives: true, labTasks: true, isPublished: true },
-        });
+        const current = currentLessons.get(lessonRecord.recordId);
         if (!current) action = "deleted";
         else {
           lessonId = current.id;
@@ -307,18 +331,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
       let action: ItemAction = "create";
       let questionId: string | null = null;
       if (record) {
-        const current = await db.question.findUnique({
-          where: { id: record.recordId },
-          select: {
-            id: true,
-            text: true,
-            explanation: true,
-            topic: true,
-            difficulty: true,
-            kind: true,
-            options: { select: { text: true, isCorrect: true, position: true, match: true } },
-          },
-        });
+        const current = currentQuestions.get(record.recordId);
         if (!current) action = "deleted";
         else {
           questionId = current.id;
