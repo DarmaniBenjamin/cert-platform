@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { LabTask } from "@/lib/netsim/labs";
 import type { Inline, PublicBlock, PublicSection } from "@/lib/lessons/content";
 import { playSound } from "@/components/ui/sounds";
@@ -148,6 +148,31 @@ function Correction({ id, label, api }: { id: string; label: string; api: Lesson
 function ShortQuestion({ block, done, api, onCorrect }: { block: Extract<PublicBlock, { type: "short" }>; done: boolean; api: LessonApi; onCorrect: (id: string) => void }) {
   const [value, setValue] = useState("");
   const [state, setState] = useState<"idle" | "checking" | "wrong" | "error">("idle");
+  // The typing guide: one underscore per character of the answer, each replaced as the student types.
+  // It sits over the input in the same monospaced font, so the letters land on the underscores.
+  const input = useRef<HTMLInputElement>(null);
+  const guideText = useRef<HTMLSpanElement>(null);
+  const [scroll, setScroll] = useState(0);
+  const [guideCut, setGuideCut] = useState(false);
+  const hintId = useId();
+  const guide = block.guide;
+  const showGuide = !!guide && !done;
+  const words = guide ? guide.split(" ").length : 0;
+  const followScroll = () => setScroll(input.current?.scrollLeft ?? 0);
+  // On a narrow screen a long answer's guide runs past the box, so a count shows the full length.
+  useEffect(() => {
+    const box = input.current;
+    if (!guide || !box) return;
+    const measure = () => setGuideCut((guideText.current?.scrollWidth ?? 0) > box.clientWidth - 24);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [guide, done]);
+  // The input is disabled while an answer is checked, which drops focus: put the cursor back to try again.
+  useEffect(() => {
+    if (state === "wrong") input.current?.focus();
+  }, [state]);
 
   return (
     <div className="space-y-2">
@@ -171,21 +196,50 @@ function ShortQuestion({ block, done, api, onCorrect }: { block: Extract<PublicB
           }
         }}
       >
-        <input
-          value={done && !value ? "Answered correctly" : value}
-          onChange={(event) => {
-            setValue(event.target.value);
-            setState("idle");
-          }}
-          disabled={done || state === "checking"}
-          placeholder="Type your answer"
-          aria-label={block.question}
-          autoComplete="off"
-          spellCheck={false}
-          className={`min-w-0 flex-1 rounded-lg border bg-surface-secondary/60 px-3 py-2 text-sm outline-none transition focus:border-emerald-500 ${
-            done ? "border-emerald-500/60 text-muted" : state === "wrong" ? "border-red-400" : "border-border"
-          }`}
-        />
+        <div className="min-w-0 flex-1">
+          <div className="relative">
+            <input
+              ref={input}
+              value={done && !value ? "Answered correctly" : value}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setState("idle");
+                requestAnimationFrame(followScroll);
+              }}
+              onScroll={followScroll}
+              onSelect={followScroll}
+              disabled={done || state === "checking"}
+              placeholder={guide ? undefined : "Type your answer"}
+              aria-label={block.question}
+              aria-describedby={guide ? hintId : undefined}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className={`w-full rounded-lg border bg-surface-secondary/60 px-3 py-2 text-sm leading-5 outline-none transition focus:border-emerald-500 ${
+                guide ? "font-mono tracking-[0.12em]" : ""
+              } ${done ? "border-emerald-500/60 text-muted" : state === "wrong" ? "border-red-400 focus:border-red-400" : "border-border"}`}
+            />
+            {showGuide && (
+              <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-lg border border-transparent px-3 py-2 font-mono text-sm leading-5 tracking-[0.12em] whitespace-pre">
+                <span ref={guideText} className="inline-block" style={{ transform: `translateX(-${scroll}px)` }}>
+                  <span className="invisible">{value}</span>
+                  <span className="text-muted">{guide.slice(value.length)}</span>
+                </span>
+              </div>
+            )}
+          </div>
+          {showGuide && guideCut && (
+            <p aria-hidden className="mt-1 text-right font-mono text-[0.6875rem] text-muted">
+              {value.length} / {guide.length} characters
+            </p>
+          )}
+          {guide && (
+            <span id={hintId} className="sr-only">
+              The answer is {guide.replace(/ /g, "").length} characters{words > 1 ? `, in ${words} words` : ""}.
+            </span>
+          )}
+        </div>
         <button
           type="submit"
           disabled={done || !value.trim() || state === "checking"}

@@ -273,7 +273,8 @@ export function parseLabTasks(value: string | null | undefined, taskCount: numbe
 
 export type PublicBlock =
   | Exclude<Block, { type: "short" | "choice" | "correction" }>
-  | { type: "short"; id: string; question: string; gloss: string[] }
+  /** guide: the expected answer's shape, one "_" per character and a space between words. */
+  | { type: "short"; id: string; question: string; gloss: string[]; guide: string }
   | { type: "choice"; id: string; question: string; options: string[]; gloss: string[] }
   | { type: "correction"; id: string; label: string };
 
@@ -317,13 +318,22 @@ export function safeQuestionGlossary(question: string, answers: string[]) {
     .map((entry) => entry.term);
 }
 
+/**
+ * The shape of an answer for the typing guide: "ipv6 unicast-routing" gives "____ ________________".
+ * Only the first (main) answer is used; the other accepted forms are still marked correct.
+ */
+export function answerGuide(answer: string) {
+  return answer.trim().replace(/\s+/g, " ").replace(/\S/g, "_");
+}
+
 export type PublicSection = { title: string | null; blocks: PublicBlock[] };
 
 export function publicSections(sections: Section[]): PublicSection[] {
   return sections.map((section) => ({
     title: section.title,
     blocks: section.blocks.map((block): PublicBlock => {
-      if (block.type === "short") return { type: "short", id: block.id, question: block.question, gloss: safeQuestionGlossary(block.question, block.answers) };
+      if (block.type === "short")
+        return { type: "short", id: block.id, question: block.question, gloss: safeQuestionGlossary(block.question, block.answers), guide: answerGuide(block.answers[0] ?? "") };
       if (block.type === "choice")
         return {
           type: "choice",

@@ -360,8 +360,19 @@ export function LessonWorkspace({
                 const open = openModule === moduleIndex;
                 const done = module.lessons.filter((lesson) => completedLessons.includes(lesson.id)).length;
                 const current = selectedModule === moduleIndex;
+                // Finished modules turn light green with a check, so students can see at a glance what's done.
+                const finished = module.lessons.length > 0 && done === module.lessons.length;
                 return (
-                  <div key={module.id} className={`rounded-xl border ${current ? "border-emerald-500/40" : "border-border"}`}>
+                  <div
+                    key={module.id}
+                    className={`rounded-xl border transition-colors ${
+                      finished
+                        ? "border-emerald-300 bg-emerald-50 dark:border-emerald-500/40 dark:bg-emerald-500/[0.07]"
+                        : current
+                          ? "border-emerald-500/40"
+                          : "border-border"
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => setOpenModule(open ? null : moduleIndex)}
@@ -369,10 +380,30 @@ export function LessonWorkspace({
                       className="flex w-full items-start gap-3 px-3 py-3 text-left lg:px-4 lg:py-4"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[0.625rem] font-semibold tracking-wider text-muted">
-                          MODULE {String(moduleIndex + 1).padStart(2, "0")} · {done}/{module.lessons.length}
+                        <span className="flex items-center gap-2 text-[0.625rem] font-semibold tracking-wider text-muted">
+                          <span>
+                            MODULE {String(moduleIndex + 1).padStart(2, "0")}
+                            {!finished && ` · ${done}/${module.lessons.length}`}
+                          </span>
+                          {finished && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[0.5625rem] text-white dark:bg-emerald-500/20 dark:text-emerald-300">
+                              <span aria-hidden>✓</span> COMPLETED
+                            </span>
+                          )}
                         </span>
                         <span className={`mt-1 block text-sm font-semibold leading-5 lg:text-[0.9375rem] lg:leading-6 ${current ? "text-primary" : ""}`}>{module.title}</span>
+                        {done > 0 && !finished && (
+                          <span
+                            role="progressbar"
+                            aria-label={`${done} of ${module.lessons.length} lessons completed`}
+                            aria-valuemin={0}
+                            aria-valuemax={module.lessons.length}
+                            aria-valuenow={done}
+                            className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-secondary"
+                          >
+                            <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((done / module.lessons.length) * 100)}%` }} />
+                          </span>
+                        )}
                         {module.free && (
                           <span className="mt-1.5 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 text-[0.5625rem] font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">
                             FREE TRIAL
