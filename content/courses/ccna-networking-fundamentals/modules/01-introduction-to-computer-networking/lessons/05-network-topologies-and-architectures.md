@@ -1,7 +1,7 @@
 ---
 key: 1.5
 title: Network Topologies and Architectures
-description: How networks are laid out, from SOHO networks to two-tier, three-tier and spine-leaf designs, WANs, and on-premises versus cloud.
+description: How networks are laid out, from SOHO networks to two-tier, three-tier and spine-leaf designs, WANs including older T1/E1 leased lines, and on-premises versus cloud.
 lab: none
 objectives: 1.2.a, 1.2.b, 1.2.c, 1.2.d, 1.2.e, 1.2.f
 ---
@@ -90,6 +90,56 @@ A **WAN** connects sites that are far apart. Organizations usually lease WAN con
 
 Sites can be connected in a **hub-and-spoke** layout, where branches connect to a central head office, or in a full or partial mesh, where branches can also reach each other directly.
 
+### Background: serial leased lines (T1, E1, T3, E3)
+
+The current CCNA exam does not list these by name, so you will not be tested on the numbers. They are here because you will still meet them on the job, in older branch offices, on phone systems and in older study material, and because they explain why routers have **serial** interfaces at all.
+
+Before Ethernet reached across cities, a leased line was usually a **serial** circuit from the phone company. Each site had the same chain of equipment:
+
+- The router's **serial interface** (for example `Serial0/0/0`), which sends the data.
+- A **CSU/DSU** (Channel Service Unit / Data Service Unit), a small box or a card inside the router. It turns the router's signal into the format the provider's line uses, and it supplies the **clock**: the timing that tells both ends when each bit starts. The device that supplies the clock is called the **DCE**; the router, which follows that clock, is the **DTE**.
+- The provider's line, running all the way to the CSU/DSU and router at the other site.
+
+The speeds come from old digital phone systems, where one voice call used a **64 kbps** channel called a **DS0**. Lines were sold as bundles of those channels:
+
+- **T1** (North America and Japan): 24 channels, **1.544 Mbps**. The 24 channels carry 1.536 Mbps; the other 8 kbps is framing that keeps the two ends in step.
+- **E1** (Europe and most of the rest of the world): 32 timeslots, **2.048 Mbps**. One slot is used for framing and usually one for signalling, leaving 30 for data or calls.
+- **T3**, also called **DS3**: 28 T1s, about **44.7 Mbps**.
+- **E3**: 16 E1s, about **34.4 Mbps**.
+- **T2** (about 6.3 Mbps) and **E2** (about 8.4 Mbps) exist in the hierarchy, but were almost never sold to customers: providers used them inside their own networks.
+
+A customer could also buy a **fractional T1 or E1**: only some of the channels, for a lower price. You will still see T1 and E1 lines carrying phone calls into a business phone system (PBX), where each channel is one call.
+
+Two sites joined by a serial leased line need the same **Layer 2 protocol** at both ends:
+
+- **HDLC**: the default on Cisco serial interfaces. Cisco's version is its own, so both ends must be Cisco routers.
+- **PPP** (Point-to-Point Protocol): an open standard that works between any vendors, and can check a password before the link comes up (PAP or CHAP authentication).
+
+```cli
+R1(config)# interface serial0/0/0
+R1(config-if)# encapsulation ppp
+```
+
+Piece by piece: `interface serial0/0/0` picks the serial port (slot 0, card 0, port 0) and enters its settings; `encapsulation ppp` switches that link from HDLC to PPP. If one end uses PPP and the other HDLC, the cable is fine but the two ends can't understand each other, so `show ip interface brief` shows the interface as **up / down**: Layer 1 up, Layer 2 down.
+
+In a classroom lab, two routers are often joined with a back-to-back serial cable and no CSU/DSU. Then one router has to supply the clock itself: the one with the **DCE** end of the cable needs `clock rate 64000` on its serial interface, which means "send a clock signal at 64,000 bits per second". Without it the link stays down.
+
+Why you rarely buy one now: fibre and Ethernet WAN services (Metro Ethernet, business internet) give far more bandwidth for less money. A T1 is 1.5 Mbps; an entry-level business fibre line is commonly 100 Mbps or more.
+
+? [l15-t1-speed] What is the speed of a T1 line? = 1.544 Mbps | 1.544 | 1.544mbps | 1.544 mb/s | 1544 kbps | 1.544 megabits per second
+
+? [l15-csu-dsu] On a serial leased line, which device converts the router's signal for the provider's line and supplies the clock?
+( ) A wireless LAN controller
+( ) An all-in-one wireless router
+(x) A CSU/DSU
+( ) A spine switch
+
+? [l15-encap-mismatch] R1's serial interface uses PPP and R2's uses HDLC. What does show ip interface brief show for the link?
+( ) administratively down / down
+( ) up / up
+(x) up / down
+( ) down / down
+
 ### Small office / home office (SOHO)
 
 A **SOHO** network serves a home or a handful of users. Instead of separate devices, it typically uses one **all-in-one wireless router** that combines a router, a small switch, a firewall, a wireless access point and often a DHCP server. The internet provider's modem connects it to the internet.
@@ -135,5 +185,6 @@ For network engineers, moving services to the cloud changes the traffic: users n
 - **Two-tier / collapsed core**: core and distribution combined, for smaller campuses.
 - **Spine-leaf**: every leaf connects to every spine; server-to-server traffic is always leaf → spine → leaf.
 - **WANs** connect distant sites using leased lines, MPLS, Metro Ethernet, internet VPNs or SD-WAN.
+- Older **serial leased lines** come in fixed speeds: **T1** 1.544 Mbps, **E1** 2.048 Mbps, **T3** about 45 Mbps, **E3** about 34 Mbps. A **CSU/DSU** connects the router to the line, and both ends must use the same Layer 2 protocol (**HDLC** or **PPP**).
 - **SOHO** networks use an all-in-one wireless router.
 - **On-premises** means you own and run it; **cloud** means renting IaaS, PaaS or SaaS from a provider, in a public, private or hybrid model.
