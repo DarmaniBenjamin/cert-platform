@@ -93,6 +93,7 @@ export async function DELETE(request: Request, context: Params) {
         lessonActivity: (await tx.lessonActivity.deleteMany({ where })).count,
         labProgress: (await tx.labProgress.deleteMany({ where })).count,
         attempts: (await tx.assessmentAttempt.deleteMany({ where })).count,
+        certificates: (await tx.certificate.deleteMany({ where })).count,
       };
       await tx.student.delete({ where: { id: student.id } });
       // The student's name and full email are not kept once the account is gone.
@@ -103,7 +104,7 @@ export async function DELETE(request: Request, context: Params) {
         summary:
           `Permanently deleted student ${maskEmail(student.email)} (removed: enrollments ${counts.enrollments}, ` +
           `completed lessons ${counts.lessonProgress}, lesson activity ${counts.lessonActivity}, lab records ${counts.labProgress}, ` +
-          `assessment attempts ${counts.attempts}, course progress ${counts.courseProgress}, sessions ${counts.sessions}).`,
+          `assessment attempts ${counts.attempts}, certificates ${counts.certificates}, course progress ${counts.courseProgress}, sessions ${counts.sessions}).`,
       });
       return counts;
     });

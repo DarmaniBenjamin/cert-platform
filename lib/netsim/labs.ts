@@ -1140,6 +1140,150 @@ export const LABS: LabSpec[] = [
     start: "s1",
   },
   {
+    id: "starter-first-router",
+    title: "Connect two networks",
+    level: "Starter",
+    topic: "Routing",
+    difficulty: "Easy",
+    minutes: 20,
+    summary: "A brand-new Cisco router between two offices. Name it, secure it, address both interfaces and watch the two networks talk.",
+    scenario:
+      "The front desk (192.168.1.0/24) and the back office (192.168.2.0/24) each have their own switch, but nothing joins them yet. A new Cisco 2911 router has arrived with factory settings. Set it up as OFFICE-R1, secure it, give it an address on each network so it can be both offices' default gateway, then prove PC-A can reach PC-B and save the router's configuration.",
+    flagWord: "two_networks",
+    tasks: [
+      {
+        title: "Meet the router",
+        detail: "Answer no to the setup dialog, move to privileged EXEC mode and run show ip interface brief. Every interface starts with no address and administratively down.",
+        check: ran("r1", /^show ip interface brief/),
+      },
+      {
+        title: "Name and secure it",
+        detail: "Name the router OFFICE-R1, then set an enable secret, a console password with login, and service password-encryption.",
+        check: all(hostname("r1", "OFFICE-R1"), secured("r1")),
+      },
+      {
+        title: "Front desk interface",
+        detail: "Give GigabitEthernet0/0 the address 192.168.1.1 255.255.255.0 and bring it up with no shutdown.",
+        check: all(ifaceIp("r1", "GigabitEthernet0/0", "192.168.1.1", MASK24), ifaceUp("r1", "GigabitEthernet0/0")),
+      },
+      {
+        title: "Back office interface",
+        detail: "Give GigabitEthernet0/1 the address 192.168.2.1 255.255.255.0 and bring it up.",
+        check: all(ifaceIp("r1", "GigabitEthernet0/1", "192.168.2.1", MASK24), ifaceUp("r1", "GigabitEthernet0/1")),
+      },
+      {
+        title: "Prove it and save",
+        detail: "Look at the routing table with show ip route, ping PC-B (192.168.2.10) from PC-A, then save the router's configuration.",
+        check: all(ran("r1", /^show ip route/), ran("pca", /^ping .*192\.168\.2\.10$/), reaches("pca", "192.168.2.10"), saved("r1")),
+      },
+    ],
+    devices: [
+      pc("pca", "PC-A", "192.168.1.10", "192.168.1.1"),
+      pc("pcb", "PC-B", "192.168.2.10", "192.168.2.1"),
+      { id: "s1", label: "S1", model: "2960", preset: ["hostname S1"] },
+      { id: "s2", label: "S2", model: "2960", preset: ["hostname S2"] },
+      { id: "r1", label: "Router", model: "2911", preset: [] },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["r1", "GigabitEthernet0/1", "s2", "GigabitEthernet0/1"],
+      ["pca", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pcb", "FastEthernet0", "s2", "FastEthernet0/1"],
+    ],
+    start: "r1",
+  },
+  {
+    id: "starter-small-office",
+    title: "Capstone: build the small office",
+    level: "Starter",
+    topic: "Master",
+    difficulty: "Medium",
+    minutes: 35,
+    summary: "A new office from empty boxes: a router, a switch, two staff PCs and an internet link. Build the whole network yourself and get the staff online.",
+    scenario:
+      "A small accounting firm is moving into a new office. Everything is still at factory settings. The plan: staff use 192.168.10.0/24, with the router at .1 and the switch managed at .2. The router gets addresses .21 and up to the staff PCs with DHCP, and DNS is 8.8.8.8. The internet provider gave you the link 203.0.113.0/30: you are 203.0.113.2, they are 203.0.113.1. When you're done, both staff PCs must get their settings automatically and reach the provider's web server at 198.51.100.10.",
+    flagWord: "small_office_online",
+    tasks: [
+      {
+        title: "Name and secure both devices",
+        detail: "Name the router OFFICE-R1 and the switch OFFICE-SW. On both, set an enable secret, a console password with login, and service password-encryption.",
+        check: all(hostname("r1", "OFFICE-R1"), hostname("s1", "OFFICE-SW"), secured("r1"), secured("s1")),
+      },
+      {
+        title: "Address the router",
+        detail: "Staff side: GigabitEthernet0/0, 192.168.10.1/24. Internet side: GigabitEthernet0/1, 203.0.113.2/30 (mask 255.255.255.252). Bring both up.",
+        check: all(
+          ifaceIp("r1", "GigabitEthernet0/0", "192.168.10.1", MASK24),
+          ifaceUp("r1", "GigabitEthernet0/0"),
+          ifaceIp("r1", "GigabitEthernet0/1", "203.0.113.2", MASK30),
+          ifaceUp("r1", "GigabitEthernet0/1")
+        ),
+      },
+      {
+        title: "Hand out addresses with DHCP",
+        detail: "Keep 192.168.10.1 to 192.168.10.20 for devices, then create a pool for 192.168.10.0/24 with default router 192.168.10.1 and DNS server 8.8.8.8. Run ipconfig /renew on PC1 and PC2.",
+        check: all(
+          dhcpExcludes("r1", "192.168.10.1"),
+          dhcpExcludes("r1", "192.168.10.20"),
+          dhcpPool("r1", "192.168.10.0", "192.168.10.1"),
+          dhcpPoolDns("r1", "192.168.10.0", "8.8.8.8"),
+          dhcpLeased("pc1", "192.168.10.0", MASK24),
+          dhcpLeased("pc2", "192.168.10.0", MASK24)
+        ),
+      },
+      {
+        title: "Send everything else to the provider",
+        detail: "Add a default route to the provider (203.0.113.1), then ping the web server at 198.51.100.10 from PC1.",
+        check: all(staticRoute("r1", "0.0.0.0", "0.0.0.0", "203.0.113.1"), ran("pc1", /^ping .*198\.51\.100\.10$/), reaches("pc1", "198.51.100.10")),
+      },
+      {
+        title: "Manage the switch and save",
+        detail: "Give the switch 192.168.10.2/24 on interface vlan 1 with ip default-gateway 192.168.10.1, ping it from PC2, then save the configuration on both the router and the switch.",
+        check: all(
+          ifaceIp("s1", "Vlan1", "192.168.10.2", MASK24),
+          ifaceUp("s1", "Vlan1"),
+          defaultGateway("s1", "192.168.10.1"),
+          ran("pc2", /^ping .*192\.168\.10\.2$/),
+          reaches("pc2", "192.168.10.2"),
+          saved("r1"),
+          saved("s1")
+        ),
+      },
+    ],
+    devices: [
+      dhcpPc("pc1", "PC1"),
+      dhcpPc("pc2", "PC2"),
+      { id: "s1", label: "Switch", model: "2960", preset: [] },
+      { id: "r1", label: "Router", model: "2911", preset: [] },
+      {
+        id: "isp",
+        label: "ISP",
+        model: "2911",
+        preset: [
+          "hostname ISP",
+          "interface GigabitEthernet0/0",
+          "ip address 203.0.113.1 255.255.255.252",
+          "no shutdown",
+          "exit",
+          "interface GigabitEthernet0/1",
+          "ip address 198.51.100.1 255.255.255.0",
+          "no shutdown",
+          "exit",
+          "ip route 192.168.10.0 255.255.255.0 203.0.113.2",
+        ],
+      },
+      pc("web", "Web server", "198.51.100.10", "198.51.100.1"),
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "s1", "GigabitEthernet0/1"],
+      ["r1", "GigabitEthernet0/1", "isp", "GigabitEthernet0/0"],
+      ["web", "FastEthernet0", "isp", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "s1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "s1", "FastEthernet0/2"],
+    ],
+    start: "r1",
+  },
+  {
     id: "network-tour",
     title: "Explore your first network",
     level: "CCNA",

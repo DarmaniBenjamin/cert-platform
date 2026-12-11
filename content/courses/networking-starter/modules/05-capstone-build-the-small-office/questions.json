@@ -1,0 +1,137 @@
+[
+  { "id": "s05-q01", "lesson": "5.1", "topic": "Planning", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"],
+    "question": "How many usable host addresses does a /30 network have?",
+    "options": [
+      { "text": "4", "correct": false },
+      { "text": "2", "correct": true },
+      { "text": "30", "correct": false },
+      { "text": "254", "correct": false }
+    ],
+    "explanation": "A /30 has 4 addresses: the network address, two usable addresses and the broadcast. Two is exactly enough for a link between two routers." },
+  { "id": "s05-q02", "lesson": "5.1", "topic": "Planning", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"],
+    "question": "Which device in a small office should normally get its address from DHCP?",
+    "options": [
+      { "text": "The router", "correct": false },
+      { "text": "The switch", "correct": false },
+      { "text": "The shared printer", "correct": false },
+      { "text": "A staff laptop", "correct": true }
+    ],
+    "explanation": "Devices people need to find at a fixed address (router, switch, printer, servers) are static. Laptops and PCs use DHCP." },
+  { "id": "s05-q03", "lesson": "5.1", "topic": "DHCP", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"],
+    "question": "Why do you configure ip dhcp excluded-address before creating the pool?",
+    "options": [
+      { "text": "So DHCP never hands out addresses kept for the router, switch and printers", "correct": true },
+      { "text": "Because the pool won't save without it", "correct": false },
+      { "text": "To make DHCP faster", "correct": false },
+      { "text": "To block guests from the network", "correct": false }
+    ],
+    "explanation": "Excluded addresses are never leased. Setting them first means no PC can be given the router's or switch's address." },
+  { "id": "s05-q04", "lesson": "5.1", "topic": "DHCP", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"],
+    "question": "Inside an ip dhcp pool, which command sets the default gateway the PCs receive?",
+    "options": [
+      { "text": "ip default-gateway", "correct": false },
+      { "text": "network", "correct": false },
+      { "text": "default-router", "correct": true },
+      { "text": "dns-server", "correct": false }
+    ],
+    "explanation": "default-router is the gateway handed to clients. network is the range, dns-server the DNS server. ip default-gateway is a switch command." },
+  { "id": "s05-q05", "lesson": "5.1", "topic": "Planning", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"],
+    "question": "Why build a network in small steps, testing after each one?",
+    "options": [
+      { "text": "Cisco devices only accept a few commands at a time", "correct": false },
+      { "text": "When a test fails, you know the problem is in the step you just did", "correct": true },
+      { "text": "It uses less memory", "correct": false },
+      { "text": "Saving only works after each step", "correct": false }
+    ],
+    "explanation": "Testing as you go keeps every fault small and easy to find." },
+  { "id": "s05-q06", "lesson": "5.2", "topic": "Router setup", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"],
+    "question": "The staff PCs get addresses from DHCP but can't reach any website by address. Their gateway answers ping. What is the most likely missing piece on the router?",
+    "options": [
+      { "text": "A DHCP pool", "correct": false },
+      { "text": "An enable secret", "correct": false },
+      { "text": "A hostname", "correct": false },
+      { "text": "A default route to the internet provider", "correct": true }
+    ],
+    "explanation": "The LAN works, so the router itself is reachable. Without a default route it has nowhere to send traffic for the internet." },
+  { "id": "s05-q07", "lesson": "5.2", "topic": "DHCP", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"],
+    "question": "You've just configured the DHCP pool. What do you run on a PC that already gave up waiting, to get an address now?",
+    "options": [
+      { "text": "ipconfig /renew", "correct": true },
+      { "text": "ping 192.168.10.1", "correct": false },
+      { "text": "arp -a", "correct": false },
+      { "text": "tracert 8.8.8.8", "correct": false }
+    ],
+    "explanation": "ipconfig /renew makes Windows ask for an address again." },
+  { "id": "s05-q08", "lesson": "5.2", "topic": "Switch management", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"],
+    "question": "The switch's management address works from the staff PCs but not from another network. Which command is missing on the switch?",
+    "options": [
+      { "text": "ip route 0.0.0.0 0.0.0.0", "correct": false },
+      { "text": "no shutdown", "correct": false },
+      { "text": "ip default-gateway", "correct": true },
+      { "text": "service password-encryption", "correct": false }
+    ],
+    "explanation": "Without a default gateway, the switch can only reply to devices on its own network." },
+  { "id": "s05-q09", "lesson": "5.2", "topic": "Router setup", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"],
+    "question": "In the capstone, the router's internet interface is 203.0.113.2/30 and the provider is 203.0.113.1. Which mask goes on the interface?",
+    "options": [
+      { "text": "255.255.255.0", "correct": false },
+      { "text": "255.255.255.252", "correct": true },
+      { "text": "255.255.0.0", "correct": false },
+      { "text": "255.255.255.255", "correct": false }
+    ],
+    "explanation": "/30 means 30 ones in the mask: 255.255.255.252." },
+  { "id": "s05-q10", "lesson": "5.2", "topic": "Troubleshooting", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"],
+    "question": "tracert from a staff PC to the web server shows 192.168.10.1, then 203.0.113.1, then the server. What is 203.0.113.1?",
+    "options": [
+      { "text": "The provider's router", "correct": true },
+      { "text": "The office switch", "correct": false },
+      { "text": "The DNS server", "correct": false },
+      { "text": "Another staff PC", "correct": false }
+    ],
+    "explanation": "Each line of tracert is a router hop: first your own router, then the provider's, then the destination." },
+  { "id": "s05-q11", "lesson": "5.2", "topic": "Saving", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"],
+    "question": "The office loses power overnight. In the morning the router has none of your configuration. What was skipped?",
+    "options": [
+      { "text": "The default route", "correct": false },
+      { "text": "The DHCP pool", "correct": false },
+      { "text": "The enable secret", "correct": false },
+      { "text": "Saving with copy running-config startup-config", "correct": true }
+    ],
+    "explanation": "The running-config lives in RAM and is lost at power-off. Only the saved startup-config survives a restart." },
+  { "id": "s05-q12", "lesson": "5.3", "topic": "VLANs", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.3"],
+    "question": "Guests and staff are plugged into the same switch on the same network. Why is that a problem?",
+    "options": [
+      { "text": "Guests would be slower", "correct": false },
+      { "text": "Guests could reach the staff PCs and servers", "correct": true },
+      { "text": "DHCP would stop working", "correct": false },
+      { "text": "The switch would run out of ports", "correct": false }
+    ],
+    "explanation": "Devices on the same network can reach each other directly. Separating them needs separate networks." },
+  { "id": "s05-q13", "lesson": "5.3", "topic": "VLANs", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.3"],
+    "question": "What does a VLAN let you do?",
+    "options": [
+      { "text": "Split one physical switch into several separate networks", "correct": true },
+      { "text": "Connect a switch to the internet without a router", "correct": false },
+      { "text": "Give devices their IP addresses", "correct": false },
+      { "text": "Make Wi-Fi reach further", "correct": false }
+    ],
+    "explanation": "Ports in different VLANs are different networks, as if they were on different switches." },
+  { "id": "s05-q14", "lesson": "5.3", "topic": "VLANs", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.3"],
+    "question": "Staff are in VLAN 10 and guests in VLAN 20. Which device must traffic go through to get from one VLAN to the other?",
+    "options": [
+      { "text": "The DHCP server", "correct": false },
+      { "text": "A second switch", "correct": false },
+      { "text": "A router (or a device that routes)", "correct": true },
+      { "text": "The DNS server", "correct": false }
+    ],
+    "explanation": "Different VLANs are different networks, and joining networks is a router's job. That's also where you control what's allowed across." },
+  { "id": "s05-q15", "lesson": "5.3", "topic": "VLANs", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.3"],
+    "question": "Which switch command puts a port into VLAN 20?",
+    "options": [
+      { "text": "vlan 20", "correct": false },
+      { "text": "ip address vlan 20", "correct": false },
+      { "text": "name GUESTS", "correct": false },
+      { "text": "switchport access vlan 20", "correct": true }
+    ],
+    "explanation": "vlan 20 creates the VLAN; switchport access vlan 20, on the interface, puts the port into it." }
+]

@@ -7,17 +7,22 @@ export type LockState = {
   price: string;
   /** A free course: a guest only needs an account, no plan. */
   freeCourse?: boolean;
+  /** Where a guest returns after creating an account or logging in (a path on this site). */
+  next?: string;
 };
 
-export function lockText({ reason, trialDays, price, freeCourse }: LockState) {
+/** /register or /login, bringing the visitor back to `next` afterwards. */
+const authHref = (page: "/register" | "/login", next?: string) => (next ? `${page}?next=${encodeURIComponent(next)}` : page);
+
+export function lockText({ reason, trialDays, price, freeCourse, next }: LockState) {
   const trial = trialDays > 0 ? `${trialDays}-day free trial` : "";
   if (reason === "guest" && freeCourse) {
     return {
       title: "Create a free account to start",
       text: "This course is completely free. Create an account and every lesson, lab and quiz opens. No card needed.",
-      href: "/register",
+      href: authHref("/register", next),
       cta: "Create free account",
-      second: { href: "/login", label: "I have an account" },
+      second: { href: authHref("/login", next), label: "I have an account" },
     };
   }
   switch (reason) {
@@ -25,9 +30,9 @@ export function lockText({ reason, trialDays, price, freeCourse }: LockState) {
       return {
         title: "Create an account to start learning",
         text: trial ? `Sign up and start your ${trial}. After that it's ${price} a month, cancel any time.` : `Sign up and subscribe for ${price} a month, cancel any time.`,
-        href: "/register",
+        href: authHref("/register", next),
         cta: "Create account",
-        second: { href: "/login", label: "I have an account" },
+        second: { href: authHref("/login", next), label: "I have an account" },
       };
     case "start":
       return {

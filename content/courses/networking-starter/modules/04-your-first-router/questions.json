@@ -1,0 +1,137 @@
+[
+  { "id": "s04-q01", "lesson": "4.1", "topic": "Routing", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.1"],
+    "question": "What is the main job of a router?",
+    "options": [
+      { "text": "Connecting devices on the same network by MAC address", "correct": false },
+      { "text": "Forwarding packets between different IP networks", "correct": true },
+      { "text": "Giving devices their IP addresses", "correct": false },
+      { "text": "Turning names into IP addresses", "correct": false }
+    ],
+    "explanation": "Routers join different IP networks and forward packets between them by destination IP address. Switches work within one network." },
+  { "id": "s04-q02", "lesson": "4.1", "topic": "Routing", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.1"],
+    "question": "Which address does a router use to decide where to forward a packet?",
+    "options": [
+      { "text": "The source MAC address", "correct": false },
+      { "text": "The source IP address", "correct": false },
+      { "text": "The destination MAC address", "correct": false },
+      { "text": "The destination IP address", "correct": true }
+    ],
+    "explanation": "The router looks up the destination IP address in its routing table." },
+  { "id": "s04-q03", "lesson": "4.1", "topic": "Routing table", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.1"],
+    "question": "In show ip route, what does a line starting with L show?",
+    "options": [
+      { "text": "The router's own address on an interface, as a /32", "correct": true },
+      { "text": "A route learned from another router", "correct": false },
+      { "text": "A default route", "correct": false },
+      { "text": "A network that is down", "correct": false }
+    ],
+    "explanation": "L (local) is the router's own interface address as a single /32. C (connected) is the whole network on that interface." },
+  { "id": "s04-q04", "lesson": "4.1", "topic": "Routing table", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.1"],
+    "question": "A packet arrives for a network that isn't in the routing table, and there is no default route. What happens?",
+    "options": [
+      { "text": "It is flooded out of every interface", "correct": false },
+      { "text": "It is sent back to the sender", "correct": false },
+      { "text": "It is dropped", "correct": true },
+      { "text": "It waits until a route appears", "correct": false }
+    ],
+    "explanation": "With no matching route, a router drops the packet. Routers never flood like switches do." },
+  { "id": "s04-q05", "lesson": "4.1", "topic": "Routing table", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.1"],
+    "question": "A router has a route to 10.1.0.0/16, a route to 10.1.5.0/24 and a default route. Which one does it use for a packet to 10.1.5.9?",
+    "options": [
+      { "text": "10.1.0.0/16", "correct": false },
+      { "text": "The default route", "correct": false },
+      { "text": "It picks one at random", "correct": false },
+      { "text": "10.1.5.0/24", "correct": true }
+    ],
+    "explanation": "All three match, and the most specific (longest prefix) wins: /24 beats /16, and both beat the default /0." },
+  { "id": "s04-q06", "lesson": "4.2", "topic": "Interfaces", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.2"],
+    "question": "You've given a router interface an address, but it still shows administratively down. What did you forget?",
+    "options": [
+      { "text": "The description", "correct": false },
+      { "text": "no shutdown", "correct": true },
+      { "text": "Saving the configuration", "correct": false },
+      { "text": "A default route", "correct": false }
+    ],
+    "explanation": "Router interfaces start shut down. no shutdown turns them on." },
+  { "id": "s04-q07", "lesson": "4.2", "topic": "Interfaces", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.2"],
+    "question": "An interface is configured with no shutdown but shows down / down. What is the most likely cause?",
+    "options": [
+      { "text": "A cable or the device at the other end", "correct": true },
+      { "text": "A missing enable secret", "correct": false },
+      { "text": "A missing hostname", "correct": false },
+      { "text": "The routing table is full", "correct": false }
+    ],
+    "explanation": "down/down on an interface that isn't shut down means no working connection: no cable, a bad cable, or the other device is off." },
+  { "id": "s04-q08", "lesson": "4.2", "topic": "Interfaces", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.2"],
+    "question": "Which command gives a router interface the address 192.168.5.1 on a /24 network?",
+    "options": [
+      { "text": "ip address 192.168.5.1/24", "correct": false },
+      { "text": "ip route 192.168.5.1 255.255.255.0", "correct": false },
+      { "text": "ip address 192.168.5.1 255.255.255.0", "correct": true },
+      { "text": "address 192.168.5.1", "correct": false }
+    ],
+    "explanation": "On Cisco IOS, ip address takes the address and the dotted mask. Slash notation isn't accepted on this command." },
+  { "id": "s04-q09", "lesson": "4.2", "topic": "Interfaces", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.2"],
+    "question": "The router's interface on the staff network is 192.168.10.1. What should the staff PCs use as their default gateway?",
+    "options": [
+      { "text": "192.168.10.0", "correct": false },
+      { "text": "192.168.10.255", "correct": false },
+      { "text": "255.255.255.0", "correct": false },
+      { "text": "192.168.10.1", "correct": true }
+    ],
+    "explanation": "A PC's default gateway is the address of the router interface on its own network." },
+  { "id": "s04-q10", "lesson": "4.2", "topic": "Interfaces", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.2"],
+    "question": "What does the description command on an interface do?",
+    "options": [
+      { "text": "Adds a label for people reading the configuration", "correct": true },
+      { "text": "Turns the interface on", "correct": false },
+      { "text": "Sets the interface speed", "correct": false },
+      { "text": "Names the router", "correct": false }
+    ],
+    "explanation": "A description is only a note. It doesn't change how the interface works, but it makes the configuration much easier to understand." },
+  { "id": "s04-q11", "lesson": "4.3", "topic": "Static routes", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.3"],
+    "question": "Which command creates a default route to the next hop 203.0.113.1?",
+    "options": [
+      { "text": "ip route 203.0.113.1 0.0.0.0 0.0.0.0", "correct": false },
+      { "text": "ip default-gateway 203.0.113.1", "correct": false },
+      { "text": "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "correct": true },
+      { "text": "default route 203.0.113.1", "correct": false }
+    ],
+    "explanation": "ip route <network> <mask> <next hop>, with 0.0.0.0 0.0.0.0 meaning any network. ip default-gateway is for switches, not routers." },
+  { "id": "s04-q12", "lesson": "4.3", "topic": "Static routes", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.3"],
+    "question": "How does a static default route appear in show ip route?",
+    "options": [
+      { "text": "C 0.0.0.0/0", "correct": false },
+      { "text": "S* 0.0.0.0/0", "correct": true },
+      { "text": "L 0.0.0.0/32", "correct": false },
+      { "text": "D 0.0.0.0/0", "correct": false }
+    ],
+    "explanation": "S means static and the asterisk marks it as the candidate default: the gateway of last resort." },
+  { "id": "s04-q13", "lesson": "4.3", "topic": "Static routes", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.3"],
+    "question": "In a static route, what must the next-hop address be?",
+    "options": [
+      { "text": "The router's own address", "correct": false },
+      { "text": "A DNS server", "correct": false },
+      { "text": "Any address on the internet", "correct": false },
+      { "text": "A neighbouring router on a directly connected network", "correct": true }
+    ],
+    "explanation": "The next hop is the neighbour the packet is handed to, so it must be reachable on one of the router's connected networks." },
+  { "id": "s04-q14", "lesson": "4.3", "topic": "Static routes", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.3"],
+    "question": "PC1's ping reaches a remote server, but the server's router has no route back to PC1's network. What happens?",
+    "options": [
+      { "text": "The ping fails because the replies can't get back", "correct": true },
+      { "text": "The ping works normally", "correct": false },
+      { "text": "The server's router learns the route automatically", "correct": false },
+      { "text": "The replies go through the DNS server instead", "correct": false }
+    ],
+    "explanation": "Traffic needs a path in both directions. Without a return route, the replies are dropped." },
+  { "id": "s04-q15", "lesson": "4.4", "topic": "Router setup", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.4"],
+    "question": "You address two router interfaces on two different networks and bring them up. What do you need to add before PCs on each network can ping each other?",
+    "options": [
+      { "text": "A static route for each network", "correct": false },
+      { "text": "A default route", "correct": false },
+      { "text": "Nothing on the router: it already knows both connected networks", "correct": true },
+      { "text": "A DHCP pool", "correct": false }
+    ],
+    "explanation": "Both networks are directly connected, so they appear as C routes automatically. The PCs only need the router's addresses as their default gateways." }
+]

@@ -28,6 +28,9 @@ export default async function StudentCoursesPage() {
   });
   const progress = await prisma.lessonProgress.findMany({ where: { studentId: student.id }, select: { lessonId: true } });
   const done = new Set(progress.map((p) => p.lessonId));
+  const certificates = new Map(
+    (await prisma.certificate.findMany({ where: { studentId: student.id }, select: { id: true, courseId: true } })).map((c) => [c.courseId, c.id])
+  );
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -41,6 +44,7 @@ export default async function StudentCoursesPage() {
           const complete = lessons.filter((l) => done.has(l.id)).length;
           const percent = lessons.length ? Math.round((complete / lessons.length) * 100) : 0;
           const savedLessonId = course.learningProgress[0]?.lastLessonId;
+          const certificate = certificates.get(course.id);
           return (
             <article key={course.id} className="flex flex-col rounded-lg border border-border bg-surface p-6 transition hover:border-emerald-500/50">
               <div className="flex items-start gap-4">
@@ -61,12 +65,20 @@ export default async function StudentCoursesPage() {
                   {complete}/{lessons.length} · {percent}%
                 </span>
               </div>
-              <Link
-                href={`/courses/${course.slug}/learn`}
-                className="mt-6 self-start rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-              >
-                {savedLessonId ? "Resume last lesson →" : "Start course →"}
-              </Link>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Link
+                  href={`/courses/${course.slug}/learn`}
+                  className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+                >
+                  {savedLessonId ? "Resume last lesson →" : "Start course →"}
+                </Link>
+                {/* Every lesson done: the certificate page issues it, or lists the quizzes still to pass. */}
+                {(certificate || (lessons.length > 0 && complete === lessons.length)) && (
+                  <Link href={certificate ? `/certificates/${certificate}` : `/courses/${course.slug}/certificate`} className="text-link text-sm font-medium">
+                    {certificate ? "View your certificate" : "Get your certificate"}
+                  </Link>
+                )}
+              </div>
             </article>
           );
         })}

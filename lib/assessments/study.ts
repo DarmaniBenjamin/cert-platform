@@ -69,7 +69,7 @@ export async function nextAfterModule(slug: string, moduleId: string | null): Pr
   });
   if (!next?.lessons[0]) {
     // The end of a free course leads on to the full courses; the end of a full course, to its practice exams.
-    if (current.course.isFree) return { label: "Continue", detail: "You've finished this free course: next, the full courses", href: "/dashboard/courses" };
+    if (current.course.isFree) return { label: "Get your certificate", detail: "You've finished the last module: your certificate is ready", href: `/courses/${slug}/certificate` };
     return { label: "Continue", detail: "That was the last module: next, put it all together in the practice exams", href: "/dashboard/exams" };
   }
   return {

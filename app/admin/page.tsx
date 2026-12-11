@@ -15,6 +15,25 @@ function Stat({ label, value, detail }: { label: string; value: number; detail: 
   );
 }
 
+/**
+ * How the free course is doing as a way in: students who started it, finished it (certificate),
+ * and went on to a trial or a paid plan. Free access given by an admin doesn't count as a plan.
+ */
+async function freeCourseFunnel() {
+  const free = await prisma.course.findFirst({ where: { isFree: true }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } });
+  if (!free) return null;
+  const started = { lessonProgress: { some: { lesson: { module: { courseId: free.id } } } } };
+  const [starters, finished, trials, paying] = await Promise.all([
+    prisma.student.count({ where: started }),
+    prisma.certificate.count({ where: { courseId: free.id } }),
+    prisma.student.count({ where: { ...started, subscription: { is: { status: "trialing" } } } }),
+    prisma.student.count({ where: { ...started, subscription: { is: { status: { in: ["active", "past_due"] }, provider: { not: "admin" } } } } }),
+  ]);
+  return { name: free.name, starters, finished, trials, paying };
+}
+
+const percentOf = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}% of starters` : "no starters yet");
+
 export default async function AdminDashboardPage() {
   await requireAdminPage();
   // Database reads happen per request (Prisma reads the clock), not at build time.
@@ -30,6 +49,7 @@ export default async function AdminDashboardPage() {
     recentCourses,
     recentStudents,
     recentAttempts,
+    funnel,
   ] = await Promise.all([
     prisma.student.count(),
     prisma.course.count(),
@@ -73,6 +93,7 @@ export default async function AdminDashboardPage() {
         assessment: { select: { title: true } },
       },
     }),
+    freeCourseFunnel(),
   ]);
 
   const draftCount = courseCount - publishedCount;
@@ -113,6 +134,19 @@ export default async function AdminDashboardPage() {
           <Stat label="Labs done" value={labCount} detail="all students" />
           <Stat label="Exam attempts" value={attemptCount} detail="quizzes and exams" />
         </dl>
+
+        {funnel && (
+          <section className="mt-8">
+            <h2 className="text-xl">Free course: {funnel.name}</h2>
+            <p className="mt-1 text-xs text-muted">Students who completed at least one lesson, and what they did next.</p>
+            <dl className="mt-4 grid grid-cols-2 gap-px border-y border-border bg-border md:grid-cols-4">
+              <Stat label="Started" value={funnel.starters} detail="at least one lesson done" />
+              <Stat label="Finished" value={funnel.finished} detail={percentOf(funnel.finished, funnel.starters)} />
+              <Stat label="On a free trial" value={funnel.trials} detail={percentOf(funnel.trials, funnel.starters)} />
+              <Stat label="Paying" value={funnel.paying} detail={percentOf(funnel.paying, funnel.starters)} />
+            </dl>
+          </section>
+        )}
 
         <div className="mt-10 grid gap-6 xl:grid-cols-[1.35fr_0.85fr]">
           <section className="overflow-hidden rounded-lg border border-border bg-surface">

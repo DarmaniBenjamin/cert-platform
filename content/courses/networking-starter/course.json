@@ -22,6 +22,15 @@
     { "code": "3.1", "title": "Move between the Cisco IOS command modes and use the built-in help" },
     { "code": "3.2", "title": "Configure a device name, passwords and a login banner" },
     { "code": "3.3", "title": "Verify a configuration with show commands and save it" },
-    { "code": "3.4", "title": "Set up, secure and manage a new switch" }
+    { "code": "3.4", "title": "Set up, secure and manage a new switch" },
+    { "code": "4.0", "title": "Your First Router", "description": "How routers forward packets, router interfaces, and static and default routes." },
+    { "code": "4.1", "title": "Explain how a router forwards packets and read its routing table" },
+    { "code": "4.2", "title": "Configure and verify router interfaces" },
+    { "code": "4.3", "title": "Configure static and default routes" },
+    { "code": "4.4", "title": "Connect two networks with a router" },
+    { "code": "5.0", "title": "Capstone: Build the Small Office", "description": "Plan and build a small office network from factory settings, and see what the CCNA course adds." },
+    { "code": "5.1", "title": "Plan addressing for a small office and configure a router as a DHCP server" },
+    { "code": "5.2", "title": "Build, test and save a small office network from factory settings" },
+    { "code": "5.3", "title": "Explain why networks are separated with VLANs" }
   ]
 }

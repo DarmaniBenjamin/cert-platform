@@ -5,8 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Recaptcha } from "@/components/ui/recaptcha";
 
-/** captcha: the reCAPTCHA site key when this form shows the "I'm not a robot" box. */
-export function AuthForm({ mode, captcha = null }: { mode: "login" | "register"; captcha?: string | null }) {
+/**
+ * captcha: the reCAPTCHA site key when this form shows the "I'm not a robot" box.
+ * next: where to go once signed in (already checked to be a path on this site); the dashboard otherwise.
+ */
+export function AuthForm({ mode, captcha = null, next = null }: { mode: "login" | "register"; captcha?: string | null; next?: string | null }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,7 +42,7 @@ export function AuthForm({ mode, captcha = null }: { mode: "login" | "register";
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Something went wrong.");
-      router.replace("/dashboard");
+      router.replace(next ?? "/dashboard");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to continue.");
@@ -89,7 +92,7 @@ export function AuthForm({ mode, captcha = null }: { mode: "login" | "register";
       )}
       <p className="text-center text-sm text-muted">
         {register ? "Already registered? " : "New to PassPath? "}
-        <Link className="text-emerald-500 underline" href={register ? "/login" : "/register"}>
+        <Link className="text-emerald-500 underline" href={`${register ? "/login" : "/register"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}>
           {register ? "Log in" : "Create an account"}
         </Link>
       </p>

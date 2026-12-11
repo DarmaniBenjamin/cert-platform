@@ -30,6 +30,7 @@ model Course {
   objectives  CertificationObjective[]
   enrollments Enrollment[]
   learningProgress StudentCourseProgress[]
+  certificates Certificate[]
 }
 
 model Module {
@@ -201,7 +202,25 @@ model Student {
   reviewStats  ReviewStat[]
   subscription Subscription?
   payments     Payment[]
+  certificates Certificate[]
 
+}
+
+/// A certificate of completion, issued once a student has finished every lesson and passed every
+/// module quiz of a course. The id is the code printed on it (PP-XXXX-XXXX), and anyone with the
+/// link /certificates/<id> can check it is real.
+model Certificate {
+  id        String   @id
+  studentId String
+  courseId  String
+  /// The student's name as printed on the certificate when it was issued.
+  name      String
+  issuedAt  DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
 }
 
 model StudentSession {

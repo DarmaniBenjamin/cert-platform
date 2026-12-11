@@ -124,7 +124,7 @@ export default async function LearnPage({
             ),
           };
         })}
-      lock={access.level === "full" || (course.isFree && access.signedIn) ? null : course.isFree ? { ...lock, freeCourse: true } : lock}
+      lock={access.level === "full" || (course.isFree && access.signedIn) ? null : { ...lock, freeCourse: course.isFree, next: `/courses/${slug}/learn` }}
       studentSignedIn={!!student}
       initialCompletedLessonIds={initialCompletedLessonIds}
       initialLastLessonId={initialLastLessonId}
