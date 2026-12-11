@@ -47,7 +47,7 @@ export async function reviewPool(studentId: string, access: Access): Promise<Poo
     },
     select: { ...gradableSelect, lesson: { select: { title: true } } },
   });
-  return rows.map((row) => ({ ...toGradable(row), lessonTitle: row.lesson?.title ?? "" })).filter(isUsable);
+  return rows.map((row) => ({ ...toGradable(row), lessonTitle: row.lesson?.title ?? "" })).filter((q) => q.kind === "single" && isUsable(q));
 }
 
 /** The questions of a review that already exists (it keeps its questions even if the student switches course). */
@@ -57,7 +57,7 @@ export async function reviewQuestions(questionIds: string): Promise<PoolQuestion
     where: { id: { in: ids }, lesson: { isPublished: true } },
     select: { ...gradableSelect, lesson: { select: { title: true } } },
   });
-  return rows.map((row) => ({ ...toGradable(row), lessonTitle: row.lesson?.title ?? "" })).filter(isUsable);
+  return rows.map((row) => ({ ...toGradable(row), lessonTitle: row.lesson?.title ?? "" })).filter((q) => q.kind === "single" && isUsable(q));
 }
 
 /**

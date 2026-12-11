@@ -155,6 +155,92 @@ function borrowBits(): Question {
   };
 }
 
+/** The Nth subnet when a network is split into equal subnets: the exam's "which is the 5th subnet?" */
+function nthSubnet(): Question {
+  const base = pick([16, 24]);
+  const prefix = base === 16 ? rand(18, 24) : rand(26, 29);
+  const network = base === 16 ? toInt(`172.${rand(16, 31)}.0.0`) : toInt(`192.168.${rand(0, 255)}.0`);
+  const size = 2 ** (32 - prefix);
+  const count = 2 ** (prefix - base);
+  const n = rand(2, Math.min(count, 12));
+  const start = network + (n - 1) * size;
+  const { octet, block } = interesting(prefix);
+  return {
+    topic: "subnetting",
+    title: "Find the Nth subnet",
+    prompt: `${toIp(network)}/${base} is split into /${prefix} subnets. Counting the first subnet as number 1, what is subnet number ${n}?`,
+    fields: [
+      { label: "Network address", kind: "ipv4", answer: toIp(start) },
+      { label: "Broadcast address", kind: "ipv4", answer: toIp(start + size - 1) },
+    ],
+    explanation: [
+      `/${prefix} gives a block size of ${block} in octet ${octet}, so the subnets go up in steps of ${block}.`,
+      `Subnet 1 starts at ${toIp(network)}; subnet ${n} starts ${n - 1} × ${block} = ${(n - 1) * block} further on: ${toIp(start)}.`,
+      `Its broadcast is one less than the next subnet: ${toIp(start + size - 1)}.`,
+    ],
+  };
+}
+
+/** The smallest summary route that covers a run of consecutive networks. */
+function summaryRoute(): Question {
+  const small = pick([24, 24, 26]);
+  // /26s are summarized inside one /24, so at most four of them.
+  const count = small === 26 ? pick([2, 4]) : pick([2, 4, 8]);
+  const smallSize = 2 ** (32 - small);
+  const prefix = small - Math.log2(count);
+  const block = 2 ** (32 - prefix);
+  const base = small === 24 ? toInt(`10.${rand(0, 255)}.0.0`) + rand(0, 256 / count - 1) * block : toInt(`172.${rand(16, 31)}.${rand(0, 255)}.0`) + rand(0, 4 / count - 1) * block;
+  const networks = Array.from({ length: count }, (_, index) => `${toIp(base + index * smallSize)}/${small}`);
+  return {
+    topic: "subnetting",
+    title: "Summarize routes",
+    prompt: `Which single summary route exactly covers ${networks.join(", ")}?`,
+    fields: [
+      { label: "Summary network", kind: "ipv4", answer: toIp(base) },
+      { label: "Prefix length", kind: "prefix", answer: String(prefix), placeholder: "/22" },
+    ],
+    explanation: [
+      `${count} networks of /${small} make a block ${Math.log2(count)} bit${count === 2 ? "" : "s"} shorter: /${small} − ${Math.log2(count)} = /${prefix}.`,
+      `The first network, ${toIp(base)}, is a multiple of the /${prefix} block size, so it is the summary's network address.`,
+      `${toIp(base)}/${prefix} runs to ${toIp(base + block - 1)}, exactly covering ${count === 2 ? "both networks" : `all ${count} networks`}.`,
+    ],
+  };
+}
+
+/** VLSM: fit three LANs into one /24, largest first, each in the smallest subnet that fits. */
+function vlsm(): Question {
+  const prefixes = [rand(25, 26), rand(26, 27), rand(27, 30)].sort((a, b) => a - b);
+  const names = ["Sales", "Office", "Servers", "Lab", "Guests", "Voice"].sort(() => Math.random() - 0.5).slice(0, 3);
+  // Host counts that need exactly these prefixes, largest LAN first.
+  const hosts = prefixes
+    .map((prefix) => {
+      const most = 2 ** (32 - prefix) - 2;
+      const least = prefix === 30 ? 2 : 2 ** (31 - prefix) - 1;
+      return rand(least, most);
+    })
+    .sort((a, b) => b - a);
+  const base = toInt(`192.168.${rand(0, 255)}.0`);
+  let next = base;
+  const plan = prefixes.map((prefix) => {
+    const network = next;
+    next += 2 ** (32 - prefix);
+    return { network, prefix };
+  });
+  return {
+    topic: "subnetting",
+    title: "VLSM",
+    prompt: `Using ${toIp(base)}/24, give each LAN the smallest subnet that fits, assigning the largest LAN first from the start of the block: ${names[0]} needs ${hosts[0]} hosts, ${names[1]} ${hosts[1]} hosts and ${names[2]} ${hosts[2]} hosts.`,
+    fields: plan.flatMap(({ network, prefix }, index) => [
+      { label: `${names[index]} network address`, kind: "ipv4" as const, answer: toIp(network) },
+      { label: `${names[index]} prefix length`, kind: "prefix" as const, answer: String(prefix), placeholder: "/26" },
+    ]),
+    explanation: plan.map(
+      ({ network, prefix }, index) =>
+        `${names[index]}: ${hosts[index]} hosts need ${32 - prefix} host bits (2^${32 - prefix} − 2 = ${2 ** (32 - prefix) - 2}), so /${prefix}, starting at ${toIp(network)}${index < 2 ? `; the next free address is ${toIp(network + 2 ** (32 - prefix))}` : ""}.`
+    ),
+  };
+}
+
 /* ---------- IPv6 ---------- */
 
 export function expand6(address: string): string[] | null {
@@ -306,7 +392,7 @@ function typeQ(): Question {
 }
 
 const GENERATORS = {
-  subnetting: [subnetFacts, subnetFacts, maskConversion, hostsNeeded, sameSubnet, borrowBits],
+  subnetting: [subnetFacts, subnetFacts, maskConversion, hostsNeeded, sameSubnet, borrowBits, nthSubnet, summaryRoute, vlsm],
   ipv6: [slaac, slaac, linkLocal, compressQ, expandQ, typeQ],
 };
 
@@ -346,6 +432,9 @@ export const DRILL_KINDS = {
   "hosts-needed": hostsNeeded,
   "same-subnet": sameSubnet,
   "borrow-bits": borrowBits,
+  "nth-subnet": nthSubnet,
+  summary: summaryRoute,
+  vlsm,
   eui64: slaac,
   "link-local": linkLocal,
   compress: compressQ,
@@ -357,7 +446,7 @@ export type DrillKind = keyof typeof DRILL_KINDS;
 
 /** Groups usable in "[drill ...]" as shorthand for several kinds. */
 const DRILL_GROUPS: Record<string, DrillKind[]> = {
-  subnetting: ["subnet-facts", "subnet-facts", "mask", "hosts-needed", "same-subnet", "borrow-bits"],
+  subnetting: ["subnet-facts", "subnet-facts", "mask", "hosts-needed", "same-subnet", "borrow-bits", "nth-subnet", "summary", "vlsm"],
   ipv6: ["eui64", "eui64", "link-local", "compress", "expand", "ipv6-type"],
 };
 

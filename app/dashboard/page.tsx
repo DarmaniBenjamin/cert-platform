@@ -190,7 +190,10 @@ export default async function DashboardPage() {
         <aside>
           <div className="flex items-end justify-between gap-4">
             <h2 className="text-2xl">Recent exams</h2>
-            <Link href="/dashboard/exams" className="text-link text-sm">All exams</Link>
+            <span className="flex gap-4">
+              <Link href="/dashboard/readiness" className="text-link text-sm">Readiness</Link>
+              <Link href="/dashboard/exams" className="text-link text-sm">All exams</Link>
+            </span>
           </div>
           {attempts.length ? (
             <ul className="mt-5 border-t border-foreground/80">

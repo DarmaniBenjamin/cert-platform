@@ -10,7 +10,7 @@ const KEY = "certpath-drill-best";
 const MASTERY = 20;
 
 const MODES: { id: DrillMode; label: string; blurb: string }[] = [
-  { id: "subnetting", label: "IPv4 subnetting", blurb: "Network, broadcast, host ranges, masks, wildcards, sizing" },
+  { id: "subnetting", label: "IPv4 subnetting", blurb: "Subnet facts, masks, wildcards, sizing, Nth subnet, summaries and VLSM" },
   { id: "ipv6", label: "IPv6 & EUI-64", blurb: "SLAAC, link-local, compress, expand, address types" },
   { id: "mixed", label: "Mixed exam mode", blurb: "Everything, shuffled like the real exam" },
 ];
@@ -52,6 +52,9 @@ export function DrillTrainer() {
   const [results, setResults] = useState<boolean[]>([]);
   const [score, setScore] = useState({ correct: 0, total: 0, streak: 0 });
   const firstInput = useRef<HTMLInputElement>(null);
+  // Exam pace: seconds per answer this session.
+  const startedAt = useRef(0);
+  const [times, setTimes] = useState<number[]>([]);
 
   let best: Record<string, number> = {};
   try {
@@ -66,12 +69,17 @@ export function DrillTrainer() {
     setAnswers(next.fields.map(() => ""));
     setResults([]);
     setStatus("answering");
-    requestAnimationFrame(() => firstInput.current?.focus());
+    // Timed from when the question is on screen.
+    requestAnimationFrame(() => {
+      startedAt.current = Date.now();
+      firstInput.current?.focus();
+    });
   }
 
   function changeMode(next: DrillMode) {
     setMode(next);
     setScore({ correct: 0, total: 0, streak: 0 });
+    setTimes([]);
     load(next);
   }
 
@@ -81,12 +89,14 @@ export function DrillTrainer() {
     const ok = marks.every(Boolean);
     setResults(marks);
     setStatus(ok ? "correct" : "wrong");
+    setTimes((previous) => [...previous, Math.max(1, Math.round((Date.now() - startedAt.current) / 1000))]);
     const streak = ok ? score.streak + 1 : 0;
     setScore({ correct: score.correct + (ok ? 1 : 0), total: score.total + 1, streak });
     if (ok) saveBest(mode, streak);
   }
 
   const mastered = (best[mode] ?? 0) >= MASTERY;
+  const average = times.length ? Math.round(times.reduce((sum, value) => sum + value, 0) / times.length) : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[16.6667rem_minmax(0,1fr)]">
@@ -112,7 +122,7 @@ export function DrillTrainer() {
         ))}
         <p className="px-1 text-xs leading-5 text-muted">
           Get {MASTERY} right in a row to master a drill. A wrong answer resets the streak, so you only master it once you
-          are consistently perfect.
+          are consistently perfect. Watch your average time too: on the exam, aim for under a minute per subnetting question.
         </p>
       </aside>
 
@@ -142,6 +152,11 @@ export function DrillTrainer() {
                 <span>
                   Score <strong className="text-foreground">{score.correct}/{score.total}</strong>
                 </span>
+                {average !== null && (
+                  <span title="Average time per question this session">
+                    Avg <strong className="text-foreground">{average}s</strong>
+                  </span>
+                )}
                 <span>
                   Streak <strong className="text-foreground">{score.streak}</strong>
                   {!mastered && <span> / {MASTERY}</span>}
@@ -212,7 +227,10 @@ export function DrillTrainer() {
                     status === "correct" ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-400/40 bg-red-500/5"
                   }`}
                 >
-                  <p className="text-sm font-semibold">{status === "correct" ? "✓ Correct" : "✗ Not quite — here is the working"}</p>
+                  <p className="text-sm font-semibold">
+                    {status === "correct" ? "✓ Correct" : "✗ Not quite — here is the working"}
+                    <span className="ml-2 font-mono text-xs font-normal text-muted">{times[times.length - 1]}s</span>
+                  </p>
                   <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
                     {question.explanation.map((line) => (
                       <li key={line}>{line}</li>

@@ -27,8 +27,9 @@ type LessonRow = {
   id: string; moduleId: string; title: string; content: string; description: string | null; position: number; isPublished: boolean;
   contentFormat: string | null; labId: string | null; labObjectives: string | null; labTasks: string | null;
 };
-type QuestionRow = { id: string; text: string; explanation: string; topic: string; difficulty: string; lessonId: string | null };
-type OptionRow = { id: string; questionId: string; text: string; isCorrect: boolean };
+/** kind, position and match are missing in files from before the extra question formats. */
+type QuestionRow = { id: string; text: string; explanation: string; topic: string; difficulty: string; lessonId: string | null; kind?: string };
+type OptionRow = { id: string; questionId: string; text: string; isCorrect: boolean; position?: number; match?: string | null };
 type AssessmentRow = {
   id: string; title: string; description: string | null; type: string; passingScore: number; questionCount: number;
   shuffleQuestions: boolean; shuffleAnswers: boolean; isPublished: boolean; moduleId: string | null; lessonId: string | null;
@@ -97,8 +98,10 @@ export async function exportCourse(courseId: string): Promise<CourseBundle | nul
       id, moduleId, title, content, description, position, isPublished, contentFormat, labId, labObjectives, labTasks,
     })),
     lessonObjectives: lessonObjectives.map(({ lessonId, objectiveId }) => ({ lessonId, objectiveId })),
-    questions: questions.map(({ id, text, explanation, topic, difficulty, lessonId }) => ({ id, text, explanation, topic, difficulty, lessonId })),
-    options: questions.flatMap((question) => question.options.map(({ id, questionId, text, isCorrect }) => ({ id, questionId, text, isCorrect }))),
+    questions: questions.map(({ id, text, explanation, topic, difficulty, lessonId, kind }) => ({ id, text, explanation, topic, difficulty, lessonId, kind })),
+    options: questions.flatMap((question) =>
+      question.options.map(({ id, questionId, text, isCorrect, position, match }) => ({ id, questionId, text, isCorrect, position, match }))
+    ),
     questionObjectives: questions.flatMap((question) => question.objectives.map(({ questionId, objectiveId }) => ({ questionId, objectiveId }))),
     assessments: assessments.map(({ id, title, description, type, passingScore, questionCount, shuffleQuestions, shuffleAnswers, isPublished, moduleId, lessonId, timeLimitMinutes, domainWeights }) => ({
       id, title, description, type, passingScore, questionCount, shuffleQuestions, shuffleAnswers, isPublished, moduleId, lessonId, timeLimitMinutes, domainWeights,
@@ -157,8 +160,13 @@ export function readBundle(data: unknown): { bundle: CourseBundle } | { problems
       problems
     ),
     lessonObjectives: list<{ lessonId: string; objectiveId: string }>(data, "lessonObjectives", (r) => id(r.lessonId) && id(r.objectiveId), problems),
-    questions: list<QuestionRow>(data, "questions", (r) => id(r.id) && str(r.text, 10000) && str(r.explanation, 20000) && str(r.topic, 300) && str(r.difficulty, 40) && optId(r.lessonId), problems),
-    options: list<OptionRow>(data, "options", (r) => id(r.id) && id(r.questionId) && str(r.text, 5000) && bool(r.isCorrect), problems),
+    questions: list<QuestionRow>(data, "questions", (r) => id(r.id) && str(r.text, 10000) && str(r.explanation, 20000) && str(r.topic, 300) && str(r.difficulty, 40) && optId(r.lessonId) && (r.kind === undefined || ["single", "multi", "order", "match"].includes(r.kind as string)), problems),
+    options: list<OptionRow>(
+      data,
+      "options",
+      (r) => id(r.id) && id(r.questionId) && str(r.text, 5000) && bool(r.isCorrect) && (r.position === undefined || int(r.position)) && (r.match === undefined || optStr(r.match, 5000)),
+      problems
+    ),
     questionObjectives: list<{ questionId: string; objectiveId: string }>(data, "questionObjectives", (r) => id(r.questionId) && id(r.objectiveId), problems),
     assessments: list<AssessmentRow>(
       data,
@@ -205,8 +213,8 @@ export function readBundle(data: unknown): { bundle: CourseBundle } | { problems
         pick(r, ["id", "moduleId", "title", "content", "description", "position", "isPublished", "contentFormat", "labId", "labObjectives", "labTasks"])
       ),
       lessonObjectives: bundle.lessonObjectives.map((r) => pick(r, ["lessonId", "objectiveId"])),
-      questions: bundle.questions.map((r) => pick(r, ["id", "text", "explanation", "topic", "difficulty", "lessonId"])),
-      options: bundle.options.map((r) => pick(r, ["id", "questionId", "text", "isCorrect"])),
+      questions: bundle.questions.map((r) => pick(r, ["id", "text", "explanation", "topic", "difficulty", "lessonId", "kind"])),
+      options: bundle.options.map((r) => pick(r, ["id", "questionId", "text", "isCorrect", "position", "match"])),
       questionObjectives: bundle.questionObjectives.map((r) => pick(r, ["questionId", "objectiveId"])),
       assessments: bundle.assessments.map((r) =>
         pick(r, ["id", "title", "description", "type", "passingScore", "questionCount", "shuffleQuestions", "shuffleAnswers", "isPublished", "moduleId", "lessonId", "timeLimitMinutes", "domainWeights"])
@@ -272,10 +280,13 @@ export async function importBundle(bundle: CourseBundle, admin: AdminUser) {
       for (const { id, ...row } of b.lessons) {
         await tx.lesson.upsert({ where: { id }, create: { id, ...row }, update: row });
       }
-      for (const { id, ...row } of b.questions) {
+      for (const { id, kind, ...rest } of b.questions) {
+        // Files from before the extra formats have no kind: those questions are single-answer.
+        const row = { ...rest, kind: kind ?? "single" };
         await tx.question.upsert({ where: { id }, create: { id, courseId, ...row }, update: row });
       }
-      for (const { id, ...row } of b.options) {
+      for (const { id, position, ...rest } of b.options) {
+        const row = { ...rest, position: position ?? 0 };
         await tx.answerOption.upsert({ where: { id }, create: { id, ...row }, update: row });
       }
       for (const { id, ...row } of b.assessments) {

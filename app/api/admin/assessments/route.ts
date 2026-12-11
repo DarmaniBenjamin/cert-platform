@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { adminGuard } from "@/lib/admin-auth";
+import { isUsable } from "@/lib/assessments/exam";
 
 export async function POST(request: Request) {
   const denied = await adminGuard();
@@ -187,19 +188,15 @@ export async function POST(request: Request) {
         select: {
           id: true,
           text: true,
+          kind: true,
           options: {
-            select: { isCorrect: true },
+            select: { isCorrect: true, position: true, match: true },
           },
         },
       });
 
-      const invalidQuestion = questionQuality.find((question) => {
-        const correctCount = question.options.filter(
-          (option) => option.isCorrect
-        ).length;
-
-        return question.options.length < 2 || correctCount !== 1;
-      });
+      // Each format has its own rules (lib/assessments/exam.ts: isUsable).
+      const invalidQuestion = questionQuality.find((question) => !isUsable(question));
 
       if (invalidQuestion) {
         return NextResponse.json(

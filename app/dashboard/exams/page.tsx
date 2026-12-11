@@ -38,6 +38,9 @@ export default async function StudentExamsPage({ searchParams }: { searchParams:
         <p className="mt-3 max-w-2xl text-[0.9375rem] leading-7 text-muted">
           Mock exams are timed and weighted like the real exam; module quizzes are short and untimed. The daily review on your overview covers what you&apos;ve already finished.
         </p>
+        <Link href="/dashboard/readiness" className="mt-4 inline-block text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+          Am I ready for the exam? See your readiness →
+        </Link>
       </header>
 
       {active ? <ExamHub course={active} studentId={student.id} access={access} /> : <p className="text-sm text-muted">You&apos;re not enrolled in a course yet.</p>}

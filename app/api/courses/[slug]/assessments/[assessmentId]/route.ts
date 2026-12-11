@@ -8,10 +8,11 @@ import {
   gradableSelect,
   isUsable,
   parseWeights,
+  presentQuestion,
   safeJson,
   shuffle,
-  stableOrder,
   toGradable,
+  validAnswer,
   type GradableQuestion,
 } from "@/lib/assessments/exam";
 import { cleanLabState, drawLabs, examLabPool, gradeLabs, presentLab, type LabResult } from "@/lib/assessments/exam-labs";
@@ -51,14 +52,11 @@ async function getAssessment(slug: string, assessmentId: string) {
 }
 type LoadedAssessment = NonNullable<Awaited<ReturnType<typeof getAssessment>>>;
 
-const pool = (assessment: LoadedAssessment) => assessment.questions.map((item) => toGradable(item.question)).filter(isUsable);
 const isExam = (assessment: LoadedAssessment) => assessment.type === "MOCK";
-
-/** The question as the student sees it: no answers marked. */
-function present(question: GradableQuestion, seed: string, shuffleAnswers: boolean) {
-  const options = question.options.map(({ id, text }) => ({ id, text }));
-  return { id: question.id, text: question.text, domain: question.domain, options: shuffleAnswers ? stableOrder(options, `${seed}:${question.id}`, (o) => o.id) : options };
-}
+/** Mock exams use every question format; module quizzes ask single-answer questions only. */
+const pool = (assessment: LoadedAssessment) =>
+  assessment.questions.map((item) => toGradable(item.question)).filter((q) => isUsable(q) && (isExam(assessment) || q.kind === "single"));
+const present = presentQuestion;
 
 async function domainTitles(courseId: string) {
   const domains = await prisma.certificationObjective.findMany({
@@ -114,14 +112,15 @@ function sessionView(session: Session, questions: GradableQuestion[], shuffleAns
   };
 }
 
-/** Keeps only answers for questions in the sitting, with options that belong to them. */
-function cleanAnswers(raw: unknown, questions: GradableQuestion[], ids: string[]) {
+/** Keeps only answers for questions in the sitting, made of that question's own options. */
+function cleanAnswers(raw: unknown, questions: GradableQuestion[], ids: string[], seed: string) {
   const answers: Record<string, string> = {};
   if (!raw || typeof raw !== "object") return answers;
   const byId = new Map(questions.map((q) => [q.id, q]));
   for (const id of ids) {
-    const optionId = (raw as Record<string, unknown>)[id];
-    if (typeof optionId === "string" && byId.get(id)?.options.some((o) => o.id === optionId)) answers[id] = optionId;
+    const answer = (raw as Record<string, unknown>)[id];
+    const question = byId.get(id);
+    if (typeof answer === "string" && answer.length <= 4000 && question && answer && validAnswer(question, answer, seed)) answers[id] = answer;
   }
   return answers;
 }
@@ -160,7 +159,7 @@ async function finishSession(
   const byId = new Map(questions.map((q) => [q.id, q]));
   const sitting = safeJson<string[]>(session.questionIds, []).map((id) => byId.get(id)).filter((q): q is GradableQuestion => !!q);
   const labIds = safeJson<string[]>(session.labIds, []);
-  const graded = combine(grade(sitting, answers), gradeLabs(labIds, labState));
+  const graded = combine(grade(sitting, answers, session.id), gradeLabs(labIds, labState));
   const passed = graded.score >= assessment.passingScore;
   const attempt = await prisma.$transaction(async (tx) => {
     // Only one request can close a sitting.
@@ -323,7 +322,7 @@ async function examAction(body: Record<string, unknown>, studentId: string | nul
   const ids = safeJson<string[]>(session.questionIds, []);
   const late = session.expiresAt ? Date.now() > session.expiresAt.getTime() + GRACE_MS : false;
   // After the deadline only what was saved in time counts.
-  const answers = late ? safeJson<Record<string, string>>(session.answers, {}) : cleanAnswers(body.answers, questions, ids);
+  const answers = late ? safeJson<Record<string, string>>(session.answers, {}) : cleanAnswers(body.answers, questions, ids, session.id);
   const flagged = Array.isArray(body.flagged) ? (body.flagged as unknown[]).filter((id): id is string => typeof id === "string" && ids.includes(id)) : [];
   // Lab work: only for this sitting's labs; after the deadline only what was saved in time counts.
   const labIds = safeJson<string[]>(session.labIds, []);

@@ -24,6 +24,10 @@ type AnswerOption = {
   id: string;
   text: string;
   isCorrect: boolean;
+  /** Order questions: the item's place in the right order. */
+  position?: number;
+  /** Match questions: the item's partner. */
+  match?: string | null;
 };
 
 type QuestionItem = {
@@ -32,6 +36,8 @@ type QuestionItem = {
   explanation: string;
   topic: string;
   difficulty: string;
+  /** single, multi ("choose two"), order or match: see lib/assessments/kinds.ts. */
+  kind?: string;
   course: { name: string };
   lesson: { title: string; moduleId?: string } | null;
   options: AnswerOption[];
@@ -450,16 +456,22 @@ export function QuestionManager({
                   </button>
                   {isOpen && (
                     <div className="mb-4 ml-6 space-y-3">
+                      {question.kind && question.kind !== "single" && (
+                        <p className="text-xs text-muted">
+                          {question.kind === "multi" ? "Choose-several question" : question.kind === "order" ? "Put-in-order question: shown in the right order" : "Match question: each item and its partner"}
+                          {" · used in practice exams, edited in the course's content files"}
+                        </p>
+                      )}
                       <div className="grid gap-2 sm:grid-cols-2">
-                        {question.options.map((option, index) => (
+                        {(question.kind === "order" ? [...question.options].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) : question.options).map((option, index) => (
                           <div
                             key={option.id}
                             className={`rounded border px-3 py-2 text-sm ${
-                              option.isCorrect ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" : "border-border text-muted"
+                              option.isCorrect || question.kind === "order" || question.kind === "match" ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" : "border-border text-muted"
                             }`}
                           >
-                            {String.fromCharCode(65 + index)}. {option.text}
-                            {option.isCorrect && " ✓"}
+                            {question.kind === "order" ? index + 1 : String.fromCharCode(65 + index)}. {option.text}
+                            {question.kind === "match" && option.match ? ` → ${option.match}` : option.isCorrect && " ✓"}
                           </div>
                         ))}
                       </div>

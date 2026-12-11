@@ -17,7 +17,7 @@ const items: { href: string; label: string; match: (pathname: string) => boolean
   { href: "/dashboard", label: "Overview", match: (path) => path === "/dashboard" },
   { href: "/dashboard/courses", label: "Courses", match: (path) => under(path, "/dashboard/courses") || (under(path, "/courses") && !path.includes("/assessments")) },
   { href: "/dashboard/labs", label: "Labs", match: (path) => under(path, "/dashboard/labs") || under(path, "/labs") || under(path, "/drills") },
-  { href: "/dashboard/exams", label: "Exams", match: (path) => under(path, "/dashboard/exams") || path.includes("/assessments") },
+  { href: "/dashboard/exams", label: "Exams", match: (path) => under(path, "/dashboard/exams") || under(path, "/dashboard/readiness") || path.includes("/assessments") },
   { href: "/dashboard/billing", label: "Billing", match: (path) => under(path, "/dashboard/billing") },
   { href: "/dashboard/account", label: "Account", match: (path) => under(path, "/dashboard/account") },
   { href: "/contact", label: "Help & contact", match: (path) => path === "/contact" },

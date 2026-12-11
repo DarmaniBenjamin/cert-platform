@@ -4,6 +4,7 @@ import path from "node:path";
 import { findLab } from "@/lib/netsim/labs";
 import { findExamLab } from "@/lib/netsim/exam-labs";
 import { lintLesson } from "@/lib/lessons/validate";
+import { isQuestionKind, type QuestionKind } from "@/lib/assessments/kinds";
 
 /**
  * Course packages live in the repository under content/courses/<slug>/:
@@ -50,7 +51,10 @@ export type PackageQuestion = {
   difficulty: string;
   lessonKey: string | null;
   objectives: string[];
-  options: { text: string; correct: boolean }[];
+  /** single, multi, order or match (lib/assessments/kinds.ts). */
+  kind: QuestionKind;
+  /** order: position is the item's place. match: match is its partner. */
+  options: { text: string; correct: boolean; position?: number; match?: string }[];
 };
 
 export type PackageModule = { key: string; dir: string; title: string; description: string | null; lessons: PackageLesson[]; questions: PackageQuestion[] };
@@ -244,12 +248,36 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
       if (!/^[a-z][a-z0-9-]{0,59}$/.test(id)) problem(questionFile, `${where}: "id" is required (lowercase letters, numbers, hyphens).`);
       else if (questionIds.has(id)) problem(questionFile, `${where}: id "${id}" is used twice.`);
       questionIds.add(id);
-      const options = (Array.isArray(raw.options) ? raw.options : []).map((option) => ({
-        text: text((option as Record<string, unknown>).text, 500),
-        correct: (option as Record<string, unknown>).correct === true,
-      }));
-      if (options.length < 2 || options.some((option) => !option.text)) problem(questionFile, `${where} (${id}): needs at least two options, each with text.`);
-      if (options.filter((option) => option.correct).length !== 1) problem(questionFile, `${where} (${id}): needs exactly one correct option.`);
+      // Formats: "options" with one correct (single) or several ("kind": "multi"); "items" in the
+      // right order ("kind": "order"); "pairs" of [item, partner] ("kind": "match").
+      const kind: QuestionKind = raw.kind === undefined ? "single" : isQuestionKind(raw.kind) ? raw.kind : "single";
+      if (raw.kind !== undefined && !isQuestionKind(raw.kind)) problem(questionFile, `${where} (${id}): "kind" must be single, multi, order or match.`);
+      let options: PackageQuestion["options"] = [];
+      if (kind === "order") {
+        options = (Array.isArray(raw.items) ? raw.items : []).map((item, position) => ({ text: text(item, 500), correct: false, position }));
+        if (options.length < 3 || options.some((option) => !option.text)) problem(questionFile, `${where} (${id}): an order question needs "items": at least three, in the right order.`);
+        if (new Set(options.map((option) => option.text)).size !== options.length) problem(questionFile, `${where} (${id}): each item must be different.`);
+      } else if (kind === "match") {
+        options = (Array.isArray(raw.pairs) ? raw.pairs : []).map((pair) => {
+          const [item, partner] = Array.isArray(pair) ? pair : [];
+          return { text: text(item, 300), correct: false, match: text(partner, 300) };
+        });
+        if (options.length < 2 || options.some((option) => !option.text || !option.match)) problem(questionFile, `${where} (${id}): a match question needs "pairs": at least two [item, partner] pairs.`);
+        if (new Set(options.map((option) => option.text)).size !== options.length || new Set(options.map((option) => option.match)).size !== options.length) {
+          problem(questionFile, `${where} (${id}): each item and each partner must be different.`);
+        }
+      } else {
+        options = (Array.isArray(raw.options) ? raw.options : []).map((option) => ({
+          text: text((option as Record<string, unknown>).text, 500),
+          correct: (option as Record<string, unknown>).correct === true,
+        }));
+        const correct = options.filter((option) => option.correct).length;
+        if (options.length < 2 || options.some((option) => !option.text)) problem(questionFile, `${where} (${id}): needs at least two options, each with text.`);
+        if (kind === "single" && correct !== 1) problem(questionFile, `${where} (${id}): needs exactly one correct option.`);
+        if (kind === "multi" && (options.length < 3 || correct < 2 || correct === options.length)) {
+          problem(questionFile, `${where} (${id}): a multi question needs at least three options, two or more correct, and at least one wrong.`);
+        }
+      }
       const question: PackageQuestion = {
         id,
         file: path.relative(CONTENT_ROOT, questionFile),
@@ -259,6 +287,7 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
         difficulty: text(raw.difficulty, 40) || "Beginner",
         lessonKey: text(raw.lesson, 40) || null,
         objectives: list(Array.isArray(raw.objectives) ? (raw.objectives as string[]) : []),
+        kind,
         options,
       };
       if (!question.text) problem(questionFile, `${where} (${id}): "question" is required.`);

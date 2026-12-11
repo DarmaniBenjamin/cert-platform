@@ -84,6 +84,9 @@ model Question {
   explanation String
   topic       String
   difficulty  String   @default("Beginner")
+  /// single (one answer), multi ("choose two"), order (put in order) or match (pair items):
+  /// see lib/assessments/kinds.ts. Only practice exams ask the last three.
+  kind        String   @default("single")
   courseId    String
   lessonId    String?
   createdAt   DateTime @default(now())
@@ -101,6 +104,10 @@ model AnswerOption {
   id         String  @id @default(cuid())
   text       String
   isCorrect  Boolean @default(false)
+  /// Order questions: the item's place in the right order (0 first).
+  position   Int     @default(0)
+  /// Match questions: the item's partner.
+  match      String?
   questionId String
 
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)

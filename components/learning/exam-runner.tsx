@@ -9,8 +9,11 @@ import type { Lab, LabSnapshot } from "@/lib/netsim/lab";
 import { readStored, writeStored } from "@/components/learning/lesson-store";
 import { saveStatusText, type SaveStatus } from "@/components/labs/lab-save";
 import { GlossaryText } from "@/components/ui/glossary-term";
+import { ExamAnswers } from "@/components/learning/exam-answers";
+import { isComplete, type PresentedQuestion } from "@/lib/assessments/kinds";
 
-type Question = { id: string; text: string; domain: string | null; options: { id: string; text: string }[] };
+/** Every format (one answer, choose several, put in order, match): see lib/assessments/kinds.ts. */
+type Question = PresentedQuestion;
 
 type Meta = {
   id: string;
@@ -200,7 +203,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     }
     if (local && local.index >= 0 && local.index < itemTotal) setIndex(local.index);
     else if (resume) {
-      const firstOpen = data.questions.findIndex((q) => !data.answers[q.id]);
+      const firstOpen = data.questions.findIndex((q) => !isComplete(q, data.answers[q.id]));
       setIndex(firstOpen < 0 ? 0 : firstOpen);
     } else setIndex(0);
     setView("exam");
@@ -393,7 +396,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       if (event.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(event.target.tagName)) return;
       const key = event.key.toUpperCase();
       const pick = /^[1-8]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
-      if (pick >= 0 && key.length === 1 && current.options[pick]) choose(current.id, current.options[pick].id);
+      // Letter and number keys answer single-answer questions only.
+      if (pick >= 0 && key.length === 1 && current.kind === "single" && current.options[pick]) choose(current.id, current.options[pick].id);
       else if (event.key === "ArrowRight") setIndex((i) => Math.min(itemCount - 1, i + 1));
       else if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
     };
@@ -404,7 +408,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   if (loading) return <p className="py-24 text-center text-sm text-muted">Loading the exam…</p>;
   if (!meta) return <p className="py-24 text-center text-sm text-red-500">{error || "Unable to load the exam."}</p>;
 
-  const answered = questions.filter((q) => answers[q.id]).length;
+  const answered = questions.filter((q) => isComplete(q, answers[q.id])).length;
   const unanswered = questions.length - answered;
   const labsTouched = labs.filter((lab) => labWork[lab.id]).length;
   const lowTime = secondsLeft !== null && secondsLeft < 300;
@@ -657,7 +661,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     <div className="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5">
       {questions.map((q, i) => {
         const isFlagged = flagged.includes(q.id);
-        const isAnswered = !!answers[q.id];
+        const isAnswered = isComplete(q, answers[q.id]);
         return (
           <button
             key={q.id}
@@ -828,32 +832,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             </div>
             <div key={current.id} className="rise">
               <QuestionText text={current.text} className="mt-5 text-lg font-medium leading-8" />
-              <div className="mt-6 space-y-3" role="radiogroup" aria-label="Answers">
-                {current.options.map((option, i) => {
-                  const selected = answers[current.id] === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => choose(current.id, option.id)}
-                      className={`flex w-full items-start gap-4 rounded-md border p-4 text-left text-base leading-7 transition ${
-                        selected ? "border-emerald-500 bg-emerald-500/10" : "border-border bg-surface hover:border-emerald-500/50"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold ${
-                          selected ? "border-emerald-500 bg-emerald-500 text-white" : "border-border text-muted"
-                        }`}
-                      >
-                        {LETTERS[i]}
-                      </span>
-                      <span className="pt-0.5">{option.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <ExamAnswers question={current} answer={answers[current.id]} onAnswer={(value) => choose(current.id, value)} />
             </div>
             <div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-5">
               <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium disabled:opacity-40">
@@ -869,7 +848,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                 </button>
               )}
             </div>
-            <p className="mt-4 hidden text-xs text-muted sm:block">Keys: A–D or 1–4 to answer, ← → to move.</p>
+            <p className="mt-4 hidden text-xs text-muted sm:block">{current.kind === "single" ? "Keys: A–D or 1–4 to answer, ← → to move." : "Keys: ← → to move."}</p>
           </section>
           <aside className="lg:sticky lg:top-36 lg:self-start">
             <p className="text-xs font-semibold text-muted">All questions</p>

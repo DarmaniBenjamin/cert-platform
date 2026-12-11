@@ -39,8 +39,21 @@ const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(valu
 const moduleHash = (m: { title: string; description: string | null }) => hash([m.title, m.description ?? null]);
 const lessonHash = (l: { title: string; description: string | null; content: string; contentFormat: string | null; labId: string | null; labObjectives: string | null; labTasks: string | null }) =>
   hash([l.title, l.description ?? null, l.content, l.contentFormat, l.labId, l.labObjectives, l.labTasks]);
-const questionHash = (q: { text: string; explanation: string; topic: string; difficulty: string; options: { text: string; correct: boolean }[] }) =>
-  hash([q.text, q.explanation, q.topic, q.difficulty, [...q.options].sort((a, b) => a.text.localeCompare(b.text)).map((o) => [o.text, o.correct])]);
+type HashedQuestion = {
+  text: string;
+  explanation: string;
+  topic: string;
+  difficulty: string;
+  kind?: string;
+  options: { text: string; correct: boolean; position?: number; match?: string | null }[];
+};
+/** Single-answer questions hash exactly as before the other formats existed, so nothing re-imports. */
+const questionHash = (q: HashedQuestion) => {
+  const options = [...q.options].sort((a, b) => a.text.localeCompare(b.text));
+  const base = [q.text, q.explanation, q.topic, q.difficulty, options.map((o) => [o.text, o.correct])];
+  if (!q.kind || q.kind === "single") return hash(base);
+  return hash([...base, q.kind, options.map((o) => [o.position ?? 0, o.match ?? null])]);
+};
 
 function lessonData(lesson: PackageLesson) {
   return {
@@ -59,8 +72,12 @@ const questionData = (question: PackageQuestion) => ({
   explanation: question.explanation,
   topic: question.topic,
   difficulty: question.difficulty,
+  kind: question.kind,
   options: question.options,
 });
+
+const optionRows = (options: PackageQuestion["options"]) =>
+  options.map((o) => ({ text: o.text, isCorrect: o.correct, position: o.position ?? 0, match: o.match ?? null }));
 
 /** Work out (and, with apply, perform) what an import would do. */
 export type ImportOptions = { updatePublished?: boolean };
@@ -292,12 +309,20 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
       if (record) {
         const current = await db.question.findUnique({
           where: { id: record.recordId },
-          select: { id: true, text: true, explanation: true, topic: true, difficulty: true, options: { select: { text: true, isCorrect: true } } },
+          select: {
+            id: true,
+            text: true,
+            explanation: true,
+            topic: true,
+            difficulty: true,
+            kind: true,
+            options: { select: { text: true, isCorrect: true, position: true, match: true } },
+          },
         });
         if (!current) action = "deleted";
         else {
           questionId = current.id;
-          const currentHash = questionHash({ ...current, options: current.options.map((o) => ({ text: o.text, correct: o.isCorrect })) });
+          const currentHash = questionHash({ ...current, options: current.options.map((o) => ({ text: o.text, correct: o.isCorrect, position: o.position, match: o.match })) });
           action = currentHash !== record.contentHash ? "keep-edited" : record.contentHash === fileHashQuestion ? "unchanged" : "update";
         }
       }
@@ -311,10 +336,10 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
       }
       if (!apply || !courseId) continue;
       const lessonId = question.lessonKey ? (lessonIds.get(question.lessonKey) ?? null) : null;
-      const fields = { text: data.text, explanation: data.explanation, topic: data.topic, difficulty: data.difficulty, lessonId };
+      const fields = { text: data.text, explanation: data.explanation, topic: data.topic, difficulty: data.difficulty, kind: data.kind, lessonId };
       if (action === "create") {
         const created = await db.question.create({
-          data: { ...fields, courseId, options: { create: data.options.map((o) => ({ text: o.text, isCorrect: o.correct })) } },
+          data: { ...fields, courseId, options: { create: optionRows(data.options) } },
           select: { id: true },
         });
         const links = linkObjectives(question.objectives);
@@ -328,7 +353,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
       } else if (action === "update" && questionId) {
         await db.question.update({ where: { id: questionId }, data: fields });
         await db.answerOption.deleteMany({ where: { questionId } });
-        await db.answerOption.createMany({ data: data.options.map((o) => ({ questionId: questionId!, text: o.text, isCorrect: o.correct })) });
+        await db.answerOption.createMany({ data: optionRows(data.options).map((o) => ({ ...o, questionId: questionId! })) });
         await db.questionObjective.deleteMany({ where: { questionId } });
         const links = linkObjectives(question.objectives);
         if (links.length) await db.questionObjective.createMany({ data: links.map((objectiveId) => ({ questionId: questionId!, objectiveId })) });
