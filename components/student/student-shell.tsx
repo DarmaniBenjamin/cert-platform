@@ -9,6 +9,8 @@ import type { BillingNotice } from "@/lib/billing/access";
 import { NavMenu } from "@/components/ui/nav-menu";
 import { ProfileMenu } from "@/components/ui/profile-menu";
 import { WelcomeTour } from "@/components/student/welcome-tour";
+import { Backdrop } from "@/components/ui/backdrop";
+import { SiteFx } from "@/components/ui/site-fx";
 
 const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
@@ -59,14 +61,16 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground" style={{ "--shell-bar": `${headerHeight}px` } as React.CSSProperties}>
-      <header ref={header} className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+    <div className="skin min-h-screen bg-background text-foreground" style={{ "--shell-bar": `${headerHeight}px` } as React.CSSProperties}>
+      <Backdrop />
+      <SiteFx />
+      <header ref={header} className="app-bar z-40">
         <div className={`flex items-stretch justify-between gap-x-4 px-4 ${bare ? "sm:px-6 lg:px-7" : "mx-auto max-w-[83.3333rem] min-[2400px]:max-w-[120rem] sm:px-8"}`}>
           <Link href="/dashboard" aria-label="PassPath dashboard" className="inline-flex min-w-0 items-center py-3.5 text-xl sm:text-[1.4rem]">
             <Logo />
           </Link>
 
-          <nav aria-label="Student navigation" className="hidden items-stretch gap-6 text-sm lg:flex xl:gap-8">
+          <nav aria-label="Student navigation" className="hidden items-stretch gap-1 text-sm lg:flex xl:gap-2">
             {items.filter(({ href }) => href !== "/dashboard/account" && href !== "/contact").map(({ href, label, match }) => {
               const active = match(pathname);
 
@@ -76,9 +80,7 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
                   href={href}
                   data-tour={`nav-${label.toLowerCase()}`}
                   aria-current={active ? "page" : undefined}
-                  className={`-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 transition-colors ${
-                    active ? "border-emerald-500 font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
-                  }`}
+                  className={`app-link shrink-0 whitespace-nowrap ${active ? "font-medium text-foreground" : "text-muted hover:text-foreground"}`}
                 >
                   {label}
                 </Link>

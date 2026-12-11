@@ -80,7 +80,7 @@ export function AuthForm({ mode, captcha = null, next = null }: { mode: "login" 
       )}
       {captcha && <Recaptcha siteKey={captcha} onChange={setToken} resetKey={resetCaptcha} />}
       {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-      <button disabled={busy} className="w-full rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50">
+      <button disabled={busy} className="btn btn-glow w-full disabled:opacity-50">
         {busy ? "Please wait…" : register ? "Create account" : "Log in"}
       </button>
       {register && (

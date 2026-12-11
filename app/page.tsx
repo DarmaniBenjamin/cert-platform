@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/ui/count-up";
 import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
@@ -6,6 +7,9 @@ import { CourseCard } from "@/components/ui/course-card";
 import { SiteHeader } from "@/components/ui/site-header";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { Backdrop } from "@/components/ui/backdrop";
+import { NetworkCanvas } from "@/components/ui/network-canvas";
+import { LABS } from "@/lib/netsim/labs";
 
 /** How one lesson goes, start to finish. */
 const steps = [
@@ -66,13 +70,13 @@ async function PublishedCourses() {
   });
 
   if (!courses.length) {
-    return <p className="border-y border-border py-10 text-sm text-muted">The first course is still being written. Check back soon.</p>;
+    return <p className="glass rounded-2xl px-6 py-10 text-sm text-muted">The first course is still being written. Check back soon.</p>;
   }
 
   return (
-    <div className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {courses.map(({ modules, isFree, ...course }, index) => (
-        <ScrollReveal key={course.slug} delay={(index % 2) * 120}>
+        <ScrollReveal key={course.slug} delay={(index % 3) * 110} fx="blur" className="h-full">
           <CourseCard
             {...course}
             free={isFree}
@@ -92,17 +96,47 @@ async function freeCourse() {
   return prisma.course.findFirst({ where: { isPublished: true, isFree: true }, orderBy: { createdAt: "asc" }, select: { slug: true } });
 }
 
-const heroPrimary =
-  "rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.35)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.35)]";
+/** What the site holds right now, counted from the database and the lab library. */
+async function Stats() {
+  await io();
+  const [lessons, questions] = await Promise.all([
+    prisma.lesson.count({ where: { isPublished: true, module: { course: { isPublished: true } } } }),
+    prisma.question.count({ where: { course: { isPublished: true } } }),
+  ]);
+  return <StatRow items={[[lessons, "lessons"], [LABS.length, "hands-on labs"], [questions, "practice questions"]]} />;
+}
+
+function StatRow({ items }: { items: [number | null, string][] }) {
+  return (
+    <dl className="glass grid grid-cols-2 gap-y-6 rounded-2xl px-4 py-6 sm:grid-cols-4 sm:divide-x sm:divide-border sm:px-2">
+      {items.map(([count, label]) => (
+        <div key={label} className="text-center">
+          <dd className="font-mono text-3xl font-semibold tracking-tight sm:text-4xl">
+            {count === null ? "…" : <CountUp value={count} />}
+          </dd>
+          <dt className="mt-1 text-xs text-muted">{label}</dt>
+        </div>
+      ))}
+      <div className="text-center">
+        <dd className="font-mono text-3xl font-semibold tracking-tight sm:text-4xl">
+          <span className="shimmer">0</span>
+        </dd>
+        <dt className="mt-1 text-xs text-muted">routers to buy</dt>
+      </div>
+    </dl>
+  );
+}
+
+const TOPICS = ["VLANs", "Trunking", "Subnetting", "OSPF", "Spanning Tree", "EtherChannel", "IPv6", "ACLs", "NAT", "DHCP", "SSH", "HSRP", "Port security", "Wireless", "Static routes", "Syslog"];
 
 /** The intro's buttons as they were before free courses: shown while loading and when there's no free course. */
 function TrialButtons() {
   return (
-    <div className="rise rise-4 mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-      <Link href="/register" className={heroPrimary}>
-        Start with a free trial
+    <div className="rise rise-4 mt-9 flex flex-wrap items-center gap-3">
+      <Link href="/register" className="btn btn-glow">
+        Start with a free trial <span aria-hidden className="arrow">→</span>
       </Link>
-      <Link href="/courses" className="text-link text-sm font-medium">
+      <Link href="/courses" className="btn btn-glass">
         See what&apos;s in the CCNA course
       </Link>
     </div>
@@ -114,33 +148,30 @@ async function HeroButtons() {
   const free = await freeCourse();
   if (!free) return <TrialButtons />;
   return (
-    <div className="rise rise-4 mt-9 flex flex-wrap items-start gap-x-6 gap-y-4">
-      <div>
-        <Link href={`/courses/${free.slug}`} className={`${heroPrimary} inline-block`}>
-          Start free: build your first network
+    <div className="rise rise-4 mt-9">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href={`/courses/${free.slug}`} className="btn btn-glow">
+          Start free: build your first network <span aria-hidden className="arrow">→</span>
         </Link>
-        <p className="mt-2.5 font-mono text-[0.6875rem] text-muted">Free course · no card needed</p>
+        <Link href="/register" className="btn btn-glass">
+          Start the full CCNA free trial
+        </Link>
       </div>
-      <Link href="/register" className="text-link mt-3.5 text-sm font-medium">
-        Or start the full CCNA free trial
-      </Link>
+      <p className="mt-3 pl-1 font-mono text-[0.6875rem] text-muted">Free course · no card needed</p>
     </div>
   );
 }
-
-const lastCallButton =
-  "shrink-0 rounded-md bg-emerald-400 px-6 py-3.5 text-sm font-semibold text-[#062018] shadow-[3px_3px_0_0_rgba(255,255,255,0.18)] transition hover:bg-emerald-300";
 
 /** The closing call to action: the free course when there is one. */
 async function LastCallButton() {
   const free = await freeCourse();
   return free ? (
-    <Link href={`/courses/${free.slug}`} className={lastCallButton}>
-      Start the free course
+    <Link href={`/courses/${free.slug}`} className="btn btn-glow">
+      Start the free course <span aria-hidden className="arrow">→</span>
     </Link>
   ) : (
-    <Link href="/register" className={lastCallButton}>
-      Create your account
+    <Link href="/register" className="btn btn-glow">
+      Create your account <span aria-hidden className="arrow">→</span>
     </Link>
   );
 }
@@ -160,52 +191,94 @@ const SESSION: [string, string, "cmd" | "log" | "ok" | "out"][] = [
 const LINE_GAP = 0.55; // seconds between lines
 
 /**
- * A real-looking lab session, so visitors see what "hands-on" means here. It types itself out once.
+ * A real-looking lab session, so visitors see what "hands-on" means here. It types itself out once,
+ * inside a console that leans towards the pointer with a light travelling round its edge.
  * Its console text is 13px at the normal 18px page size and grows with the page on big screens, so the lines always fit the box.
  */
 function LabSnippet() {
   const tasksAt = 0.9 + SESSION.length * LINE_GAP;
   return (
-    <figure className="rise rise-3 relative min-w-0">
-      <div className="overflow-hidden rounded-lg border border-border bg-[#0b100e] text-[length:max(13px,0.7222rem)] leading-6 text-emerald-50/90 shadow-[6px_6px_0_0_rgba(16,185,129,0.25)]">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[0.6875rem] text-emerald-50/50">
-          <span>Example lab · point-to-point link</span>
-          <span>R1 console</span>
+    <figure className="rise rise-3 tilt-stage relative min-w-0">
+      <div data-tilt className="tilt relative">
+        <div className="halo">
+          <div className="overflow-hidden rounded-[1.05rem] bg-[#070c0a] text-[length:max(13px,0.7222rem)] leading-6 text-emerald-50/90">
+            <div className="flex items-center gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-[0.6875rem] text-emerald-50/50">
+              <span aria-hidden className="flex gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
+                <i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
+                <i className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
+              </span>
+              <span className="ml-2">Example lab · point-to-point link</span>
+              <span className="ml-auto">R1 console</span>
+            </div>
+            <pre className="overflow-x-auto px-4 py-3 font-mono">
+              {SESSION.map(([prompt, text, kind], index) => (
+                <span key={index} className="type-line whitespace-pre" style={{ animationDelay: `${0.9 + index * LINE_GAP}s` }}>
+                  {prompt && <span className="text-emerald-50/50">{prompt} </span>}
+                  <span className={kind === "log" ? "text-emerald-50/40" : kind === "ok" ? "text-emerald-300" : ""}>{text}</span>
+                </span>
+              ))}
+              <span className="type-line caret text-emerald-50/50" style={{ animationDelay: `${tasksAt}s` }}>
+                R1#
+              </span>
+            </pre>
+            <div className="space-y-1 border-t border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-[0.75rem]">
+              <p className="pop-in text-emerald-300" style={{ animationDelay: `${0.9 + 4 * LINE_GAP}s` }}>✓ Task 1 · G0/0 addressed and up</p>
+              <p className="pop-in text-emerald-300" style={{ animationDelay: `${tasksAt}s` }}>✓ Task 2 · R1 can reach R2</p>
+              <p className="pop-in text-emerald-50/50" style={{ animationDelay: `${tasksAt + 0.2}s` }}>○ Task 3 · Add a description to the link</p>
+            </div>
+          </div>
         </div>
-        <pre className="overflow-x-auto px-4 py-3 font-mono">
-          {SESSION.map(([prompt, text, kind], index) => (
-            <span key={index} className="type-line whitespace-pre" style={{ animationDelay: `${0.9 + index * LINE_GAP}s` }}>
-              {prompt && <span className="text-emerald-50/50">{prompt} </span>}
-              <span className={kind === "log" ? "text-emerald-50/40" : kind === "ok" ? "text-emerald-300" : ""}>{text}</span>
-            </span>
-          ))}
-          <span className="type-line caret text-emerald-50/50" style={{ animationDelay: `${tasksAt}s` }}>
-            R1#
-          </span>
-        </pre>
-        <div className="space-y-1 border-t border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-[0.75rem]">
-          <p className="pop-in text-emerald-300" style={{ animationDelay: `${0.9 + 4 * LINE_GAP}s` }}>✓ Task 1 · G0/0 addressed and up</p>
-          <p className="pop-in text-emerald-300" style={{ animationDelay: `${tasksAt}s` }}>✓ Task 2 · R1 can reach R2</p>
-          <p className="pop-in text-emerald-50/50" style={{ animationDelay: `${tasksAt + 0.2}s` }}>○ Task 3 · Add a description to the link</p>
-        </div>
+        {/* Two notes that hover in front of the console on wide screens. */}
+        <p aria-hidden className="float glass absolute -bottom-5 -left-8 hidden rounded-xl px-3.5 py-2 font-mono text-[0.6875rem] xl:block">
+          <span className="text-emerald-500">✓</span> Config checked · 2 of 3 tasks
+        </p>
+        <p aria-hidden className="float float-b glass absolute -right-6 -top-5 hidden rounded-xl px-3.5 py-2 font-mono text-[0.6875rem] xl:block">
+          <span className="text-sky-400">●</span> Link up · 1 ms
+        </p>
       </div>
-      <figcaption className="mt-3 text-sm text-muted">What a lab looks like: you type, the site checks.</figcaption>
+      <figcaption className="mt-8 text-center text-sm text-muted">What a lab looks like: you type, the site checks.</figcaption>
     </figure>
   );
 }
 
+/** The feature tiles: each has a small moving picture of the thing it describes. */
+function Tile({ title, text, className = "", children, delay = 0 }: { title: string; text: string; className?: string; children: React.ReactNode; delay?: number }) {
+  return (
+    <ScrollReveal fx="blur" delay={delay} className={className}>
+      <article className="spot flex h-full flex-col overflow-hidden p-6 sm:p-7">
+        <div className="mb-6 flex min-h-[7.5rem] flex-1 items-end">{children}</div>
+        <h3 className="text-lg font-semibold">{title}</h3>
+        <p className="mt-2 text-[0.9375rem] leading-7 text-muted">{text}</p>
+      </article>
+    </ScrollReveal>
+  );
+}
+
+/** The founder's note, split into words that light up one after another as the page scrolls. */
+const NOTE = [
+  "I set up and look after networks for businesses in Grenada, and I'm working through the Cisco track myself. Most of the prep I tried was video after video. I'd nod along, then freeze the first time I had to configure something from a blank prompt.",
+  "PassPath is the site I wanted: short reading, then straight into a lab that tells you whether you got it right.",
+];
+const NOTE_WORDS = NOTE.map((text) => text.split(" "));
+
 export default function Home() {
   return (
-    <main className="min-h-screen bg-background pt-[3.8125rem] text-foreground sm:pt-[4.0625rem]">
+    <main className="relative isolate min-h-screen overflow-x-clip bg-background pt-[4.75rem] text-foreground sm:pt-[5rem]">
+      <Backdrop />
       <SiteHeader />
 
-      {/* Intro on notebook paper */}
-      <section className="ruled border-b border-border [--margin:0px] lg:[--margin:3.5rem]">
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20 lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-14 lg:pl-24">
+      {/* Intro over a living network */}
+      <section className="relative">
+        <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full [mask-image:radial-gradient(ellipse_75%_75%_at_50%_40%,#000_20%,transparent_78%)]" />
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-14 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-14">
           <div className="min-w-0">
-            <p className="rise rise-1 kicker">CCNA 200-301 · more certifications on the way</p>
-            <h1 className="rise rise-2 mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.2rem] xl:text-[3.5rem]">
-              Learn networking by <span className="marker">typing the commands</span>, not watching someone else type them.
+            <p className="rise rise-1 chip">
+              <span className="chip-dot" />
+              CCNA 200-301<span className="max-sm:hidden"> · more certifications on the way</span>
+            </p>
+            <h1 className="rise rise-2 mt-6 text-[2.6rem] font-semibold leading-[1.04] sm:text-6xl lg:text-[3.35rem] xl:text-[3.75rem]">
+              Learn networking by <span className="shimmer">typing the commands</span>, not watching someone else type them.
             </h1>
             <p className="rise rise-3 mt-6 max-w-xl text-[1.0625rem] leading-8 text-muted">
               PassPath is a study site for IT certifications. Each lesson ends in a lab where you configure routers and switches in a simulated
@@ -214,7 +287,7 @@ export default function Home() {
             <Suspense fallback={<TrialButtons />}>
               <HeroButtons />
             </Suspense>
-            <ul className="rise rise-5 mt-10 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-muted">
+            <ul className="rise rise-5 mt-9 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-muted">
               <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Cisco CLI labs in the browser</li>
               <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Your config is checked for you</li>
               <li><span className="text-emerald-600 dark:text-emerald-400">✓</span> Timed practice exams</li>
@@ -222,44 +295,215 @@ export default function Home() {
           </div>
           <LabSnippet />
         </div>
+
+        <div className="mx-auto max-w-6xl px-5 pb-10 sm:px-8">
+          <ScrollReveal fx="zoom">
+            <Suspense fallback={<StatRow items={[[null, "lessons"], [LABS.length, "hands-on labs"], [null, "practice questions"]]} />}>
+              <Stats />
+            </Suspense>
+          </ScrollReveal>
+        </div>
+        <div aria-hidden className="marquee border-y border-border py-4 font-mono text-xs uppercase tracking-[0.2em] text-muted">
+          {[0, 1].map((copy) => (
+            <div key={copy}>
+              {TOPICS.map((topic) => (
+                <span key={topic} className="flex items-center gap-10">
+                  {topic}
+                  <i className="h-1 w-1 rounded-full bg-emerald-500" />
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* How a lesson goes */}
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
-        <div className="grid gap-10 lg:grid-cols-[18rem_1fr] lg:gap-16">
-          <ScrollReveal>
-            <p className="kicker">How it works</p>
-            <h2 className="mt-4 text-3xl leading-tight sm:text-4xl">Every topic, the same four steps.</h2>
-            <p className="mt-4 text-sm leading-7 text-muted">
-              It&apos;s how most people actually learn this stuff on the job: read a bit, try it, break it, fix it.
-            </p>
-          </ScrollReveal>
-          <ol className="border-t border-foreground/80">
-            {steps.map((step, index) => (
-              <li key={step.title} className="border-b border-border">
-                <ScrollReveal delay={index * 110} className="group grid grid-cols-[3rem_1fr] gap-x-4 py-6 transition-colors sm:grid-cols-[4.5rem_1fr] sm:py-7">
-                <span className="font-mono text-2xl font-medium leading-none text-emerald-600 dark:text-emerald-400 sm:text-3xl">{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <h3 className="text-lg font-semibold">{step.title}</h3>
-                  <p className="mt-2 max-w-2xl text-[0.9375rem] leading-7 text-muted">{step.text}</p>
+      {/* How a lesson goes: the screen stays put while the page scrolls through the four steps. */}
+      <section id="how" data-scrub="pin" className="story relative scroll-mt-0" style={{ "--n": steps.length } as React.CSSProperties}>
+        <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden">
+          <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 pt-20 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14 lg:pt-16">
+            <div className="relative">
+              <p className="kicker">How it works</p>
+              <h2 className="mt-3 text-2xl leading-tight sm:text-[2.6rem]">
+                Every topic, the same <span className="shimmer">four steps</span>.
+              </h2>
+              <div className="relative mt-4 h-[10.5rem] sm:mt-8 sm:h-[13rem]">
+                {steps.map((step, index) => (
+                  <div key={step.title} className="story-step absolute inset-0" style={{ "--i": index } as React.CSSProperties}>
+                    <p className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
+                      {String(index + 1).padStart(2, "0")} <span className="text-muted">/ 04</span>
+                    </p>
+                    <h3 className="mt-2 text-2xl font-semibold sm:text-4xl">{step.title}</h3>
+                    <p className="mt-2 max-w-md text-sm leading-6 text-muted sm:mt-4 sm:text-[1.0625rem] sm:leading-8">{step.text}</p>
+                  </div>
+                ))}
+              </div>
+              <div aria-hidden className="mt-4 flex gap-2 sm:mt-6">
+                {steps.map((step, index) => (
+                  <i key={step.title} className="story-dot h-1 flex-1 overflow-hidden rounded-full bg-border" style={{ "--i": index } as React.CSSProperties}>
+                    <b className="block h-full origin-left rounded-full bg-gradient-to-r from-emerald-500 to-sky-400" />
+                  </i>
+                ))}
+              </div>
+            </div>
+
+            <div aria-hidden className="story-screen halo">
+              <div className="relative h-[19rem] overflow-hidden rounded-[1.05rem] bg-[#070c0a] font-mono text-[0.75rem] leading-6 text-emerald-50/85 sm:h-[26rem] sm:text-[0.8125rem] sm:leading-7">
+                <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
+                  <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
+                  <i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
+                  <i className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
+                  <span className="ml-3 text-[0.6875rem] text-emerald-50/45">passpath.org · VLANs and trunks</span>
                 </div>
-                </ScrollReveal>
-              </li>
-            ))}
-          </ol>
+
+                {/* 1: the lesson */}
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 p-5 font-sans sm:p-8" style={{ "--i": 0 } as React.CSSProperties}>
+                  <p className="font-mono text-[0.6875rem] text-emerald-400">LESSON · 6 MIN READ</p>
+                  <p className="mt-2 text-xl font-semibold text-white sm:text-2xl">What a VLAN does</p>
+                  <p className="mt-3 text-sm leading-6 text-emerald-50/65">A VLAN splits one switch into separate networks. Ports in VLAN 10 can&apos;t hear ports in VLAN 20, even on the same switch.</p>
+                  <div className="mt-5 flex items-center gap-3 font-mono text-[0.6875rem]">
+                    {["VLAN 10", "VLAN 10", "VLAN 20", "VLAN 20"].map((vlan, index) => (
+                      <span key={index} className={`story-line flex-1 rounded-lg border px-2 py-3 text-center ${index < 2 ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : "border-sky-400/40 bg-sky-400/10 text-sky-300"}`} style={{ "--j": index, "--lines": 4 } as React.CSSProperties}>
+                        {vlan}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-5 rounded-lg bg-white/[0.05] px-3 py-2 font-mono text-[0.75rem] text-emerald-50/80">S1(config)# vlan 10</p>
+                </div>
+
+                {/* 2: typing it */}
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 p-5 sm:p-8" style={{ "--i": 1 } as React.CSSProperties}>
+                  {[
+                    ["S1(config)#", "vlan 10"],
+                    ["S1(config-vlan)#", "name SALES"],
+                    ["S1(config-vlan)#", "interface range fa0/1 - 12"],
+                    ["S1(config-if-range)#", "switchport mode access"],
+                    ["S1(config-if-range)#", "switchport access vlan 10"],
+                    ["S1(config-if-range)#", "end"],
+                    ["S1#", "show vlan brief"],
+                    ["", "10   SALES    active    Fa0/1, Fa0/2, Fa0/3 ..."],
+                  ].map(([prompt, text], index) => (
+                    <p key={index} className="story-line truncate" style={{ "--j": index, "--lines": 8 } as React.CSSProperties}>
+                      {prompt && <span className="text-emerald-50/45">{prompt} </span>}
+                      <span className={prompt ? "" : "text-emerald-300"}>{text}</span>
+                    </p>
+                  ))}
+                </div>
+
+                {/* 3: checked */}
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 flex flex-col justify-center gap-2 p-4 sm:gap-3 sm:p-8" style={{ "--i": 2 } as React.CSSProperties}>
+                  {["Task 1 · VLAN 10 exists and is named SALES", "Task 2 · Fa0/1 to Fa0/12 are access ports in VLAN 10", "Task 3 · PC1 can ping PC2"].map((task, index) => (
+                    <p key={task} className="story-line flex items-center gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.08] px-3 py-2 leading-5 text-emerald-200 sm:px-4 sm:py-3 sm:leading-7" style={{ "--j": index, "--lines": 3.4 } as React.CSSProperties}>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[#04140e]">✓</span>
+                      {task}
+                    </p>
+                  ))}
+                  <p className="story-line mt-2 text-center text-emerald-300" style={{ "--j": 3, "--lines": 3.4 } as React.CSSProperties}>Lab complete · 3 of 3 tasks</p>
+                </div>
+
+                {/* 4: the exam */}
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 flex items-center gap-6 p-5 sm:gap-10 sm:p-8" style={{ "--i": 3 } as React.CSSProperties}>
+                  <div className="relative shrink-0">
+                    <svg viewBox="0 0 36 36" className="story-dial h-28 w-28 sm:h-36 sm:w-36">
+                      <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="2.6" />
+                      <circle cx="18" cy="18" r="15.9" fill="none" stroke="#34d399" strokeWidth="2.6" strokeLinecap="round" pathLength="100" />
+                    </svg>
+                    <p className="absolute inset-0 flex flex-col items-center justify-center font-sans">
+                      <span className="text-3xl font-semibold text-white sm:text-4xl">86%</span>
+                      <span className="text-[0.625rem] text-emerald-50/50">PASS</span>
+                    </p>
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-2.5 text-[0.6875rem]">
+                    <p className="text-emerald-50/50">Practice exam · 120 minutes</p>
+                    {[["Network access", 0.92], ["IP connectivity", 0.84], ["IP services", 0.7], ["Security", 0.88]].map(([domain, score]) => (
+                      <p key={domain}>
+                        <span className="flex justify-between text-emerald-50/70">
+                          <span>{domain}</span>
+                          <span>{Math.round(Number(score) * 100)}%</span>
+                        </span>
+                        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
+                          <b className="story-bar block h-full origin-left rounded-full bg-gradient-to-r from-emerald-400 to-sky-400" style={{ width: `${Number(score) * 100}%` }} />
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* What's inside */}
+      <section id="inside" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-14 sm:px-8 sm:py-20">
+        <ScrollReveal className="max-w-2xl">
+          <p className="kicker">What&apos;s inside</p>
+          <h2 className="mt-4 text-3xl leading-tight sm:text-[2.6rem]">Built for practice, not for watching.</h2>
+        </ScrollReveal>
+        <div className="mt-10 grid gap-5 lg:grid-cols-6">
+          <Tile className="lg:col-span-4" title="A Cisco CLI that behaves like the real one" text="Routers and switches with config modes, show commands, tab completion and ? help. Nothing to install, nothing to buy.">
+            <pre className="w-full overflow-hidden rounded-xl bg-[#070c0a] px-4 py-3 font-mono text-[0.75rem] leading-6 text-emerald-50/85">
+              <span className="block"><span className="text-emerald-50/45">S1(config)# </span>interface range fa0/1 - 12</span>
+              <span className="block"><span className="text-emerald-50/45">S1(config-if-range)# </span>switchport mode ?</span>
+              <span className="tick block text-sky-300/90" style={{ "--i": 0 } as React.CSSProperties}>  access   Set trunking mode to ACCESS unconditionally</span>
+              <span className="tick block text-sky-300/90" style={{ "--i": 0.3 } as React.CSSProperties}>  trunk    Set trunking mode to TRUNK unconditionally</span>
+              <span className="caret block"><span className="text-emerald-50/45">S1(config-if-range)# </span>switchport mode acc</span>
+            </pre>
+          </Tile>
+          <Tile className="lg:col-span-2" delay={110} title="Checked, task by task" text="The lab reads your running config and the live network, so any correct answer counts.">
+            <ul className="w-full space-y-2 font-mono text-[0.75rem]">
+              {["VLAN 10 created", "Ports assigned", "Trunk carries VLAN 10"].map((task, index) => (
+                <li key={task} className="tick flex items-center gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2" style={{ "--i": index } as React.CSSProperties}>
+                  <span className="text-emerald-500">✓</span> {task}
+                </li>
+              ))}
+            </ul>
+          </Tile>
+          <Tile className="lg:col-span-2" title="Troubleshooting labs" text="Networks that start broken. Find the fault with show commands, then fix it, like a real ticket.">
+            <div className="w-full space-y-2 font-mono text-[0.75rem]">
+              <p className="rounded-lg border border-rose-500/30 bg-rose-500/[0.08] px-3 py-2 text-rose-500 dark:text-rose-300">Gi0/1 · wrong subnet mask</p>
+              <p className="pl-3 text-muted">↓ show ip interface brief</p>
+              <p className="tick rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2 text-emerald-700 dark:text-emerald-300" style={{ "--i": 1 } as React.CSSProperties}>✓ PC1 reaches PC3</p>
+            </div>
+          </Tile>
+          <Tile className="lg:col-span-2" delay={110} title="Timed exams and a readiness score" text="Practice exams under the clock, then a score for each exam domain so you know what to go back to.">
+            <div className="flex w-full items-end gap-5">
+              <svg viewBox="0 0 36 36" className="dial h-20 w-20 shrink-0" aria-hidden>
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="3" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#34d399" strokeWidth="3" strokeLinecap="round" pathLength="100" />
+              </svg>
+              <div className="bars flex h-20 flex-1 items-end gap-1.5">
+                {[0.85, 0.6, 0.95, 0.7, 0.5].map((height, index) => (
+                  <i key={index} style={{ height: `${height * 100}%`, "--i": index } as React.CSSProperties} />
+                ))}
+              </div>
+            </div>
+          </Tile>
+          <Tile className="lg:col-span-2" delay={220} title="Subnetting drills" text="Quick-fire subnet questions until /27 boundaries are something you just see.">
+            <div className="w-full font-mono text-[0.75rem]">
+              <p className="text-muted">192.168.10.77 /27</p>
+              <p className="mt-2 flex gap-1">
+                {"01001101".split("").map((bit, index) => (
+                  <span key={index} className={`flex h-8 flex-1 items-center justify-center rounded-md border border-border ${index < 3 ? "bit" : "text-muted"}`} style={{ "--i": index } as React.CSSProperties}>
+                    {bit}
+                  </span>
+                ))}
+              </p>
+              <p className="mt-2 text-emerald-700 dark:text-emerald-300">network .64 · broadcast .95</p>
+            </div>
+          </Tile>
         </div>
       </section>
 
       {/* Courses */}
-      <section id="courses" className="scroll-mt-24 border-y border-border bg-surface-secondary/50">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+      <section id="courses" className="scroll-mt-24 border-y border-border bg-surface-secondary/40">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
           <ScrollReveal className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="kicker">Courses</p>
-              <h2 className="mt-4 text-3xl sm:text-4xl">What you can study now</h2>
+              <h2 className="mt-4 text-3xl sm:text-[2.6rem]">What you can study now</h2>
             </div>
-            <Link href="/courses" className="text-link text-sm">
-              All courses
+            <Link href="/courses" className="btn btn-glass btn-sm">
+              All courses <span aria-hidden className="arrow">→</span>
             </Link>
           </ScrollReveal>
           <div className="mt-10">
@@ -270,47 +514,55 @@ export default function Home() {
         </div>
       </section>
 
-      {/* A note from the person behind it. Edit the wording in app/page.tsx. */}
-      <section id="about" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
-        <ScrollReveal>
+      {/* A note from the person behind it. Edit the wording in NOTE above. */}
+      <section id="about" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-16 sm:px-8 sm:py-20">
         <p className="kicker">Why this exists</p>
-        <div className="mt-6 space-y-5 text-xl leading-9 sm:text-[1.35rem] sm:leading-10">
-          <p>
-            I set up and look after networks for businesses in Grenada, and I&apos;m working through the Cisco track myself. Most of the prep I tried was
-            video after video. I&apos;d nod along, then freeze the first time I had to configure something from a blank prompt.
-          </p>
-          <p>
-            PassPath is the site I wanted: short reading, then straight into a lab that tells you whether you got it right. If something is wrong or
-            unclear, <Link href="/contact" className="text-link">tell me</Link>. I read every message.
-          </p>
+        <div data-scrub className="scrub-words mt-6 space-y-5 text-xl font-medium leading-9 sm:text-[1.5rem] sm:leading-[2.6rem]" style={{ "--n": NOTE_WORDS.flat().length + 12 } as React.CSSProperties}>
+          {NOTE_WORDS.map((words, paragraph) => (
+            <p key={paragraph} className="scrub-words">
+              {words.map((word, index) => (
+                <span key={index} style={{ "--i": (paragraph ? NOTE_WORDS[0].length : 0) + index } as React.CSSProperties}>
+                  {word}{" "}
+                </span>
+              ))}
+              {paragraph === 1 && (
+                <span style={{ "--i": NOTE_WORDS.flat().length } as React.CSSProperties}>
+                  If something is wrong or unclear, <Link href="/contact" className="text-link">tell me</Link>. I read every message.
+                </span>
+              )}
+            </p>
+          ))}
         </div>
-        <p className="mt-8 text-sm text-muted">
-          <span className="text-lg font-semibold text-foreground">Darmani Benjamin</span>
-          <span className="mx-2">·</span>
-          built PassPath
-        </p>
+        <ScrollReveal>
+          <p className="mt-8 flex items-center gap-3 text-sm text-muted">
+            <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-sky-400 font-semibold text-[#04140e]">DB</span>
+            <span>
+              <span className="block text-base font-semibold text-foreground">Darmani Benjamin</span>
+              built PassPath
+            </span>
+          </p>
         </ScrollReveal>
       </section>
 
       {/* Questions */}
       <section id="faq" className="border-t border-border">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[18rem_1fr] lg:gap-16">
-          <ScrollReveal>
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[18rem_1fr] lg:gap-16">
+          <ScrollReveal fx="left">
             <p className="kicker">Questions</p>
-            <h2 className="mt-4 text-3xl sm:text-4xl">Before you sign up</h2>
+            <h2 className="mt-4 text-3xl sm:text-[2.6rem] sm:leading-tight">Before you sign up</h2>
           </ScrollReveal>
-          <div className="border-t border-foreground/80">
+          <div className="space-y-3">
             {questions.map((item, index) => (
-              <ScrollReveal key={item.q} delay={index * 90}>
-              <details className="group border-b border-border">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[1.0625rem] font-medium [&::-webkit-details-marker]:hidden">
-                  {item.q}
-                  <span aria-hidden className="font-mono text-lg text-emerald-600 transition group-open:rotate-45 dark:text-emerald-400">
-                    +
-                  </span>
-                </summary>
-                <p className="max-w-2xl pb-6 text-[0.9375rem] leading-7 text-muted">{item.a}</p>
-              </details>
+              <ScrollReveal key={item.q} delay={index * 90} fx="right">
+                <details className="faq spot group px-5 sm:px-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[1.0625rem] font-medium [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 font-mono text-emerald-600 transition duration-300 group-open:rotate-45 group-open:bg-emerald-500 group-open:text-[#04140e] dark:text-emerald-400">
+                      +
+                    </span>
+                  </summary>
+                  <p className="max-w-2xl pb-6 text-[0.9375rem] leading-7 text-muted">{item.a}</p>
+                </details>
               </ScrollReveal>
             ))}
           </div>
@@ -318,21 +570,35 @@ export default function Home() {
       </section>
 
       {/* Last call */}
-      <section className="border-t border-border bg-[#071b16] text-emerald-50">
-        <ScrollReveal className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 sm:py-16 md:flex-row md:items-center">
-          <div>
-            <h2 className="text-3xl text-white sm:text-4xl">Your first lab takes about ten minutes.</h2>
-            <p className="mt-3 text-sm text-emerald-50/70">Make an account, open lesson one, and see if this way of studying suits you.</p>
+      <section className="mx-auto max-w-6xl px-5 pb-14 sm:px-8 sm:pb-20">
+        <ScrollReveal fx="zoom">
+          <div className="halo">
+            <div className="relative overflow-hidden rounded-[1.05rem] bg-[#061511] px-6 py-14 text-center text-emerald-50 sm:px-12 sm:py-20">
+              <div aria-hidden className="absolute inset-0 opacity-60 [background-image:linear-gradient(rgba(110,231,183,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(110,231,183,.07)_1px,transparent_1px)] [background-size:3.25rem_3.25rem] [mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]">
+                {[12, 31, 52, 71, 88].map((left, index) => (
+                  <i key={left} className="beam" style={{ left: `${left}%`, "--i": index } as React.CSSProperties} />
+                ))}
+              </div>
+              <div aria-hidden className="absolute left-1/2 top-0 h-64 w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400/30 blur-[90px]" />
+              <div className="relative">
+                <h2 className="mx-auto max-w-3xl text-3xl font-semibold text-white sm:text-5xl sm:leading-[1.1]">
+                  Your first lab takes about <span className="shimmer">ten minutes</span>.
+                </h2>
+                <p className="mx-auto mt-4 max-w-xl text-[0.9375rem] leading-7 text-emerald-50/70">Make an account, open lesson one, and see if this way of studying suits you.</p>
+                <div className="mt-8 flex justify-center">
+                  <Suspense
+                    fallback={
+                      <Link href="/register" className="btn btn-glow">
+                        Create your account
+                      </Link>
+                    }
+                  >
+                    <LastCallButton />
+                  </Suspense>
+                </div>
+              </div>
+            </div>
           </div>
-          <Suspense
-            fallback={
-              <Link href="/register" className={lastCallButton}>
-                Create your account
-              </Link>
-            }
-          >
-            <LastCallButton />
-          </Suspense>
         </ScrollReveal>
       </section>
 

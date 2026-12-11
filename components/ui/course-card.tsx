@@ -14,31 +14,34 @@ type CourseCardProps = {
   free?: boolean;
 };
 
+/** A course as a glass card that lights up under the pointer. The whole card is the link. */
 export function CourseCard({ name, fullName, category, level, description, href = "/courses", modules, lessons, free }: CourseCardProps) {
   const counts = [modules ? `${modules} module${modules === 1 ? "" : "s"}` : "", lessons ? `${lessons} lesson${lessons === 1 ? "" : "s"}` : ""].filter(Boolean);
   return (
-    <article className="group flex h-full flex-col border-t-2 border-foreground/80 pb-8 pt-5">
-      <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
-        {category} <span className="mx-1 text-border">/</span> {level}
-        {free && (
-          <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">FREE · NO CARD</span>
-        )}
+    <article className="spot spot-lift group flex h-full flex-col p-6 sm:p-7">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
+        <span>{category}</span>
+        <span className="text-emerald-500/60">/</span>
+        <span>{level}</span>
+        {free && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">FREE · NO CARD</span>}
       </p>
 
-      <h3 className="mt-3 font-display text-[1.75rem] font-medium leading-tight">
-        <Link href={href} className="decoration-emerald-500/60 decoration-2 underline-offset-4 transition group-hover:underline">
+      <h3 className="mt-4 font-display text-2xl font-semibold leading-tight">
+        <Link href={href} className="after:absolute after:inset-0 after:rounded-[inherit]">
           {name}
         </Link>
       </h3>
-      <p className="mt-1 text-sm text-muted">{fullName}</p>
+      <p className="mt-1.5 text-sm text-muted">{fullName}</p>
 
-      <p className="mt-4 line-clamp-5 flex-1 text-[0.9375rem] leading-7 text-muted sm:line-clamp-none">{description}</p>
+      <div className="mt-4 flex-1">
+        <p className="line-clamp-3 text-[0.9375rem] leading-7 text-muted">{description}</p>
+      </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm">
         {counts.length > 0 && <span className="font-mono text-xs text-muted">{counts.join(" · ")}</span>}
-        <Link href={href} className="font-medium text-emerald-700 transition hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-300">
-          {free ? "Start the free course" : "Open the course outline"} <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1">→</span>
-        </Link>
+        <span className="ml-auto font-medium text-emerald-700 dark:text-emerald-400">
+          {free ? "Start the free course" : "Open the course outline"} <span aria-hidden className="inline-block transition-transform group-hover:translate-x-1.5">→</span>
+        </span>
       </div>
     </article>
   );

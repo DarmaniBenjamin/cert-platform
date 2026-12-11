@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { NavMenu } from "@/components/ui/nav-menu";
 import { ProfileMenu } from "@/components/ui/profile-menu";
+import { SiteFx } from "@/components/ui/site-fx";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -37,7 +38,8 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur">
+    <header className="app-bar z-40 w-full">
+      <SiteFx />
       <div className="mx-auto flex max-w-[88.8889rem] min-[2400px]:max-w-[120rem] items-stretch justify-between gap-x-4 px-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-3 py-3.5">
           <Link href="/admin" aria-label="PassPath admin home" className="inline-flex shrink-0 text-xl sm:text-[1.4rem]">
@@ -46,7 +48,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
           <span className="hidden font-mono text-[0.6875rem] text-muted sm:inline xl:hidden 2xl:inline">/ admin</span>
         </div>
 
-        <nav aria-label="Admin navigation" className="hidden items-stretch gap-6 text-sm xl:flex 2xl:gap-7">
+        <nav aria-label="Admin navigation" className="hidden items-stretch gap-1 text-sm xl:flex">
           {navigation.map((item) => {
             const active = isActive(item.href);
             return (
@@ -54,9 +56,7 @@ export function AdminSidebar({ adminName }: { adminName?: string }) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 transition-colors ${
-                  active ? "border-emerald-500 font-medium text-foreground" : "border-transparent text-muted hover:text-foreground"
-                }`}
+                className={`app-link shrink-0 whitespace-nowrap ${active ? "font-medium text-foreground" : "text-muted hover:text-foreground"}`}
               >
                 {item.label}
               </Link>

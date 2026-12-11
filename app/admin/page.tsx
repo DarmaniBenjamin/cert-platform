@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/ui/count-up";
 import Link from "next/link";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -7,9 +8,9 @@ export const instant = false;
 
 function Stat({ label, value, detail }: { label: string; value: number; detail: string }) {
   return (
-    <div className="bg-background px-1 py-5 sm:px-5">
+    <div className="spot stat-tile">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 font-display text-3xl tabular-nums">{value.toLocaleString()}</dd>
+      <dd className="mt-1 text-3xl tabular-nums"><CountUp value={value} /></dd>
       <dd className="mt-1 text-xs text-muted">{detail}</dd>
     </div>
   );
@@ -104,7 +105,7 @@ export default async function AdminDashboardPage() {
         <section className="flex flex-col justify-between gap-6 border-b border-border pb-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="kicker">Admin</p>
-            <h1 className="mt-4 text-4xl sm:text-5xl">Overview</h1>
+            <h1 className="mt-4 text-4xl sm:text-5xl"><span className="shimmer">Overview</span></h1>
             <p className="mt-3 text-[0.9375rem] leading-7 text-muted">
               {studentCount.toLocaleString()} students, {publishedCount.toLocaleString()} published course{publishedCount === 1 ? "" : "s"} and{" "}
               {enrollmentCount.toLocaleString()} enrolments so far.
@@ -113,7 +114,7 @@ export default async function AdminDashboardPage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link
               href="/admin/courses/new"
-              className="rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.3)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.3)]"
+              className="btn btn-glow"
             >
               + New course
             </Link>
@@ -126,7 +127,7 @@ export default async function AdminDashboardPage() {
           </div>
         </section>
 
-        <dl className="mt-8 grid grid-cols-2 gap-px border-y border-border bg-border md:grid-cols-3 xl:grid-cols-6">
+        <dl className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
           <Stat label="Students" value={studentCount} detail="accounts" />
           <Stat label="Courses" value={courseCount} detail={`${publishedCount} live · ${draftCount} draft${draftCount === 1 ? "" : "s"}`} />
           <Stat label="Enrolments" value={enrollmentCount} detail="student × course" />
@@ -139,7 +140,7 @@ export default async function AdminDashboardPage() {
           <section className="mt-8">
             <h2 className="text-xl">Free course: {funnel.name}</h2>
             <p className="mt-1 text-xs text-muted">Students who completed at least one lesson, and what they did next.</p>
-            <dl className="mt-4 grid grid-cols-2 gap-px border-y border-border bg-border md:grid-cols-4">
+            <dl className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
               <Stat label="Started" value={funnel.starters} detail="at least one lesson done" />
               <Stat label="Finished" value={funnel.finished} detail={percentOf(funnel.finished, funnel.starters)} />
               <Stat label="On a free trial" value={funnel.trials} detail={percentOf(funnel.trials, funnel.starters)} />

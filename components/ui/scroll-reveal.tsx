@@ -12,10 +12,13 @@ export function ScrollReveal({
   children,
   className = "",
   delay = 0,
+  fx,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
+  /** How it arrives: rising (the default), from the left or right, zooming, or out of a blur. */
+  fx?: "left" | "right" | "zoom" | "blur";
 }) {
   const element = useRef<HTMLDivElement>(null);
 
@@ -45,7 +48,7 @@ export function ScrollReveal({
   }, []);
 
   return (
-    <div ref={element} className={`scroll-reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+    <div ref={element} data-fx={fx} className={`scroll-reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>
       {children}
     </div>
   );

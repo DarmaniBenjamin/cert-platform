@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { Backdrop } from "@/components/ui/backdrop";
 
 export const instant = false;
 
@@ -29,7 +30,8 @@ async function AdminGate({ children }: { children: ReactNode }) {
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="skin min-h-screen bg-background text-foreground">
+      <Backdrop />
       <Suspense
         fallback={
           <>

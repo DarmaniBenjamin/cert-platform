@@ -1,5 +1,6 @@
 export const instant = false;
 
+import { CountUp } from "@/components/ui/count-up";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getStudent } from "@/lib/student-auth";
@@ -83,11 +84,12 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-12">
-      <section className="grid gap-8 border-b border-border pb-10 lg:grid-cols-[1fr_20rem] lg:items-end">
+      <section className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-end">
         <div className="max-w-2xl">
           <p className="rise rise-1 kicker">{isNew ? "Your first day" : "Your study desk"}</p>
           <h1 className="rise rise-2 mt-4 text-4xl leading-tight sm:text-5xl">
-            {isNew ? `Welcome to PassPath, ${firstName}.` : `Welcome back, ${firstName}.`}
+            {isNew ? "Welcome to PassPath, " : "Welcome back, "}
+            <span className="shimmer">{firstName}</span>.
           </h1>
           <p className="mt-4 max-w-xl text-[0.9375rem] leading-7 text-muted">
             {isNew
@@ -98,7 +100,7 @@ export default async function DashboardPage() {
             <Link
               href={nextHref}
               data-tour="continue"
-              className="rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.3)] transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[2px_2px_0_0_rgba(4,120,87,0.3)]"
+              className="btn btn-glow"
             >
               {isNew ? "Start the first lesson" : "Continue learning"}
             </Link>
@@ -108,12 +110,12 @@ export default async function DashboardPage() {
             <CourseSwitcher courses={courses.map(({ id, name }) => ({ id, name }))} activeId={active?.id ?? null} />
           </div>
         </div>
-        <div>
+        <div className="spot p-5">
           <div className="flex items-baseline justify-between">
             <span className="text-sm text-muted">Overall progress</span>
-            <span className="font-display text-4xl">{percent}%</span>
+            <span className="font-mono text-4xl font-semibold"><CountUp value={percent} />%</span>
           </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-sm bg-surface-secondary">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-secondary">
             <div className="grow-bar h-full bg-emerald-500" style={{ width: `${percent}%` }} />
           </div>
           <p className="mt-2 text-xs text-muted">
@@ -127,11 +129,11 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <dl className="grid grid-cols-2 gap-px border-y border-border bg-border sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="bg-background py-5 pr-4 [&:not(:nth-child(odd))]:pl-5 sm:[&:not(:first-child)]:pl-6">
+          <div key={stat.label} className="spot stat-tile">
             <dt className="text-xs text-muted">{stat.label}</dt>
-            <dd className="mt-1 font-display text-3xl">{stat.value}</dd>
+            <dd className="mt-1 text-3xl"><CountUp value={stat.value} /></dd>
           </div>
         ))}
       </dl>
@@ -144,7 +146,7 @@ export default async function DashboardPage() {
             <h2 className="text-2xl">Your courses</h2>
             <Link href="/dashboard/courses" className="text-link text-sm">All courses</Link>
           </div>
-          <div className="mt-5 border-t border-foreground/80">
+          <div className="mt-5 space-y-4">
             {enrollments.map(({ course }) => {
               const lessons = course.modules.flatMap((module) => module.lessons);
               const count = lessons.length;
@@ -152,7 +154,7 @@ export default async function DashboardPage() {
               const coursePercent = count ? Math.round((completedCount / count) * 100) : 0;
               const savedLessonId = course.learningProgress[0]?.lastLessonId;
               return (
-                <article key={course.id} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-4 border-b border-border py-6 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-x-6">
+                <article key={course.id} className="spot spot-lift grid grid-cols-[auto_1fr] gap-x-4 gap-y-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-x-6 sm:p-6">
                   <CourseIcon name={course.name} category={course.category} provider={course.provider} imageUrl={course.imageUrl} size={60} />
                   <div className="min-w-0">
                     <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
@@ -161,7 +163,7 @@ export default async function DashboardPage() {
                     <h3 className="mt-2 font-display text-2xl leading-tight">{course.name}</h3>
                     <p className="mt-1 text-sm text-muted">{course.fullName}</p>
                     <div className="mt-4 flex items-center gap-3">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-sm bg-surface-secondary">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-secondary">
                         <div className="grow-bar h-full bg-emerald-500" style={{ width: `${coursePercent}%` }} />
                       </div>
                       <span className="shrink-0 font-mono text-xs text-muted">
@@ -171,7 +173,7 @@ export default async function DashboardPage() {
                   </div>
                   <Link
                     href={"/courses/" + course.slug + "/learn"}
-                    className="col-start-2 justify-self-start rounded-md border border-foreground/70 px-4 py-2.5 text-sm font-medium transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white sm:col-start-auto sm:justify-self-end"
+                    className="btn btn-glass btn-sm col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end"
                   >
                     {savedLessonId ? "Resume lesson →" : "Start course →"}
                   </Link>
@@ -179,7 +181,7 @@ export default async function DashboardPage() {
               );
             })}
             {!enrollments.length && (
-              <div className="border-b border-border py-8">
+              <div className="spot p-6">
                 <p className="font-medium">No courses yet</p>
                 <p className="mt-2 text-sm text-muted">You&apos;re not enrolled in a course yet. Courses show up here as soon as they&apos;re published.</p>
               </div>
@@ -196,9 +198,9 @@ export default async function DashboardPage() {
             </span>
           </div>
           {attempts.length ? (
-            <ul className="mt-5 border-t border-foreground/80">
+            <ul className="spot mt-5 divide-y divide-border px-5">
               {attempts.map((attempt) => (
-                <li key={attempt.id} className="flex items-center gap-4 border-b border-border py-4">
+                <li key={attempt.id} className="flex items-center gap-4 py-4">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{attempt.assessment.title}</p>
                     <p className="mt-1 text-xs text-muted">
@@ -210,7 +212,7 @@ export default async function DashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className="mt-5 border-t border-foreground/80 pt-5 text-sm leading-6 text-muted">
+            <p className="spot mt-5 p-5 text-sm leading-6 text-muted">
               No exams yet. When you&apos;ve finished a few modules, try a timed practice exam: the score tells you what to go back to.
             </p>
           )}
