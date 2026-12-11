@@ -74,9 +74,9 @@ async function PublishedCourses() {
   }
 
   return (
-    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
       {courses.map(({ modules, isFree, ...course }, index) => (
-        <ScrollReveal key={course.slug} delay={(index % 3) * 110} fx="blur" className="h-full">
+        <ScrollReveal key={course.slug} delay={(index % 3) * 110} fx="blur" className="h-full min-w-0">
           <CourseCard
             {...course}
             free={isFree}
@@ -245,9 +245,9 @@ function LabSnippet() {
 /** The feature tiles: each has a small moving picture of the thing it describes. */
 function Tile({ title, text, className = "", children, delay = 0 }: { title: string; text: string; className?: string; children: React.ReactNode; delay?: number }) {
   return (
-    <ScrollReveal fx="blur" delay={delay} className={className}>
-      <article className="spot flex h-full flex-col overflow-hidden p-6 sm:p-7">
-        <div className="mb-6 flex min-h-[7.5rem] flex-1 items-end">{children}</div>
+    <ScrollReveal fx="blur" delay={delay} className={`min-w-0 ${className}`}>
+      <article className="spot flex h-full min-w-0 flex-col overflow-hidden p-5 sm:p-7">
+        <div className="mb-6 flex min-h-[7.5rem] min-w-0 flex-1 items-end">{children}</div>
         <h3 className="text-lg font-semibold">{title}</h3>
         <p className="mt-2 text-[0.9375rem] leading-7 text-muted">{text}</p>
       </article>
@@ -320,24 +320,25 @@ export default function Home() {
       {/* How a lesson goes: the screen stays put while the page scrolls through the four steps. */}
       <section id="how" data-scrub="pin" className="story relative scroll-mt-0" style={{ "--n": steps.length } as React.CSSProperties}>
         <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden">
-          <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 pt-20 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14 lg:pt-16">
-            <div className="relative">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 px-5 pt-[4.5rem] sm:gap-6 sm:px-8 sm:pt-20 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14 lg:pt-16">
+            <div className="relative min-w-0">
               <p className="kicker">How it works</p>
-              <h2 className="mt-3 text-2xl leading-tight sm:text-[2.6rem]">
+              {/* On phones the heading gives its room to the screen below: the step titles say the same thing. */}
+              <h2 className="mt-3 text-2xl leading-tight max-sm:hidden sm:text-[2.6rem]">
                 Every topic, the same <span className="shimmer">four steps</span>.
               </h2>
-              <div className="relative mt-4 h-[10.5rem] sm:mt-8 sm:h-[13rem]">
+              <div className="relative mt-3 h-[9.25rem] sm:mt-8 sm:h-[13rem]">
                 {steps.map((step, index) => (
                   <div key={step.title} className="story-step absolute inset-0" style={{ "--i": index } as React.CSSProperties}>
                     <p className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
                       {String(index + 1).padStart(2, "0")} <span className="text-muted">/ 04</span>
                     </p>
-                    <h3 className="mt-2 text-2xl font-semibold sm:text-4xl">{step.title}</h3>
-                    <p className="mt-2 max-w-md text-sm leading-6 text-muted sm:mt-4 sm:text-[1.0625rem] sm:leading-8">{step.text}</p>
+                    <h3 className="mt-1 text-2xl font-semibold sm:mt-2 sm:text-4xl">{step.title}</h3>
+                    <p className="mt-1.5 max-w-md text-[0.8125rem] leading-[1.35rem] text-muted sm:mt-4 sm:text-[1.0625rem] sm:leading-8">{step.text}</p>
                   </div>
                 ))}
               </div>
-              <div aria-hidden className="mt-4 flex gap-2 sm:mt-6">
+              <div aria-hidden className="mt-2 flex gap-2 sm:mt-6">
                 {steps.map((step, index) => (
                   <i key={step.title} className="story-dot h-1 flex-1 overflow-hidden rounded-full bg-border" style={{ "--i": index } as React.CSSProperties}>
                     <b className="block h-full origin-left rounded-full bg-gradient-to-r from-emerald-500 to-sky-400" />
@@ -346,8 +347,8 @@ export default function Home() {
               </div>
             </div>
 
-            <div aria-hidden className="story-screen halo">
-              <div className="relative h-[19rem] overflow-hidden rounded-[1.05rem] bg-[#070c0a] font-mono text-[0.75rem] leading-6 text-emerald-50/85 sm:h-[26rem] sm:text-[0.8125rem] sm:leading-7">
+            <div aria-hidden className="story-screen halo min-w-0">
+              <div className="relative h-[16.25rem] overflow-hidden rounded-[1.05rem] bg-[#070c0a] font-mono text-[0.75rem] leading-6 text-emerald-50/85 sm:h-[26rem] sm:text-[0.8125rem] sm:leading-7">
                 <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
                   <i className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
                   <i className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
@@ -356,22 +357,22 @@ export default function Home() {
                 </div>
 
                 {/* 1: the lesson */}
-                <div className="story-scene absolute inset-x-0 bottom-0 top-10 p-5 font-sans sm:p-8" style={{ "--i": 0 } as React.CSSProperties}>
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 p-4 font-sans sm:p-8" style={{ "--i": 0 } as React.CSSProperties}>
                   <p className="font-mono text-[0.6875rem] text-emerald-400">LESSON · 6 MIN READ</p>
                   <p className="mt-2 text-xl font-semibold text-white sm:text-2xl">What a VLAN does</p>
-                  <p className="mt-3 text-sm leading-6 text-emerald-50/65">A VLAN splits one switch into separate networks. Ports in VLAN 10 can&apos;t hear ports in VLAN 20, even on the same switch.</p>
-                  <div className="mt-5 flex items-center gap-3 font-mono text-[0.6875rem]">
+                  <p className="mt-3 text-sm leading-6 text-emerald-50/65 max-sm:hidden">A VLAN splits one switch into separate networks. Ports in VLAN 10 can&apos;t hear ports in VLAN 20, even on the same switch.</p>
+                  <div className="mt-4 flex items-center gap-2 font-mono text-[0.6875rem] sm:mt-5 sm:gap-3">
                     {["VLAN 10", "VLAN 10", "VLAN 20", "VLAN 20"].map((vlan, index) => (
                       <span key={index} className={`story-line flex-1 rounded-lg border px-2 py-3 text-center ${index < 2 ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : "border-sky-400/40 bg-sky-400/10 text-sky-300"}`} style={{ "--j": index, "--lines": 4 } as React.CSSProperties}>
                         {vlan}
                       </span>
                     ))}
                   </div>
-                  <p className="mt-5 rounded-lg bg-white/[0.05] px-3 py-2 font-mono text-[0.75rem] text-emerald-50/80">S1(config)# vlan 10</p>
+                  <p className="mt-4 rounded-lg bg-white/[0.05] px-3 py-2 font-mono text-[0.75rem] text-emerald-50/80 sm:mt-5">S1(config)# vlan 10</p>
                 </div>
 
                 {/* 2: typing it */}
-                <div className="story-scene absolute inset-x-0 bottom-0 top-10 p-5 sm:p-8" style={{ "--i": 1 } as React.CSSProperties}>
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 p-4 text-[0.6875rem] sm:p-8 sm:text-[0.8125rem]" style={{ "--i": 1 } as React.CSSProperties}>
                   {[
                     ["S1(config)#", "vlan 10"],
                     ["S1(config-vlan)#", "name SALES"],
@@ -390,37 +391,37 @@ export default function Home() {
                 </div>
 
                 {/* 3: checked */}
-                <div className="story-scene absolute inset-x-0 bottom-0 top-10 flex flex-col justify-center gap-2 p-4 sm:gap-3 sm:p-8" style={{ "--i": 2 } as React.CSSProperties}>
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 flex flex-col justify-center gap-1.5 p-3 text-[0.6875rem] sm:gap-3 sm:p-8 sm:text-[0.8125rem]" style={{ "--i": 2 } as React.CSSProperties}>
                   {["Task 1 · VLAN 10 exists and is named SALES", "Task 2 · Fa0/1 to Fa0/12 are access ports in VLAN 10", "Task 3 · PC1 can ping PC2"].map((task, index) => (
-                    <p key={task} className="story-line flex items-center gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.08] px-3 py-2 leading-5 text-emerald-200 sm:px-4 sm:py-3 sm:leading-7" style={{ "--j": index, "--lines": 3.4 } as React.CSSProperties}>
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[#04140e]">✓</span>
+                    <p key={task} className="story-line flex items-center gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.08] px-3 py-1.5 leading-5 text-emerald-200 sm:px-4 sm:py-3 sm:leading-7" style={{ "--j": index, "--lines": 3.4 } as React.CSSProperties}>
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-[#04140e] sm:h-6 sm:w-6">✓</span>
                       {task}
                     </p>
                   ))}
-                  <p className="story-line mt-2 text-center text-emerald-300" style={{ "--j": 3, "--lines": 3.4 } as React.CSSProperties}>Lab complete · 3 of 3 tasks</p>
+                  <p className="story-line text-center text-emerald-300 sm:mt-2" style={{ "--j": 3, "--lines": 3.4 } as React.CSSProperties}>Lab complete · 3 of 3 tasks</p>
                 </div>
 
                 {/* 4: the exam */}
-                <div className="story-scene absolute inset-x-0 bottom-0 top-10 flex items-center gap-6 p-5 sm:gap-10 sm:p-8" style={{ "--i": 3 } as React.CSSProperties}>
+                <div className="story-scene absolute inset-x-0 bottom-0 top-10 flex items-center gap-4 p-4 sm:gap-10 sm:p-8" style={{ "--i": 3 } as React.CSSProperties}>
                   <div className="relative shrink-0">
-                    <svg viewBox="0 0 36 36" className="story-dial h-28 w-28 sm:h-36 sm:w-36">
+                    <svg viewBox="0 0 36 36" className="story-dial h-24 w-24 sm:h-36 sm:w-36">
                       <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="2.6" />
                       <circle cx="18" cy="18" r="15.9" fill="none" stroke="#34d399" strokeWidth="2.6" strokeLinecap="round" pathLength="100" />
                     </svg>
                     <p className="absolute inset-0 flex flex-col items-center justify-center font-sans">
-                      <span className="text-3xl font-semibold text-white sm:text-4xl">86%</span>
+                      <span className="text-2xl font-semibold text-white sm:text-4xl">86%</span>
                       <span className="text-[0.625rem] text-emerald-50/50">PASS</span>
                     </p>
                   </div>
-                  <div className="min-w-0 flex-1 space-y-2.5 text-[0.6875rem]">
-                    <p className="text-emerald-50/50">Practice exam · 120 minutes</p>
+                  <div className="min-w-0 flex-1 space-y-1.5 text-[0.6875rem] leading-5 sm:space-y-2.5 sm:leading-7">
+                    <p className="truncate text-emerald-50/50">Practice exam · 120 minutes</p>
                     {[["Network access", 0.92], ["IP connectivity", 0.84], ["IP services", 0.7], ["Security", 0.88]].map(([domain, score]) => (
                       <p key={domain}>
                         <span className="flex justify-between text-emerald-50/70">
                           <span>{domain}</span>
                           <span>{Math.round(Number(score) * 100)}%</span>
                         </span>
-                        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-white/10 sm:mt-1">
                           <b className="story-bar block h-full origin-left rounded-full bg-gradient-to-r from-emerald-400 to-sky-400" style={{ width: `${Number(score) * 100}%` }} />
                         </span>
                       </p>
@@ -439,9 +440,9 @@ export default function Home() {
           <p className="kicker">What&apos;s inside</p>
           <h2 className="mt-4 text-3xl leading-tight sm:text-[2.6rem]">Built for practice, not for watching.</h2>
         </ScrollReveal>
-        <div className="mt-10 grid gap-5 lg:grid-cols-6">
+        <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-6">
           <Tile className="lg:col-span-4" title="A Cisco CLI that behaves like the real one" text="Routers and switches with config modes, show commands, tab completion and ? help. Nothing to install, nothing to buy.">
-            <pre className="w-full overflow-hidden rounded-xl bg-[#070c0a] px-4 py-3 font-mono text-[0.75rem] leading-6 text-emerald-50/85">
+            <pre className="w-full min-w-0 overflow-x-auto rounded-xl bg-[#070c0a] px-4 py-3 font-mono text-[0.6875rem] leading-6 text-emerald-50/85 sm:text-[0.75rem]">
               <span className="block"><span className="text-emerald-50/45">S1(config)# </span>interface range fa0/1 - 12</span>
               <span className="block"><span className="text-emerald-50/45">S1(config-if-range)# </span>switchport mode ?</span>
               <span className="tick block text-sky-300/90" style={{ "--i": 0 } as React.CSSProperties}>  access   Set trunking mode to ACCESS unconditionally</span>
@@ -471,7 +472,7 @@ export default function Home() {
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="3" />
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="#34d399" strokeWidth="3" strokeLinecap="round" pathLength="100" />
               </svg>
-              <div className="bars flex h-20 flex-1 items-end gap-1.5">
+              <div className="bars flex h-20 min-w-0 flex-1 items-end gap-1.5">
                 {[0.85, 0.6, 0.95, 0.7, 0.5].map((height, index) => (
                   <i key={index} style={{ height: `${height * 100}%`, "--i": index } as React.CSSProperties} />
                 ))}
@@ -551,7 +552,7 @@ export default function Home() {
             <p className="kicker">Questions</p>
             <h2 className="mt-4 text-3xl sm:text-[2.6rem] sm:leading-tight">Before you sign up</h2>
           </ScrollReveal>
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             {questions.map((item, index) => (
               <ScrollReveal key={item.q} delay={index * 90} fx="right">
                 <details className="faq spot group px-5 sm:px-6">

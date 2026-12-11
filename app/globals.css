@@ -497,3 +497,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* Number tiles on the two overview pages. */
 .stat-tile { padding: 1.1rem 1.25rem; }
 .stat-tile dd:first-of-type { font-family: var(--font-code), ui-monospace, monospace; font-weight: 600; letter-spacing: -0.02em; }
+
+/* Phones: blocks that slide in from the side would stick out past the screen while they wait. They rise instead. */
+@media (max-width: 767px) {
+  .scroll-reveal.is-waiting[data-fx="left"], .scroll-reveal.is-waiting[data-fx="right"] { transform: translateY(28px); }
+}

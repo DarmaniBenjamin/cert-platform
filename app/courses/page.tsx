@@ -53,9 +53,9 @@ export default async function CoursesPage() {
             <p className="mt-2 text-sm text-muted">Published certification programs will appear here.</p>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {courses.map(({ modules, isFree, ...course }, index) => (
-              <ScrollReveal key={course.slug} fx="blur" delay={(index % 3) * 110} className="h-full">
+              <ScrollReveal key={course.slug} fx="blur" delay={(index % 3) * 110} className="h-full min-w-0">
                 <CourseCard
                   {...course}
                   free={isFree}
