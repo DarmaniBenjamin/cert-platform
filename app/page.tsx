@@ -270,7 +270,7 @@ export default function Home() {
 
       {/* Intro over a living network */}
       <section className="relative">
-        <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full [mask-image:radial-gradient(ellipse_75%_75%_at_50%_40%,#000_20%,transparent_78%)]" />
+        <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full" />
         <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-14 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-14">
           <div className="min-w-0">
             <p className="rise rise-1 chip">

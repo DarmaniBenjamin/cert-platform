@@ -16,7 +16,7 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: st
       <Backdrop />
       <SiteFx />
       <aside className="relative hidden overflow-hidden border-r border-border lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-        <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full [mask-image:radial-gradient(ellipse_at_center,#000_35%,transparent_85%)]" />
+        <NetworkCanvas className="absolute inset-0 -z-10 h-full w-full" />
         <Link href="/" aria-label="PassPath home" className="inline-flex text-2xl font-semibold">
           <Logo />
         </Link>

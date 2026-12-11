@@ -2,14 +2,15 @@
 
 import { useEffect, useRef } from "react";
 
-type Node = { x: number; y: number; pulse: number; size: number };
+type Node = { x: number; y: number; pulse: number; size: number; fade: number };
 type Link = { a: number; b: number };
 type Packet = { link: number; t: number; speed: number; back: boolean };
 
 /**
  * A living network behind the landing page's intro: routers joined by links, with packets
- * travelling between them. Links near the pointer light up. It stops drawing when it is off
- * screen or the tab is hidden, and draws a single still frame for visitors who ask for less motion.
+ * travelling between them. Links near the pointer light up. It is kept cheap on purpose: it draws
+ * 30 times a second at a modest resolution, stops when it is off screen or the tab is hidden, and
+ * draws a single still frame for visitors who ask for less motion.
  */
 export function NetworkCanvas({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -27,6 +28,7 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
     let frame = 0;
     let visible = true;
     let last = performance.now();
+    let dark = false;
     const pointer = { x: -9999, y: -9999 };
 
     // The same layout every visit: a small seeded generator instead of Math.random.
@@ -37,19 +39,25 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
     };
 
     const build = () => {
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      const scale = 1;
+      dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = width * scale;
       canvas.height = height * scale;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       seed = 7;
-      const gap = width < 700 ? 92 : 128;
+      const gap = width < 700 ? 100 : 150;
       nodes = [];
       for (let y = gap / 2; y < height; y += gap) {
         for (let x = gap / 2; x < width; x += gap) {
           if (random() < 0.3) continue;
-          nodes.push({ x: x + (random() - 0.5) * gap * 0.7, y: y + (random() - 0.5) * gap * 0.7, pulse: 0, size: random() < 0.22 ? 3.4 : 2.2 });
+          const node = { x: x + (random() - 0.5) * gap * 0.7, y: y + (random() - 0.5) * gap * 0.7, pulse: 0, size: random() < 0.22 ? 3.4 : 2.2, fade: 1 };
+          // The drawing fades out towards its edges. Each router carries its own fade, so the
+          // browser doesn't have to mask the whole canvas again on every frame.
+          const away = Math.hypot((node.x - width / 2) / (width * 0.5), (node.y - height * 0.42) / (height * 0.55));
+          node.fade = Math.max(0, Math.min(1, (1 - away) * 2.2));
+          if (node.fade > 0.03) nodes.push(node);
         }
       }
       links = [];
@@ -67,9 +75,14 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
     };
 
     const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      frame = 0;
+      // Every other screen refresh is plenty for slow-moving dots.
+      if (now - last < 30) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      const dt = Math.min(0.08, (now - last) / 1000);
       last = now;
-      const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
       const ink = dark ? "110, 231, 183" : "5, 150, 105";
       const sky = dark ? "125, 211, 252" : "2, 132, 199";
       ctx.clearRect(0, 0, width, height);
@@ -78,7 +91,7 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
         const from = nodes[a];
         const to = nodes[b];
         const near = Math.max(0, 1 - Math.hypot((from.x + to.x) / 2 - pointer.x, (from.y + to.y) / 2 - pointer.y) / 220);
-        ctx.strokeStyle = `rgba(${ink}, ${(dark ? 0.1 : 0.16) + near * 0.5})`;
+        ctx.strokeStyle = `rgba(${ink}, ${((dark ? 0.1 : 0.16) + near * 0.5) * Math.min(from.fade, to.fade)})`;
         ctx.lineWidth = 1 + near;
         ctx.beginPath();
         ctx.moveTo(from.x, from.y);
@@ -108,16 +121,14 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
         const to = packet.back ? nodes[a] : nodes[b];
         const x = from.x + (to.x - from.x) * packet.t;
         const y = from.y + (to.y - from.y) * packet.t;
-        const tail = ctx.createLinearGradient(x - (to.x - from.x) * 0.22, y - (to.y - from.y) * 0.22, x, y);
-        tail.addColorStop(0, `rgba(${sky}, 0)`);
-        tail.addColorStop(1, `rgba(${sky}, 0.85)`);
-        ctx.strokeStyle = tail;
+        const fade = Math.min(from.fade, to.fade);
+        ctx.strokeStyle = `rgba(${sky}, ${0.45 * fade})`;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(x - (to.x - from.x) * Math.min(packet.t, 0.22), y - (to.y - from.y) * Math.min(packet.t, 0.22));
+        ctx.moveTo(x - (to.x - from.x) * Math.min(packet.t, 0.18), y - (to.y - from.y) * Math.min(packet.t, 0.18));
         ctx.lineTo(x, y);
         ctx.stroke();
-        ctx.fillStyle = `rgba(${sky}, 1)`;
+        ctx.fillStyle = `rgba(${sky}, ${fade})`;
         ctx.beginPath();
         ctx.arc(x, y, 2, 0, Math.PI * 2);
         ctx.fill();
@@ -128,24 +139,23 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
         const near = Math.max(0, 1 - Math.hypot(node.x - pointer.x, node.y - pointer.y) / 200);
         const glow = Math.max(node.pulse, near);
         if (glow > 0.02) {
-          ctx.fillStyle = `rgba(${ink}, ${glow * 0.22})`;
+          ctx.fillStyle = `rgba(${ink}, ${glow * 0.22 * node.fade})`;
           ctx.beginPath();
           ctx.arc(node.x, node.y, node.size + 10 * glow + 4, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.fillStyle = `rgba(${ink}, ${(dark ? 0.45 : 0.55) + glow * 0.55})`;
+        ctx.fillStyle = `rgba(${ink}, ${((dark ? 0.45 : 0.55) + glow * 0.55) * node.fade})`;
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.size, 0, Math.PI * 2);
         ctx.fill();
       }
 
       if (!still && visible && !document.hidden) frame = requestAnimationFrame(draw);
-      else frame = 0;
     };
 
     const start = () => {
       if (frame) return;
-      last = performance.now();
+      last = performance.now() - 40;
       frame = requestAnimationFrame(draw);
     };
     const onResize = () => {
@@ -162,6 +172,12 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
       if (visible) start();
     });
 
+    // The theme can change while the page is open.
+    const theme = new MutationObserver(() => {
+      dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
     build();
     start();
     seen.observe(canvas);
@@ -170,6 +186,7 @@ export function NetworkCanvas({ className = "" }: { className?: string }) {
     document.addEventListener("visibilitychange", start);
     return () => {
       seen.disconnect();
+      theme.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", start);

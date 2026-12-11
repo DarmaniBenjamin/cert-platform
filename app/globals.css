@@ -264,8 +264,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   --glow-b: 20 184 166;
   --glow-c: 56 189 248;
   --grid-line: rgba(5, 150, 105, 0.1);
-  --glass: rgba(255, 255, 255, 0.7);
-  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass: rgba(255, 255, 255, 0.8);
+  --glass-strong: rgba(255, 255, 255, 0.97);
   --glass-line: rgba(15, 30, 24, 0.09);
   --shine: rgba(16, 185, 129, 0.14);
   --aurora: 0.2;
@@ -273,8 +273,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .dark {
   --grid-line: rgba(110, 231, 183, 0.055);
-  --glass: rgba(15, 21, 18, 0.6);
-  --glass-strong: rgba(11, 16, 14, 0.82);
+  --glass: rgba(15, 21, 18, 0.74);
+  --glass-strong: rgba(10, 15, 13, 0.97);
   --glass-line: rgba(255, 255, 255, 0.09);
   --shine: rgba(52, 211, 153, 0.13);
   --aurora: 0.3;
@@ -283,8 +283,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
     --grid-line: rgba(110, 231, 183, 0.055);
-    --glass: rgba(15, 21, 18, 0.6);
-    --glass-strong: rgba(11, 16, 14, 0.82);
+    --glass: rgba(15, 21, 18, 0.74);
+    --glass-strong: rgba(10, 15, 13, 0.97);
     --glass-line: rgba(255, 255, 255, 0.09);
     --shine: rgba(52, 211, 153, 0.13);
     --aurora: 0.3;
@@ -292,13 +292,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   }
 }
 
-@property --spin {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-/* The page background: a faint grid that fades out, and three slow-moving glows. */
+/* The page background: a faint grid that fades out, and three soft glows. The glows are plain
+   gradients that never move or blur, so the background costs nothing to keep on screen. */
 .backdrop { position: fixed; inset: 0; z-index: -10; overflow: hidden; pointer-events: none; }
 .backdrop-grid {
   position: absolute; inset: 0;
@@ -307,35 +302,26 @@ button, a { -webkit-tap-highlight-color: transparent; }
   -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 0%, #000 25%, transparent 78%);
   mask-image: radial-gradient(ellipse 85% 70% at 50% 0%, #000 25%, transparent 78%);
 }
-.aurora { position: absolute; border-radius: 50%; filter: blur(5.5rem); opacity: var(--aurora); will-change: transform; animation: drift 24s ease-in-out infinite alternate; }
-.aurora-a { left: -10%; top: -18%; width: 46rem; height: 34rem; background: rgb(var(--glow-a)); }
-.aurora-b { right: -12%; top: 6%; width: 38rem; height: 30rem; background: rgb(var(--glow-c)); opacity: calc(var(--aurora) * 0.55); animation-duration: 31s; animation-delay: -8s; }
-.aurora-c { left: 30%; bottom: -30%; width: 44rem; height: 30rem; background: rgb(var(--glow-b)); opacity: calc(var(--aurora) * 0.6); animation-duration: 37s; animation-delay: -15s; }
-@keyframes drift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(6%, 8%, 0) scale(1.12); }
-  100% { transform: translate3d(-5%, -4%, 0) scale(0.95); }
-}
+.aurora { position: absolute; border-radius: 50%; opacity: var(--aurora); }
+.aurora-a { left: -22%; top: -34%; width: 72rem; height: 56rem; background: radial-gradient(closest-side, rgb(var(--glow-a)), rgb(var(--glow-a) / 0.45) 45%, transparent); }
+.aurora-b { right: -24%; top: -8%; width: 62rem; height: 50rem; background: radial-gradient(closest-side, rgb(var(--glow-c)), rgb(var(--glow-c) / 0.45) 45%, transparent); opacity: calc(var(--aurora) * 0.55); }
+.aurora-c { left: 18%; bottom: -46%; width: 70rem; height: 50rem; background: radial-gradient(closest-side, rgb(var(--glow-b)), rgb(var(--glow-b) / 0.45) 45%, transparent); opacity: calc(var(--aurora) * 0.6); }
 
-/* Frosted panels. */
+/* Glass panels. They are see-through colour only: blurring what is behind a panel is the most
+   expensive thing a browser can be asked to do while scrolling, so nothing here does it. */
 .glass {
   background: var(--glass);
   border: 1px solid var(--glass-line);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: var(--lift);
 }
 
-/* Words in a heading filled with a moving emerald-to-sky gradient. */
+/* Words in a heading filled with an emerald-to-sky gradient. */
 .shimmer {
-  background: linear-gradient(100deg, #10b981 0%, #34d399 22%, #38bdf8 48%, #34d399 74%, #10b981 100%);
-  background-size: 220% 100%;
+  background: linear-gradient(100deg, #10b981 0%, #34d399 35%, #38bdf8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: shimmer 7s linear infinite;
 }
-@keyframes shimmer { to { background-position: -220% 0; } }
 
 /* Buttons. */
 .btn {
@@ -357,7 +343,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .btn-glow:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.7), 0 16px 40px -10px rgba(16, 185, 129, 0.9), 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
 .btn-glow:hover::after { left: 120%; }
-.btn-glass { color: var(--foreground); background: var(--glass); border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.btn-glass { color: var(--foreground); background: var(--glass-strong); border: 1px solid var(--glass-line); }
 .btn-glass:hover { transform: translateY(-2px); border-color: rgb(var(--glow-a) / 0.55); }
 .btn .arrow { transition: transform 0.2s ease; }
 .btn:hover .arrow { transform: translateX(3px); }
@@ -368,8 +354,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   font-family: var(--font-code), ui-monospace, monospace; font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.02em;
   color: var(--primary); background: rgb(var(--glow-a) / 0.09); border: 1px solid rgb(var(--glow-a) / 0.25);
 }
-.chip-dot { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: ping-dot 2s ease-out infinite; }
-@keyframes ping-dot { 0% { box-shadow: 0 0 0 0 rgb(var(--glow-a) / 0.6); } 100% { box-shadow: 0 0 0 0.6rem rgb(var(--glow-a) / 0); } }
+.chip-dot { position: relative; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
+.chip-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: ping-dot 2s ease-out infinite; }
+@keyframes ping-dot { from { transform: scale(1); opacity: 0.6; } to { transform: scale(3.4); opacity: 0; } }
 
 /* Cards that light up under the pointer: site-fx.tsx sets --mx and --my. */
 .spot { position: relative; isolation: isolate; border-radius: 1.25rem; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--lift); transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.25, 1), border-color 0.3s ease; }
@@ -385,15 +372,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .spot:hover::before, .spot:hover::after { opacity: 1; }
 .spot-lift:hover { transform: translateY(-4px); }
 
-/* A border of light that travels round a panel (the hero console, the sign-in card). */
-.halo { position: relative; isolation: isolate; border-radius: 1.1rem; }
-.halo::before, .halo::after {
-  content: ""; position: absolute; inset: -1.5px; border-radius: inherit; z-index: -1;
-  background: conic-gradient(from var(--spin), transparent 0 55%, rgb(var(--glow-a)) 72%, rgb(var(--glow-c)) 84%, transparent 96%);
-  animation: halo-turn 6s linear infinite;
+/* A border of light that travels round a panel (the hero console, the sign-in card). The panel
+   sits 1.5px inside a clipped frame, and behind it one square of gradient turns. Turning is done
+   by the graphics card without redrawing anything, so it stays smooth on slow machines. */
+.halo { position: relative; isolation: isolate; overflow: hidden; padding: 1.5px; border-radius: 1.1rem; background: var(--glass-line); box-shadow: 0 0 2.6rem -0.9rem rgb(var(--glow-a) / 0.55); }
+.halo::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; margin: -75% 0 0 -75%;
+  background: conic-gradient(transparent 0 55%, rgb(var(--glow-a)) 72%, rgb(var(--glow-c)) 84%, transparent 96%);
+  will-change: transform; animation: halo-turn 6s linear infinite;
 }
-.halo::after { filter: blur(1.6rem); opacity: 0.55; }
-@keyframes halo-turn { to { --spin: 360deg; } }
+@keyframes halo-turn { to { transform: rotate(360deg); } }
 
 /* Tilts towards the pointer: site-fx.tsx sets --rx and --ry. */
 .tilt-stage { perspective: 1400px; }
@@ -403,14 +391,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @keyframes float { 0%, 100% { transform: translate3d(0, 0, 40px); } 50% { transform: translate3d(0, -12px, 40px); } }
 
 /* The bar under the header that fills as the page scrolls. */
-.scroll-bar { position: fixed; left: 0; top: 0; z-index: 60; height: 2px; width: 100%; transform-origin: left; transform: scaleX(var(--scroll, 0)); background: linear-gradient(90deg, #10b981, #34d399 50%, #38bdf8); box-shadow: 0 0 12px rgb(var(--glow-a) / 0.8); pointer-events: none; }
+.scroll-bar { position: fixed; left: 0; top: 0; z-index: 60; height: 2px; width: 100%; transform-origin: left; transform: scaleX(0); will-change: transform; background: linear-gradient(90deg, #10b981, #34d399 50%, #38bdf8); pointer-events: none; }
 
 /* More ways for ScrollReveal to arrive. */
 .scroll-reveal.is-waiting[data-fx="left"] { transform: translateX(-36px); }
 .scroll-reveal.is-waiting[data-fx="right"] { transform: translateX(36px); }
 .scroll-reveal.is-waiting[data-fx="zoom"] { transform: scale(0.92); }
-.scroll-reveal.is-waiting[data-fx="blur"] { transform: translateY(18px); filter: blur(10px); }
-.scroll-reveal[data-fx="blur"] { transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.75, 0.25, 1), filter 0.8s ease; }
+.scroll-reveal.is-waiting[data-fx="blur"] { transform: translateY(26px) scale(0.97); }
 
 /* Things that follow the scroll position: site-fx.tsx sets --p from 0 to 1 on [data-scrub]. */
 /* The pinned "how it works" story: the section is several screens tall, its inside stays put,
@@ -432,12 +419,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* A row of topics that slides sideways forever. */
 .marquee { display: flex; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-.marquee > div { display: flex; flex-shrink: 0; min-width: 100%; align-items: center; justify-content: space-around; gap: 2.5rem; padding-right: 2.5rem; animation: marquee 38s linear infinite; }
+.marquee > div { display: flex; flex-shrink: 0; min-width: 100%; align-items: center; justify-content: space-around; gap: 2.5rem; padding-right: 2.5rem; will-change: transform; animation: marquee 38s linear infinite; }
 .marquee:hover > div { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-100%); } }
 
 /* Small moving pictures inside the feature tiles. */
-.bars > i { display: block; flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(#34d399, rgb(var(--glow-a) / 0.25)); transform-origin: bottom; animation: bar 2.8s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.45s); }
+.bars > i { display: block; flex: 1; border-radius: 4px 4px 0 0; background: linear-gradient(#34d399, rgb(var(--glow-a) / 0.25)); transform-origin: bottom; will-change: transform; animation: bar 2.8s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.45s); }
 @keyframes bar { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
 .dial { transform: rotate(-90deg); }
 .dial circle:last-child { stroke-dasharray: 100; stroke-dashoffset: 100; animation: ring 3.5s cubic-bezier(0.2, 0.75, 0.25, 1) infinite alternate; }
@@ -446,8 +433,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @keyframes bit { 0%, 49% { color: var(--primary); background: rgb(var(--glow-a) / 0.14); } 50%, 100% { color: var(--muted); background: transparent; } }
 .tick { animation: tick 4s ease-in-out infinite; animation-delay: calc(var(--i) * 0.9s); }
 @keyframes tick { 0%, 12% { opacity: 0.25; transform: translateX(-4px); } 22%, 88% { opacity: 1; transform: none; } 100% { opacity: 0.25; } }
-.beam { position: absolute; top: -40%; width: 1px; height: 40%; background: linear-gradient(transparent, rgb(var(--glow-a)), transparent); animation: beam 5s linear infinite; animation-delay: calc(var(--i) * -1.1s); opacity: 0.7; }
-@keyframes beam { to { top: 110%; } }
+.beam { position: absolute; top: -40%; width: 1px; height: 40%; background: linear-gradient(transparent, rgb(var(--glow-a)), transparent); will-change: transform; animation: beam 5s linear infinite; animation-delay: calc(var(--i) * -1.1s); opacity: 0.7; }
+@keyframes beam { to { transform: translateY(380%); } }
 
 /* The huge faded name at the bottom of the page. */
 .wordmark { font-weight: 700; letter-spacing: -0.05em; line-height: 0.8; color: transparent; -webkit-text-stroke: 1px rgb(var(--glow-a) / 0.28); background: linear-gradient(180deg, rgb(var(--glow-a) / 0.2), transparent 85%); -webkit-background-clip: text; background-clip: text; user-select: none; }
@@ -458,10 +445,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @supports (interpolate-size: allow-keywords) { .faq { interpolate-size: allow-keywords; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora, .shimmer, .halo::before, .halo::after, .float, .marquee > div, .bars > i, .dial circle:last-child, .bit, .tick, .beam, .chip-dot { animation: none !important; }
+  .halo::before, .float, .marquee > div, .bars > i, .dial circle:last-child, .bit, .tick, .beam, .chip-dot::after { animation: none !important; }
   .dial circle:last-child { stroke-dashoffset: 18; }
   .tilt, .parallax { transform: none !important; }
-  .scroll-reveal.is-waiting { filter: none; }
 }
 
 /* The floating header bar. */
@@ -476,7 +462,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
    ========================================================================== */
 .skin { position: relative; isolation: isolate; }
 .skin > .backdrop .aurora { opacity: calc(var(--aurora) * 0.4); }
-.app-bar { position: sticky; top: 0; background: var(--glass-strong); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-bottom: 1px solid var(--glass-line); }
+.app-bar { position: sticky; top: 0; background: var(--glass-strong); border-bottom: 1px solid var(--glass-line); }
 .app-bar::after { content: ""; position: absolute; inset-inline: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--glow-a) / 0.7) 30%, rgb(var(--glow-c) / 0.6) 70%, transparent); opacity: 0.6; pointer-events: none; }
 .app-link { margin-block: auto; border-radius: 999px; padding: 0.45rem 0.9rem; transition: background-color 0.2s ease, color 0.2s ease; }
 .app-link:hover { background: rgb(var(--glow-a) / 0.08); }
@@ -501,7 +487,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .skin :where(a, button).bg-primary:disabled { transform: none; }
 
 /* Progress bars glow as they fill. */
-.skin .grow-bar { background-image: linear-gradient(90deg, #10b981, #34d399 60%, #38bdf8); box-shadow: 0 0 12px rgb(var(--glow-a) / 0.6); border-radius: 999px; }
+.skin .grow-bar { background-image: linear-gradient(90deg, #10b981, #34d399 60%, #38bdf8); border-radius: 999px; }
 
 /* Fields light up when you are in them; table rows when you are on them. */
 .skin :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus-visible { outline: none; border-color: rgb(var(--glow-a) / 0.7); box-shadow: 0 0 0 3px rgb(var(--glow-a) / 0.18); }
