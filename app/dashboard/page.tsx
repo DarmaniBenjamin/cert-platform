@@ -140,8 +140,8 @@ export default async function DashboardPage() {
 
       <DailyReview />
 
-      <section className="grid gap-12 xl:grid-cols-[1.5fr_1fr]">
-        <div>
+      <section className="grid grid-cols-1 gap-12 xl:grid-cols-[1.5fr_1fr]">
+        <div className="min-w-0">
           <div className="flex items-end justify-between gap-4">
             <h2 className="text-2xl">Your courses</h2>
             <Link href="/dashboard/courses" className="text-link text-sm">All courses</Link>
@@ -189,7 +189,7 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        <aside>
+        <aside className="min-w-0">
           <div className="flex items-end justify-between gap-4">
             <h2 className="text-2xl">Recent exams</h2>
             <span className="flex gap-4">
