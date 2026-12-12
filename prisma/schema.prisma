@@ -193,6 +193,8 @@ model Student {
   pendingEmail String?
   /// Set when the student finishes or skips the welcome tour.
   tourSeenAt   DateTime?
+  /// The daily goal the student picked for themselves: "light", "steady" or "focused" (lib/goals.ts).
+  dailyGoal    String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

@@ -7,6 +7,7 @@ import { getStudent } from "@/lib/student-auth";
 import { VerifyBanner } from "@/components/student/account-forms";
 import { CourseIcon, courseTone } from "@/components/ui/course-icon";
 import { DailyReview } from "@/components/student/daily-review";
+import { DailyGoal } from "@/components/student/daily-goal";
 import { CourseSwitcher } from "@/components/student/course-switcher";
 import { getActiveCourse } from "@/lib/active-course";
 
@@ -137,6 +138,8 @@ export default async function DashboardPage() {
           </div>
         ))}
       </dl>
+
+      <DailyGoal />
 
       <DailyReview />
 

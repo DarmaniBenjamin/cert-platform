@@ -33,17 +33,6 @@ function localDay() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-function Streak({ days }: { days: number }) {
-  if (!days) return null;
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 font-mono text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-400">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-        <path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5.5C9.7 10 11 11 12 11c-1.5-3 0-6 0-9z" />
-      </svg>
-      {days}-day streak
-    </span>
-  );
-}
 
 /**
  * The daily review card on the overview. Ungraded: a wrong answer shows the
@@ -121,7 +110,11 @@ export function DailyReview() {
 
   function next() {
     if (!feedback) return;
-    if (feedback.next.status === "done") playSound("complete");
+    if (feedback.next.status === "done") {
+      playSound("complete");
+      // Lets the daily goal card tick off the review.
+      window.dispatchEvent(new Event("passpath:progress"));
+    }
     setState(feedback.next);
     setFeedback(null);
   }
@@ -175,7 +168,7 @@ export function DailyReview() {
   if (state.status === "ready") {
     return shell(
       <>
-        {header(`${state.count} questions ready for today`, <Streak days={state.streak} />)}
+        {header(`${state.count} questions ready for today`)}
         <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">
           From {state.lessons} {state.lessons === 1 ? "lesson" : "lessons"} you&apos;ve completed · about {Math.max(2, Math.round(state.count / 2))} minutes · not graded. Get one wrong and you&apos;ll see the answer, then it comes back at the end.
         </p>
@@ -198,7 +191,7 @@ export function DailyReview() {
   if (state.status === "done" && !feedback) {
     return shell(
       <>
-        {header("Done for today", <Streak days={state.streak} />)}
+        {header("Done for today")}
         <div className="mt-5 flex flex-wrap items-center gap-6">
           <div className="pop-in flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500 text-white" aria-hidden>
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
@@ -235,7 +228,7 @@ export function DailyReview() {
   if (!question) return null;
   return shell(
     <>
-      {header(`Question ${Math.min(correctSoFar + 1, review.total)} of ${review.total}`, <Streak days={state.streak} />)}
+      {header(`Question ${Math.min(correctSoFar + 1, review.total)} of ${review.total}`)}
       <div className="mt-4 h-1.5 overflow-hidden rounded-sm bg-surface-secondary" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Answered correctly">
         <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${progress}%` }} />
       </div>
