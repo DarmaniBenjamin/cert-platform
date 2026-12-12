@@ -1,0 +1,194 @@
+[
+  {
+    "id": "py-m03-q01",
+    "lesson": "3.1",
+    "topic": "Parsing output",
+    "difficulty": "Beginner",
+    "objectives": [
+      "3.1"
+    ],
+    "question": "Which method splits multi-line output into a list of lines?",
+    "options": [
+      {
+        "text": "splitlines()",
+        "correct": true
+      },
+      {
+        "text": "split(\",\")",
+        "correct": false,
+        "why": "That splits on commas."
+      },
+      {
+        "text": "strip()",
+        "correct": false,
+        "why": "strip removes spaces at the ends; it doesn't split."
+      },
+      {
+        "text": "join()",
+        "correct": false,
+        "why": "join combines a list into one string."
+      }
+    ],
+    "explanation": "splitlines() breaks text at each line ending."
+  },
+  {
+    "id": "py-m03-q02",
+    "lesson": "3.1",
+    "topic": "Parsing output",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "3.1"
+    ],
+    "question": "A show ip interface brief line contains \"administratively down\". Why use fields[-1] for the protocol column?",
+    "options": [
+      {
+        "text": "The status is two words, so counting from the end still finds the last column",
+        "correct": true
+      },
+      {
+        "text": "fields[-1] is faster",
+        "correct": false,
+        "why": "Speed isn't the issue; the column position shifts."
+      },
+      {
+        "text": "Negative indexes skip spaces",
+        "correct": false,
+        "why": "Negative indexes count from the end of the list."
+      },
+      {
+        "text": "The protocol is always the first field",
+        "correct": false,
+        "why": "The interface name is first."
+      }
+    ],
+    "explanation": "Multi-word values shift the column numbers after them; counting from the end avoids that."
+  },
+  {
+    "id": "py-m03-q03",
+    "lesson": "3.2",
+    "topic": "JSON",
+    "difficulty": "Beginner",
+    "objectives": [
+      "3.2"
+    ],
+    "question": "Which function converts a JSON string into Python objects?",
+    "options": [
+      {
+        "text": "json.loads()",
+        "correct": true
+      },
+      {
+        "text": "json.dumps()",
+        "correct": false,
+        "why": "dumps goes the other way, Python to JSON text."
+      },
+      {
+        "text": "json.dump()",
+        "correct": false,
+        "why": "dump writes JSON to a file."
+      },
+      {
+        "text": "str()",
+        "correct": false,
+        "why": "str turns values into text; it doesn't parse JSON."
+      }
+    ],
+    "explanation": "loads = load from a string; dumps = dump to a string."
+  },
+  {
+    "id": "py-m03-q04",
+    "lesson": "3.2",
+    "topic": "JSON",
+    "difficulty": "Beginner",
+    "objectives": [
+      "3.2"
+    ],
+    "question": "What does JSON's true become in Python?",
+    "options": [
+      {
+        "text": "True",
+        "correct": true
+      },
+      {
+        "text": "\"true\"",
+        "correct": false,
+        "why": "It becomes a boolean, not a string."
+      },
+      {
+        "text": "1",
+        "correct": false,
+        "why": "json.loads keeps it as a boolean."
+      },
+      {
+        "text": "None",
+        "correct": false,
+        "why": "None comes from JSON's null."
+      }
+    ],
+    "explanation": "true and false become Python's True and False."
+  },
+  {
+    "id": "py-m03-q05",
+    "lesson": "3.3",
+    "topic": "Files",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "3.3"
+    ],
+    "question": "A backup script opens R1.cfg with mode \"w\" every night. What happens to last night's file?",
+    "options": [
+      {
+        "text": "It's replaced by tonight's configuration",
+        "correct": true
+      },
+      {
+        "text": "Tonight's configuration is added to the end",
+        "correct": false,
+        "why": "That's mode \"a\"."
+      },
+      {
+        "text": "The script fails because the file exists",
+        "correct": false,
+        "why": "\"w\" creates or replaces the file."
+      },
+      {
+        "text": "Both are kept automatically",
+        "correct": false,
+        "why": "Python doesn't version files; add the date to the filename to keep each backup."
+      }
+    ],
+    "explanation": "Mode \"w\" replaces a file's contents; date-stamped names keep history."
+  },
+  {
+    "id": "py-m03-q06",
+    "lesson": "3.3",
+    "topic": "Files",
+    "difficulty": "Beginner",
+    "objectives": [
+      "3.3"
+    ],
+    "question": "Why open files with a with block?",
+    "options": [
+      {
+        "text": "The file is closed automatically, even if an error happens",
+        "correct": true
+      },
+      {
+        "text": "It's the only way to read a file",
+        "correct": false,
+        "why": "open() works without with, but you must close the file yourself."
+      },
+      {
+        "text": "It makes the file read-only",
+        "correct": false,
+        "why": "The mode argument decides that."
+      },
+      {
+        "text": "It encrypts the file",
+        "correct": false,
+        "why": "with has nothing to do with encryption."
+      }
+    ],
+    "explanation": "with guarantees the file is closed when the block ends."
+  }
+]

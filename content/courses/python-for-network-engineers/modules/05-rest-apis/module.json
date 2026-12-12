@@ -1,0 +1,5 @@
+{
+  "key": "p05",
+  "title": "REST APIs",
+  "description": "How REST APIs work, then read and change device configuration through RESTCONF with the requests library."
+}

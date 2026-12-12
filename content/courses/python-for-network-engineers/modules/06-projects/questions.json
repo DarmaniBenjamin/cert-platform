@@ -1,0 +1,130 @@
+[
+  {
+    "id": "py-m06-q01",
+    "lesson": "6.1",
+    "topic": "Projects",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "6.1"
+    ],
+    "question": "Why do backup files include the date in their name?",
+    "options": [
+      {
+        "text": "So each night's backup is kept instead of replacing the last one",
+        "correct": true
+      },
+      {
+        "text": "Because the device requires it",
+        "correct": false,
+        "why": "The device never sees the filename."
+      },
+      {
+        "text": "To make the files smaller",
+        "correct": false,
+        "why": "The name doesn't affect the size."
+      },
+      {
+        "text": "Python can't write files without a date",
+        "correct": false,
+        "why": "Any name works."
+      }
+    ],
+    "explanation": "Date-stamped names keep a history you can compare and restore from."
+  },
+  {
+    "id": "py-m06-q02",
+    "lesson": "6.1",
+    "topic": "Projects",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "6.1"
+    ],
+    "question": "Where should a production script get the device password from?",
+    "options": [
+      {
+        "text": "An environment variable or a secrets vault",
+        "correct": true
+      },
+      {
+        "text": "A constant in the script",
+        "correct": false,
+        "why": "Anyone who reads the script, or its Git history, gets the password."
+      },
+      {
+        "text": "The device's banner",
+        "correct": false,
+        "why": "Banners are shown to everyone who connects."
+      },
+      {
+        "text": "A comment at the top",
+        "correct": false,
+        "why": "Comments are part of the file too."
+      }
+    ],
+    "explanation": "Keep secrets out of code and version control."
+  },
+  {
+    "id": "py-m06-q03",
+    "lesson": "6.2",
+    "topic": "Projects",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "6.2"
+    ],
+    "question": "An audit finds a router interface that's enabled but has no description. What should the script do?",
+    "options": [
+      {
+        "text": "Report it for a person to review",
+        "correct": true
+      },
+      {
+        "text": "Shut the interface down automatically",
+        "correct": false,
+        "why": "It might be carrying production traffic."
+      },
+      {
+        "text": "Delete the interface's configuration",
+        "correct": false,
+        "why": "That could cause an outage."
+      },
+      {
+        "text": "Ignore it",
+        "correct": false,
+        "why": "Undescribed interfaces make troubleshooting harder; they should be reported."
+      }
+    ],
+    "explanation": "Automate only safe fixes; leave judgement calls to people."
+  },
+  {
+    "id": "py-m06-q04",
+    "lesson": "6.2",
+    "topic": "Projects",
+    "difficulty": "Advanced",
+    "objectives": [
+      "6.2"
+    ],
+    "question": "What does it mean that the audit's standard is \"data, not code\"?",
+    "options": [
+      {
+        "text": "The rules live in a dictionary that can be changed without rewriting the comparison logic",
+        "correct": true
+      },
+      {
+        "text": "The standard is stored on the device",
+        "correct": false,
+        "why": "It's stored in the script or a file."
+      },
+      {
+        "text": "The audit can't be changed",
+        "correct": false,
+        "why": "Making it data makes it easier to change."
+      },
+      {
+        "text": "It only works with JSON devices",
+        "correct": false,
+        "why": "The data structure is independent of how facts are collected."
+      }
+    ],
+    "explanation": "Separating rules from logic keeps audits easy to extend."
+  }
+]

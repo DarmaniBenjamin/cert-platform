@@ -1,0 +1,194 @@
+[
+  {
+    "id": "py-m05-q01",
+    "lesson": "5.1",
+    "topic": "REST",
+    "difficulty": "Beginner",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "Which HTTP method creates a new resource?",
+    "options": [
+      {
+        "text": "POST",
+        "correct": true
+      },
+      {
+        "text": "GET",
+        "correct": false,
+        "why": "GET reads."
+      },
+      {
+        "text": "DELETE",
+        "correct": false,
+        "why": "DELETE removes."
+      },
+      {
+        "text": "PATCH",
+        "correct": false,
+        "why": "PATCH changes part of an existing resource."
+      }
+    ],
+    "explanation": "POST creates, GET reads, PUT/PATCH update, DELETE removes."
+  },
+  {
+    "id": "py-m05-q02",
+    "lesson": "5.1",
+    "topic": "REST",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "An API call returns 404. What does that usually mean?",
+    "options": [
+      {
+        "text": "Nothing exists at that URL, often a typo in the path or name",
+        "correct": true
+      },
+      {
+        "text": "The password is wrong",
+        "correct": false,
+        "why": "That's 401."
+      },
+      {
+        "text": "The request worked",
+        "correct": false,
+        "why": "4xx codes are client errors."
+      },
+      {
+        "text": "The server crashed",
+        "correct": false,
+        "why": "Server errors are 5xx."
+      }
+    ],
+    "explanation": "404 Not Found points at the URL."
+  },
+  {
+    "id": "py-m05-q03",
+    "lesson": "5.2",
+    "topic": "requests",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "Which header asks a RESTCONF API to answer in JSON?",
+    "options": [
+      {
+        "text": "Accept: application/yang-data+json",
+        "correct": true
+      },
+      {
+        "text": "Content-Type: text/plain",
+        "correct": false,
+        "why": "Content-Type describes what you send, and text/plain isn't JSON."
+      },
+      {
+        "text": "Authorization: json",
+        "correct": false,
+        "why": "Authorization carries credentials."
+      },
+      {
+        "text": "Format: json",
+        "correct": false,
+        "why": "There's no Format header."
+      }
+    ],
+    "explanation": "Accept says what format you want back."
+  },
+  {
+    "id": "py-m05-q04",
+    "lesson": "5.2",
+    "topic": "requests",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "Why should verify=False not be used in production?",
+    "options": [
+      {
+        "text": "It turns off certificate checking, so you can't be sure you're talking to the real device",
+        "correct": true
+      },
+      {
+        "text": "It makes requests slower",
+        "correct": false,
+        "why": "It slightly speeds things up, which isn't the concern."
+      },
+      {
+        "text": "It stops authentication from working",
+        "correct": false,
+        "why": "Credentials are still sent."
+      },
+      {
+        "text": "It only works with GET",
+        "correct": false,
+        "why": "It works with every method."
+      }
+    ],
+    "explanation": "Install the device's certificate and keep verification on."
+  },
+  {
+    "id": "py-m05-q05",
+    "lesson": "5.3",
+    "topic": "requests",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "A PATCH to an interface returns 204. What should you do next?",
+    "options": [
+      {
+        "text": "Send a GET to confirm the change",
+        "correct": true
+      },
+      {
+        "text": "Retry the PATCH, because 204 means no content was changed",
+        "correct": false,
+        "why": "204 means success with no response body."
+      },
+      {
+        "text": "Nothing; 204 means it failed silently",
+        "correct": false,
+        "why": "2xx codes are successes."
+      },
+      {
+        "text": "Reload the device",
+        "correct": false,
+        "why": "The change takes effect without a reload."
+      }
+    ],
+    "explanation": "Confirm changes with a GET, like verifying with a show command."
+  },
+  {
+    "id": "py-m05-q06",
+    "lesson": "5.3",
+    "topic": "requests",
+    "difficulty": "Advanced",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which request body format does requests send when you pass json=body?",
+    "options": [
+      {
+        "text": "The dictionary converted to JSON text",
+        "correct": true
+      },
+      {
+        "text": "A Python dictionary as-is",
+        "correct": false,
+        "why": "HTTP carries text; requests converts it for you."
+      },
+      {
+        "text": "YAML",
+        "correct": false,
+        "why": "requests doesn't produce YAML."
+      },
+      {
+        "text": "Form fields",
+        "correct": false,
+        "why": "That's what data= with a dictionary sends."
+      }
+    ],
+    "explanation": "json= serialises the dictionary as JSON for the request body."
+  }
+]

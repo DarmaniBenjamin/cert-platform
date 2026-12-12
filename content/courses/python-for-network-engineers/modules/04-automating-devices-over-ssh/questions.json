@@ -1,0 +1,194 @@
+[
+  {
+    "id": "py-m04-q01",
+    "lesson": "4.1",
+    "topic": "Netmiko",
+    "difficulty": "Beginner",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "Which call opens an SSH session with Netmiko from a dictionary called device?",
+    "options": [
+      {
+        "text": "ConnectHandler(**device)",
+        "correct": true
+      },
+      {
+        "text": "ConnectHandler(device)",
+        "correct": false,
+        "why": "The dictionary must be unpacked into named arguments with **."
+      },
+      {
+        "text": "netmiko.ssh(device)",
+        "correct": false,
+        "why": "There's no such function."
+      },
+      {
+        "text": "send_command(device)",
+        "correct": false,
+        "why": "send_command is a method of an open connection."
+      }
+    ],
+    "explanation": "** unpacks the dictionary's keys into ConnectHandler's arguments."
+  },
+  {
+    "id": "py-m04-q02",
+    "lesson": "4.1",
+    "topic": "Netmiko",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "Why use with ConnectHandler(**device) as conn:?",
+    "options": [
+      {
+        "text": "The session is closed automatically when the block ends",
+        "correct": true
+      },
+      {
+        "text": "It makes commands run in parallel",
+        "correct": false,
+        "why": "with doesn't change how commands run."
+      },
+      {
+        "text": "It's required for send_command",
+        "correct": false,
+        "why": "send_command works on any open connection."
+      },
+      {
+        "text": "It saves the configuration",
+        "correct": false,
+        "why": "Saving needs save_config() or write memory."
+      }
+    ],
+    "explanation": "A with block disconnects even if an error happens inside it."
+  },
+  {
+    "id": "py-m04-q03",
+    "lesson": "4.2",
+    "topic": "Configuration",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.2"
+    ],
+    "question": "A send_config_set() output contains \"% Invalid input detected\". What happened?",
+    "options": [
+      {
+        "text": "The device rejected one of the commands, and Netmiko carried on with the rest",
+        "correct": true
+      },
+      {
+        "text": "The SSH session failed",
+        "correct": false,
+        "why": "A failed session raises an exception before any output."
+      },
+      {
+        "text": "Every command was rejected",
+        "correct": false,
+        "why": "IOS rejects lines one at a time; the others may have worked."
+      },
+      {
+        "text": "The configuration was saved",
+        "correct": false,
+        "why": "Saving is a separate step."
+      }
+    ],
+    "explanation": "Check configuration output for % errors, then verify with a show command."
+  },
+  {
+    "id": "py-m04-q04",
+    "lesson": "4.2",
+    "topic": "Configuration",
+    "difficulty": "Beginner",
+    "objectives": [
+      "4.2"
+    ],
+    "question": "What does send_config_set() change?",
+    "options": [
+      {
+        "text": "The running configuration",
+        "correct": true
+      },
+      {
+        "text": "The startup configuration",
+        "correct": false,
+        "why": "Changes reach startup-config only after save_config() or write memory."
+      },
+      {
+        "text": "The IOS image",
+        "correct": false,
+        "why": "Configuration commands don't change the software."
+      },
+      {
+        "text": "Nothing until the device reloads",
+        "correct": false,
+        "why": "Running-config changes take effect immediately."
+      }
+    ],
+    "explanation": "Save with save_config() so the change survives a reload."
+  },
+  {
+    "id": "py-m04-q05",
+    "lesson": "4.3",
+    "topic": "Errors",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.3"
+    ],
+    "question": "A script loops over 50 switches. Switch 12 is powered off. What prevents the script from stopping there?",
+    "options": [
+      {
+        "text": "A try/except around the connection that catches NetmikoTimeoutException",
+        "correct": true
+      },
+      {
+        "text": "A longer timeout",
+        "correct": false,
+        "why": "The switch is off; waiting longer won't help."
+      },
+      {
+        "text": "Running the script twice",
+        "correct": false,
+        "why": "It would stop at the same switch again."
+      },
+      {
+        "text": "A bare except that hides all errors",
+        "correct": false,
+        "why": "It would also hide real bugs in your code; catch the specific exception."
+      }
+    ],
+    "explanation": "Catch the specific exception, record the failure and continue with the next device."
+  },
+  {
+    "id": "py-m04-q06",
+    "lesson": "4.3",
+    "topic": "Errors",
+    "difficulty": "Beginner",
+    "objectives": [
+      "4.3"
+    ],
+    "question": "Which exception does Netmiko raise when the password is wrong?",
+    "options": [
+      {
+        "text": "NetmikoAuthenticationException",
+        "correct": true
+      },
+      {
+        "text": "NetmikoTimeoutException",
+        "correct": false,
+        "why": "That's raised when the device doesn't answer at all."
+      },
+      {
+        "text": "KeyError",
+        "correct": false,
+        "why": "KeyError is about missing dictionary keys."
+      },
+      {
+        "text": "SyntaxError",
+        "correct": false,
+        "why": "SyntaxError is a mistake in your code's grammar."
+      }
+    ],
+    "explanation": "Authentication failures and timeouts are separate exceptions, so you can report them differently."
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "key": "p04",
+  "title": "Automating Devices over SSH",
+  "description": "Connect to routers and switches with Netmiko, run show commands across the network, push configuration and handle errors."
+}

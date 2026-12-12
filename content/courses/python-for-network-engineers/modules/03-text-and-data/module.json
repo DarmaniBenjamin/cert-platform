@@ -1,0 +1,5 @@
+{
+  "key": "p03",
+  "title": "Text and Data",
+  "description": "Pull facts out of show command output, work with JSON and YAML, and read and write files."
+}
