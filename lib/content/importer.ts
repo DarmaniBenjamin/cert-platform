@@ -183,8 +183,13 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
   }
 
   // Course: created once; never overwritten afterwards (edit details in the admin).
-  const existingCourse = await db.course.findUnique({ where: { slug: pkg.slug }, select: { id: true, name: true, imageUrl: true, isFree: true } });
+  // It's found by the importer's own record first, so renaming the course or changing its URL slug
+  // in the admin doesn't make it look deleted. The folder name is only used for a course never imported.
   const courseRecord = records.get(keyOf("course", "course"));
+  const courseSelect = { id: true, name: true, imageUrl: true, isFree: true } as const;
+  const existingCourse =
+    (courseRecord ? await db.course.findUnique({ where: { id: courseRecord.recordId }, select: courseSelect }) : null) ??
+    (await db.course.findUnique({ where: { slug: pkg.slug }, select: courseSelect }));
   let courseId: string | null = existingCourse?.id ?? null;
   if (existingCourse && courseRecord?.recordId !== existingCourse.id) {
     problems.push({

@@ -34,7 +34,9 @@ function ItemRow({ item }: { item: PlanItem }) {
 
 /** Result of the import that just ran, read back from the audit log. */
 async function ImportedNotice({ slug }: { slug: string }) {
-  const course = await prisma.course.findUnique({ where: { slug }, select: { id: true } });
+  // Found through the importer's record, so it still works after the course's slug is changed in the admin.
+  const record = await prisma.contentImport.findUnique({ where: { key: `${slug}/course/course` }, select: { recordId: true } });
+  const course = await prisma.course.findUnique({ where: record ? { id: record.recordId } : { slug }, select: { id: true } });
   const entry = course
     ? await prisma.adminAuditLog.findFirst({
         where: { action: "content.import", targetType: "course", targetId: course.id },
