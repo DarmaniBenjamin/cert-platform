@@ -1657,6 +1657,9 @@ const execRoots: Node[] = [
         children: [p(num(0, 512), "Number of lines on screen (0 for no pausing)", { run: () => undefined })],
       }),
       k("monitor", "Copy debug output to the current terminal line", { priv: true, run: () => undefined }),
+      k("width", "Set width of the display terminal", {
+        children: [p(num(0, 512), "Number of characters on a screen line", { run: () => undefined })],
+      }),
     ],
   }),
   k("traceroute", "Trace route to destination", {

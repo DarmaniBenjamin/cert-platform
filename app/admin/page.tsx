@@ -3,6 +3,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { SystemHealth } from "@/components/admin/system-health";
 
 export const instant = false;
 
@@ -135,6 +136,8 @@ export default async function AdminDashboardPage() {
           <Stat label="Labs done" value={labCount} detail="all students" />
           <Stat label="Exam attempts" value={attemptCount} detail="quizzes and exams" />
         </dl>
+
+        <SystemHealth />
 
         {funnel && (
           <section className="mt-8">

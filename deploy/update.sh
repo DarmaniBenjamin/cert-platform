@@ -58,6 +58,10 @@ fi
 
 say "Restarting"
 systemctl restart certpath
+# The remote lab service, when it's installed (deploy/labd-setup.sh). Running labs end on restart.
+if systemctl list-unit-files certpath-labd.service >/dev/null 2>&1 && [ -f /etc/systemd/system/certpath-labd.service ]; then
+  systemctl restart certpath-labd
+fi
 sleep 3
 code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/ || true)
 if [ "$code" = "200" ]; then

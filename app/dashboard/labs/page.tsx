@@ -69,6 +69,18 @@ export default async function StudentLabsPage() {
           </span>
         </Link>
 
+        <Link
+          href="/dashboard/remote-lab"
+          className="mb-8 -mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-5 transition hover:border-sky-500"
+        >
+          <div>
+            <p className="text-[0.625rem] font-semibold tracking-widest text-sky-500">REMOTE LAB</p>
+            <p className="mt-1 text-base font-semibold">Use your own computer</p>
+            <p className="mt-1 text-sm text-muted">Run a lab on our server and reach it with PuTTY, Python, Ansible, RESTCONF or a VPN.</p>
+          </div>
+          <span className="text-sm font-semibold text-sky-600 dark:text-sky-300">Open remote lab →</span>
+        </Link>
+
         <div className="mb-6 text-sm text-muted">
           {completedIds.length}/{labIds.length} labs completed
         </div>

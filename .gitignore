@@ -23,3 +23,6 @@ exports/
 
 # Python for the browser, copied from node_modules by scripts/copy-pyodide.mjs
 public/pyodide/
+
+# remote lab service keys and certificates (development)
+.labd/
