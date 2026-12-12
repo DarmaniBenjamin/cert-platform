@@ -8,7 +8,7 @@ export const instant = false;
 
 export const metadata = {
   title: "Subnetting and IPv6 drills",
-  description: "Unlimited CCNA subnetting and IPv6 EUI-64 practice questions with instant feedback.",
+  description: "Unlimited subnetting and IPv6 EUI-64 practice questions with instant feedback, for beginners through the CCNA.",
 };
 
 export default async function DrillsPage() {

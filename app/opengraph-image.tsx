@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { OG_SIZE, OG_TYPE, OgCard } from "@/lib/og/card";
 
 /** The link preview for the home page and every page without its own. */
-export const alt = "PassPath: pass the CCNA with short lessons, Cisco CLI labs in your browser and timed mock exams";
+export const alt = "PassPath: IT certification training, from a free beginner course to the CCNA and beyond, with labs in your browser";
 export const size = OG_SIZE;
 export const contentType = OG_TYPE;
 
@@ -10,10 +10,10 @@ export default function Image() {
   return new ImageResponse(
     (
       <OgCard
-        kicker="CCNA 200-301 training"
-        title="Pass the CCNA by doing it."
-        subtitle="Short lessons, real Cisco commands in your browser, and timed mock exams with labs."
-        chips={["Hands-on labs", "Troubleshooting", "Mock exams"]}
+        kicker="Networking & IT certifications"
+        title="Learn it by doing it."
+        subtitle="Start free from zero, then work up to the CCNA and beyond. Real commands in your browser, every lesson."
+        chips={["Free starter course", "CCNA", "Hands-on labs", "Practice exams"]}
         terminal={[
           { text: "R1(config)# router ospf 1" },
           { text: "R1(config-router)# network 10.0.12.0" },

@@ -19,13 +19,13 @@ const monoFont = JetBrains_Mono({
 });
 
 const description =
-  "Pass the CCNA by doing it: short lessons, real Cisco commands in your browser, troubleshooting labs and timed mock exams with labs.";
+  "Learn networking and IT by doing it: start free from zero, then work up to the CCNA and beyond. Short lessons, real Cisco commands in your browser and timed practice exams.";
 
 export const metadata: Metadata = {
   // Link previews need full addresses for their images: APP_URL is the site's public address (for example https://passpath.org).
   metadataBase: new URL(process.env.APP_URL || "https://passpath.org"),
   title: {
-    default: "PassPath | CCNA Training with Hands-On Labs",
+    default: "PassPath | IT Certification Training with Hands-On Labs",
     template: "%s | PassPath",
   },
   description,
@@ -35,12 +35,12 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "PassPath",
     locale: "en_US",
-    title: "PassPath | CCNA Training with Hands-On Labs",
+    title: "PassPath | IT Certification Training with Hands-On Labs",
     description,
   },
   twitter: {
     card: "summary_large_image",
-    title: "PassPath | CCNA Training with Hands-On Labs",
+    title: "PassPath | IT Certification Training with Hands-On Labs",
     description,
   },
 };

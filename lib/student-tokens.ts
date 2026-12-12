@@ -112,7 +112,7 @@ export async function sendInviteEmail(request: Request, student: Recipient, invi
       subject: `You're invited to try PassPath`,
       greeting: `Hi ${firstName},`,
       lines: [
-        `${invitedBy} invited you to test PassPath, a CCNA course with step-by-step lessons, hands-on CLI labs and practice exams.`,
+        `${invitedBy} invited you to test PassPath, an IT certification training site with step-by-step lessons, hands-on CLI labs and practice exams.`,
         `The site is at ${base}. An account is ready for you as ${student.email}: choose a password with the button below and you're in. Setting it also confirms your email address.`,
         "The link works once and expires in 7 days.",
       ],

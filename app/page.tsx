@@ -40,7 +40,7 @@ const questions = [
   },
   {
     q: "Is it only for the CCNA?",
-    a: "The CCNA course is the one that's ready now. More Cisco and IT certifications are being written, and anyone with an account gets them when they're published.",
+    a: "No. There's a free course for anyone who has never set up a network, the full CCNA, and more Cisco and IT certifications are being added. One plan covers every course, and new ones appear in your account as they're published.",
   },
   {
     q: "What does it cost, and can I cancel?",
@@ -92,6 +92,25 @@ async function PublishedCourses() {
   );
 }
 
+/** The intro's tag line: the published courses by short name ("Networking Starter · CCNA 200-301 · …"). */
+async function CourseLine() {
+  await io();
+  const courses = await prisma.course.findMany({ where: { isPublished: true }, orderBy: [{ isFree: "desc" }, { createdAt: "asc" }], select: { name: true } });
+  // A certification course shows by its certification ("CCNA 200-301 v1.1" → "CCNA"), so versions show once.
+  const short = (name: string) => {
+    const first = name.trim().split(/\s+/)[0];
+    return /^[A-Z][A-Z0-9+]{1,}\+?$/.test(first) || /\+$/.test(first) ? first : name.trim();
+  };
+  const names = [...new Set(courses.map((course) => short(course.name)))];
+  if (!names.length) return "Networking & IT certifications";
+  return (
+    <>
+      {names.slice(0, 3).join(" · ")}
+      <span className="max-sm:hidden"> · more on the way</span>
+    </>
+  );
+}
+
 /** The first published free course, if there is one: the landing page leads with it. */
 async function freeCourse() {
   await io();
@@ -139,7 +158,7 @@ function TrialButtons() {
         Start with a free trial <span aria-hidden className="arrow">→</span>
       </Link>
       <Link href="/courses" className="btn btn-glass">
-        See what&apos;s in the CCNA course
+        Browse the courses
       </Link>
     </div>
   );
@@ -156,7 +175,7 @@ async function HeroButtons() {
           Start free: build your first network <span aria-hidden className="arrow">→</span>
         </Link>
         <Link href="/register" className="btn btn-glass">
-          Start the full CCNA free trial
+          Try every course free
         </Link>
       </div>
       <p className="mt-3 pl-1 font-mono text-[0.6875rem] text-muted">Free course · no card needed</p>
@@ -291,13 +310,15 @@ export default function Home() {
           <div className="min-w-0">
             <p className="rise rise-1 chip">
               <span className="chip-dot" />
-              CCNA 200-301<span className="max-sm:hidden"> · more certifications on the way</span>
+              <Suspense fallback="Networking & IT certifications">
+                <CourseLine />
+              </Suspense>
             </p>
             <h1 className="rise rise-2 mt-6 text-[2.6rem] font-semibold leading-[1.04] sm:text-6xl lg:text-[3.35rem] xl:text-[3.75rem]">
               Learn networking by <span className="shimmer">typing the commands</span>, not watching someone else type them.
             </h1>
             <p className="rise rise-3 mt-6 max-w-xl text-[1.0625rem] leading-8 text-muted">
-              PassPath is a study site for IT certifications. Each lesson ends in a lab where you configure routers and switches in a simulated
+              PassPath is a study site for IT certifications, from your very first network to the CCNA and beyond. Each lesson ends in a lab where you configure routers and switches in a simulated
               Cisco CLI, and the site checks your work. When the topics stick, take a timed practice exam.
             </p>
             <Suspense fallback={<TrialButtons />}>
