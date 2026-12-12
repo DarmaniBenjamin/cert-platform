@@ -1,0 +1,684 @@
+[
+  {
+    "id": "v2-m11-q01",
+    "lesson": "11.1",
+    "topic": "Device management",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which two items must exist before a router can generate RSA keys for SSH?",
+    "options": [
+      {
+        "text": "Hostname and domain name",
+        "correct": true
+      },
+      {
+        "text": "Enable secret and banner",
+        "correct": false,
+        "why": "An enable secret and a banner are good practice, but RSA keys are named from the hostname and domain name, not from these."
+      },
+      {
+        "text": "Username and VLAN",
+        "correct": false,
+        "why": "A username is needed to log in with SSH later, but generating the keys needs a hostname and domain name. VLANs aren't involved."
+      },
+      {
+        "text": "IP address and default route",
+        "correct": false,
+        "why": "An IP address is needed to reach the device, but the key generation itself needs the hostname and domain name."
+      }
+    ],
+    "explanation": "The key name is built from the hostname and domain name, so both must be set first."
+  },
+  {
+    "id": "v2-m11-q02",
+    "lesson": "11.1",
+    "topic": "Device management",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command allows only SSH on the VTY lines?",
+    "options": [
+      {
+        "text": "transport input all",
+        "correct": false,
+        "why": "transport input all allows every protocol on the VTY lines, including Telnet."
+      },
+      {
+        "text": "transport input ssh",
+        "correct": true
+      },
+      {
+        "text": "login local ssh",
+        "correct": false,
+        "why": "login local ssh isn't valid syntax. login local sets where the usernames come from; transport input chooses which protocols are allowed."
+      },
+      {
+        "text": "ip ssh only",
+        "correct": false,
+        "why": "ip ssh only isn't an IOS command. The protocol filter is set on the lines with transport input ssh."
+      }
+    ],
+    "explanation": "transport input ssh refuses Telnet and other protocols on the VTY lines."
+  },
+  {
+    "id": "v2-m11-q03",
+    "lesson": "11.1",
+    "topic": "Device management",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "What does login local on the VTY lines do?",
+    "options": [
+      {
+        "text": "Uses the line password",
+        "correct": false,
+        "why": "Using the line password is what plain login does. login local uses the username database instead."
+      },
+      {
+        "text": "Checks usernames and passwords configured on the device",
+        "correct": true
+      },
+      {
+        "text": "Disables authentication",
+        "correct": false,
+        "why": "login local turns authentication on. To disable it you'd use no login, which is a bad idea."
+      },
+      {
+        "text": "Uses a RADIUS server",
+        "correct": false,
+        "why": "Using RADIUS takes AAA commands (aaa new-model and a RADIUS server group). login local uses accounts on the device itself."
+      }
+    ],
+    "explanation": "login local authenticates against the local username database."
+  },
+  {
+    "id": "v2-m11-q04",
+    "lesson": "11.1",
+    "topic": "Device management",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Why is enable secret preferred over enable password?",
+    "options": [
+      {
+        "text": "It is shorter",
+        "correct": false,
+        "why": "Length isn't the point. The two commands differ in how the password is stored."
+      },
+      {
+        "text": "It is stored as a strong hash instead of plain text or weak encryption",
+        "correct": true
+      },
+      {
+        "text": "It works only on SSH",
+        "correct": false,
+        "why": "enable secret protects privileged mode no matter how you connect: console, Telnet or SSH."
+      },
+      {
+        "text": "It does not need a privilege level",
+        "correct": false,
+        "why": "Both commands work the same way with privilege levels. The difference is that enable secret is stored as a hash."
+      }
+    ],
+    "explanation": "enable secret is hashed; enable password is clear text unless service password-encryption applies weak type 7 encoding."
+  },
+  {
+    "id": "v2-m11-q05",
+    "lesson": "11.1",
+    "topic": "Device management",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "An admin can ping the switch and SSH reaches it, but login fails with every account. The VTY lines show login and password cisco. What is wrong?",
+    "options": [
+      {
+        "text": "SSH needs login local with a username",
+        "correct": true
+      },
+      {
+        "text": "RSA keys are missing",
+        "correct": false,
+        "why": "If the RSA keys were missing, SSH wouldn't connect at all. Here the connection works and only the login fails."
+      },
+      {
+        "text": "The switch needs ip routing",
+        "correct": false,
+        "why": "ip routing is about routing between networks. The admin can already reach the switch, so routing isn't the issue."
+      },
+      {
+        "text": "transport input must be telnet",
+        "correct": false,
+        "why": "Allowing only Telnet would turn SSH off. The fix is to give SSH a username database with login local."
+      }
+    ],
+    "explanation": "SSH requires a username; with plain login there is no user database, so it must be login local with a configured user."
+  },
+  {
+    "id": "v2-m11-q06",
+    "lesson": "11.1",
+    "topic": "SSH",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which step must be done before a router can generate its RSA keys for SSH?",
+    "options": [
+      {
+        "text": "Set a hostname other than Router and an IP domain name",
+        "correct": true
+      },
+      {
+        "text": "Enable OSPF",
+        "correct": false,
+        "why": "OSPF is a routing protocol and has nothing to do with SSH keys."
+      },
+      {
+        "text": "Configure a banner",
+        "correct": false,
+        "why": "A banner is a login message. It isn't needed to generate RSA keys."
+      },
+      {
+        "text": "Enable service password-encryption",
+        "correct": false,
+        "why": "service password-encryption hides passwords in the configuration. It isn't needed for RSA keys."
+      }
+    ],
+    "explanation": "The key name is built from the hostname and domain name, so both must be set (hostname not the default) before crypto key generate rsa."
+  },
+  {
+    "id": "v2-m11-q07",
+    "lesson": "11.1",
+    "topic": "SSH",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Why is a modulus of at least 768 bits needed for SSH version 2?",
+    "options": [
+      {
+        "text": "Smaller keys are refused by SSH version 2",
+        "correct": true
+      },
+      {
+        "text": "It speeds up logins",
+        "correct": false,
+        "why": "Bigger keys don't speed up logins; if anything they make the key exchange a little slower. The minimum is about SSH version 2 refusing weak keys."
+      },
+      {
+        "text": "It is required for Telnet",
+        "correct": false,
+        "why": "Telnet doesn't use RSA keys at all. It sends everything in plain text."
+      },
+      {
+        "text": "Shorter keys work only on switches",
+        "correct": false,
+        "why": "The 768-bit minimum applies to every IOS device running SSH version 2, routers and switches alike."
+      }
+    ],
+    "explanation": "IOS only allows SSH version 2 with RSA keys of 768 bits or more; 2048 bits is the usual recommendation."
+  },
+  {
+    "id": "v2-m11-q08",
+    "lesson": "11.2",
+    "topic": "AAA",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which part of AAA records which commands an administrator ran?",
+    "options": [
+      {
+        "text": "Authentication",
+        "correct": false,
+        "why": "Authentication checks who the user is (for example username and password). It doesn't record what they did."
+      },
+      {
+        "text": "Authorization",
+        "correct": false,
+        "why": "Authorization decides what the user is allowed to do. It doesn't keep a record of it."
+      },
+      {
+        "text": "Accounting",
+        "correct": true
+      },
+      {
+        "text": "Assessment",
+        "correct": false,
+        "why": "Assessment isn't one of the three A's. AAA is authentication, authorization and accounting."
+      }
+    ],
+    "explanation": "Accounting keeps a record of what users did."
+  },
+  {
+    "id": "v2-m11-q09",
+    "lesson": "11.2",
+    "topic": "AAA",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which statement about TACACS+ is correct?",
+    "options": [
+      {
+        "text": "It uses UDP 1812",
+        "correct": false,
+        "why": "UDP 1812 is RADIUS authentication. TACACS+ uses TCP 49."
+      },
+      {
+        "text": "It encrypts only the password",
+        "correct": false,
+        "why": "Encrypting only the password is RADIUS. TACACS+ encrypts the whole message body."
+      },
+      {
+        "text": "It can authorise each command separately and uses TCP 49",
+        "correct": true
+      },
+      {
+        "text": "It is an open IETF standard used mainly for Wi-Fi users",
+        "correct": false,
+        "why": "TACACS+ came from Cisco and is mainly used for device administration. RADIUS is the IETF standard used for network access such as Wi-Fi."
+      }
+    ],
+    "explanation": "TACACS+ uses TCP 49, encrypts the whole body and separates authentication, authorization and accounting, allowing per-command authorization."
+  },
+  {
+    "id": "v2-m11-q10",
+    "lesson": "11.2",
+    "topic": "AAA",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which protocol is normally used to authenticate users joining Wi-Fi with 802.1X?",
+    "options": [
+      {
+        "text": "TACACS+",
+        "correct": false,
+        "why": "TACACS+ is used for logging in to administer network devices. 802.1X uses RADIUS."
+      },
+      {
+        "text": "RADIUS",
+        "correct": true
+      },
+      {
+        "text": "SNMP",
+        "correct": false,
+        "why": "SNMP is for monitoring and managing devices, not authenticating users."
+      },
+      {
+        "text": "Syslog",
+        "correct": false,
+        "why": "Syslog sends log messages. It doesn't authenticate anyone."
+      }
+    ],
+    "explanation": "RADIUS is the standard protocol between the authenticator and the authentication server in 802.1X."
+  },
+  {
+    "id": "v2-m11-q11",
+    "lesson": "11.2",
+    "topic": "AAA",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which AAA function records what a user did, such as the commands entered and the session length?",
+    "options": [
+      {
+        "text": "Authentication",
+        "correct": false,
+        "why": "Authentication checks who the user is."
+      },
+      {
+        "text": "Authorization",
+        "correct": false,
+        "why": "Authorization decides what the user may do."
+      },
+      {
+        "text": "Accounting",
+        "correct": true
+      },
+      {
+        "text": "Auditing",
+        "correct": false,
+        "why": "Auditing reviews records afterwards, but it isn't one of the three AAA functions. Recording is accounting."
+      }
+    ],
+    "explanation": "Authentication checks who you are, authorization decides what you may do, and accounting records what you did."
+  },
+  {
+    "id": "v2-m11-q12",
+    "lesson": "11.2",
+    "topic": "AAA",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Why is TACACS+ often preferred over RADIUS for administering network devices?",
+    "options": [
+      {
+        "text": "It uses UDP",
+        "correct": false,
+        "why": "TACACS+ uses TCP 49. RADIUS is the one that uses UDP."
+      },
+      {
+        "text": "It encrypts only the password",
+        "correct": false,
+        "why": "Encrypting only the password is RADIUS. TACACS+ encrypts the whole body."
+      },
+      {
+        "text": "It separates authentication, authorization and accounting and encrypts the whole payload",
+        "correct": true
+      },
+      {
+        "text": "It is an open standard",
+        "correct": false,
+        "why": "TACACS+ came from Cisco. RADIUS is the open IETF standard."
+      }
+    ],
+    "explanation": "TACACS+ (TCP 49) encrypts the full body and handles AAA separately, allowing per-command authorization. RADIUS (UDP) combines authentication and authorization and only hides the password."
+  },
+  {
+    "id": "v2-m11-q13",
+    "lesson": "11.3",
+    "topic": "File management",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Why shouldn't TFTP be used to back up router configurations across a network?",
+    "options": [
+      {
+        "text": "It has no authentication and sends the file unencrypted",
+        "correct": true
+      },
+      {
+        "text": "It can't copy files larger than 1 KB",
+        "correct": false,
+        "why": "TFTP copies files of any normal size; its problem is security."
+      },
+      {
+        "text": "It needs a separate licence on the router",
+        "correct": false,
+        "why": "TFTP is built into IOS; no licence is needed."
+      },
+      {
+        "text": "It only works over IPv6",
+        "correct": false,
+        "why": "TFTP works over IPv4 and IPv6."
+      }
+    ],
+    "explanation": "Configurations contain password hashes and keys; TFTP sends them in clear text to anyone, with no login."
+  },
+  {
+    "id": "v2-m11-q14",
+    "lesson": "11.3",
+    "topic": "File management",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which pair of protocols copies files securely over SSH?",
+    "options": [
+      {
+        "text": "SCP and SFTP",
+        "correct": true
+      },
+      {
+        "text": "FTP and TFTP",
+        "correct": false,
+        "why": "Both are insecure: TFTP has no login and FTP sends everything in clear text."
+      },
+      {
+        "text": "SNMP and syslog",
+        "correct": false,
+        "why": "These are monitoring protocols, not file transfer."
+      },
+      {
+        "text": "HTTP and Telnet",
+        "correct": false,
+        "why": "Both are unencrypted."
+      }
+    ],
+    "explanation": "SCP and SFTP both run over SSH on TCP port 22, so they're authenticated and encrypted."
+  },
+  {
+    "id": "v2-m11-q15",
+    "lesson": "11.3",
+    "topic": "File management",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command lets an administrator use an SCP client on their laptop to copy a new IOS image to a router?",
+    "options": [
+      {
+        "text": "ip scp server enable",
+        "correct": true
+      },
+      {
+        "text": "ip ftp server enable",
+        "correct": false,
+        "why": "That isn't an IOS command, and FTP isn't encrypted anyway."
+      },
+      {
+        "text": "copy scp: flash:",
+        "correct": false,
+        "why": "That makes the router an SCP client pulling a file; it doesn't let a laptop push one."
+      },
+      {
+        "text": "transport input scp",
+        "correct": false,
+        "why": "transport input controls which protocols can open a VTY session, not file copies."
+      }
+    ],
+    "explanation": "ip scp server enable turns the router into an SCP server that uses its SSH settings and users."
+  },
+  {
+    "id": "v2-m11-q16",
+    "lesson": "11.3",
+    "topic": "File management",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Where does a Cisco router store the configuration it loads when it boots?",
+    "options": [
+      {
+        "text": "NVRAM (the startup-config)",
+        "correct": true
+      },
+      {
+        "text": "RAM",
+        "correct": false,
+        "why": "RAM holds the running configuration, which is lost when the router reloads."
+      },
+      {
+        "text": "Flash",
+        "correct": false,
+        "why": "Flash (bootflash) holds the IOS image and other files, not the startup configuration."
+      },
+      {
+        "text": "ROM",
+        "correct": false,
+        "why": "ROM holds bootstrap code and ROMMON, not the configuration."
+      }
+    ],
+    "explanation": "The startup-config lives in NVRAM; copy running-config startup-config saves the running configuration there."
+  },
+  {
+    "id": "v2-m11-q17",
+    "lesson": "11.3",
+    "topic": "File management",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "After copying a new IOS image to bootflash, what should you do before setting it as the boot image?",
+    "options": [
+      {
+        "text": "Check its hash with verify /md5 (or /sha512) against Cisco's published value",
+        "correct": true
+      },
+      {
+        "text": "Erase the startup configuration",
+        "correct": false,
+        "why": "The configuration doesn't need to change for an IOS upgrade, and erasing it would lose it."
+      },
+      {
+        "text": "Reload immediately",
+        "correct": false,
+        "why": "Reloading into a corrupted image can leave the router stuck in ROMMON."
+      },
+      {
+        "text": "Disable SSH",
+        "correct": false,
+        "why": "SSH has nothing to do with checking the image; you'll need it to manage the router afterwards."
+      }
+    ],
+    "explanation": "A hash check confirms the file wasn't corrupted or tampered with during the copy."
+  },
+  {
+    "id": "v2-m11-q18",
+    "lesson": "11.4",
+    "topic": "DNS",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which DNS record maps a name to an IPv6 address?",
+    "options": [
+      {
+        "text": "AAAA",
+        "correct": true
+      },
+      {
+        "text": "A",
+        "correct": false,
+        "why": "A records hold IPv4 addresses."
+      },
+      {
+        "text": "PTR",
+        "correct": false,
+        "why": "PTR records map an address back to a name."
+      },
+      {
+        "text": "CNAME",
+        "correct": false,
+        "why": "A CNAME maps an alias to another name, not to an address."
+      }
+    ],
+    "explanation": "AAAA (quad-A) records hold IPv6 addresses; A records hold IPv4."
+  },
+  {
+    "id": "v2-m11-q19",
+    "lesson": "11.4",
+    "topic": "DNS",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Email sent to users at example.com isn't arriving, but the company website works. Which record should you check first?",
+    "options": [
+      {
+        "text": "The domain's MX record",
+        "correct": true
+      },
+      {
+        "text": "The website's A record",
+        "correct": false,
+        "why": "The website works, so its A record is fine; mail delivery uses MX records."
+      },
+      {
+        "text": "The PTR record for the web server",
+        "correct": false,
+        "why": "PTR records affect reverse lookups, not where incoming mail is delivered."
+      },
+      {
+        "text": "The CNAME for www",
+        "correct": false,
+        "why": "The www alias only affects the website."
+      }
+    ],
+    "explanation": "Other mail servers look up the domain's MX record to find where to deliver its email."
+  },
+  {
+    "id": "v2-m11-q20",
+    "lesson": "11.4",
+    "topic": "DNS",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "A PC can ping 203.0.113.10 but ping portal.example.com fails with \"could not find host\". What is the problem?",
+    "options": [
+      {
+        "text": "Name resolution: DNS isn't returning an address for that name",
+        "correct": true
+      },
+      {
+        "text": "Routing to 203.0.113.10",
+        "correct": false,
+        "why": "The ping by address works, so the route is fine."
+      },
+      {
+        "text": "The web server is down",
+        "correct": false,
+        "why": "The server answered the ping by address."
+      },
+      {
+        "text": "A firewall blocks ICMP",
+        "correct": false,
+        "why": "ICMP to the address works, so it isn't blocked."
+      }
+    ],
+    "explanation": "Pinging by address first separates network problems from DNS problems."
+  },
+  {
+    "id": "v2-m11-q21",
+    "lesson": "11.4",
+    "topic": "DNS",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "www.example.com is a CNAME for web.example.com, and nslookup www.example.com returns no address. What is the likely fault?",
+    "options": [
+      {
+        "text": "web.example.com has no A or AAAA record",
+        "correct": true
+      },
+      {
+        "text": "CNAMEs can't be used for websites",
+        "correct": false,
+        "why": "CNAMEs are commonly used for websites; they just need a target that resolves."
+      },
+      {
+        "text": "The MX record is missing",
+        "correct": false,
+        "why": "MX records only affect email delivery."
+      },
+      {
+        "text": "The PTR record is missing",
+        "correct": false,
+        "why": "A missing PTR only affects reverse lookups."
+      }
+    ],
+    "explanation": "A CNAME points to another name, and that name must have its own A or AAAA record."
+  },
+  {
+    "id": "v2-m11-q22",
+    "lesson": "11.4",
+    "topic": "DNS",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "A server moved to a new IP address and its A record was changed, but some PCs still connect to the old address. What should you try on one of them?",
+    "options": [
+      {
+        "text": "ipconfig /flushdns, because the old answer is still cached until its TTL expires",
+        "correct": true
+      },
+      {
+        "text": "ipconfig /release",
+        "correct": false,
+        "why": "That gives up the DHCP lease; it doesn't clear cached DNS answers."
+      },
+      {
+        "text": "arp -d",
+        "correct": false,
+        "why": "That clears the ARP cache of MAC addresses, not DNS answers."
+      },
+      {
+        "text": "Add a PTR record",
+        "correct": false,
+        "why": "PTR records are for reverse lookups and won't change which address the PC uses."
+      }
+    ],
+    "explanation": "DNS answers are cached for their TTL; flushing the cache makes the PC ask again."
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "key": "m13",
+  "title": "Access Control Lists and Layer 2 Security",
+  "description": "Configure and troubleshoot standard, extended, numbered and named IPv4 ACLs, then protect the access layer with port security, DHCP snooping, Dynamic ARP Inspection, storm control and RA Guard."
+}

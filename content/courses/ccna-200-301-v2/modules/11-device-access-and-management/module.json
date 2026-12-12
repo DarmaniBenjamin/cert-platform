@@ -1,0 +1,5 @@
+{
+  "key": "m11",
+  "title": "Device Access and Management Services",
+  "description": "Secure management access with local users, SSH and AAA (TACACS+ and RADIUS), move configurations and IOS images safely with SCP and SFTP, and diagnose the DNS record problems that break hosts, websites and email."
+}

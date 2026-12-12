@@ -1,0 +1,5 @@
+{
+  "key": "m12",
+  "title": "NAT and VPNs",
+  "description": "Static NAT, dynamic NAT and PAT on Cisco IOS XE routers and how to troubleshoot them, then IPsec site-to-site and remote-access VPNs."
+}

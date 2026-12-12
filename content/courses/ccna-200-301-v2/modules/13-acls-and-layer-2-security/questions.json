@@ -1,0 +1,622 @@
+[
+  {
+    "id": "v2-m13-q01",
+    "lesson": "13.1",
+    "topic": "ACLs",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "What happens to a packet that matches no entry in an ACL?",
+    "options": [
+      {
+        "text": "It is permitted",
+        "correct": false,
+        "why": "An ACL doesn't let unmatched packets through. Every ACL ends with a hidden deny any."
+      },
+      {
+        "text": "It is dropped by the implicit deny",
+        "correct": true
+      },
+      {
+        "text": "It is sent to the next ACL",
+        "correct": false,
+        "why": "Only one ACL is applied per interface, per direction, per protocol. Packets don't move on to another ACL."
+      },
+      {
+        "text": "It is logged and permitted",
+        "correct": false,
+        "why": "The implicit deny drops without logging. To log those packets you add an explicit deny any log line."
+      }
+    ],
+    "explanation": "Every ACL ends with an invisible deny any."
+  },
+  {
+    "id": "v2-m13-q02",
+    "lesson": "13.1",
+    "topic": "ACLs",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which wildcard mask matches all hosts in 172.16.4.0/22?",
+    "options": [
+      {
+        "text": "0.0.0.255",
+        "correct": false,
+        "why": "0.0.0.255 matches a /24 (one value in the third octet). A /22 covers four values in the third octet."
+      },
+      {
+        "text": "0.0.3.255",
+        "correct": true
+      },
+      {
+        "text": "255.255.252.0",
+        "correct": false,
+        "why": "255.255.252.0 is the subnet mask. ACLs take the inverse, the wildcard mask."
+      },
+      {
+        "text": "0.0.4.255",
+        "correct": false,
+        "why": "0.0.4.255 isn't a continuous block; a 4 in the third octet doesn't cover 4–7 as a range. The correct wildcard is 0.0.3.255."
+      }
+    ],
+    "explanation": "A /22 mask is 255.255.252.0; 255.255.255.255 minus that is 0.0.3.255."
+  },
+  {
+    "id": "v2-m13-q03",
+    "lesson": "13.1",
+    "topic": "ACLs",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Where should an extended ACL usually be placed?",
+    "options": [
+      {
+        "text": "As close to the destination as possible",
+        "correct": false,
+        "why": "Placing standard ACLs near the destination is the rule. Extended ACLs can be precise, so they go near the source."
+      },
+      {
+        "text": "As close to the source as possible",
+        "correct": true
+      },
+      {
+        "text": "Only on loopback interfaces",
+        "correct": false,
+        "why": "Loopbacks don't carry transit traffic, so an ACL there wouldn't filter what's passing through."
+      },
+      {
+        "text": "On every interface in both directions",
+        "correct": false,
+        "why": "ACLs on every interface in both directions would be hard to manage and could block traffic you need."
+      }
+    ],
+    "explanation": "Extended ACLs match source and destination, so placing them near the source drops unwanted traffic early without blocking other destinations."
+  },
+  {
+    "id": "v2-m13-q04",
+    "lesson": "13.1",
+    "topic": "ACLs",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "ACL 110 has: 10 permit ip any any, 20 deny tcp any host 10.1.1.5 eq 23. What happens to Telnet traffic to 10.1.1.5?",
+    "options": [
+      {
+        "text": "It is denied by line 20",
+        "correct": false,
+        "why": "Line 20 is never reached. ACLs stop at the first match, and line 10 matches everything."
+      },
+      {
+        "text": "It is permitted by line 10",
+        "correct": true
+      },
+      {
+        "text": "It is dropped by the implicit deny",
+        "correct": false,
+        "why": "The implicit deny only catches packets that matched no line. Line 10 matches everything first."
+      },
+      {
+        "text": "It depends on the interface direction",
+        "correct": false,
+        "why": "The order of the lines decides it, whichever direction the ACL is applied in. Line 10 permits it."
+      }
+    ],
+    "explanation": "ACLs stop at the first match. Line 10 matches everything, so line 20 is never reached."
+  },
+  {
+    "id": "v2-m13-q05",
+    "lesson": "13.1",
+    "topic": "ACLs",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Where should a standard ACL normally be placed?",
+    "options": [
+      {
+        "text": "As close to the source as possible",
+        "correct": false,
+        "why": "A standard ACL near the source would block that source's traffic to every destination, not just the one you meant."
+      },
+      {
+        "text": "As close to the destination as possible",
+        "correct": true
+      },
+      {
+        "text": "On every interface",
+        "correct": false,
+        "why": "ACLs on every interface would be hard to manage and could block traffic you need."
+      },
+      {
+        "text": "Only on the console line",
+        "correct": false,
+        "why": "ACLs on lines (access-class) control who can log in. Filtering traffic is done on interfaces."
+      }
+    ],
+    "explanation": "Standard ACLs match only the source address, so placing them near the destination avoids blocking traffic to other destinations."
+  },
+  {
+    "id": "v2-m13-q06",
+    "lesson": "13.1",
+    "topic": "ACLs",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which wildcard mask matches only hosts 192.168.1.0 to 192.168.1.63?",
+    "options": [
+      {
+        "text": "0.0.0.63",
+        "correct": true
+      },
+      {
+        "text": "0.0.0.64",
+        "correct": false,
+        "why": "0.0.0.64 isn't a continuous block; it only checks one bit. The block of 64 addresses uses 0.0.0.63."
+      },
+      {
+        "text": "255.255.255.192",
+        "correct": false,
+        "why": "255.255.255.192 is the subnet mask for a /26. ACLs use the wildcard, which is the inverse: 0.0.0.63."
+      },
+      {
+        "text": "0.0.0.255",
+        "correct": false,
+        "why": "0.0.0.255 matches the whole /24 (0–255), not just 0–63."
+      }
+    ],
+    "explanation": "That range is a /26 block of 64 addresses, so the wildcard is 0.0.0.63."
+  },
+  {
+    "id": "v2-m13-q07",
+    "lesson": "13.3",
+    "topic": "Port security",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "What are the default settings when switchport port-security is enabled on its own?",
+    "options": [
+      {
+        "text": "Maximum 1 address, violation shutdown",
+        "correct": true
+      },
+      {
+        "text": "Maximum 2 addresses, violation restrict",
+        "correct": false,
+        "why": "The default maximum is 1, and the default violation mode is shutdown, not restrict."
+      },
+      {
+        "text": "Maximum 1 address, violation protect",
+        "correct": false,
+        "why": "The maximum of 1 is right, but the default violation mode is shutdown, not protect."
+      },
+      {
+        "text": "Unlimited addresses, violation shutdown",
+        "correct": false,
+        "why": "The default isn't unlimited. Port security allows just one MAC address until you raise the maximum."
+      }
+    ],
+    "explanation": "Port security defaults to one secure MAC address and the shutdown violation mode."
+  },
+  {
+    "id": "v2-m13-q08",
+    "lesson": "13.3",
+    "topic": "Port security",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which violation mode drops traffic from unknown MAC addresses without sending a log message or increasing the violation counter?",
+    "options": [
+      {
+        "text": "Shutdown",
+        "correct": false,
+        "why": "Shutdown err-disables the port, logs the violation and counts it."
+      },
+      {
+        "text": "Restrict",
+        "correct": false,
+        "why": "Restrict drops the traffic but also logs a message and increases the counter."
+      },
+      {
+        "text": "Protect",
+        "correct": true
+      },
+      {
+        "text": "Err-disable",
+        "correct": false,
+        "why": "Err-disable isn't a violation mode. It's the state a port ends up in after a shutdown-mode violation."
+      }
+    ],
+    "explanation": "Protect drops silently. Restrict drops, logs and counts. Shutdown err-disables the port."
+  },
+  {
+    "id": "v2-m13-q09",
+    "lesson": "13.3",
+    "topic": "Port security",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "A port is err-disabled by a port security violation. After fixing the cause, how do you bring it back?",
+    "options": [
+      {
+        "text": "clear mac address-table",
+        "correct": false,
+        "why": "Clearing the MAC table doesn't bring an err-disabled port back."
+      },
+      {
+        "text": "shutdown, then no shutdown on the interface",
+        "correct": true
+      },
+      {
+        "text": "switchport mode trunk",
+        "correct": false,
+        "why": "Making it a trunk doesn't recover it, and port security doesn't normally belong on trunks anyway."
+      },
+      {
+        "text": "reload the VLAN",
+        "correct": false,
+        "why": "There's no \"reload the VLAN\". The port has to be bounced (shutdown, no shutdown)."
+      }
+    ],
+    "explanation": "An err-disabled port is recovered by bouncing it (unless errdisable recovery is configured)."
+  },
+  {
+    "id": "v2-m13-q10",
+    "lesson": "13.3",
+    "topic": "Layer 2 security",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "What does dynamic ARP inspection use to decide whether an ARP message is valid?",
+    "options": [
+      {
+        "text": "The routing table",
+        "correct": false,
+        "why": "DAI doesn't look at routes. It checks IP-to-MAC pairs."
+      },
+      {
+        "text": "The DHCP snooping binding table",
+        "correct": true
+      },
+      {
+        "text": "The MAC address table only",
+        "correct": false,
+        "why": "The MAC table has no IP addresses, so it can't confirm an IP-to-MAC pair."
+      },
+      {
+        "text": "The CDP neighbor table",
+        "correct": false,
+        "why": "CDP only knows about directly connected Cisco devices. It has nothing to do with checking ARP."
+      }
+    ],
+    "explanation": "DAI checks ARP packets on untrusted ports against the IP-to-MAC bindings learned by DHCP snooping (or ARP ACLs)."
+  },
+  {
+    "id": "v2-m13-q11",
+    "lesson": "13.4",
+    "topic": "DHCP snooping",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "With DHCP snooping enabled, which port should be trusted?",
+    "options": [
+      {
+        "text": "Every access port with a PC",
+        "correct": false,
+        "why": "Access ports with PCs should stay untrusted, so a rogue DHCP server on one of them is blocked."
+      },
+      {
+        "text": "The port towards the legitimate DHCP server",
+        "correct": true
+      },
+      {
+        "text": "The port with the most traffic",
+        "correct": false,
+        "why": "Trust depends on where the real DHCP server is, not on how much traffic a port carries."
+      },
+      {
+        "text": "No ports should be trusted",
+        "correct": false,
+        "why": "At least the port towards the real DHCP server (often the uplink) has to be trusted, or its replies are dropped too."
+      }
+    ],
+    "explanation": "Only ports towards real DHCP servers are trusted; server messages arriving on untrusted ports are dropped."
+  },
+  {
+    "id": "v2-m13-q12",
+    "lesson": "13.4",
+    "topic": "DAI",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Dynamic ARP inspection drops an ARP reply on an untrusted port. What is the most likely reason?",
+    "options": [
+      {
+        "text": "The IP-to-MAC pair is not in the DHCP snooping binding table",
+        "correct": true
+      },
+      {
+        "text": "The port is in VLAN 1",
+        "correct": false,
+        "why": "The VLAN number doesn't matter. DAI checks the IP-to-MAC pair against the binding table."
+      },
+      {
+        "text": "The ARP reply was too large",
+        "correct": false,
+        "why": "DAI doesn't check packet size. It checks whether the IP and MAC pair is known."
+      },
+      {
+        "text": "Port security is disabled",
+        "correct": false,
+        "why": "Port security has nothing to do with DAI's decision. DAI relies on DHCP snooping's bindings."
+      }
+    ],
+    "explanation": "DAI validates ARP against the DHCP snooping bindings; a host with a static or spoofed address has no matching binding."
+  },
+  {
+    "id": "v2-m13-q13",
+    "lesson": "13.2",
+    "topic": "ACL troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "A standard ACL with the single line deny host 192.168.1.66 is applied outbound on the server LAN interface. What effect does it have?",
+    "options": [
+      {
+        "text": "It blocks all traffic leaving that interface, because of the implicit deny any",
+        "correct": true
+      },
+      {
+        "text": "It blocks only 192.168.1.66",
+        "correct": false,
+        "why": "Without a permit line, the implicit deny at the end blocks everyone else too."
+      },
+      {
+        "text": "It has no effect without a permit line",
+        "correct": false,
+        "why": "The ACL is active; it denies the host explicitly and everything else implicitly."
+      },
+      {
+        "text": "It blocks only traffic towards 192.168.1.66",
+        "correct": false,
+        "why": "A standard ACL matches the source address, not the destination."
+      }
+    ],
+    "explanation": "Every ACL ends with an invisible deny any, so an ACL with only deny lines blocks everything."
+  },
+  {
+    "id": "v2-m13-q14",
+    "lesson": "13.2",
+    "topic": "ACL troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command shows each ACL line with how many packets it has matched?",
+    "options": [
+      {
+        "text": "show access-lists",
+        "correct": true
+      },
+      {
+        "text": "show ip interface",
+        "correct": false,
+        "why": "That shows where ACLs are applied, not the per-line counters."
+      },
+      {
+        "text": "show running-config",
+        "correct": false,
+        "why": "The configuration has the lines but not the match counts."
+      },
+      {
+        "text": "show ip route",
+        "correct": false,
+        "why": "Routing has nothing to do with ACL matches."
+      }
+    ],
+    "explanation": "show access-lists displays each entry and its match counter."
+  },
+  {
+    "id": "v2-m13-q15",
+    "lesson": "13.2",
+    "topic": "ACL troubleshooting",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "An extended ACL is meant to stop users reaching a web server over HTTPS. It contains deny tcp any host 10.2.2.10 eq 80, then permit ip any any. Users can still open the site. Why?",
+    "options": [
+      {
+        "text": "HTTPS uses TCP 443, which the deny line doesn't match",
+        "correct": true
+      },
+      {
+        "text": "Extended ACLs can't match TCP ports",
+        "correct": false,
+        "why": "Extended ACLs match protocols and ports; that's what makes them extended."
+      },
+      {
+        "text": "The permit line should come first",
+        "correct": false,
+        "why": "Putting the permit first would let everything through."
+      },
+      {
+        "text": "The ACL must be standard",
+        "correct": false,
+        "why": "Standard ACLs only match source addresses and can't filter by port."
+      }
+    ],
+    "explanation": "The deny matches port 80 (HTTP) only; HTTPS on 443 falls through to the permit."
+  },
+  {
+    "id": "v2-m13-q16",
+    "lesson": "13.2",
+    "topic": "ACL troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "In ACL configuration mode for extended ACL 110, how do you replace line 10 without rebuilding the whole ACL?",
+    "options": [
+      {
+        "text": "no 10, then 10 followed by the new entry",
+        "correct": true
+      },
+      {
+        "text": "no access-list 110, then type every line again",
+        "correct": false,
+        "why": "That works but rebuilds the whole ACL, which is what sequence numbers let you avoid."
+      },
+      {
+        "text": "Type the new line; it replaces line 10 automatically",
+        "correct": false,
+        "why": "A new line without a number is added at the end."
+      },
+      {
+        "text": "resequence 110 10",
+        "correct": false,
+        "why": "Resequencing renumbers lines; it doesn't change their content."
+      }
+    ],
+    "explanation": "Sequence numbers let you delete and insert single lines in named and numbered ACLs."
+  },
+  {
+    "id": "v2-m13-q17",
+    "lesson": "13.5",
+    "topic": "Layer 2 security",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which kinds of traffic does storm control limit?",
+    "options": [
+      {
+        "text": "Broadcast, multicast and unknown unicast",
+        "correct": true
+      },
+      {
+        "text": "Only TCP traffic",
+        "correct": false,
+        "why": "Storm control works on frame types, not transport protocols."
+      },
+      {
+        "text": "Only traffic from unknown MAC addresses",
+        "correct": false,
+        "why": "That's closer to port security."
+      },
+      {
+        "text": "DHCP and ARP messages only",
+        "correct": false,
+        "why": "DHCP snooping and DAI handle those."
+      }
+    ],
+    "explanation": "Storm control measures broadcast, multicast and unknown unicast traffic per port."
+  },
+  {
+    "id": "v2-m13-q18",
+    "lesson": "13.5",
+    "topic": "Layer 2 security",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "A port has storm-control broadcast level 20.00 10.00 and no storm-control action. What happens when broadcasts reach 30% of the link?",
+    "options": [
+      {
+        "text": "The switch drops broadcasts until they fall below 10%",
+        "correct": true
+      },
+      {
+        "text": "The port is err-disabled",
+        "correct": false,
+        "why": "That only happens with storm-control action shutdown."
+      },
+      {
+        "text": "An SNMP trap is sent and nothing is dropped",
+        "correct": false,
+        "why": "A trap needs action trap, and the default action still drops traffic."
+      },
+      {
+        "text": "The port moves to the native VLAN",
+        "correct": false,
+        "why": "Storm control never changes a port's VLAN."
+      }
+    ],
+    "explanation": "By default the switch suppresses the traffic above the rising threshold until it falls below the falling threshold."
+  },
+  {
+    "id": "v2-m13-q19",
+    "lesson": "13.5",
+    "topic": "Layer 2 security",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "IPv6 hosts in a VLAN start using a user's home router as their default gateway. Which feature prevents this?",
+    "options": [
+      {
+        "text": "RA Guard",
+        "correct": true
+      },
+      {
+        "text": "DHCP snooping",
+        "correct": false,
+        "why": "DHCP snooping blocks rogue DHCP servers, but IPv6 hosts learn their gateway from router advertisements."
+      },
+      {
+        "text": "Storm control",
+        "correct": false,
+        "why": "Storm control limits floods; it doesn't check what a message says."
+      },
+      {
+        "text": "Dynamic ARP Inspection",
+        "correct": false,
+        "why": "DAI checks IPv4 ARP messages, not IPv6 router advertisements."
+      }
+    ],
+    "explanation": "RA Guard drops router advertisements on ports whose policy says the device role is host."
+  },
+  {
+    "id": "v2-m13-q20",
+    "lesson": "13.5",
+    "topic": "Layer 2 security",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which RA Guard device role should be used on access ports that connect user PCs?",
+    "options": [
+      {
+        "text": "host",
+        "correct": true
+      },
+      {
+        "text": "router",
+        "correct": false,
+        "why": "The router role accepts router advertisements, which is what you want to stop on user ports."
+      },
+      {
+        "text": "monitor",
+        "correct": false,
+        "why": "Monitor isn't an RA Guard role."
+      },
+      {
+        "text": "trusted",
+        "correct": false,
+        "why": "Trusted is used by DHCP snooping and DAI, not RA Guard."
+      }
+    ],
+    "explanation": "device-role host drops all RAs arriving on the port."
+  }
+]

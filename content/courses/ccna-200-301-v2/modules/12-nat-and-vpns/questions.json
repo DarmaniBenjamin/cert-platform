@@ -1,0 +1,591 @@
+[
+  {
+    "id": "v2-m12-q01",
+    "lesson": "12.1",
+    "topic": "NAT",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "In NAT terms, what is the inside global address?",
+    "options": [
+      {
+        "text": "The inside host's private address",
+        "correct": false,
+        "why": "The inside host's private address is the inside local address."
+      },
+      {
+        "text": "The public address representing the inside host",
+        "correct": true
+      },
+      {
+        "text": "The outside host's real address",
+        "correct": false,
+        "why": "An outside host's real address is the outside global address."
+      },
+      {
+        "text": "The router's loopback",
+        "correct": false,
+        "why": "The router's loopback isn't part of NAT's address terms. Inside global is the public address used for the inside host."
+      }
+    ],
+    "explanation": "Inside local is private; inside global is the public address used for the inside host."
+  },
+  {
+    "id": "v2-m12-q02",
+    "lesson": "12.1",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which keyword lets many inside hosts share one public address?",
+    "options": [
+      {
+        "text": "static",
+        "correct": false,
+        "why": "static creates a fixed one-to-one mapping. It doesn't let hosts share an address."
+      },
+      {
+        "text": "pool",
+        "correct": false,
+        "why": "pool names a range of public addresses. Without overload, each host still needs its own address from it."
+      },
+      {
+        "text": "overload",
+        "correct": true
+      },
+      {
+        "text": "extendable",
+        "correct": false,
+        "why": "extendable lets static entries share an inside or outside address for redundancy. It isn't what makes many hosts share one address."
+      }
+    ],
+    "explanation": "overload enables PAT, separating sessions by port number."
+  },
+  {
+    "id": "v2-m12-q03",
+    "lesson": "12.1",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which NAT type lets internet users reach an inside web server?",
+    "options": [
+      {
+        "text": "PAT",
+        "correct": false,
+        "why": "PAT entries are created by inside hosts starting connections. An outside user can't reach a server through PAT without a static port mapping."
+      },
+      {
+        "text": "Static NAT",
+        "correct": true
+      },
+      {
+        "text": "Dynamic NAT without overload",
+        "correct": false,
+        "why": "Dynamic NAT mappings only appear when the inside host sends first, so internet users couldn't reach the server reliably."
+      },
+      {
+        "text": "None",
+        "correct": false,
+        "why": "NAT can allow inbound access with a static mapping, which is the usual way to publish a server."
+      }
+    ],
+    "explanation": "Static NAT creates a permanent one-to-one mapping that works for inbound connections."
+  },
+  {
+    "id": "v2-m12-q04",
+    "lesson": "12.1",
+    "topic": "NAT",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "PAT is configured but no translations appear. The ACL is access-list 1 permit 192.168.10.0 0.0.0.255 and the PCs are in 192.168.1.0/24. What is wrong?",
+    "options": [
+      {
+        "text": "The ACL does not match the inside hosts",
+        "correct": true
+      },
+      {
+        "text": "overload is missing",
+        "correct": false,
+        "why": "Without overload you'd still get dynamic NAT translations, at least for the first host. No translations at all means the ACL isn't matching the PCs."
+      },
+      {
+        "text": "The outside interface is wrong",
+        "correct": false,
+        "why": "A wrong outside interface would cause other problems, but the ACL clearly doesn't match the PCs' subnet, which is enough to stop every translation."
+      },
+      {
+        "text": "NAT needs OSPF",
+        "correct": false,
+        "why": "NAT doesn't need any routing protocol. It just needs the ACL, the NAT rule and inside and outside interfaces."
+      }
+    ],
+    "explanation": "The NAT ACL selects which source addresses are translated; it must match the inside subnet."
+  },
+  {
+    "id": "v2-m12-q05",
+    "lesson": "12.1",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command shows the current NAT table?",
+    "options": [
+      {
+        "text": "show ip nat statistics",
+        "correct": false,
+        "why": "show ip nat statistics gives counts (active translations, hits and misses) and the interface roles. It doesn't list each translation."
+      },
+      {
+        "text": "show ip nat translations",
+        "correct": true
+      },
+      {
+        "text": "show nat",
+        "correct": false,
+        "why": "show nat isn't an IOS command."
+      },
+      {
+        "text": "show ip route nat",
+        "correct": false,
+        "why": "NAT entries aren't routes and aren't kept in the routing table."
+      }
+    ],
+    "explanation": "show ip nat translations lists inside/outside local and global addresses for each entry."
+  },
+  {
+    "id": "v2-m12-q06",
+    "lesson": "12.1",
+    "topic": "NAT",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "In NAT terminology, what is the inside local address?",
+    "options": [
+      {
+        "text": "The public address the inside host appears as",
+        "correct": false,
+        "why": "The public address the inside host appears as is the inside global address."
+      },
+      {
+        "text": "The private address configured on the inside host",
+        "correct": true
+      },
+      {
+        "text": "The address of the outside server",
+        "correct": false,
+        "why": "The outside server's address is an outside address (outside local or outside global)."
+      },
+      {
+        "text": "The ISP's router address",
+        "correct": false,
+        "why": "The ISP's router address isn't one of the four NAT address terms."
+      }
+    ],
+    "explanation": "Inside local is the inside host's real (usually private) address; inside global is the public address it is translated to."
+  },
+  {
+    "id": "v2-m12-q07",
+    "lesson": "12.1",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command applies the NAT role to the interface facing the internet?",
+    "options": [
+      {
+        "text": "ip nat inside",
+        "correct": false,
+        "why": "ip nat inside goes on interfaces facing the private LAN."
+      },
+      {
+        "text": "ip nat outside",
+        "correct": true
+      },
+      {
+        "text": "ip nat enable",
+        "correct": false,
+        "why": "ip nat enable belongs to the NVI (NAT Virtual Interface) way of doing NAT, not the classic inside/outside model the CCNA uses."
+      },
+      {
+        "text": "ip nat pool",
+        "correct": false,
+        "why": "ip nat pool is a global command that defines addresses. It's not set on an interface."
+      }
+    ],
+    "explanation": "Interfaces toward the private LAN are ip nat inside; the interface toward the internet is ip nat outside."
+  },
+  {
+    "id": "v2-m12-q08",
+    "lesson": "12.2",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "A dynamic NAT pool has 2 addresses (no overload). What happens to a third host trying to connect?",
+    "options": [
+      {
+        "text": "It shares an address",
+        "correct": false,
+        "why": "Sharing an address needs PAT (overload), which this pool doesn't have."
+      },
+      {
+        "text": "Its traffic is dropped until an address frees up",
+        "correct": true
+      },
+      {
+        "text": "It uses the interface address",
+        "correct": false,
+        "why": "Using the interface address needs an interface overload rule. This rule only uses the pool."
+      },
+      {
+        "text": "It is routed without NAT",
+        "correct": false,
+        "why": "Traffic that matches the NAT ACL but can't get an address isn't sent untranslated. It's dropped (counted as a miss)."
+      }
+    ],
+    "explanation": "Without overload each host needs its own pool address; extra hosts are dropped and counted as misses."
+  },
+  {
+    "id": "v2-m12-q09",
+    "lesson": "12.2",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command translates hosts matched by ACL 1 to pool PUBLIC with PAT?",
+    "options": [
+      {
+        "text": "ip nat inside source list 1 pool PUBLIC overload",
+        "correct": true
+      },
+      {
+        "text": "ip nat outside source list 1 pool PUBLIC",
+        "correct": false,
+        "why": "ip nat outside source translates outside addresses. Inside hosts are translated with ip nat inside source. And without overload it isn't PAT."
+      },
+      {
+        "text": "ip nat pool PUBLIC list 1",
+        "correct": false,
+        "why": "ip nat pool defines the pool's addresses. It doesn't link the ACL to the pool."
+      },
+      {
+        "text": "ip nat inside source static list 1 PUBLIC",
+        "correct": false,
+        "why": "static is for fixed one-to-one mappings. It can't be combined with an ACL and a pool like this."
+      }
+    ],
+    "explanation": "Adding overload to the pool rule makes it PAT across the pool's addresses."
+  },
+  {
+    "id": "v2-m12-q10",
+    "lesson": "12.2",
+    "topic": "NAT",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "A dynamic NAT pool has 5 public addresses and no overload keyword. What happens when a sixth inside host tries to reach the internet while five translations are in use?",
+    "options": [
+      {
+        "text": "It shares an address using ports",
+        "correct": false,
+        "why": "Sharing by port numbers needs PAT (overload), which isn't configured."
+      },
+      {
+        "text": "Its traffic is not translated and is dropped until an address is free",
+        "correct": true
+      },
+      {
+        "text": "It is given the router's own address",
+        "correct": false,
+        "why": "The router's own address is only used with interface overload. This rule only uses the pool."
+      },
+      {
+        "text": "It is assigned an IPv6 address",
+        "correct": false,
+        "why": "NAT doesn't switch hosts to IPv6."
+      }
+    ],
+    "explanation": "Without overload each translation uses a whole pool address. When the pool is empty, new hosts fail until a translation times out."
+  },
+  {
+    "id": "v2-m12-q11",
+    "lesson": "12.2",
+    "topic": "NAT",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "What does the overload keyword change in ip nat inside source list 1 pool PUB overload?",
+    "options": [
+      {
+        "text": "It allows the pool to be larger than 254 addresses",
+        "correct": false,
+        "why": "The pool size is set in ip nat pool. Overload doesn't change it."
+      },
+      {
+        "text": "It lets many inside hosts share the pool addresses by using different port numbers (PAT)",
+        "correct": true
+      },
+      {
+        "text": "It makes translations permanent",
+        "correct": false,
+        "why": "Permanent translations come from static NAT. Overload entries still time out."
+      },
+      {
+        "text": "It translates outside addresses",
+        "correct": false,
+        "why": "Translating outside addresses is ip nat outside source. Overload applies to inside hosts here."
+      }
+    ],
+    "explanation": "Overload turns on Port Address Translation, so one public address can carry thousands of sessions, kept apart by source port."
+  },
+  {
+    "id": "v2-m12-q12",
+    "lesson": "12.4",
+    "topic": "VPNs",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which IPsec protocol provides both encryption and authentication of the data?",
+    "options": [
+      {
+        "text": "AH",
+        "correct": false,
+        "why": "AH authenticates and protects integrity, but it doesn't encrypt."
+      },
+      {
+        "text": "ESP",
+        "correct": true
+      },
+      {
+        "text": "IKE",
+        "correct": false,
+        "why": "IKE negotiates the keys and security associations. It doesn't protect the data itself."
+      },
+      {
+        "text": "GRE",
+        "correct": false,
+        "why": "GRE is a tunnel with no encryption. It's often wrapped in IPsec to protect it."
+      }
+    ],
+    "explanation": "ESP encrypts and authenticates. AH only authenticates; IKE negotiates keys; GRE is a tunnel without encryption."
+  },
+  {
+    "id": "v2-m12-q13",
+    "lesson": "12.4",
+    "topic": "VPNs",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Staff working from home connect to the office with Cisco Secure Client (AnyConnect). What kind of VPN is this?",
+    "options": [
+      {
+        "text": "Site-to-site VPN",
+        "correct": false,
+        "why": "A site-to-site VPN joins whole networks through VPN gateways at each site. Here it's one person's device with a client."
+      },
+      {
+        "text": "Remote access VPN",
+        "correct": true
+      },
+      {
+        "text": "GRE tunnel",
+        "correct": false,
+        "why": "GRE is a tunnel with no encryption, usually between routers. It isn't a client on a laptop."
+      },
+      {
+        "text": "DMVPN spoke",
+        "correct": false,
+        "why": "DMVPN connects branch routers (spokes) to each other and a hub. It's site-to-site, not a user's laptop."
+      }
+    ],
+    "explanation": "A client on a single user's device connecting to a VPN gateway is a remote access VPN, often using TLS."
+  },
+  {
+    "id": "v2-m12-q14",
+    "lesson": "12.4",
+    "topic": "VPNs",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which VPN type lets a single remote worker connect securely to the company network using a client on the laptop?",
+    "options": [
+      {
+        "text": "Site-to-site VPN",
+        "correct": false,
+        "why": "A site-to-site VPN joins two networks through gateways. It doesn't need a client on each laptop."
+      },
+      {
+        "text": "Remote access VPN",
+        "correct": true
+      },
+      {
+        "text": "GRE tunnel",
+        "correct": false,
+        "why": "GRE is an unencrypted tunnel between routers."
+      },
+      {
+        "text": "MPLS VPN",
+        "correct": false,
+        "why": "MPLS VPNs are run by a provider to connect company sites. They aren't for single remote workers."
+      }
+    ],
+    "explanation": "Remote access VPNs connect individual users (with a client such as Cisco Secure Client, or a browser) to the company network."
+  },
+  {
+    "id": "v2-m12-q15",
+    "lesson": "12.4",
+    "topic": "VPNs",
+    "difficulty": "Advanced",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which IPsec protocol provides encryption of the payload?",
+    "options": [
+      {
+        "text": "AH",
+        "correct": false,
+        "why": "AH authenticates the packet but doesn't encrypt the payload."
+      },
+      {
+        "text": "ESP",
+        "correct": true
+      },
+      {
+        "text": "IKE",
+        "correct": false,
+        "why": "IKE sets up the keys. ESP does the actual encryption."
+      },
+      {
+        "text": "GRE",
+        "correct": false,
+        "why": "GRE is a tunnel without encryption."
+      }
+    ],
+    "explanation": "Encapsulating Security Payload (ESP) provides confidentiality as well as integrity and authentication. AH only authenticates; IKE negotiates the keys."
+  },
+  {
+    "id": "v2-m12-q16",
+    "lesson": "12.3",
+    "topic": "NAT troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Users try to reach the internet through PAT, but show ip nat translations stays empty. Which is the most likely cause?",
+    "options": [
+      {
+        "text": "The NAT access list doesn't match the users' inside local addresses",
+        "correct": true
+      },
+      {
+        "text": "The ISP has no route back to the router",
+        "correct": false,
+        "why": "Translations would still be created for outgoing packets; only the replies would fail."
+      },
+      {
+        "text": "A DNS server is missing",
+        "correct": false,
+        "why": "Pings to addresses would still create translations."
+      },
+      {
+        "text": "The translation timeout is too short",
+        "correct": false,
+        "why": "Translations would appear at least briefly."
+      }
+    ],
+    "explanation": "Translations are only created for packets matched by the NAT ACL, arriving on an inside interface and routed out of an outside interface."
+  },
+  {
+    "id": "v2-m12-q17",
+    "lesson": "12.3",
+    "topic": "NAT troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command shows which interfaces are NAT inside and outside, and the hit count?",
+    "options": [
+      {
+        "text": "show ip nat statistics",
+        "correct": true
+      },
+      {
+        "text": "show ip nat translations",
+        "correct": false,
+        "why": "That lists translations, not the inside and outside interfaces."
+      },
+      {
+        "text": "show ip route",
+        "correct": false,
+        "why": "The routing table doesn't show NAT roles."
+      },
+      {
+        "text": "show interfaces status",
+        "correct": false,
+        "why": "That's a switch command showing port status."
+      }
+    ],
+    "explanation": "show ip nat statistics lists the inside and outside interfaces, hits and misses, and the dynamic rules."
+  },
+  {
+    "id": "v2-m12-q18",
+    "lesson": "12.3",
+    "topic": "NAT troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "NAT is configured with ip nat inside on the internet-facing interface and ip nat outside on the LAN interface. What happens?",
+    "options": [
+      {
+        "text": "Outgoing traffic from the LAN isn't translated",
+        "correct": true
+      },
+      {
+        "text": "Traffic is translated in both directions",
+        "correct": false,
+        "why": "Translation only happens from inside to outside; reversed roles mean the LAN's traffic never crosses from inside to outside."
+      },
+      {
+        "text": "The router refuses the configuration",
+        "correct": false,
+        "why": "IOS accepts it; it simply doesn't do what you want."
+      },
+      {
+        "text": "Only ICMP is translated",
+        "correct": false,
+        "why": "All protocols are affected equally."
+      }
+    ],
+    "explanation": "The LAN must be the inside interface and the internet link the outside interface."
+  },
+  {
+    "id": "v2-m12-q19",
+    "lesson": "12.3",
+    "topic": "NAT troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "4.0",
+    "objectives": [],
+    "question": "Which command clears all dynamic NAT translations after you fix the configuration?",
+    "options": [
+      {
+        "text": "clear ip nat translation *",
+        "correct": true
+      },
+      {
+        "text": "no ip nat inside",
+        "correct": false,
+        "why": "That removes the interface's NAT role; it doesn't clear the table."
+      },
+      {
+        "text": "clear ip route *",
+        "correct": false,
+        "why": "That clears routes, not NAT translations."
+      },
+      {
+        "text": "reload",
+        "correct": false,
+        "why": "A reload would clear them, but it's far more disruptive than needed."
+      }
+    ],
+    "explanation": "clear ip nat translation * removes stale dynamic entries."
+  }
+]
