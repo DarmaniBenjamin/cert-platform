@@ -1,0 +1,5 @@
+{
+  "key": "m10",
+  "title": "OSPF and First-Hop Redundancy",
+  "description": "Single-area OSPFv2 and OSPFv3: neighbour adjacencies, router IDs, point-to-point and broadcast networks with the DR/BDR election, troubleshooting, and reading the status of HSRP and VRRP gateways."
+}

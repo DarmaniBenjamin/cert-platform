@@ -1,5 +1,5 @@
 import type { LabDeviceSpec, LabSpec } from "./labs";
-import { all, ifaceIp, pcGatewayIs, pcIpIs, ran, reaches } from "./checks";
+import { all, ifaceIp, ospf6Full, ospf6Passive, ospf6Rid, ospf6Route, pcGatewayIs, pcIpIs, ran, reaches, reaches6 } from "./checks";
 
 /**
  * Labs written for the CCNA 200-301 v2.0 course. v2.0 asks candidates to troubleshoot far more
@@ -78,6 +78,113 @@ export const V2_LABS: LabSpec[] = [
     ],
     start: "pc1",
   },
+  {
+    id: "ospfv3-single-area",
+    title: "Single-area OSPFv3 for IPv6",
+    level: "CCNA",
+    topic: "Routing",
+    difficulty: "Medium",
+    minutes: 30,
+    summary: "Bring two IPv6-only routers into OSPFv3 area 0: set router IDs by hand, enable OSPFv3 per interface, make the LANs passive and read the IPv6 routes.",
+    scenario:
+      "R1 already runs OSPFv3 process 1 in area 0. R2 and R3 are new and have no IPv4 addresses, so OSPFv3 can't choose a router ID on its own. Bring both into area 0 so PC1 and PC3 can reach each other over IPv6. The PCs configure themselves with SLAAC once their router sends router advertisements.",
+    flagWord: "ospfv3_area0",
+    tasks: [
+      {
+        title: "Give R2 a router ID",
+        detail: "On R2 start ipv6 router ospf 1. With no IPv4 address it logs %OSPFv3-4-NORTRID. Set router-id 2.2.2.2 under the process.",
+        check: ospf6Rid("r2", "2.2.2.2"),
+      },
+      {
+        title: "Form the R1–R2 adjacency",
+        detail: "OSPFv3 is enabled on interfaces, not with network statements. Put R2 G0/0/0 in area 0 with ipv6 ospf 1 area 0. R1 must list R2 as FULL in show ipv6 ospf neighbor.",
+        check: all(ospf6Full("r1", "2.2.2.2"), ospf6Full("r2", "1.1.1.1")),
+      },
+      {
+        title: "Bring R3 into area 0",
+        detail: "R3 isn't routing IPv6 yet. Enable ipv6 unicast-routing, start OSPFv3 process 1 with router-id 3.3.3.3 and put G0/1 and G0/0 in area 0. Put R2 G0/0/1 in area 0 too.",
+        check: all(ospf6Rid("r3", "3.3.3.3"), ospf6Full("r3", "2.2.2.2"), ospf6Full("r2", "3.3.3.3")),
+      },
+      {
+        title: "Silence the LANs",
+        detail: "No routers live on the PC LANs. Make G0/0 passive under ipv6 router ospf 1 on R1 and on R3.",
+        check: all(ospf6Passive("r1", "GigabitEthernet0/0"), ospf6Passive("r3", "GigabitEthernet0/0")),
+      },
+      {
+        title: "Verify the IPv6 routes",
+        detail: "show ipv6 route ospf on R1 must list 2001:db8:acad:3::/64 as an O route via R2's link-local address, and R3 must learn 2001:db8:acad:1::/64. Then ping PC3 from PC1 (find PC3's address with ipconfig).",
+        check: all(ospf6Route("r1", "2001:db8:acad:3::", 64, "O"), ospf6Route("r3", "2001:db8:acad:1::", 64, "O"), ran("r1", /^show ipv6 route ospf/), reaches6("pc1", "pc3")),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "", "", ""),
+      pc("pc3", "PC3", "", "", ""),
+      {
+        id: "r1",
+        label: "R1",
+        model: "2911",
+        preset: [
+          "hostname R1",
+          "ipv6 unicast-routing",
+          "interface gigabitethernet0/0",
+          "ipv6 address 2001:db8:acad:1::1/64",
+          "ipv6 address fe80::1 link-local",
+          "no shutdown",
+          "interface gigabitethernet0/1",
+          "ipv6 address 2001:db8:acad:12::1/64",
+          "ipv6 address fe80::1 link-local",
+          "no shutdown",
+          "interface loopback0",
+          "ip address 1.1.1.1 255.255.255.255",
+          "ipv6 router ospf 1",
+          "interface gigabitethernet0/0",
+          "ipv6 ospf 1 area 0",
+          "interface gigabitethernet0/1",
+          "ipv6 ospf 1 area 0",
+        ],
+      },
+      {
+        id: "r2",
+        label: "R2",
+        model: "4331",
+        preset: [
+          "hostname R2",
+          "ipv6 unicast-routing",
+          "interface gigabitethernet0/0/0",
+          "ipv6 address 2001:db8:acad:12::2/64",
+          "ipv6 address fe80::2 link-local",
+          "no shutdown",
+          "interface gigabitethernet0/0/1",
+          "ipv6 address 2001:db8:acad:23::1/64",
+          "ipv6 address fe80::2 link-local",
+          "no shutdown",
+        ],
+      },
+      {
+        id: "r3",
+        label: "R3",
+        model: "2911",
+        preset: [
+          "hostname R3",
+          "interface gigabitethernet0/1",
+          "ipv6 address 2001:db8:acad:23::2/64",
+          "ipv6 address fe80::3 link-local",
+          "no shutdown",
+          "interface gigabitethernet0/0",
+          "ipv6 address 2001:db8:acad:3::1/64",
+          "ipv6 address fe80::3 link-local",
+          "no shutdown",
+        ],
+      },
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/1", "r2", "GigabitEthernet0/0/0"],
+      ["r2", "GigabitEthernet0/0/1", "r3", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "r1", "GigabitEthernet0/0"],
+      ["pc3", "FastEthernet0", "r3", "GigabitEthernet0/0"],
+    ],
+    start: "r2",
+  },
 ];
 
 /* Hints: the commands that reveal each fault, then one way to fix it. */
@@ -85,6 +192,13 @@ type Hint = [string, string][];
 const look = (text: string): [string, string] => ["", `— ${text} —`];
 
 const HINTS: Record<string, Hint[]> = {
+  "ospfv3-single-area": [
+    [["R2>", "enable"], ["R2#", "configure terminal"], ["R2(config)#", "ipv6 router ospf 1"], ["R2(config-rtr)#", "router-id 2.2.2.2"]],
+    [["R2(config)#", "interface gigabitethernet0/0/0"], ["R2(config-if)#", "ipv6 ospf 1 area 0"], ["R2#", "show ipv6 ospf neighbor"]],
+    [["R2(config)#", "interface gigabitethernet0/0/1"], ["R2(config-if)#", "ipv6 ospf 1 area 0"], look("on R3"), ["R3(config)#", "ipv6 unicast-routing"], ["R3(config)#", "ipv6 router ospf 1"], ["R3(config-rtr)#", "router-id 3.3.3.3"], ["R3(config)#", "interface range gigabitethernet0/0 - 1"], ["R3(config-if-range)#", "ipv6 ospf 1 area 0"]],
+    [["R3(config)#", "ipv6 router ospf 1"], ["R3(config-rtr)#", "passive-interface gigabitethernet0/0"], look("the same on R1")],
+    [["R1#", "show ipv6 route ospf"], look("on PC3, run ipconfig; then from PC1"), ["C:\\>", "ping 2001:db8:acad:3:..."]],
+  ],
   "ts-ipv4-addressing": [
     [["C:\\>", "ipconfig"], look("on each PC: read the mask and the gateway"), ["R1#", "show ip interface brief"], ["R1#", "show running-config interface gigabitethernet0/1"], look("compare the mask")],
     [["C:\\>", 'netsh interface ip set address "Ethernet" static 192.168.10.11 255.255.255.0 192.168.10.1'], look("on PC1")],

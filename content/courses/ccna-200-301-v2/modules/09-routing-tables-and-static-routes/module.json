@@ -1,0 +1,5 @@
+{
+  "key": "m09",
+  "title": "Routing Tables and Static Routes",
+  "description": "Read a routing table to find the next hop, see how a router chooses between routes, and configure and troubleshoot IPv4 and IPv6 default, network, host and floating static routes."
+}
