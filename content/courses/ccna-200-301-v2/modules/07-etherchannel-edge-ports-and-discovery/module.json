@@ -1,0 +1,5 @@
+{
+  "key": "m07",
+  "title": "EtherChannel, Edge Ports and Network Discovery",
+  "description": "Bundle links with LACP, configure the access ports that connect desktops, printers, IoT devices, access points, IP phones, virtual hosts and appliances, and check the network against its documentation with CDP and LLDP."
+}

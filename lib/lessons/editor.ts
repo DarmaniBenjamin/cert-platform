@@ -67,6 +67,7 @@ export function describeBlock(block: string) {
   if (first.startsWith(">")) return { kind: "Note", text: first.replace(/^>\s?/, "") };
   if (first.startsWith("? ")) return { kind: "Question", text: first.replace(/^\?\s+(\[[^\]]*\]\s+)?/, "").replace(/\s=\s.*$/, "") };
   if (/^[-*]\s/.test(first)) return { kind: "List", text: first.replace(/^[-*]\s+/, "") };
+  if (first.startsWith("|")) return { kind: "Table", text: first.replace(/\|/g, " ").trim() };
   return { kind: "Text", text: first };
 }
 

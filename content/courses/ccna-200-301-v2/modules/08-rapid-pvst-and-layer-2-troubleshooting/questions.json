@@ -1,0 +1,591 @@
+[
+  {
+    "id": "v2-m08-q01",
+    "lesson": "8.1",
+    "topic": "Spanning tree",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which switch becomes the STP root bridge?",
+    "options": [
+      {
+        "text": "The one with the highest bridge ID",
+        "correct": false,
+        "why": "STP picks the lowest bridge ID, not the highest. A higher priority number makes a switch less likely to be root."
+      },
+      {
+        "text": "The one with the lowest bridge ID",
+        "correct": true
+      },
+      {
+        "text": "The one with the most ports",
+        "correct": false,
+        "why": "The number of ports doesn't count in the root election. Only the bridge ID (priority, then MAC address) does."
+      },
+      {
+        "text": "The one with the fastest uplinks",
+        "correct": false,
+        "why": "Faster uplinks change path costs, which decide root ports. They don't decide which switch is the root bridge."
+      }
+    ],
+    "explanation": "The lowest bridge ID (priority first, then MAC address) wins the root election."
+  },
+  {
+    "id": "v2-m08-q02",
+    "lesson": "8.1",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which command makes a switch the root for VLAN 10 by setting its priority to 24576 (or lower if needed)?",
+    "options": [
+      {
+        "text": "spanning-tree vlan 10 priority 0",
+        "correct": false,
+        "why": "priority 0 would make the switch root, but it hard-codes the lowest possible value rather than \"24576, or lower if needed\". root primary is the command that does that."
+      },
+      {
+        "text": "spanning-tree vlan 10 root primary",
+        "correct": true
+      },
+      {
+        "text": "spanning-tree vlan 10 root secondary",
+        "correct": false,
+        "why": "root secondary sets 28672 so the switch becomes the backup root, not the main one."
+      },
+      {
+        "text": "spanning-tree mode rapid-pvst",
+        "correct": false,
+        "why": "spanning-tree mode rapid-pvst changes the STP version. It doesn't touch bridge priority or which switch is root."
+      }
+    ],
+    "explanation": "root primary sets 24576, or 4096 below the current root if that is lower."
+  },
+  {
+    "id": "v2-m08-q03",
+    "lesson": "8.1",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A non-root switch has two paths to the root with root costs 8 and 23. Which port becomes its root port?",
+    "options": [
+      {
+        "text": "The port with cost 23",
+        "correct": false,
+        "why": "Cost 23 is the more expensive path. STP picks the path with the lowest total cost to the root."
+      },
+      {
+        "text": "The port with cost 8",
+        "correct": true
+      },
+      {
+        "text": "Both ports",
+        "correct": false,
+        "why": "A switch has only one root port per VLAN. Two forwarding paths to the root would make a loop."
+      },
+      {
+        "text": "The port with the higher port ID",
+        "correct": false,
+        "why": "Port ID is only a tie-breaker when costs (and sender bridge IDs) are equal. Here the costs differ, so cost decides."
+      }
+    ],
+    "explanation": "The root port is the one with the lowest total cost to the root bridge."
+  },
+  {
+    "id": "v2-m08-q04",
+    "lesson": "8.1",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which three port states does RSTP use?",
+    "options": [
+      {
+        "text": "Blocking, listening, forwarding",
+        "correct": false,
+        "why": "Blocking, listening and forwarding are classic 802.1D states. RSTP folds blocking and listening into discarding."
+      },
+      {
+        "text": "Discarding, learning, forwarding",
+        "correct": true
+      },
+      {
+        "text": "Disabled, learning, forwarding",
+        "correct": false,
+        "why": "Disabled isn't one of RSTP's three port states. RSTP merges disabled, blocking and listening into discarding."
+      },
+      {
+        "text": "Listening, learning, forwarding",
+        "correct": false,
+        "why": "RSTP has no listening state. Its states are discarding, learning and forwarding."
+      }
+    ],
+    "explanation": "RSTP merges blocking, listening and disabled into discarding, leaving discarding, learning and forwarding."
+  },
+  {
+    "id": "v2-m08-q05",
+    "lesson": "8.1",
+    "topic": "Spanning tree",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A switch shows Bridge ID Priority 28682 (priority 28672 sys-id-ext 10). Which command most likely set this?",
+    "options": [
+      {
+        "text": "spanning-tree vlan 10 root primary",
+        "correct": false,
+        "why": "root primary would set 24576 (plus 10, so 24586), or lower if another switch were already below that. 28672 comes from root secondary."
+      },
+      {
+        "text": "spanning-tree vlan 10 root secondary",
+        "correct": true
+      },
+      {
+        "text": "spanning-tree vlan 10 priority 28682",
+        "correct": false,
+        "why": "Priority has to be a multiple of 4096, so 28682 can't be typed in. The extra 10 is the VLAN ID that STP adds itself."
+      },
+      {
+        "text": "spanning-tree portfast",
+        "correct": false,
+        "why": "PortFast affects how quickly an edge port starts forwarding. It doesn't change bridge priority."
+      }
+    ],
+    "explanation": "root secondary sets priority 28672; the VLAN ID 10 is added as the extended system ID."
+  },
+  {
+    "id": "v2-m08-q06",
+    "lesson": "8.1",
+    "topic": "Spanning tree",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "What is the default STP cost of a 100 Mb/s port?",
+    "options": [
+      {
+        "text": "4",
+        "correct": false,
+        "why": "4 is the default cost of a 1 Gb/s port."
+      },
+      {
+        "text": "19",
+        "correct": true
+      },
+      {
+        "text": "100",
+        "correct": false,
+        "why": "100 is the default cost of a 10 Mb/s port."
+      },
+      {
+        "text": "2",
+        "correct": false,
+        "why": "2 is the default cost of a 10 Gb/s port."
+      }
+    ],
+    "explanation": "Short-method costs: 10 Mb/s 100, 100 Mb/s 19, 1 Gb/s 4, 10 Gb/s 2."
+  },
+  {
+    "id": "v2-m08-q07",
+    "lesson": "8.1",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which statement about designated ports is true?",
+    "options": [
+      {
+        "text": "Each switch has exactly one designated port",
+        "correct": false,
+        "why": "A switch can have many designated ports, one for each segment where it's the best way to the root. The root bridge, for example, has all its ports designated."
+      },
+      {
+        "text": "Every link has one designated port, and all ports on the root bridge are designated",
+        "correct": true
+      },
+      {
+        "text": "Designated ports are always blocking",
+        "correct": false,
+        "why": "Designated ports forward. The ports that block are alternate or backup ports (non-designated)."
+      },
+      {
+        "text": "Only access ports can be designated",
+        "correct": false,
+        "why": "Designated is an STP role and applies to any switch port taking part in STP, trunks included."
+      }
+    ],
+    "explanation": "Each segment has one designated port; the root bridge's active ports are all designated."
+  },
+  {
+    "id": "v2-m08-q08",
+    "lesson": "8.2",
+    "topic": "Spanning tree",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "What does PortFast do?",
+    "options": [
+      {
+        "text": "Lets a port skip listening and learning and forward immediately",
+        "correct": true
+      },
+      {
+        "text": "Increases the port speed",
+        "correct": false,
+        "why": "PortFast doesn't change speed. It only changes how quickly the port starts forwarding when it comes up."
+      },
+      {
+        "text": "Blocks BPDUs",
+        "correct": false,
+        "why": "PortFast doesn't block BPDUs. That's BPDU filter, and BPDU guard shuts the port if one arrives."
+      },
+      {
+        "text": "Bundles ports",
+        "correct": false,
+        "why": "Bundling ports is EtherChannel's job."
+      }
+    ],
+    "explanation": "PortFast makes an edge port go straight to forwarding; use it only on end-device ports."
+  },
+  {
+    "id": "v2-m08-q09",
+    "lesson": "8.2",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A user connects a small switch to a port with BPDU guard enabled. What happens?",
+    "options": [
+      {
+        "text": "The port becomes root-inconsistent",
+        "correct": false,
+        "why": "Root-inconsistent is what root guard does, and only when a superior BPDU arrives. BPDU guard reacts to any BPDU by err-disabling the port."
+      },
+      {
+        "text": "The port is err-disabled",
+        "correct": true
+      },
+      {
+        "text": "The port loses PortFast and runs STP normally",
+        "correct": false,
+        "why": "That's what happens to a PortFast port without BPDU guard. With BPDU guard on, the port is err-disabled straight away."
+      },
+      {
+        "text": "Nothing, because the switch is not the root",
+        "correct": false,
+        "why": "BPDU guard doesn't care whether the new switch could become root. Any BPDU arriving on that port is enough to err-disable it."
+      }
+    ],
+    "explanation": "BPDU guard err-disables a port as soon as it receives a BPDU."
+  },
+  {
+    "id": "v2-m08-q10",
+    "lesson": "8.2",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which feature should be enabled on a distribution switch's downlinks to stop an access-layer device from becoming root?",
+    "options": [
+      {
+        "text": "Loop guard",
+        "correct": false,
+        "why": "Loop guard protects against unidirectional links by stopping an alternate or root port going to forwarding. It doesn't stop a switch becoming root."
+      },
+      {
+        "text": "BPDU filter",
+        "correct": false,
+        "why": "BPDU filter stops BPDUs being sent and processed, which can create loops. It isn't the safe way to protect the root."
+      },
+      {
+        "text": "Root guard",
+        "correct": true
+      },
+      {
+        "text": "PortFast",
+        "correct": false,
+        "why": "PortFast speeds up edge ports. It doesn't stop a downstream switch claiming root."
+      }
+    ],
+    "explanation": "Root guard blocks a port that receives superior BPDUs, putting it in the root-inconsistent state."
+  },
+  {
+    "id": "v2-m08-q11",
+    "lesson": "8.2",
+    "topic": "Spanning tree",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "How does a port recover from the root-inconsistent state?",
+    "options": [
+      {
+        "text": "It must be shut down and re-enabled",
+        "correct": false,
+        "why": "Root-inconsistent isn't err-disabled, so no shut / no shut isn't needed. The port recovers by itself."
+      },
+      {
+        "text": "It recovers automatically when superior BPDUs stop arriving",
+        "correct": true
+      },
+      {
+        "text": "The switch must be reloaded",
+        "correct": false,
+        "why": "No reload is needed. The port starts forwarding again as soon as the superior BPDUs stop."
+      },
+      {
+        "text": "errdisable recovery must be configured",
+        "correct": false,
+        "why": "errdisable recovery is for err-disabled ports (like from BPDU guard). Root guard doesn't err-disable the port."
+      }
+    ],
+    "explanation": "Root guard does not err-disable the port; it unblocks it automatically once the superior BPDUs stop."
+  },
+  {
+    "id": "v2-m08-q12",
+    "lesson": "8.2",
+    "topic": "Spanning tree",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which feature protects an alternate port from moving to forwarding when BPDUs stop arriving because of a unidirectional link?",
+    "options": [
+      {
+        "text": "Root guard",
+        "correct": false,
+        "why": "Root guard blocks ports that receive superior BPDUs. It does nothing when BPDUs stop arriving."
+      },
+      {
+        "text": "Loop guard",
+        "correct": true
+      },
+      {
+        "text": "BPDU guard",
+        "correct": false,
+        "why": "BPDU guard reacts when a BPDU arrives on an edge port. This problem is about BPDUs stopping on a non-edge port."
+      },
+      {
+        "text": "PortFast",
+        "correct": false,
+        "why": "PortFast makes edge ports forward right away. It would make a unidirectional link problem worse, not better."
+      }
+    ],
+    "explanation": "Loop guard puts the port in the loop-inconsistent state instead of letting it forward."
+  },
+  {
+    "id": "v2-m08-q13",
+    "lesson": "8.2",
+    "topic": "Spanning tree",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "What is the risk of enabling BPDU filter on an interface?",
+    "options": [
+      {
+        "text": "The port is err-disabled when a BPDU arrives",
+        "correct": false,
+        "why": "Err-disabling a port when a BPDU arrives is BPDU guard. BPDU filter does the opposite: it ignores BPDUs."
+      },
+      {
+        "text": "Spanning tree is effectively disabled on the port, so a loop through it is not detected",
+        "correct": true
+      },
+      {
+        "text": "All VLANs are pruned from the port",
+        "correct": false,
+        "why": "BPDU filter has nothing to do with which VLANs a trunk carries. That's the allowed VLAN list."
+      },
+      {
+        "text": "The port becomes the root port",
+        "correct": false,
+        "why": "A port that ignores BPDUs can't become the root port; root port election depends on receiving BPDUs."
+      }
+    ],
+    "explanation": "An interface-level BPDU filter neither sends nor processes BPDUs, so loops through that port go undetected."
+  },
+  {
+    "id": "v2-m08-q14",
+    "lesson": "8.3",
+    "topic": "Troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A ping from R1 shows U.U.U. What does that mean?",
+    "options": [
+      {
+        "text": "A router is replying that the destination is unreachable, often because of an ACL or a missing route",
+        "correct": true
+      },
+      {
+        "text": "Every packet was answered",
+        "correct": false,
+        "why": "A successful reply is shown as an exclamation mark."
+      },
+      {
+        "text": "The packets timed out with no reply at all",
+        "correct": false,
+        "why": "Timeouts show as dots only."
+      },
+      {
+        "text": "R1 is still resolving ARP",
+        "correct": false,
+        "why": "That usually shows as one dot followed by exclamation marks."
+      }
+    ],
+    "explanation": "U means an ICMP destination unreachable came back from a router along the path."
+  },
+  {
+    "id": "v2-m08-q15",
+    "lesson": "8.3",
+    "topic": "Troubleshooting",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "R1 can ping 10.5.5.5 normally, but ping 10.5.5.5 source g0/0 fails. G0/0 is R1's LAN interface. What does this show?",
+    "options": [
+      {
+        "text": "The far end has no route back to R1's LAN subnet",
+        "correct": true
+      },
+      {
+        "text": "R1 has no route to 10.5.5.5",
+        "correct": false,
+        "why": "The plain ping works, so R1 can reach 10.5.5.5."
+      },
+      {
+        "text": "G0/0 is shut down",
+        "correct": false,
+        "why": "R1 can't use a down interface's address as the source; it would reject the command or fail locally, and the LAN would be down for users too."
+      },
+      {
+        "text": "An ACL on R1 blocks all ICMP",
+        "correct": false,
+        "why": "The plain ping from R1 succeeds, so ICMP itself isn't blocked."
+      }
+    ],
+    "explanation": "Extended ping with a source address tests the return path to that subnet, which a plain ping from the WAN address hides."
+  },
+  {
+    "id": "v2-m08-q16",
+    "lesson": "8.3",
+    "topic": "Troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "How does traceroute discover each router on the path?",
+    "options": [
+      {
+        "text": "It sends packets with increasing TTL values, and each router that drops one because the TTL expired replies with ICMP time exceeded",
+        "correct": true
+      },
+      {
+        "text": "It asks each router for its routing table",
+        "correct": false,
+        "why": "Traceroute only uses ordinary packets and ICMP replies; it can't read routing tables."
+      },
+      {
+        "text": "It uses CDP to find the next device",
+        "correct": false,
+        "why": "CDP only sees directly connected neighbours and is Cisco-specific."
+      },
+      {
+        "text": "It pings every address in the destination subnet",
+        "correct": false,
+        "why": "That would be a ping sweep; it wouldn't reveal the routers in between."
+      }
+    ],
+    "explanation": "TTL 1 reveals the first router, TTL 2 the second, and so on, until the destination answers."
+  },
+  {
+    "id": "v2-m08-q17",
+    "lesson": "8.3",
+    "topic": "Troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Users can ping a web server but can't open its website. With the divide-and-conquer approach, where is the fault most likely?",
+    "options": [
+      {
+        "text": "Above Layer 3: the web service, its TCP port, or an ACL filtering it",
+        "correct": true
+      },
+      {
+        "text": "At Layer 1",
+        "correct": false,
+        "why": "A working ping proves the cabling and links along the path are working."
+      },
+      {
+        "text": "At Layer 2",
+        "correct": false,
+        "why": "Ping frames are crossing the switches, so Layer 2 is working."
+      },
+      {
+        "text": "In the routing tables",
+        "correct": false,
+        "why": "The ping reached the server and came back, so routing works both ways."
+      }
+    ],
+    "explanation": "A successful ping shows Layers 1 to 3 work; look at the transport and application layers."
+  },
+  {
+    "id": "v2-m08-q18",
+    "lesson": "8.3",
+    "topic": "Troubleshooting",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which switch feature copies the traffic of one port to another port where a laptop runs Wireshark?",
+    "options": [
+      {
+        "text": "SPAN (monitor session)",
+        "correct": true
+      },
+      {
+        "text": "Port security",
+        "correct": false,
+        "why": "Port security limits which MAC addresses may use a port; it doesn't copy traffic."
+      },
+      {
+        "text": "DHCP snooping",
+        "correct": false,
+        "why": "DHCP snooping filters DHCP messages from untrusted ports."
+      },
+      {
+        "text": "Storm control",
+        "correct": false,
+        "why": "Storm control limits broadcast, multicast or unicast floods."
+      }
+    ],
+    "explanation": "SPAN (Switched Port Analyzer), configured with monitor session, mirrors traffic for capture."
+  },
+  {
+    "id": "v2-m08-q19",
+    "lesson": "8.3",
+    "topic": "Troubleshooting",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which command shows the messages a switch logged, such as interfaces going down or ports becoming err-disabled?",
+    "options": [
+      {
+        "text": "show logging",
+        "correct": true
+      },
+      {
+        "text": "show running-config",
+        "correct": false,
+        "why": "The running configuration shows settings, not events."
+      },
+      {
+        "text": "show version",
+        "correct": false,
+        "why": "show version gives the software, hardware and uptime, not the event log."
+      },
+      {
+        "text": "show interfaces status",
+        "correct": false,
+        "why": "That shows each port's current state, not the messages explaining how it got there."
+      }
+    ],
+    "explanation": "show logging lists the device's recent log messages, newest at the bottom."
+  }
+]

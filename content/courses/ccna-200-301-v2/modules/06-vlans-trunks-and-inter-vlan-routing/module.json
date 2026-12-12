@@ -1,0 +1,5 @@
+{
+  "key": "m06",
+  "title": "VLANs, Trunks and Inter-VLAN Routing",
+  "description": "Split a LAN into VLANs, carry them between switches on 802.1Q trunks, route between them with router-on-a-stick or a Layer 3 switch, and troubleshoot all three."
+}

@@ -1020,27 +1020,69 @@ function iosPing6(c: Ctx, target: string) {
   }
 }
 
+/** repeat, size and source after the address, in any order (depth = how many more may follow). */
+function pingOptionNodes(depth: number): Node[] {
+  if (!depth) return [];
+  const next = pingOptionNodes(depth - 1);
+  return [
+    k("repeat", "specify repeat count", { children: [p(num(1, 2147483647), "Repeat count", { run: iosPing, children: next })] }),
+    k("size", "specify datagram size", { children: [p(num(36, 18024), "Datagram size", { run: iosPing, children: next })] }),
+    k("source", "specify source address or name", {
+      children: [p(IP, "Source address", { run: iosPing, children: next }), p(IFACE, "Source interface", { run: iosPing, children: next })],
+    }),
+  ];
+}
+
+/** The options of an extended ping typed on one line: ping <ip> [repeat n] [size n] [source <if|ip>]. */
+function pingOptions(c: Ctx) {
+  const words = c.line.trim().split(/\s+/).slice(2);
+  let repeat = 5;
+  let size = 100;
+  for (let i = 0; i < words.length - 1; i++) {
+    const word = words[i].toLowerCase();
+    if (word.length >= 1 && "repeat".startsWith(word)) repeat = Number(words[++i]) || repeat;
+    else if (word.length >= 2 && "size".startsWith(word)) size = Number(words[++i]) || size;
+  }
+  // The source is the one option value that isn't a number (an interface name or an address).
+  const source = c.args.slice(1).find((value) => !/^\d+$/.test(value));
+  return { repeat, size, source };
+}
+
 function iosPing(c: Ctx) {
   const target = c.args[0];
   if (parse6(target) !== null) return iosPing6(c, target);
   if (!isIp(target)) return unknownHost(c, target);
 
-  const result = ping(c.t, c.dev, target);
-  c.out.push("Type escape sequence to abort.", `Sending 5, 100-byte ICMP Echos to ${target}, timeout is 2 seconds:`);
+  const { repeat, size, source } = pingOptions(c);
+  let sourceIp: string | undefined;
+  if (source) {
+    sourceIp = isIp(source) ? source : findIface(c.dev, source)?.ip ?? undefined;
+    const owned = sourceIp && l3Ifaces(c.t, c.dev).some((ifc) => ifc.ip === sourceIp);
+    if (!owned) {
+      c.out.push(`% Invalid source${isIp(source) ? " address" : " interface"} - ${isIp(source) ? "IP not configured on any interface" : "no IP address"}`, "");
+      return;
+    }
+  }
 
+  const result = ping(c.t, c.dev, target, sourceIp);
+  c.out.push("Type escape sequence to abort.", `Sending ${repeat}, ${size}-byte ICMP Echos to ${target}, timeout is 2 seconds:`);
+  if (sourceIp) c.out.push(`Packet sent with a source address of ${sourceIp} `);
+
+  // Lines of up to 70 marks, as IOS prints them.
+  const marks = (pattern: string) => {
+    for (let i = 0; i < pattern.length; i += 70) c.out.push(pattern.slice(i, i + 70));
+  };
   if (result.ok) {
     noteProof(c.dev, target);
-    c.out.push(
-      result.arpMiss ? ".!!!!" : "!!!!!",
-      result.arpMiss
-        ? "Success rate is 80 percent (4/5), round-trip min/avg/max = 0/0/1 ms"
-        : "Success rate is 100 percent (5/5), round-trip min/avg/max = 0/0/1 ms",
-      ""
-    );
+    const got = result.arpMiss ? repeat - 1 : repeat;
+    marks((result.arpMiss ? "." : "!") + "!".repeat(repeat - 1));
+    c.out.push(`Success rate is ${Math.floor((got * 100) / repeat)} percent (${got}/${repeat}), round-trip min/avg/max = 0/0/1 ms`, "");
   } else if (result.reason === "acl") {
-    c.out.push("U.U.U", "Success rate is 0 percent (0/5)", "");
+    marks(Array.from({ length: repeat }, (_, i) => (i % 2 === 0 ? "U" : ".")).join(""));
+    c.out.push(`Success rate is 0 percent (0/${repeat})`, "");
   } else {
-    c.out.push(".....", "Success rate is 0 percent (0/5)", "");
+    marks(".".repeat(repeat));
+    c.out.push(`Success rate is 0 percent (0/${repeat})`, "");
   }
 }
 
@@ -1602,7 +1644,7 @@ const execRoots: Node[] = [
     run: (c) => { c.out.push("% Incomplete command.", ""); },
     children: [
       k("ipv6", "IPv6 echo", { children: [p(IPV6, "Ping destination address", { run: (c) => iosPing6(c, c.args[0]) })] }),
-      p(WORD, "Ping destination address or hostname", { run: iosPing }),
+      p(WORD, "Ping destination address or hostname", { run: iosPing, children: pingOptionNodes(3) }),
     ],
   }),
   k("reload", "Halt and perform a cold restart", { priv: true, run: reload }),

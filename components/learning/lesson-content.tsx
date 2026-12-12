@@ -440,6 +440,33 @@ function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock
       return lab ? <TaskCard index={block.index} lab={lab} /> : null;
     case "drill":
       return <LessonDrill kinds={block.kinds} goal={block.goal} />;
+    case "table":
+      return (
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
+            <thead className="bg-foreground/[0.04]">
+              <tr>
+                {block.header.map((cell, index) => (
+                  <th key={index} scope="col" className="border-b border-border px-3 py-2 text-xs font-semibold text-foreground/80">
+                    <InlineText parts={cell} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, index) => (
+                <tr key={index} className="border-b border-border/60 last:border-0">
+                  {row.map((cell, at) => (
+                    <td key={at} className={`px-3 py-2 align-top leading-6 ${at === 0 ? "font-medium" : "text-foreground/85"}`}>
+                      <InlineText parts={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
     case "walkthrough":
       return <PacketWalkthrough title={block.title} devices={block.devices} steps={block.steps} />;
   }

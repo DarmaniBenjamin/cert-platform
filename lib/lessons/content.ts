@@ -33,6 +33,7 @@
  *   ? Question                                       multiple choice, then
  *   ( ) wrong option                                 one option per line,
  *   (x) correct option                               (x) marks the answer
+ *   | Col | Col |              a table: a header row, a |---|---| line, then rows
  *   [task 2]                  live status card for task 2 of the lesson's lab
  *   [drill mask, subnet-facts 5]  practice drill; 5 correct answers completes it
  */
@@ -53,6 +54,7 @@ export type Block =
   | { type: "choice"; id: string; question: string; options: { text: string; correct: boolean }[] }
   | { type: "task"; index: number }
   | { type: "drill"; kinds: string[]; goal: number }
+  | { type: "table"; header: Inline[][]; rows: Inline[][][] }
   | { type: "walkthrough"; title: string; devices: string[]; steps: WalkStep[] };
 
 /** One step of a packet walk-through: where the packet is, what it carries, what's happening. */
@@ -192,6 +194,25 @@ export function parseLesson(content: string): Section[] {
       while (i < lines.length && lines[i].trim().startsWith(">")) note.push(lines[i++].trim().replace(/^>\s?/, ""));
       i--;
       current().blocks.push({ type: "note", lines: note.map(parseInline) });
+      continue;
+    }
+
+    // A table: "| a | b |" rows, the second being the |---|---| separator.
+    if (line.startsWith("|") && /^\|[\s:|-]+\|?$/.test(lines[i + 1]?.trim() ?? "") && lines[i + 1].includes("-")) {
+      flush();
+      const cells = (row: string) =>
+        row
+          .trim()
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((cell) => parseInline(cell.trim()));
+      const header = cells(line);
+      i += 2;
+      const rows: Inline[][][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(cells(lines[i++]));
+      i--;
+      current().blocks.push({ type: "table", header, rows });
       continue;
     }
 

@@ -1,0 +1,560 @@
+[
+  {
+    "id": "v2-m07-q01",
+    "lesson": "7.1",
+    "topic": "EtherChannel",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which pair of modes forms an LACP EtherChannel?",
+    "options": [
+      {
+        "text": "on and active",
+        "correct": false,
+        "why": "Mode on doesn't run any protocol, so it can't negotiate with an LACP active port. The bundle doesn't form."
+      },
+      {
+        "text": "passive and passive",
+        "correct": false,
+        "why": "Passive only answers LACP and never starts it. With two passive ends nobody sends the first LACP message."
+      },
+      {
+        "text": "active and passive",
+        "correct": true
+      },
+      {
+        "text": "desirable and auto",
+        "correct": false,
+        "why": "Desirable and auto are PAgP modes, Cisco's proprietary protocol. LACP uses active and passive."
+      }
+    ],
+    "explanation": "LACP needs at least one active end; passive and passive never start negotiation."
+  },
+  {
+    "id": "v2-m07-q02",
+    "lesson": "7.1",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Ports Fa0/1 and Fa0/2 are in channel-group 1 mode on. The other switch uses mode active. What happens?",
+    "options": [
+      {
+        "text": "The bundle forms with LACP",
+        "correct": false,
+        "why": "Mode on doesn't speak LACP at all, so there's nothing for the active side to negotiate with."
+      },
+      {
+        "text": "The bundle forms without a protocol",
+        "correct": false,
+        "why": "A bundle without a protocol only forms when both ends are set to on. The other side is waiting for LACP replies that never come."
+      },
+      {
+        "text": "The bundle does not form",
+        "correct": true
+      },
+      {
+        "text": "The ports form a PAgP bundle",
+        "correct": false,
+        "why": "Neither side is using PAgP (desirable or auto). One side uses no protocol and the other uses LACP."
+      }
+    ],
+    "explanation": "Mode on uses no protocol and only bundles with another on; it never negotiates with LACP."
+  },
+  {
+    "id": "v2-m07-q03",
+    "lesson": "7.1",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "In show etherchannel summary, a member port shows (s). What does it mean?",
+    "options": [
+      {
+        "text": "Bundled",
+        "correct": false,
+        "why": "A bundled port shows (P). (s) means suspended."
+      },
+      {
+        "text": "Suspended because its settings don't match the bundle",
+        "correct": true
+      },
+      {
+        "text": "Stand-alone",
+        "correct": false,
+        "why": "Stand-alone is shown as (I): the port is up but not bundled, usually because the other side isn't negotiating."
+      },
+      {
+        "text": "Standby",
+        "correct": false,
+        "why": "Standby, (H), is a working port waiting as a spare when there are more than eight LACP members. (s) means it doesn't match the bundle's settings."
+      }
+    ],
+    "explanation": "(s) means suspended, typically because of mismatched speed, duplex, mode or VLAN settings."
+  },
+  {
+    "id": "v2-m07-q04",
+    "lesson": "7.1",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Why does an EtherChannel keep frames of one conversation in order?",
+    "options": [
+      {
+        "text": "It numbers every frame",
+        "correct": false,
+        "why": "EtherChannel doesn't number frames. It avoids reordering by keeping each flow on one link."
+      },
+      {
+        "text": "It sends every frame over all links",
+        "correct": false,
+        "why": "Sending every frame over all links would just duplicate traffic. Each frame goes over one member link."
+      },
+      {
+        "text": "It load-balances per flow using a hash, so a flow always uses the same link",
+        "correct": true
+      },
+      {
+        "text": "It disables load balancing for TCP",
+        "correct": false,
+        "why": "Load balancing stays on for all traffic. It's done per flow, which keeps each TCP conversation in order."
+      }
+    ],
+    "explanation": "EtherChannel hashes addresses to pick a member link, so all frames of one flow follow the same link."
+  },
+  {
+    "id": "v2-m07-q05",
+    "lesson": "7.1",
+    "topic": "EtherChannel",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "What is the maximum number of active links in one EtherChannel?",
+    "options": [
+      {
+        "text": "2",
+        "correct": false,
+        "why": "Two links is the minimum useful bundle, not the maximum."
+      },
+      {
+        "text": "4",
+        "correct": false,
+        "why": "Four isn't the limit. One EtherChannel can have up to eight active links."
+      },
+      {
+        "text": "8",
+        "correct": true
+      },
+      {
+        "text": "16",
+        "correct": false,
+        "why": "LACP can have up to 16 members configured, but only 8 are active at once; the other 8 wait in standby."
+      }
+    ],
+    "explanation": "An EtherChannel bundles up to eight active member links."
+  },
+  {
+    "id": "v2-m07-q06",
+    "lesson": "7.1",
+    "topic": "EtherChannel",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "After forming Port-channel 1, where should the trunk configuration be applied?",
+    "options": [
+      {
+        "text": "On each member port separately",
+        "correct": false,
+        "why": "Configuring members one by one risks them ending up different, which suspends them. Configure Port-channel 1 and IOS copies the settings to the members."
+      },
+      {
+        "text": "On interface Port-channel 1",
+        "correct": true
+      },
+      {
+        "text": "On VLAN 1",
+        "correct": false,
+        "why": "VLAN 1 is a VLAN, not an interface you set trunking on. Trunk settings go on the port-channel interface."
+      },
+      {
+        "text": "On the SVI",
+        "correct": false,
+        "why": "An SVI is a Layer 3 VLAN interface for routing or management. Trunking is a Layer 2 port setting, set on the port-channel."
+      }
+    ],
+    "explanation": "Configure the logical port-channel; its settings are copied to the member ports so they stay consistent."
+  },
+  {
+    "id": "v2-m07-q07",
+    "lesson": "7.3",
+    "topic": "Discovery protocols",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which statement about CDP is true?",
+    "options": [
+      {
+        "text": "It is an IEEE standard",
+        "correct": false,
+        "why": "CDP is Cisco proprietary. The vendor-neutral IEEE standard is LLDP (802.1AB)."
+      },
+      {
+        "text": "It shows only directly connected Cisco neighbors",
+        "correct": true
+      },
+      {
+        "text": "It is disabled by default on Cisco switches",
+        "correct": false,
+        "why": "CDP is on by default on Cisco switches and routers. You turn it off with no cdp run, or no cdp enable on a single port."
+      },
+      {
+        "text": "It is forwarded across routers",
+        "correct": false,
+        "why": "CDP messages stay on the local link and are never forwarded, so a router never passes them on. That's why CDP only shows direct neighbours."
+      }
+    ],
+    "explanation": "CDP is Cisco proprietary, on by default, and its messages never leave the local link, so it only shows directly connected neighbors."
+  },
+  {
+    "id": "v2-m07-q08",
+    "lesson": "7.3",
+    "topic": "Discovery protocols",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which command enables LLDP globally on a Cisco switch?",
+    "options": [
+      {
+        "text": "lldp enable",
+        "correct": false,
+        "why": "lldp enable isn't a global IOS command. LLDP is turned on globally with lldp run."
+      },
+      {
+        "text": "lldp run",
+        "correct": true
+      },
+      {
+        "text": "cdp run lldp",
+        "correct": false,
+        "why": "cdp run turns on CDP. It doesn't take an lldp keyword, and CDP and LLDP are separate protocols with separate commands."
+      },
+      {
+        "text": "feature lldp",
+        "correct": false,
+        "why": "feature lldp is NX-OS syntax for Nexus switches. On Catalyst IOS switches the command is lldp run."
+      }
+    ],
+    "explanation": "LLDP is off by default on Cisco IOS and is turned on with lldp run."
+  },
+  {
+    "id": "v2-m07-q09",
+    "lesson": "7.3",
+    "topic": "Discovery protocols",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "S1 shows this CDP line: R1  Gig 0/1  166  R  C2900  Gig 0/0. Which statement is correct?",
+    "options": [
+      {
+        "text": "S1's G0/0 connects to R1's G0/1",
+        "correct": false,
+        "why": "This mixes up the columns. Local Intrfce (Gig 0/1) is S1's own port, and Port ID (Gig 0/0) is R1's port."
+      },
+      {
+        "text": "S1's G0/1 connects to R1's G0/0",
+        "correct": true
+      },
+      {
+        "text": "R1 is two hops away",
+        "correct": false,
+        "why": "CDP only shows directly connected neighbours, so R1 is one hop away, right on the other end of the cable."
+      },
+      {
+        "text": "R1 runs LLDP only",
+        "correct": false,
+        "why": "This line came from CDP, so R1 is clearly running CDP. The capability \"R\" means R1 is a router."
+      }
+    ],
+    "explanation": "Local Intrfce is the local port (G0/1); Port ID is the neighbor's port (G0/0)."
+  },
+  {
+    "id": "v2-m07-q10",
+    "lesson": "7.3",
+    "topic": "Discovery protocols",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which command disables CDP only on interface Fa0/10?",
+    "options": [
+      {
+        "text": "no cdp run",
+        "correct": false,
+        "why": "no cdp run turns CDP off on the whole device, not just Fa0/10."
+      },
+      {
+        "text": "no cdp enable",
+        "correct": true
+      },
+      {
+        "text": "no lldp transmit",
+        "correct": false,
+        "why": "no lldp transmit stops LLDP advertisements on a port. It doesn't touch CDP."
+      },
+      {
+        "text": "cdp disable",
+        "correct": false,
+        "why": "cdp disable isn't an IOS command. The interface command is no cdp enable."
+      }
+    ],
+    "explanation": "no cdp enable in interface configuration mode disables CDP on that port only; no cdp run disables it on the whole device."
+  },
+  {
+    "id": "v2-m07-q11",
+    "lesson": "7.3",
+    "topic": "Discovery protocols",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "What are LLDP's default timers?",
+    "options": [
+      {
+        "text": "Advertisements every 60 s, holdtime 180 s",
+        "correct": false,
+        "why": "60 seconds and 180 seconds are CDP's default timers. LLDP uses 30 and 120."
+      },
+      {
+        "text": "Advertisements every 30 s, holdtime 120 s",
+        "correct": true
+      },
+      {
+        "text": "Advertisements every 2 s, holdtime 6 s",
+        "correct": false,
+        "why": "2 seconds is the STP hello time. LLDP advertises every 30 seconds by default."
+      },
+      {
+        "text": "Advertisements every 10 s, holdtime 40 s",
+        "correct": false,
+        "why": "10 and 40 seconds are OSPF's hello and dead timers on broadcast networks, not LLDP's."
+      }
+    ],
+    "explanation": "LLDP sends every 30 seconds with a 120-second holdtime; CDP uses 60 and 180 seconds."
+  },
+  {
+    "id": "v2-m07-q12",
+    "lesson": "7.3",
+    "topic": "Discovery protocols",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A Cisco switch must discover a third-party server connected to Gi0/5 but must not advertise itself on that port. Which configuration achieves this?",
+    "options": [
+      {
+        "text": "lldp run, and no lldp receive on Gi0/5",
+        "correct": false,
+        "why": "no lldp receive would stop the switch learning about the server, which is the thing it needs to do. It's transmitting that has to stop."
+      },
+      {
+        "text": "lldp run, and no lldp transmit on Gi0/5",
+        "correct": true
+      },
+      {
+        "text": "no cdp run, and cdp enable on Gi0/5",
+        "correct": false,
+        "why": "CDP is Cisco proprietary, so a third-party server probably doesn't speak it. And this setup turns CDP off everywhere except the one port where it's needed least."
+      },
+      {
+        "text": "no lldp run",
+        "correct": false,
+        "why": "no lldp run turns LLDP off everywhere, so the switch couldn't discover the server at all."
+      }
+    ],
+    "explanation": "LLDP must run globally; no lldp transmit stops the port advertising while it still receives the server's information."
+  },
+  {
+    "id": "v2-m07-q13",
+    "lesson": "7.2",
+    "topic": "Edge ports",
+    "difficulty": "Beginner",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "What is the maximum power an 802.3af PoE switch port supplies?",
+    "options": [
+      {
+        "text": "15.4 W",
+        "correct": true
+      },
+      {
+        "text": "30 W",
+        "correct": false,
+        "why": "That's 802.3at, PoE+."
+      },
+      {
+        "text": "60 W",
+        "correct": false,
+        "why": "That's 802.3bt Type 3 (UPOE)."
+      },
+      {
+        "text": "90 W",
+        "correct": false,
+        "why": "That's 802.3bt Type 4."
+      }
+    ],
+    "explanation": "802.3af supplies up to 15.4 W at the switch port; PoE+ (802.3at) 30 W; 802.3bt 60 or 90 W."
+  },
+  {
+    "id": "v2-m07-q14",
+    "lesson": "7.2",
+    "topic": "Edge ports",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A PC plugs into an IP phone, which plugs into switch port Fa0/5. How should Fa0/5 be configured?",
+    "options": [
+      {
+        "text": "As an access port with a data VLAN and a voice VLAN",
+        "correct": true
+      },
+      {
+        "text": "As a trunk allowing the data and voice VLANs",
+        "correct": false,
+        "why": "A trunk works but isn't the recommended design. An access port with switchport voice vlan carries both, and the phone learns its VLAN from CDP or LLDP-MED."
+      },
+      {
+        "text": "As two access ports, one for each device",
+        "correct": false,
+        "why": "There's only one cable to the switch; the phone has a small built-in switch for the PC."
+      },
+      {
+        "text": "As a routed port",
+        "correct": false,
+        "why": "The phone and PC are Layer 2 hosts in VLANs, not routers."
+      }
+    ],
+    "explanation": "switchport access vlan sets the PC's VLAN and switchport voice vlan the phone's, on one access port."
+  },
+  {
+    "id": "v2-m07-q15",
+    "lesson": "7.2",
+    "topic": "Edge ports",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A standalone (autonomous) AP broadcasts two SSIDs mapped to VLANs 10 and 40. How should its switch port be configured?",
+    "options": [
+      {
+        "text": "As a trunk allowing VLANs 10 and 40",
+        "correct": true
+      },
+      {
+        "text": "As an access port in VLAN 10",
+        "correct": false,
+        "why": "The guest SSID's VLAN 40 traffic would have no way to reach the switch tagged correctly."
+      },
+      {
+        "text": "As an access port in VLAN 40",
+        "correct": false,
+        "why": "Then staff traffic in VLAN 10 couldn't reach the switch."
+      },
+      {
+        "text": "As a routed port",
+        "correct": false,
+        "why": "An autonomous AP bridges SSIDs to VLANs; it isn't a router."
+      }
+    ],
+    "explanation": "A standalone AP tags each SSID's traffic with its VLAN, so the port must be a trunk."
+  },
+  {
+    "id": "v2-m07-q16",
+    "lesson": "7.2",
+    "topic": "Edge ports",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "A lightweight AP in FlexConnect mode switches the guest SSID locally onto VLAN 40 and the staff SSID onto VLAN 10. How should its switch port be configured?",
+    "options": [
+      {
+        "text": "As a trunk allowing the local VLANs",
+        "correct": true
+      },
+      {
+        "text": "As an access port in the AP's management VLAN",
+        "correct": false,
+        "why": "That's right for local mode, where all traffic is tunnelled to the WLC. FlexConnect puts traffic onto VLANs at the branch, so it needs a trunk."
+      },
+      {
+        "text": "As an EtherChannel to the WLC",
+        "correct": false,
+        "why": "The AP connects to the access switch, not directly to the controller."
+      },
+      {
+        "text": "As a shutdown port until the WLC configures it",
+        "correct": false,
+        "why": "The AP needs a working port to find and join the WLC at all."
+      }
+    ],
+    "explanation": "FlexConnect switches some SSIDs locally, so the AP tags them and the switch port must be a trunk."
+  },
+  {
+    "id": "v2-m07-q17",
+    "lesson": "7.2",
+    "topic": "Edge ports",
+    "difficulty": "Advanced",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "Which command lets a trunk to a hypervisor host skip spanning tree's listening and learning states?",
+    "options": [
+      {
+        "text": "spanning-tree portfast trunk",
+        "correct": true
+      },
+      {
+        "text": "spanning-tree portfast",
+        "correct": false,
+        "why": "On a trunk port, plain portfast has no effect; trunks need the trunk keyword."
+      },
+      {
+        "text": "spanning-tree bpduguard enable",
+        "correct": false,
+        "why": "BPDU guard err-disables a port that receives BPDUs; it doesn't speed up forwarding."
+      },
+      {
+        "text": "switchport nonegotiate",
+        "correct": false,
+        "why": "That turns off DTP; it doesn't change spanning tree."
+      }
+    ],
+    "explanation": "spanning-tree portfast trunk (or portfast edge trunk) is for trunks to hosts such as hypervisors, never to switches."
+  },
+  {
+    "id": "v2-m07-q18",
+    "lesson": "7.2",
+    "topic": "Edge ports",
+    "difficulty": "Intermediate",
+    "domain": "2.0",
+    "objectives": [],
+    "question": "New PoE cameras on a switch won't power up, though their ports come up. Earlier devices still work. What is the likely cause?",
+    "options": [
+      {
+        "text": "The switch has used up its PoE power budget",
+        "correct": true
+      },
+      {
+        "text": "The cameras need a voice VLAN",
+        "correct": false,
+        "why": "A voice VLAN is for IP phones and has nothing to do with power."
+      },
+      {
+        "text": "The ports need to be trunks",
+        "correct": false,
+        "why": "Cameras are single-VLAN devices; access ports are right."
+      },
+      {
+        "text": "PortFast is disabled",
+        "correct": false,
+        "why": "PortFast affects how fast a port forwards, not whether it supplies power."
+      }
+    ],
+    "explanation": "Each switch has a total PoE budget. show power inline shows what's used and what remains."
+  }
+]

@@ -627,10 +627,11 @@ export function forward(
   };
 }
 
-export function ping(t: Topology, dev: Device, dst: string): ForwardResult {
+export function ping(t: Topology, dev: Device, dst: string, source?: string): ForwardResult {
   // The lab's diagram follows the echo request (only while a student's command is being watched).
   traceStart();
-  const out = forward(t, dev, dst);
+  // An extended ping can send from another of the router's own addresses (ping ... source).
+  const out = forward(t, dev, dst, 0, source);
   const hops = traceStop();
   if (!out.ok || out.hops.length === 0) {
     traceResult(hops, false, out.blockedBy);
