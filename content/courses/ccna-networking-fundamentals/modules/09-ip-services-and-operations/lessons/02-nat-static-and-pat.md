@@ -75,6 +75,63 @@ R1(config)# ip nat inside source list 1 interface g0/1 overload
 - The **access list** selects which inside addresses are translated. Its wildcard mask matches the inside subnet.
 - `interface g0/1 overload` uses the outside interface's own address, and lets it be shared.
 
+Follow two PCs through R1 and watch the addresses and ports change:
+
+```walkthrough PAT on the way out and back
+devices: PC1 | R1 | ISP | WEB
+---
+at: PC1 > R1
+title: PC1 sends a request from its private address
+IP: 192.168.1.10 > 198.51.100.80
+TCP: port 49200 > port 443
+text: The packet arrives on G0/0, an ip nat inside interface. Its source matches access list 1, so it will be translated.
+---
+at: R1
+title: R1 rewrites the source address
+IP: 203.0.113.2 > 198.51.100.80
+TCP: port 49200 > port 443
+NAT table: 192.168.1.10:49200 = 203.0.113.2:49200
+text: The inside local address becomes the inside global address, the one on g0/1. R1 keeps the source port if it is free and records the pair in its translation table.
+---
+at: R1 > ISP
+title: Out to the internet
+IP: 203.0.113.2 > 198.51.100.80
+TCP: port 49200 > port 443
+text: Nothing outside ever sees 192.168.1.10. To the internet, the whole office is 203.0.113.2.
+---
+at: ISP > WEB
+title: The server receives it
+IP: 203.0.113.2 > 198.51.100.80
+TCP: port 49200 > port 443
+text: The server will reply to 203.0.113.2, port 49200.
+---
+at: WEB > R1
+title: The reply comes back to the public address
+IP: 198.51.100.80 > 203.0.113.2
+TCP: port 443 > port 49200
+text: Source and destination are swapped for the reply.
+---
+at: R1
+title: R1 looks up the port and translates back
+IP: 198.51.100.80 > 192.168.1.10
+TCP: port 443 > port 49200
+NAT table: 192.168.1.10:49200 = 203.0.113.2:49200
+text: Destination 203.0.113.2:49200 matches the entry, so R1 puts PC1's private address back.
+---
+at: R1 > PC1
+title: Delivered to PC1
+IP: 198.51.100.80 > 192.168.1.10
+TCP: port 443 > port 49200
+text: PC1 never knew it was translated.
+---
+at: R1
+title: PC2 happens to pick the same source port
+IP: 203.0.113.2 > 198.51.100.80
+TCP: port 1024 > port 443
+NAT table: 192.168.1.11:49200 = 203.0.113.2:1024
+text: 203.0.113.2:49200 is already taken by PC1, so R1 gives PC2's conversation a different port. The port number is what keeps the two PCs apart, and why one address can serve thousands of conversations.
+```
+
 [task 3]
 
 ? [l92-pat-keyword] Which keyword makes many inside hosts share one public address? = overload

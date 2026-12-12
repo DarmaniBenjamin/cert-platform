@@ -59,6 +59,7 @@ export function describeBlock(block: string) {
   if (/^##\s/.test(first) && !first.startsWith("###")) return { kind: "Section", text: first.replace(/^##\s+/, "") };
   if (first.startsWith("###")) return { kind: "Heading", text: first.replace(/^###\s+/, "") };
   if (/^```\s*(correction|solution)/i.test(first)) return { kind: "Correction", text: block.split("\n")[1] ?? "" };
+  if (/^```\s*walkthrough/i.test(first)) return { kind: "Packet walk-through", text: first.replace(/^```\s*walkthrough\s*/i, "") };
   if (first.startsWith("```")) return { kind: "CLI", text: block.split("\n")[1] ?? "" };
   if (/^!\[/.test(first)) return { kind: "Image", text: first.match(/^!\[([^\]]*)\]/)?.[1] || "Image" };
   if (/^\[task\s+\d+\]$/i.test(first)) return { kind: "Lab task", text: first };
@@ -77,6 +78,10 @@ export const SNIPPETS: { label: string; text: string }[] = [
   { label: "Note", text: "> Note: an important instruction for the student." },
   { label: "CLI example", text: "```cli\nSW1# show interfaces status\n```" },
   { label: "Show correction", text: "```correction\nSW1# show interfaces status\n```" },
+  {
+    label: "Packet walk-through",
+    text: "```walkthrough How PC1 reaches the server\ndevices: PC1 | S1 | R1 | SERVER\n---\nat: PC1 > S1\ntitle: PC1 sends the packet to its gateway\nEthernet: PC1 MAC > R1 MAC\nIP: 192.168.1.10 > 10.0.0.5\ntext: The server is on another network, so the frame goes to the router.\n---\nat: R1 > SERVER\ntitle: R1 forwards it\nEthernet: R1 MAC > SERVER MAC\nIP: 192.168.1.10 > 10.0.0.5\ntext: The router builds a new frame; the IP addresses stay the same.\n```",
+  },
   { label: "Short answer", text: "? [question-id] Which device forwards frames inside a LAN? = switch | a switch" },
   { label: "Practice drill", text: "[drill subnet-facts 5]" },
   { label: "Multiple choice", text: "? [question-id] At which OSI layer does a switch forward frames?\n( ) Layer 1\n(x) Layer 2\n( ) Layer 3" },

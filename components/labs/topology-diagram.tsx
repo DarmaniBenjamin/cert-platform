@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Lab } from "@/lib/netsim/lab";
+import { cableStates, type CableState } from "@/lib/netsim/trace";
 
 /**
  * A drawing of a lab's network, made from the lab itself: every device with an
@@ -8,7 +10,99 @@ import type { Lab } from "@/lib/netsim/lab";
  * top, then multilayer switches, switches, and the PCs at the bottom; within a
  * row, devices are ordered by what they connect to so cables cross as little as
  * possible. Two cables between the same pair (an EtherChannel) are drawn side by side.
+ *
+ * It's live: cables show whether they're up, blocked by spanning tree or down, and every
+ * ping the student runs travels across the drawing, there and back, or stops with a cross
+ * where it was dropped.
  */
+
+/** Colours and dashes for each cable state. */
+const CABLE: Record<CableState, { stroke: string; dash?: string; opacity: number; label: string }> = {
+  up: { stroke: "#10b981", opacity: 0.75, label: "Up" },
+  blocked: { stroke: "#f59e0b", dash: "7 5", opacity: 0.85, label: "Blocked by spanning tree" },
+  down: { stroke: "#ef4444", dash: "3 6", opacity: 0.6, label: "Down" },
+};
+
+const STEP_MS = 420;
+
+/**
+ * The dot that carries a ping across the drawing. It moves with requestAnimationFrame (one
+ * small element, so it stays cheap), goes there and back on a reply, and stops with a red
+ * cross where the packet was dropped. Visitors who ask for less motion see the path drawn
+ * at once instead.
+ */
+function PingDot({ points, ok }: { points: { x: number; y: number }[]; ok: boolean }) {
+  const dot = useRef<SVGGElement>(null);
+  const [phase, setPhase] = useState<"moving" | "done">("moving");
+  const route = ok ? [...points, ...points.slice(0, -1).reverse()] : points;
+
+  useEffect(() => {
+    const node = dot.current;
+    if (!node) return;
+    if (route.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const end = route[route.length - 1];
+      node.setAttribute("transform", `translate(${end.x} ${end.y})`);
+      const timer = window.setTimeout(() => setPhase("done"), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const total = (route.length - 1) * STEP_MS;
+    let start = 0;
+    let frame = 0;
+    const step = (now: number) => {
+      if (!start) start = now;
+      const progress = Math.min((now - start) / total, 1);
+      const position = progress * (route.length - 1);
+      const index = Math.min(Math.floor(position), route.length - 2);
+      const along = position - index;
+      // Ease in and out of each device, like a packet being handled at every hop.
+      const eased = along < 0.5 ? 2 * along * along : 1 - Math.pow(-2 * along + 2, 2) / 2;
+      const a = route[index];
+      const b = route[index + 1];
+      node.setAttribute("transform", `translate(${a.x + (b.x - a.x) * eased} ${a.y + (b.y - a.y) * eased})`);
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else setPhase("done");
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+    // The route is fixed for each ping (the component is keyed by it).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const colour = ok ? "#10b981" : "#ef4444";
+  const end = route[route.length - 1];
+  return (
+    <g aria-hidden pointerEvents="none">
+      <polyline
+        points={points.map((point) => `${point.x},${point.y}`).join(" ")}
+        fill="none"
+        stroke={colour}
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={phase === "done" ? 0 : 0.22}
+        style={{ transition: "opacity 1.2s ease 0.6s" }}
+      />
+      {phase !== "done" && (
+        <g ref={dot} transform={`translate(${route[0].x} ${route[0].y})`}>
+          <circle r="11" fill={colour} opacity="0.25" />
+          <circle r="6" fill={colour} stroke="#fff" strokeWidth="2" />
+        </g>
+      )}
+      {phase === "done" && !ok && (
+        <g transform={`translate(${end.x} ${end.y - 30})`} className="ping-cross">
+          <circle r="11" fill="#ef4444" />
+          <path d="M-4.5 -4.5 L4.5 4.5 M4.5 -4.5 L-4.5 4.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+      )}
+      {phase === "done" && ok && (
+        <g transform={`translate(${points[points.length - 1].x} ${points[points.length - 1].y - 30})`} className="ping-cross">
+          <circle r="11" fill="#10b981" />
+          <path d="M-5 0.5 L-1.5 4 L5 -3.5" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      )}
+    </g>
+  );
+}
 
 type Tier = 0 | 1 | 2 | 3 | 4;
 type Node = { id: string; name: string; kind: "cloud" | "router" | "l3switch" | "switch" | "server" | "pc"; tier: Tier; x: number; y: number; note: string };
@@ -67,7 +161,10 @@ const short = (name: string) =>
     ? "Fa0"
     : name.replace(/^GigabitEthernet/, "G").replace(/^FastEthernet/, "Fa").replace(/^Port-channel/, "Po").replace(/^Serial/, "S");
 
-function Icon({ kind }: { kind: Node["kind"] }) {
+export type DeviceKind = Node["kind"];
+
+/** The device drawings, centred on 0,0 (about 56 by 36). Set --icon-fill and --icon-stroke around them. */
+export function DeviceIcon({ kind }: { kind: DeviceKind }) {
   const stroke = "var(--icon-stroke)";
   switch (kind) {
     case "cloud":
@@ -112,8 +209,13 @@ function Icon({ kind }: { kind: Node["kind"] }) {
   }
 }
 
-export function TopologyDiagram({ lab, className = "" }: { lab: Lab; className?: string }) {
+export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab; className?: string; live?: boolean }) {
+  // Redraw after every command the student runs.
+  useSyncExternalStore(lab.subscribe, () => lab.version, () => lab.version);
   const { nodes, height } = layout(lab);
+  const states = live ? cableStates(lab) : lab.links.map(() => "up" as CableState);
+  const ping = live ? lab.lastPing : null;
+  const shown = new Set(states);
   // Cables between the same two devices are spread apart.
   const pairCount = new Map<string, number>();
   const pairIndex = new Map<string, number>();
@@ -159,21 +261,41 @@ export function TopologyDiagram({ lab, className = "" }: { lab: Lab; className?:
           const ay = a.y + oy;
           const bx = b.x + ox;
           const by = b.y + oy;
-          const at = (t: number) => ({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t });
+          // A cable between two devices in the same row with another device between them would be
+          // drawn straight through that device, so it arcs over the row instead.
+          const skips = Math.abs(ay - by) < 1 && [...nodes.values()].some((node) => node.id !== a.id && node.id !== b.id && Math.abs(node.y - ay) < 1 && node.x > Math.min(ax, bx) && node.x < Math.max(ax, bx));
+          const cx = (ax + bx) / 2;
+          const cy = ay - Math.min(110, Math.abs(bx - ax) * 0.32);
+          const at = (t: number) =>
+            skips
+              ? { x: (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx, y: (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by }
+              : { x: ax + (bx - ax) * t, y: ay + (by - ay) * t };
           // Interface names sit about 62px out from each device, clear of its icon and name.
-          const t = Math.min(0.42, 62 / length);
+          const t = Math.min(0.42, (skips ? 48 : 62) / length);
           const pa = at(t);
           const pb = at(1 - t);
           // Parallel cables: one combined label per end, on the middle of the bundle, drawn with the last cable.
           const grouped = count > 1;
-          if (grouped && nth < count - 1) return <line key={index} x1={ax} y1={ay} x2={bx} y2={by} stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />;
+          const look = live ? CABLE[states[index]] : null;
+          const cable = (
+            <path
+              d={skips ? `M${ax} ${ay} Q${cx} ${cy} ${bx} ${by}` : `M${ax} ${ay} L${bx} ${by}`}
+              fill="none"
+              stroke={look ? look.stroke : "currentColor"}
+              strokeOpacity={look ? look.opacity : 0.35}
+              strokeWidth="2"
+              strokeDasharray={look?.dash}
+              style={{ transition: "stroke 0.4s ease, stroke-opacity 0.4s ease" }}
+            />
+          );
+          if (grouped && nth < count - 1) return <g key={index}>{cable}</g>;
           // The last cable is offset by (ox, oy) from the centre line; its labels move back onto the centre.
           const middle = (point: { x: number; y: number }) => (grouped ? { x: point.x - ox, y: point.y - oy } : point);
           const labelA = grouped ? joined(pairIfaces.get(key)!.get(a.id)!) : short(link.a.iface);
           const labelB = grouped ? joined(pairIfaces.get(key)!.get(b.id)!) : short(link.b.iface);
           return (
             <g key={index}>
-              <line x1={ax} y1={ay} x2={bx} y2={by} stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />
+              {cable}
               {[
                 [middle(pa), labelA],
                 [middle(pb), labelB],
@@ -199,7 +321,7 @@ export function TopologyDiagram({ lab, className = "" }: { lab: Lab; className?:
         })}
         {[...nodes.values()].map((node) => (
           <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
-            <Icon kind={node.kind} />
+            <DeviceIcon kind={node.kind} />
             <text y={node.kind === "pc" || node.kind === "server" ? 34 : 32} textAnchor="middle" className="fill-current" fontSize="12.5" fontWeight="600">
               {node.name}
             </text>
@@ -210,7 +332,23 @@ export function TopologyDiagram({ lab, className = "" }: { lab: Lab; className?:
             )}
           </g>
         ))}
+        {ping && ping.path.length > 0 && <PingDot key={ping.seq} ok={ping.ok} points={ping.path.map((id) => nodes.get(id)).filter((node) => !!node).map((node) => ({ x: node!.x, y: node!.y }))} />}
       </svg>
+      {live && (
+        <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 pb-1 pt-2 text-[0.6875rem] text-muted">
+          {(["up", "blocked", "down"] as CableState[])
+            .filter((state) => shown.has(state) || state === "up")
+            .map((state) => (
+              <span key={state} className="inline-flex items-center gap-1.5">
+                <svg width="22" height="6" aria-hidden>
+                  <line x1="1" y1="3" x2="21" y2="3" stroke={CABLE[state].stroke} strokeWidth="2" strokeDasharray={CABLE[state].dash} />
+                </svg>
+                {CABLE[state].label}
+              </span>
+            ))}
+          <span className="ml-auto">Run a ping to watch it cross the network.</span>
+        </figcaption>
+      )}
     </figure>
   );
 }

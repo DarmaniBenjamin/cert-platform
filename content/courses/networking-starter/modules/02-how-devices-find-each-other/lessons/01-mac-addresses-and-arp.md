@@ -61,6 +61,38 @@ Applications work with IP addresses, but on the local network the frame needs a 
 
 To reach a device on **another** network, a PC never ARPs for that device. It ARPs for its **default gateway** instead, because the gateway is the next stop.
 
+```walkthrough PC-A finds its gateway's MAC address
+devices: PC-A | S1 | R1
+---
+at: PC-A
+title: PC-A needs the gateway's MAC address
+ARP table: (empty)
+text: PC-A wants to send something to the internet, so it has to send it to 192.168.1.1 first. It doesn't know the router's MAC address yet.
+---
+at: PC-A > S1
+title: PC-A asks everyone
+MAC: PC-A > everyone (FFFF.FFFF.FFFF)
+ARP: Who has 192.168.1.1? Tell 192.168.1.10
+text: This is a broadcast. S1 sends it out of every port, so every device on the network hears it.
+---
+at: S1 > R1
+title: Only the router answers
+MAC: PC-A > everyone (FFFF.FFFF.FFFF)
+ARP: Who has 192.168.1.1? Tell 192.168.1.10
+text: Other PCs see the question, see it's not their address and ignore it.
+---
+at: R1 > PC-A
+title: R1 replies directly to PC-A
+MAC: R1 > PC-A
+ARP: 192.168.1.1 is at R1's MAC address
+text: The reply is sent only to PC-A, not to everyone.
+---
+at: PC-A
+title: PC-A remembers the answer
+ARP table: 192.168.1.1 = R1's MAC address
+text: Now PC-A can send to the gateway straight away, and it won't ask again for a few minutes.
+```
+
 ### Seeing the ARP table
 
 On Windows, `arp -a` shows what the PC has learned:

@@ -54,6 +54,45 @@ The router looks at the packet's destination IP address, checks its **routing ta
 
 Loading a web page works exactly like this: your phone sends packets to your home router, which passes them to your provider's routers, and hop by hop they reach the web server and its replies come back.
 
+```walkthrough PC-A sends to PC-B on another network
+devices: PC-A | S1 | R1 | S2 | PC-B
+---
+at: PC-A
+title: PC-A checks where PC-B is
+IP: 192.168.1.10 > 192.168.2.10
+text: The mask says 192.168.2.10 is on a different network, so PC-A can't deliver it directly. It will hand it to its default gateway, 192.168.1.1.
+---
+at: PC-A > S1
+title: Addressed to the gateway's MAC address
+IP: 192.168.1.10 > 192.168.2.10
+MAC: PC-A > R1
+text: The IP addresses name the final destination. The MAC addresses only cover this one step: from PC-A to R1.
+---
+at: S1 > R1
+title: The switch passes it to the router
+IP: 192.168.1.10 > 192.168.2.10
+MAC: PC-A > R1
+text: S1 only looks at the MAC address. It doesn't care where the data is going after the router.
+---
+at: R1
+title: R1 reads the destination IP address
+IP: 192.168.1.10 > 192.168.2.10
+MAC: R1 > PC-B
+text: R1 finds 192.168.2.0 in its routing table, connected on its other interface. It puts new MAC addresses on for the next step. That's one hop.
+---
+at: R1 > S2
+title: Out of the other interface
+IP: 192.168.1.10 > 192.168.2.10
+MAC: R1 > PC-B
+text: Same IP addresses as when it started. Only the MAC addresses changed.
+---
+at: S2 > PC-B
+title: Delivered
+IP: 192.168.1.10 > 192.168.2.10
+MAC: R1 > PC-B
+text: PC-B's reply makes the same trip backwards, through its own default gateway.
+```
+
 ? [s13-hop] Each router a packet passes through on its way is called a: = hop | a hop
 
 ## Lesson Summary

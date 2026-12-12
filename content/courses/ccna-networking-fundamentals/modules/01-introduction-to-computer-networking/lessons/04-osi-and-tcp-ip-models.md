@@ -102,6 +102,83 @@ When you open a website:
 
 Each router along the way removes the Ethernet frame, reads the IP packet to choose the next hop, and builds a new frame for the next link. The IP addresses stay the same from end to end, but the MAC addresses change at every hop.
 
+Step through it yourself. Watch which headers are added on the way down, and which one changes at the router:
+
+```walkthrough Opening a website, layer by layer
+devices: PC1 | S1 | R1 | ISP | WEB
+---
+at: PC1
+title: The browser creates the request
+HTTP: GET / (the page you asked for)
+text: This is the data. So far nothing says where it is going on the network; that is the job of the layers below.
+---
+at: PC1
+title: Transport layer: TCP adds port numbers
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+text: The destination port 443 says which application on the server should get it (HTTPS). The source port is picked at random so the reply finds its way back to this browser tab. Now it is a segment.
+---
+at: PC1
+title: Network layer: IP adds the addresses of both ends
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+IP: 192.168.1.10 > 198.51.100.80
+text: These are the final source and destination. Now it is a packet. The server is on another network, so PC1 will send it to its default gateway, R1.
+---
+at: PC1
+title: Data Link layer: Ethernet adds MAC addresses
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+IP: 192.168.1.10 > 198.51.100.80
+Ethernet: PC1 MAC > R1 G0/0 MAC
+text: The destination MAC is the router's, not the server's, because the router is the next stop. Now it is a frame, and the network card sends it as bits.
+---
+at: PC1 > S1
+title: The frame leaves PC1 as bits
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+IP: 192.168.1.10 > 198.51.100.80
+Ethernet: PC1 MAC > R1 G0/0 MAC
+text: S1 reads only the Ethernet header. It looks up the destination MAC in its MAC address table and finds that R1 is on another port.
+---
+at: S1 > R1
+title: S1 forwards it to the router unchanged
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+IP: 192.168.1.10 > 198.51.100.80
+Ethernet: PC1 MAC > R1 G0/0 MAC
+text: A switch never changes the addresses. It just delivers the frame inside the LAN.
+---
+at: R1
+title: R1 removes the frame and builds a new one
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+IP: 192.168.1.10 > 198.51.100.80
+Ethernet: R1 G0/1 MAC > ISP MAC
+text: R1 strips the old Ethernet header, reads the destination IP, finds the route out of G0/1 and wraps the packet in a new frame for that link. The IP addresses did not change; the MAC addresses did.
+---
+at: R1 > ISP
+title: Out to the provider
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+IP: 192.168.1.10 > 198.51.100.80
+Ethernet: R1 G0/1 MAC > ISP MAC
+text: The ISP's router does exactly the same: new frame, same packet. On the internet this repeats at every hop.
+---
+at: ISP > WEB
+title: The last hop reaches the server
+HTTP: GET / (the page you asked for)
+TCP: port 49152 > port 443
+IP: 192.168.1.10 > 198.51.100.80
+Ethernet: ISP MAC > WEB MAC
+text: One more new frame, this time addressed to the server itself.
+---
+at: WEB
+title: The server unwraps it, layer by layer
+HTTP: GET / (the page you asked for)
+text: Ethernet, IP and TCP each read and remove their own header (de-encapsulation) until the web server software gets the original request. Its reply makes the same journey in reverse.
+```
+
 > Note: That last point is one of the most important ideas in networking and comes up again and again on the exam: **IP addresses identify the final source and destination; MAC addresses only get the frame across the current link.**
 
 ? [l14-pdu-layer3] What is the PDU called at the Network layer? = packet | a packet | packets

@@ -17,6 +17,17 @@
  *   ```correction             hidden behind a "Show correction" button
  *   SW1# show interfaces status
  *   ```
+ *   ```walkthrough How PC1 reaches the server     step-by-step packet walk-through
+ *   devices: PC1 | S1 | R1 | SERVER
+ *   ---
+ *   at: PC1 > S1              the packet moves (or "at: R1" when it is handled there)
+ *   title: PC1 asks for R1's MAC address
+ *   Ethernet: 0060.2f81.4ab1 > ffff.ffff.ffff    any other "Name: value" line is a header row
+ *   ARP: Who has 192.168.1.1? Tell 192.168.1.10
+ *   text: What is happening and why, in plain words.
+ *   ---
+ *   (more steps)
+ *   ```
  *   ? Question = answer | other accepted answer      short-answer check
  *   ? [lan-acronym] Question = answer                 same, with a fixed id (recommended)
  *   ? Question                                       multiple choice, then
@@ -41,7 +52,44 @@ export type Block =
   | { type: "short"; id: string; question: string; answers: string[] }
   | { type: "choice"; id: string; question: string; options: { text: string; correct: boolean }[] }
   | { type: "task"; index: number }
-  | { type: "drill"; kinds: string[]; goal: number };
+  | { type: "drill"; kinds: string[]; goal: number }
+  | { type: "walkthrough"; title: string; devices: string[]; steps: WalkStep[] };
+
+/** One step of a packet walk-through: where the packet is, what it carries, what's happening. */
+export type WalkStep = { from: string; to: string | null; title: string; headers: { name: string; value: string }[]; text: string };
+
+/** Reads a ```walkthrough block. Steps are separated by lines of three dashes. */
+export function parseWalkthrough(title: string, text: string): Extract<Block, { type: "walkthrough" }> {
+  const [head, ...parts] = text.split(/^\s*---\s*$/m);
+  const devices = (head.match(/^\s*devices:\s*(.+)$/im)?.[1] ?? "")
+    .split("|")
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const steps = parts
+    .map((part): WalkStep | null => {
+      const step: WalkStep = { from: "", to: null, title: "", headers: [], text: "" };
+      for (const raw of part.split("\n")) {
+        const line = raw.trim();
+        const field = line.match(/^([A-Za-z0-9 /.-]{1,24}):\s*(.*)$/);
+        if (!field) {
+          if (line && step.text) step.text += " " + line;
+          continue;
+        }
+        const key = field[1].trim();
+        const value = field[2].trim();
+        if (/^at$/i.test(key)) {
+          const [from, to] = value.split(">").map((name) => name.trim());
+          step.from = from ?? "";
+          step.to = to || null;
+        } else if (/^title$/i.test(key)) step.title = value;
+        else if (/^text$/i.test(key)) step.text = value;
+        else step.headers.push({ name: key, value });
+      }
+      return step.from ? step : null;
+    })
+    .filter((step): step is WalkStep => !!step);
+  return { type: "walkthrough", title, devices, steps };
+}
 
 export type Section = { title: string | null; blocks: Block[] };
 
@@ -91,6 +139,7 @@ export function parseLesson(content: string): Section[] {
       while (i < lines.length && !lines[i].trim().startsWith("```")) body.push(lines[i++]);
       const text = body.join("\n").replace(/\s+$/, "");
       if (kind === "correction" || kind === "solution") current().blocks.push({ type: "correction", id: `c${++correctionCount}`, text, label: fence[2] || "Show correction" });
+      else if (kind === "walkthrough") current().blocks.push(parseWalkthrough(fence[2] || "Follow the packet", text));
       else current().blocks.push({ type: "cli", text, label: fence[2] });
       continue;
     }

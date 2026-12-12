@@ -8,6 +8,7 @@ import { converge } from "./converge";
 import { PC_PROMPT, pcSubmit } from "./pc";
 import { remoteComplete, remoteHelp, remoteOf, remotePrompt, remoteSecret } from "./remote";
 import { clone } from "./util";
+import { collectPings, expandPath, ownerName } from "./trace";
 
 const SERIALS: Record<ModelId, string> = {
   "2911": "FTX1524",
@@ -120,11 +121,37 @@ export class Lab implements Topology {
     return !!dev.pending?.secret || (dev.kind === "pc" && remoteSecret(this, dev));
   }
 
+  /** The last ping a student ran, for the live diagram: the devices it crossed and how it ended. */
+  lastPing: { path: string[]; ok: boolean; seq: number } | null = null;
+  /** Goes up after every command, so the diagram knows to redraw. */
+  version = 0;
+  private listeners = new Set<() => void>();
+
+  /** For the diagram: called after every command. Returns the function that stops listening. */
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
   submit(id: string, line: string) {
     const dev = this.devices[id];
-    if (dev.kind === "pc") pcSubmit(this, dev, line, performance.now());
-    else iosSubmit(this, dev, line, performance.now());
+    const pings = collectPings(() => {
+      if (dev.kind === "pc") pcSubmit(this, dev, line, performance.now());
+      else iosSubmit(this, dev, line, performance.now());
+    });
     converge(this);
+    const first = pings[0];
+    if (first) {
+      const hops = [...first.hops];
+      // A packet stopped by an access list ends at the router that filtered it.
+      const filter = !first.ok && first.blockedBy ? ownerName(this, first.blockedBy) : null;
+      if (filter && hops[hops.length - 1] !== filter) hops.push(filter);
+      this.lastPing = { path: expandPath(this, hops), ok: first.ok, seq: (this.lastPing?.seq ?? 0) + 1 };
+    }
+    this.version++;
+    for (const listener of this.listeners) listener();
   }
 
   /** IOS "?" help. Returns false for devices without context help. */

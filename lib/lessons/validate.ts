@@ -23,7 +23,7 @@ const QUESTION = /^\?\s+(.*)$/;
 const FIXED_ID = /^\[([a-z][a-z0-9-]{0,39})\]\s+(.+)$/;
 const OPTION = /^\(\s*([xX]?)\s*\)\s+\S/;
 const BULLET_OPTION = /^[-*]\s+\(\s*[xX]?\s*\)/;
-const KNOWN_FENCES = new Set(["", "cli", "text", "correction", "solution"]);
+const KNOWN_FENCES = new Set(["", "cli", "text", "correction", "solution", "walkthrough"]);
 const MAX_ANSWER_WORDS = 6;
 
 export function lintLesson(content: string, options: LintOptions): { issues: LessonIssue[]; questionIds: string[]; mediaIds: string[] } {

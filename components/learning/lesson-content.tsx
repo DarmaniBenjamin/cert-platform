@@ -7,6 +7,7 @@ import { playSound } from "@/components/ui/sounds";
 import { LessonDrill } from "@/components/learning/lesson-drill";
 import { ProofNote } from "@/components/labs/lab-flag-panel";
 import { GlossaryText } from "@/components/ui/glossary-term";
+import { PacketWalkthrough } from "@/components/learning/packet-walkthrough";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -439,6 +440,8 @@ function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock
       return lab ? <TaskCard index={block.index} lab={lab} /> : null;
     case "drill":
       return <LessonDrill kinds={block.kinds} goal={block.goal} />;
+    case "walkthrough":
+      return <PacketWalkthrough title={block.title} devices={block.devices} steps={block.steps} />;
   }
 }
 

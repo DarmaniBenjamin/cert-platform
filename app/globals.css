@@ -521,3 +521,19 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Over the server-room video: darken it so the words stay readable, and fade it into the page at the bottom. */
 .hero-shade { background: linear-gradient(180deg, rgba(4, 9, 7, 0.6) 0%, rgba(4, 9, 7, 0.42) 45%, rgba(4, 9, 7, 0.8) 84%, var(--background) 100%); }
+
+/* The tick or cross the live network diagram shows where a ping ended. */
+.ping-cross { animation: ping-cross-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ping-cross-in { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .ping-cross { animation: none; } }
+
+/* Packet walk-throughs in lessons */
+.walk-hold { animation: walk-hold 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes walk-hold { from { opacity: 0.9; scale: 0.6 } to { opacity: 0; scale: 1.5 } }
+.walk-wire { animation: walk-wire 0.8s linear infinite; }
+@keyframes walk-wire { to { stroke-dashoffset: -12 } }
+.walk-changed { animation: walk-changed 1.6s ease-out both; }
+@keyframes walk-changed { from { background-color: rgba(245, 158, 11, 0.22) } to { background-color: rgba(245, 158, 11, 0.05) } }
+@media (prefers-reduced-motion: reduce) {
+  .walk-hold, .walk-wire { animation: none; }
+}

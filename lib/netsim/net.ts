@@ -1,4 +1,5 @@
 import type { Device, Iface, LinkEnd, Topology } from "./types";
+import { traceHop, traceResult, traceStart, traceStop } from "./trace";
 import { routesPackets } from "./catalog";
 import { aclPermits } from "./acl";
 import { ownsGlobal, translateDestination, translateSource } from "./nat";
@@ -546,6 +547,7 @@ export function forward(
   origin?: string,
   ingressName?: string
 ): ForwardResult {
+  traceHop(dev.id);
   let dst = target;
   const ingressIf = dev.ios && ingressName ? findIface(dev, ingressName) : undefined;
 
@@ -593,6 +595,8 @@ export function forward(
     return { ok: false, reason: "acl", blockedBy: eg.ifc.ip, hops: [], arpMiss: false, srcIp: eg.ifc.ip };
   }
 
+  // The frame reaches the next device (the live diagram follows it there).
+  traceHop(owner.dev.id);
   const arpMiss = !dev.arp[eg.nextHop];
   dev.arp[eg.nextHop] = owner.ifc.mac;
   owner.dev.arp[eg.ifc.ip] = eg.ifc.mac;
@@ -624,12 +628,22 @@ export function forward(
 }
 
 export function ping(t: Topology, dev: Device, dst: string): ForwardResult {
+  // The lab's diagram follows the echo request (only while a student's command is being watched).
+  traceStart();
   const out = forward(t, dev, dst);
-  if (!out.ok || out.hops.length === 0) return out;
-  if (!out.delivered || !out.finalSrc) return { ...out, ok: false, reason: "drop" };
+  const hops = traceStop();
+  if (!out.ok || out.hops.length === 0) {
+    traceResult(hops, false, out.blockedBy);
+    return out;
+  }
+  if (!out.delivered || !out.finalSrc) {
+    traceResult(hops, false);
+    return { ...out, ok: false, reason: "drop" };
+  }
 
   // The reply leaves the host that actually received the echo (after any NAT).
   const back = forward(t, out.delivered.dev, out.finalSrc, 0, out.delivered.ip);
+  traceResult(hops, back.ok, back.ok ? undefined : back.blockedBy);
   if (back.ok) return out;
   return { ...out, ok: false, reason: back.reason === "acl" ? "acl" : "drop", blockedBy: back.blockedBy };
 }

@@ -71,7 +71,7 @@ export function ExamLab({
         <h2 className="mt-2 text-xl font-semibold leading-7">{view.title.replace(/^Exam lab: /, "")}</h2>
         <p className="mt-3 text-sm leading-7 text-muted">{view.scenario}</p>
         <div className="mt-4 rounded-md border border-border bg-surface p-2">
-          <TopologyDiagram lab={lab} />
+          <TopologyDiagram lab={lab} live={false} />
         </div>
         <ol className="mt-5 space-y-3">
           {view.tasks.map((task, index) => (
