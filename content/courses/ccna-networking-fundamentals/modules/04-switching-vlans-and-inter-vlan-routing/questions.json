@@ -12,7 +12,8 @@
     "options": [
       {
         "text": "A separate collision domain only",
-        "correct": false
+        "correct": false,
+        "why": "Every switch port is already its own collision domain, VLANs or not. What a VLAN adds is a separate broadcast domain."
       },
       {
         "text": "A separate broadcast domain",
@@ -20,11 +21,13 @@
       },
       {
         "text": "A separate routing table",
-        "correct": false
+        "correct": false,
+        "why": "A Layer 2 switch has no routing table. Separate routing tables per customer or group come from VRFs, not VLANs."
       },
       {
         "text": "A separate spanning-tree root",
-        "correct": false
+        "correct": false,
+        "why": "With Rapid PVST+ each VLAN does run its own spanning tree, but the root can be the same switch for all of them. What every VLAN always gets is its own broadcast domain."
       }
     ],
     "explanation": "Each VLAN is its own broadcast domain and normally its own IP subnet."
@@ -42,7 +45,8 @@
     "options": [
       {
         "text": "It can be deleted once other VLANs exist",
-        "correct": false
+        "correct": false,
+        "why": "VLAN 1 can never be deleted (and neither can 1002–1005). It stays on the switch even after you create other VLANs."
       },
       {
         "text": "It is the default VLAN and every port starts in it",
@@ -50,11 +54,13 @@
       },
       {
         "text": "It is only used for voice traffic",
-        "correct": false
+        "correct": false,
+        "why": "VLAN 1 has nothing to do with voice. A voice VLAN is whatever VLAN you set with switchport voice vlan."
       },
       {
         "text": "It is in the extended range",
-        "correct": false
+        "correct": false,
+        "why": "The extended range is VLANs 1006–4094. VLAN 1 is in the normal range, 1–1005."
       }
     ],
     "explanation": "VLAN 1 is the default VLAN; it cannot be deleted and all ports start in it."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "Untagged in the access VLAN",
-        "correct": false
+        "correct": false,
+        "why": "Untagged frames on the port belong to the data (access) VLAN, which is where the PC's traffic goes. The phone tags its own frames to keep voice separate."
       },
       {
         "text": "Tagged with the voice VLAN",
@@ -80,11 +87,13 @@
       },
       {
         "text": "Over a separate cable",
-        "correct": false
+        "correct": false,
+        "why": "The phone and PC share one cable to the switch. The phone has a small built-in switch, and the voice VLAN tag keeps the two kinds of traffic apart."
       },
       {
         "text": "Tagged with the native VLAN",
-        "correct": false
+        "correct": false,
+        "why": "The native VLAN is a trunk idea. On an access port with a voice VLAN, the phone tags its frames with the voice VLAN ID."
       }
     ],
     "explanation": "The phone tags its frames with the voice VLAN; the PC's frames are untagged in the data VLAN."
@@ -102,11 +111,13 @@
     "options": [
       {
         "text": "In the running configuration only",
-        "correct": false
+        "correct": false,
+        "why": "Normal-range VLANs aren't kept in the running configuration. They're stored in vlan.dat in flash (when VTP mode is server or client)."
       },
       {
         "text": "In the startup configuration",
-        "correct": false
+        "correct": false,
+        "why": "They're not in the startup configuration either. That's why erasing the startup config leaves your VLANs in place until you also delete vlan.dat."
       },
       {
         "text": "In flash:vlan.dat",
@@ -114,7 +125,8 @@
       },
       {
         "text": "In NVRAM as part of the IOS image",
-        "correct": false
+        "correct": false,
+        "why": "The IOS image is the operating system file in flash. VLANs are never stored inside it, and NVRAM holds the startup configuration."
       }
     ],
     "explanation": "Normal-range VLANs (1-1005) are stored in vlan.dat in flash, so erasing the startup config does not remove them."
@@ -132,7 +144,8 @@
     "options": [
       {
         "text": "switchport mode trunk / switchport trunk native vlan 30",
-        "correct": false
+        "correct": false,
+        "why": "These make Fa0/3 a trunk with native VLAN 30. A trunk carries many VLANs; the question wants an access port in just VLAN 30."
       },
       {
         "text": "switchport mode access / switchport access vlan 30",
@@ -140,11 +153,13 @@
       },
       {
         "text": "vlan 30 / name Fa0/3",
-        "correct": false
+        "correct": false,
+        "why": "vlan 30 creates the VLAN and name gives it a name (here, oddly, \"Fa0/3\"). Neither command puts the port into the VLAN."
       },
       {
         "text": "switchport voice vlan 30 / switchport mode access",
-        "correct": false
+        "correct": false,
+        "why": "switchport voice vlan sets the VLAN for an IP phone's tagged traffic. A PC's data VLAN is set with switchport access vlan."
       }
     ],
     "explanation": "switchport mode access makes the port a static access port, and switchport access vlan 30 chooses its VLAN."
@@ -162,11 +177,13 @@
     "options": [
       {
         "text": "They move to VLAN 1",
-        "correct": false
+        "correct": false,
+        "why": "The switch doesn't move the ports anywhere. They keep switchport access vlan 40 in their configuration."
       },
       {
         "text": "They become trunks",
-        "correct": false
+        "correct": false,
+        "why": "Deleting a VLAN doesn't change a port's mode. They stay access ports."
       },
       {
         "text": "They stay assigned to VLAN 40 and stop forwarding traffic",
@@ -174,7 +191,8 @@
       },
       {
         "text": "They are shut down by the switch",
-        "correct": false
+        "correct": false,
+        "why": "The ports stay up/up but stop forwarding, because their VLAN no longer exists. They aren't administratively shut down."
       }
     ],
     "explanation": "Ports keep their configured VLAN; with the VLAN deleted they are inactive until reassigned."
@@ -192,7 +210,8 @@
     "options": [
       {
         "text": "show interfaces trunk",
-        "correct": false
+        "correct": false,
+        "why": "show interfaces trunk lists trunk ports and the VLANs they carry. It doesn't list every VLAN with its access ports."
       },
       {
         "text": "show vlan brief",
@@ -200,11 +219,13 @@
       },
       {
         "text": "show ip interface brief",
-        "correct": false
+        "correct": false,
+        "why": "show ip interface brief lists interfaces with their IP addresses and up/down status. It doesn't show VLAN membership."
       },
       {
         "text": "show mac address-table",
-        "correct": false
+        "correct": false,
+        "why": "show mac address-table shows learned MAC addresses with their VLAN and port. It's not a list of VLANs and their member ports."
       }
     ],
     "explanation": "show vlan brief lists VLANs, names, status and access ports (trunk ports are not listed)."
@@ -222,7 +243,8 @@
     "options": [
       {
         "text": "trunk",
-        "correct": false
+        "correct": false,
+        "why": "Adding a voice VLAN doesn't make the port a trunk. It stays an access port that also carries one tagged voice VLAN."
       },
       {
         "text": "static access",
@@ -230,11 +252,13 @@
       },
       {
         "text": "dynamic auto",
-        "correct": false
+        "correct": false,
+        "why": "Dynamic auto is the default DTP mode for an unconfigured port. Using switchport access vlan with a voice VLAN gives a static access port."
       },
       {
         "text": "voice",
-        "correct": false
+        "correct": false,
+        "why": "There's no \"voice\" operational mode. The voice VLAN is a setting on an access port."
       }
     ],
     "explanation": "A port with a voice VLAN is still an access port; the voice VLAN is carried tagged on it."
@@ -252,7 +276,8 @@
     "options": [
       {
         "text": "Before the destination MAC address",
-        "correct": false
+        "correct": false,
+        "why": "Nothing goes before the destination MAC; it's always the first field of the frame after the preamble. The tag goes after the source MAC."
       },
       {
         "text": "Between the source MAC address and the Type field",
@@ -260,11 +285,13 @@
       },
       {
         "text": "After the data",
-        "correct": false
+        "correct": false,
+        "why": "The tag has to come before the payload so the switch can read the VLAN before handling the frame. After the data is only the FCS."
       },
       {
         "text": "In the FCS",
-        "correct": false
+        "correct": false,
+        "why": "The FCS is the error-check field at the end. The tag is its own 4-byte field, and adding it makes the switch recalculate the FCS."
       }
     ],
     "explanation": "The 4-byte 802.1Q tag is inserted after the source MAC address, before the Type/Length field."
@@ -282,7 +309,8 @@
     "options": [
       {
         "text": "Frames in VLAN 1 only, always",
-        "correct": false
+        "correct": false,
+        "why": "VLAN 1 is untagged only because it's the default native VLAN. If you change the native VLAN, VLAN 1 frames get tagged like any other VLAN."
       },
       {
         "text": "Frames in the native VLAN",
@@ -290,11 +318,13 @@
       },
       {
         "text": "Frames in the voice VLAN",
-        "correct": false
+        "correct": false,
+        "why": "On a trunk the voice VLAN is tagged like any other VLAN. Only the native VLAN is untagged."
       },
       {
         "text": "Broadcast frames from any VLAN",
-        "correct": false
+        "correct": false,
+        "why": "Broadcasts on a trunk carry their VLAN tag like any other frame, so the far switch knows which VLAN to flood them into."
       }
     ],
     "explanation": "Only the native VLAN is untagged; it is VLAN 1 by default but can be changed."
@@ -312,7 +342,8 @@
     "options": [
       {
         "text": "To speed up the trunk",
-        "correct": false
+        "correct": false,
+        "why": "Changing the native VLAN doesn't make a trunk faster. It's a security change."
       },
       {
         "text": "To prevent VLAN hopping attacks that use double tagging",
@@ -320,11 +351,13 @@
       },
       {
         "text": "Because VLAN 1 cannot be carried on trunks",
-        "correct": false
+        "correct": false,
+        "why": "VLAN 1 can be carried on trunks; it's allowed by default. The change is about stopping double-tagging attacks."
       },
       {
         "text": "To allow more than 4094 VLANs",
-        "correct": false
+        "correct": false,
+        "why": "The VLAN ID field is 12 bits, so 4094 usable VLANs is the limit whatever the native VLAN is."
       }
     ],
     "explanation": "An unused native VLAN defeats double-tagging attacks that rely on the attacker being in the native VLAN."
@@ -342,7 +375,8 @@
     "options": [
       {
         "text": "10, 20, 30 and 40",
-        "correct": false
+        "correct": false,
+        "why": "That would need switchport trunk allowed vlan add 40. Without add, the command replaces the whole list."
       },
       {
         "text": "Only 40",
@@ -350,11 +384,13 @@
       },
       {
         "text": "10, 20 and 30",
-        "correct": false
+        "correct": false,
+        "why": "The command isn't ignored. It replaces the list with just VLAN 40, which often cuts off traffic by mistake."
       },
       {
         "text": "All VLANs",
-        "correct": false
+        "correct": false,
+        "why": "All VLANs is the default before any allowed list is set (or after switchport trunk allowed vlan all). This command restricts it to 40."
       }
     ],
     "explanation": "Without the add keyword, the command replaces the whole allowed list."
@@ -372,7 +408,8 @@
     "options": [
       {
         "text": "It becomes a trunk",
-        "correct": false
+        "correct": false,
+        "why": "Dynamic auto only agrees to trunk when the other side asks. Neither side asks, so they never trunk. You'd need desirable on at least one end."
       },
       {
         "text": "It becomes an access link",
@@ -380,11 +417,13 @@
       },
       {
         "text": "It err-disables",
-        "correct": false
+        "correct": false,
+        "why": "Nothing about two auto ports is an error. They just form a normal access link."
       },
       {
         "text": "It negotiates ISL",
-        "correct": false
+        "correct": false,
+        "why": "They don't negotiate trunking at all, let alone ISL. Most modern switches only support 802.1Q anyway."
       }
     ],
     "explanation": "Dynamic auto only trunks if the other end asks; two auto ports never ask, so the link stays access."
@@ -402,7 +441,8 @@
     "options": [
       {
         "text": "Spanning tree blocks it",
-        "correct": false
+        "correct": false,
+        "why": "VLANs blocked by STP appear in the second block but not the last one (\"in spanning tree forwarding state and not pruned\"). Missing from the second block means the VLAN doesn't exist on the switch."
       },
       {
         "text": "The VLAN does not exist on that switch",
@@ -410,11 +450,13 @@
       },
       {
         "text": "The native VLAN is wrong",
-        "correct": false
+        "correct": false,
+        "why": "A native VLAN mismatch causes a CDP warning and traffic leaking between VLANs. It doesn't stop a VLAN being \"active in management domain\"."
       },
       {
         "text": "DTP is disabled",
-        "correct": false
+        "correct": false,
+        "why": "DTP only negotiates whether the link becomes a trunk. Once it's a trunk, DTP has no say over which VLANs are active."
       }
     ],
     "explanation": "The third block lists allowed VLANs that also exist on the switch; a missing VLAN must be created."
@@ -432,7 +474,8 @@
     "options": [
       {
         "text": "%CDP-4-DUPLEX_MISMATCH",
-        "correct": false
+        "correct": false,
+        "why": "DUPLEX_MISMATCH means the two ends run different duplex settings. It has nothing to do with native VLANs."
       },
       {
         "text": "%CDP-4-NATIVE_VLAN_MISMATCH",
@@ -440,11 +483,13 @@
       },
       {
         "text": "%SPANTREE-2-BLOCK_BPDUGUARD",
-        "correct": false
+        "correct": false,
+        "why": "BLOCK_BPDUGUARD means a PortFast port with BPDU Guard received a BPDU and was err-disabled."
       },
       {
         "text": "%LINK-3-UPDOWN",
-        "correct": false
+        "correct": false,
+        "why": "%LINK-3-UPDOWN just reports an interface changing state, up or down. It doesn't compare native VLANs."
       }
     ],
     "explanation": "CDP compares native VLANs on trunks and logs NATIVE_VLAN_MISMATCH."
@@ -462,7 +507,8 @@
     "options": [
       {
         "text": "As an access port in VLAN 1",
-        "correct": false
+        "correct": false,
+        "why": "An interface in a single VLAN could only route for that one VLAN. Router-on-a-stick needs to tell many VLANs apart on one link, which takes subinterfaces."
       },
       {
         "text": "As multiple subinterfaces, each with encapsulation dot1Q for one VLAN",
@@ -470,11 +516,13 @@
       },
       {
         "text": "With one IP address for all VLANs",
-        "correct": false
+        "correct": false,
+        "why": "Each VLAN is its own subnet and needs its own gateway address. One address can't be the gateway for several subnets."
       },
       {
         "text": "As an EtherChannel",
-        "correct": false
+        "correct": false,
+        "why": "Router-on-a-stick uses one physical link. EtherChannel bundles several links and doesn't by itself split traffic into VLANs."
       }
     ],
     "explanation": "Each subinterface is tied to one VLAN with encapsulation dot1Q and holds that VLAN's gateway address."
@@ -492,7 +540,8 @@
     "options": [
       {
         "text": "no shutdown",
-        "correct": false
+        "correct": false,
+        "why": "Subinterfaces don't need their own no shutdown. The parent interface (G0/0) has to be up, but that isn't why the address is rejected."
       },
       {
         "text": "encapsulation dot1Q 30",
@@ -500,11 +549,13 @@
       },
       {
         "text": "ip routing",
-        "correct": false
+        "correct": false,
+        "why": "ip routing is on by default on routers, and it doesn't control whether an interface accepts an address."
       },
       {
         "text": "switchport mode trunk",
-        "correct": false
+        "correct": false,
+        "why": "switchport mode trunk is a switch command. A router subinterface gets its VLAN from encapsulation dot1Q."
       }
     ],
     "explanation": "IOS requires the subinterface's VLAN (encapsulation dot1Q) before it accepts an IP address."
@@ -522,7 +573,8 @@
     "options": [
       {
         "text": "An access port in the native VLAN",
-        "correct": false
+        "correct": false,
+        "why": "An access port would carry just one VLAN, untagged. The router needs to receive every VLAN, tagged, on one link."
       },
       {
         "text": "A trunk",
@@ -530,11 +582,13 @@
       },
       {
         "text": "A routed port",
-        "correct": false
+        "correct": false,
+        "why": "A routed port turns the switch port into a Layer 3 interface. The router expects 802.1Q-tagged frames from a trunk."
       },
       {
         "text": "A port-channel",
-        "correct": false
+        "correct": false,
+        "why": "A port-channel bundles links. It can be a trunk, but what's actually required is trunking, whether on one port or a bundle."
       }
     ],
     "explanation": "The router needs tagged frames for every VLAN, so the switch port must be a trunk."
@@ -552,11 +606,13 @@
     "options": [
       {
         "text": "network",
-        "correct": false
+        "correct": false,
+        "why": "network defines the subnet (and mask) the pool hands out addresses from. It doesn't set the gateway."
       },
       {
         "text": "dns-server",
-        "correct": false
+        "correct": false,
+        "why": "dns-server gives clients the address of their DNS server, not their default gateway."
       },
       {
         "text": "default-router",
@@ -564,7 +620,8 @@
       },
       {
         "text": "ip helper-address",
-        "correct": false
+        "correct": false,
+        "why": "ip helper-address goes on an interface, not in a DHCP pool. It relays DHCP requests to a server on another network."
       }
     ],
     "explanation": "default-router gives clients their default gateway address."
@@ -586,15 +643,18 @@
       },
       {
         "text": "ipv6 unicast-routing",
-        "correct": false
+        "correct": false,
+        "why": "ipv6 unicast-routing turns on IPv6 routing. Routing between SVIs with IPv4 needs ip routing."
       },
       {
         "text": "router ospf 1",
-        "correct": false
+        "correct": false,
+        "why": "OSPF swaps routes with other routers. Routing between directly connected SVIs only needs ip routing turned on."
       },
       {
         "text": "switchport mode trunk",
-        "correct": false
+        "correct": false,
+        "why": "switchport mode trunk makes a port carry several VLANs. It doesn't make the switch route between them."
       }
     ],
     "explanation": "IPv4 routing is disabled by default on Catalyst switches; ip routing turns it on."
@@ -612,7 +672,8 @@
     "options": [
       {
         "text": "ip routing is missing",
-        "correct": false
+        "correct": false,
+        "why": "ip routing decides whether the switch routes between SVIs. It doesn't decide whether an SVI is up or down."
       },
       {
         "text": "No port in VLAN 30 is up, or VLAN 30 does not exist",
@@ -620,11 +681,13 @@
       },
       {
         "text": "The SVI needs a MAC address",
-        "correct": false
+        "correct": false,
+        "why": "SVIs get a MAC address automatically. You don't configure one."
       },
       {
         "text": "The switch has no default gateway",
-        "correct": false
+        "correct": false,
+        "why": "ip default-gateway is for reaching remote networks from a Layer 2 switch. It doesn't affect whether an SVI comes up."
       }
     ],
     "explanation": "An SVI is up only if its VLAN exists and at least one port carrying that VLAN is up."
@@ -642,7 +705,8 @@
     "options": [
       {
         "text": "switchport mode routed",
-        "correct": false
+        "correct": false,
+        "why": "There's no switchport mode routed. The command that removes Layer 2 behaviour is no switchport."
       },
       {
         "text": "no switchport",
@@ -650,11 +714,13 @@
       },
       {
         "text": "ip routing",
-        "correct": false
+        "correct": false,
+        "why": "ip routing turns on routing for the whole switch. It doesn't change any one port into a routed port."
       },
       {
         "text": "encapsulation dot1Q",
-        "correct": false
+        "correct": false,
+        "why": "encapsulation dot1Q is used on router subinterfaces (router-on-a-stick). It doesn't turn a switch port into a routed port."
       }
     ],
     "explanation": "no switchport removes Layer 2 behaviour so the port can take an IP address like a router interface."
@@ -672,7 +738,8 @@
     "options": [
       {
         "text": "It doesn't need VLANs",
-        "correct": false
+        "correct": false,
+        "why": "You still use VLANs with a Layer 3 switch. Each SVI is the gateway for one VLAN."
       },
       {
         "text": "It routes in hardware without sending inter-VLAN traffic over one router link",
@@ -680,11 +747,13 @@
       },
       {
         "text": "It doesn't need IP addresses on the gateways",
-        "correct": false
+        "correct": false,
+        "why": "Each SVI needs its own IP address to be the gateway for its VLAN, just like router subinterfaces."
       },
       {
         "text": "It works without spanning tree",
-        "correct": false
+        "correct": false,
+        "why": "Spanning tree still runs on the Layer 2 ports in each VLAN. A Layer 3 switch doesn't remove the need for it."
       }
     ],
     "explanation": "Layer 3 switches route at wire speed in ASICs, avoiding the single trunk bottleneck of router-on-a-stick."

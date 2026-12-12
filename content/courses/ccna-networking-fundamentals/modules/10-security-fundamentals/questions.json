@@ -12,7 +12,8 @@
     "options": [
       {
         "text": "A threat",
-        "correct": false
+        "correct": false,
+        "why": "A threat is the danger itself: an attacker, malware, or something that could exploit a weakness. The unpatched bug is the weakness, which is a vulnerability."
       },
       {
         "text": "A vulnerability",
@@ -20,11 +21,13 @@
       },
       {
         "text": "An exploit",
-        "correct": false
+        "correct": false,
+        "why": "An exploit is the method or code used to take advantage of a vulnerability. The bug just sitting there unpatched isn't an exploit yet."
       },
       {
         "text": "A mitigation",
-        "correct": false
+        "correct": false,
+        "why": "A mitigation reduces risk, like installing the patch. An unpatched bug is the opposite."
       }
     ],
     "explanation": "A vulnerability is a weakness. The bug is the weakness; the attacker is the threat and the attack code is the exploit."
@@ -42,11 +45,13 @@
     "options": [
       {
         "text": "A port scan of the network",
-        "correct": false
+        "correct": false,
+        "why": "A port scan is reconnaissance: an attacker mapping the network to find targets. It doesn't reduce risk."
       },
       {
         "text": "A phishing email",
-        "correct": false
+        "correct": false,
+        "why": "A phishing email is an attack that tries to trick users."
       },
       {
         "text": "Installing the vendor's security patch",
@@ -54,7 +59,8 @@
       },
       {
         "text": "A botnet sending traffic",
-        "correct": false
+        "correct": false,
+        "why": "A botnet sending traffic is an attack, often a DDoS."
       }
     ],
     "explanation": "Patching removes the weakness, which reduces the risk. The others are attacks or reconnaissance."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "Man-in-the-middle",
-        "correct": false
+        "correct": false,
+        "why": "In a man-in-the-middle attack the attacker secretly sits between two parties to read or change traffic. It isn't about flooding a server."
       },
       {
         "text": "Distributed denial of service (DDoS)",
@@ -80,11 +87,13 @@
       },
       {
         "text": "Spear phishing",
-        "correct": false
+        "correct": false,
+        "why": "Spear phishing is a targeted email trick aimed at specific people. It doesn't flood servers with traffic."
       },
       {
         "text": "ARP spoofing",
-        "correct": false
+        "correct": false,
+        "why": "ARP spoofing poisons ARP caches on a LAN to redirect traffic. It isn't thousands of devices flooding a web server."
       }
     ],
     "explanation": "Many machines (a botnet) attacking availability at once is a DDoS."
@@ -102,11 +111,13 @@
     "options": [
       {
         "text": "Smishing",
-        "correct": false
+        "correct": false,
+        "why": "Smishing is phishing by SMS text message, not a phone call."
       },
       {
         "text": "Tailgating",
-        "correct": false
+        "correct": false,
+        "why": "Tailgating is following someone through a secure door without badging in. It's physical, not a phone call."
       },
       {
         "text": "Vishing",
@@ -114,7 +125,8 @@
       },
       {
         "text": "Whaling",
-        "correct": false
+        "correct": false,
+        "why": "Whaling is phishing aimed at senior executives (the \"big fish\"), usually by email. This was a phone call asking for a password."
       }
     ],
     "explanation": "Vishing is voice phishing: social engineering over the phone."
@@ -132,7 +144,8 @@
     "options": [
       {
         "text": "Locking the wiring closet",
-        "correct": false
+        "correct": false,
+        "why": "Locking the wiring closet is physical access control."
       },
       {
         "text": "Sending simulated phishing emails to staff",
@@ -140,11 +153,13 @@
       },
       {
         "text": "Configuring port security",
-        "correct": false
+        "correct": false,
+        "why": "Port security is a technical control on switches."
       },
       {
         "text": "Encrypting the WAN link",
-        "correct": false
+        "correct": false,
+        "why": "Encrypting the WAN is a technical control that protects data in transit."
       }
     ],
     "explanation": "User awareness makes people recognise threats; simulated phishing is a common method. A locked closet is physical access control."
@@ -162,7 +177,8 @@
     "options": [
       {
         "text": "It speeds up the network",
-        "correct": false
+        "correct": false,
+        "why": "Physical security doesn't affect network speed."
       },
       {
         "text": "Someone with physical access can plug in or console into devices",
@@ -170,11 +186,13 @@
       },
       {
         "text": "It replaces passwords",
-        "correct": false
+        "correct": false,
+        "why": "Physical access control adds to passwords; it doesn't replace them."
       },
       {
         "text": "It is required for SSH",
-        "correct": false
+        "correct": false,
+        "why": "SSH doesn't need any physical security to work. Physical control is about stopping someone walking up to the device."
       }
     ],
     "explanation": "A well-configured switch is still at risk if anyone can walk up to it with a laptop or console cable."
@@ -192,11 +210,13 @@
     "options": [
       {
         "text": "Summer2026!",
-        "correct": false
+        "correct": false,
+        "why": "Summer2026! is short and follows a pattern (season, year, symbol) that cracking tools try early."
       },
       {
         "text": "P@ssw0rd",
-        "correct": false
+        "correct": false,
+        "why": "P@ssw0rd swaps letters for look-alike symbols, a trick cracking tools already know. It's one of the most common passwords."
       },
       {
         "text": "river-cocoa-sunrise-gouyave-lime",
@@ -204,7 +224,8 @@
       },
       {
         "text": "Admin123",
-        "correct": false
+        "correct": false,
+        "why": "Admin123 is short, common and appears in every password-guessing list."
       }
     ],
     "explanation": "Length matters most. A long passphrase of random words is much harder to guess than short complex-looking passwords."
@@ -222,11 +243,13 @@
     "options": [
       {
         "text": "Password and PIN",
-        "correct": false
+        "correct": false,
+        "why": "A password and a PIN are both something you know, so this is one factor used twice."
       },
       {
         "text": "Password and security question",
-        "correct": false
+        "correct": false,
+        "why": "A security question is also something you know, so it's the same factor as the password."
       },
       {
         "text": "Smart card and PIN",
@@ -234,7 +257,8 @@
       },
       {
         "text": "Two passwords",
-        "correct": false
+        "correct": false,
+        "why": "Two passwords are both something you know, so it's still single-factor."
       }
     ],
     "explanation": "A smart card is something you have; a PIN is something you know. The other options use only one factor type."
@@ -252,7 +276,8 @@
     "options": [
       {
         "text": "enable password",
-        "correct": false
+        "correct": false,
+        "why": "enable password is stored in clear text, or as weak, reversible Type 7 with service password-encryption."
       },
       {
         "text": "enable secret",
@@ -260,11 +285,13 @@
       },
       {
         "text": "service password-encryption",
-        "correct": false
+        "correct": false,
+        "why": "service password-encryption applies weak, reversible Type 7 encoding to existing clear-text passwords. It doesn't create a hashed enable password."
       },
       {
         "text": "password",
-        "correct": false
+        "correct": false,
+        "why": "password sets a line password (console or VTY). It doesn't protect privileged EXEC mode."
       }
     ],
     "explanation": "enable secret stores a hash. enable password is weak, and service password-encryption only applies reversible type 7 encryption."
@@ -282,7 +309,8 @@
     "options": [
       {
         "text": "login and transport input telnet",
-        "correct": false
+        "correct": false,
+        "why": "login uses the line password, not usernames, and transport input telnet allows only Telnet, which is the opposite of what's wanted."
       },
       {
         "text": "login local and transport input ssh",
@@ -290,11 +318,13 @@
       },
       {
         "text": "password cisco and transport input all",
-        "correct": false
+        "correct": false,
+        "why": "A line password has no usernames, and transport input all allows Telnet."
       },
       {
         "text": "no login and transport input ssh",
-        "correct": false
+        "correct": false,
+        "why": "no login turns authentication off completely, letting anyone in."
       }
     ],
     "explanation": "login local uses the local user database and transport input ssh accepts only SSH."
@@ -312,11 +342,13 @@
     "options": [
       {
         "text": "Authentication",
-        "correct": false
+        "correct": false,
+        "why": "Authentication checks who the user is (for example username and password). It doesn't record what they did."
       },
       {
         "text": "Authorization",
-        "correct": false
+        "correct": false,
+        "why": "Authorization decides what the user is allowed to do. It doesn't keep a record of it."
       },
       {
         "text": "Accounting",
@@ -324,7 +356,8 @@
       },
       {
         "text": "Assessment",
-        "correct": false
+        "correct": false,
+        "why": "Assessment isn't one of the three A's. AAA is authentication, authorization and accounting."
       }
     ],
     "explanation": "Accounting keeps a record of what users did."
@@ -342,11 +375,13 @@
     "options": [
       {
         "text": "It uses UDP 1812",
-        "correct": false
+        "correct": false,
+        "why": "UDP 1812 is RADIUS authentication. TACACS+ uses TCP 49."
       },
       {
         "text": "It encrypts only the password",
-        "correct": false
+        "correct": false,
+        "why": "Encrypting only the password is RADIUS. TACACS+ encrypts the whole message body."
       },
       {
         "text": "It can authorise each command separately and uses TCP 49",
@@ -354,7 +389,8 @@
       },
       {
         "text": "It is an open IETF standard used mainly for Wi-Fi users",
-        "correct": false
+        "correct": false,
+        "why": "TACACS+ came from Cisco and is mainly used for device administration. RADIUS is the IETF standard used for network access such as Wi-Fi."
       }
     ],
     "explanation": "TACACS+ uses TCP 49, encrypts the whole body and separates authentication, authorization and accounting, allowing per-command authorization."
@@ -372,7 +408,8 @@
     "options": [
       {
         "text": "TACACS+",
-        "correct": false
+        "correct": false,
+        "why": "TACACS+ is used for logging in to administer network devices. 802.1X uses RADIUS."
       },
       {
         "text": "RADIUS",
@@ -380,11 +417,13 @@
       },
       {
         "text": "SNMP",
-        "correct": false
+        "correct": false,
+        "why": "SNMP is for monitoring and managing devices, not authenticating users."
       },
       {
         "text": "Syslog",
-        "correct": false
+        "correct": false,
+        "why": "Syslog sends log messages. It doesn't authenticate anyone."
       }
     ],
     "explanation": "RADIUS is the standard protocol between the authenticator and the authentication server in 802.1X."
@@ -402,7 +441,8 @@
     "options": [
       {
         "text": "It is permitted",
-        "correct": false
+        "correct": false,
+        "why": "An ACL doesn't let unmatched packets through. Every ACL ends with a hidden deny any."
       },
       {
         "text": "It is dropped by the implicit deny",
@@ -410,11 +450,13 @@
       },
       {
         "text": "It is sent to the next ACL",
-        "correct": false
+        "correct": false,
+        "why": "Only one ACL is applied per interface, per direction, per protocol. Packets don't move on to another ACL."
       },
       {
         "text": "It is logged and permitted",
-        "correct": false
+        "correct": false,
+        "why": "The implicit deny drops without logging. To log those packets you add an explicit deny any log line."
       }
     ],
     "explanation": "Every ACL ends with an invisible deny any."
@@ -432,7 +474,8 @@
     "options": [
       {
         "text": "0.0.0.255",
-        "correct": false
+        "correct": false,
+        "why": "0.0.0.255 matches a /24 (one value in the third octet). A /22 covers four values in the third octet."
       },
       {
         "text": "0.0.3.255",
@@ -440,11 +483,13 @@
       },
       {
         "text": "255.255.252.0",
-        "correct": false
+        "correct": false,
+        "why": "255.255.252.0 is the subnet mask. ACLs take the inverse, the wildcard mask."
       },
       {
         "text": "0.0.4.255",
-        "correct": false
+        "correct": false,
+        "why": "0.0.4.255 isn't a continuous block; a 4 in the third octet doesn't cover 4–7 as a range. The correct wildcard is 0.0.3.255."
       }
     ],
     "explanation": "A /22 mask is 255.255.252.0; 255.255.255.255 minus that is 0.0.3.255."
@@ -462,7 +507,8 @@
     "options": [
       {
         "text": "As close to the destination as possible",
-        "correct": false
+        "correct": false,
+        "why": "Placing standard ACLs near the destination is the rule. Extended ACLs can be precise, so they go near the source."
       },
       {
         "text": "As close to the source as possible",
@@ -470,11 +516,13 @@
       },
       {
         "text": "Only on loopback interfaces",
-        "correct": false
+        "correct": false,
+        "why": "Loopbacks don't carry transit traffic, so an ACL there wouldn't filter what's passing through."
       },
       {
         "text": "On every interface in both directions",
-        "correct": false
+        "correct": false,
+        "why": "ACLs on every interface in both directions would be hard to manage and could block traffic you need."
       }
     ],
     "explanation": "Extended ACLs match source and destination, so placing them near the source drops unwanted traffic early without blocking other destinations."
@@ -492,7 +540,8 @@
     "options": [
       {
         "text": "It is denied by line 20",
-        "correct": false
+        "correct": false,
+        "why": "Line 20 is never reached. ACLs stop at the first match, and line 10 matches everything."
       },
       {
         "text": "It is permitted by line 10",
@@ -500,11 +549,13 @@
       },
       {
         "text": "It is dropped by the implicit deny",
-        "correct": false
+        "correct": false,
+        "why": "The implicit deny only catches packets that matched no line. Line 10 matches everything first."
       },
       {
         "text": "It depends on the interface direction",
-        "correct": false
+        "correct": false,
+        "why": "The order of the lines decides it, whichever direction the ACL is applied in. Line 10 permits it."
       }
     ],
     "explanation": "ACLs stop at the first match. Line 10 matches everything, so line 20 is never reached."
@@ -526,15 +577,18 @@
       },
       {
         "text": "Maximum 2 addresses, violation restrict",
-        "correct": false
+        "correct": false,
+        "why": "The default maximum is 1, and the default violation mode is shutdown, not restrict."
       },
       {
         "text": "Maximum 1 address, violation protect",
-        "correct": false
+        "correct": false,
+        "why": "The maximum of 1 is right, but the default violation mode is shutdown, not protect."
       },
       {
         "text": "Unlimited addresses, violation shutdown",
-        "correct": false
+        "correct": false,
+        "why": "The default isn't unlimited. Port security allows just one MAC address until you raise the maximum."
       }
     ],
     "explanation": "Port security defaults to one secure MAC address and the shutdown violation mode."
@@ -552,11 +606,13 @@
     "options": [
       {
         "text": "Shutdown",
-        "correct": false
+        "correct": false,
+        "why": "Shutdown err-disables the port, logs the violation and counts it."
       },
       {
         "text": "Restrict",
-        "correct": false
+        "correct": false,
+        "why": "Restrict drops the traffic but also logs a message and increases the counter."
       },
       {
         "text": "Protect",
@@ -564,7 +620,8 @@
       },
       {
         "text": "Err-disable",
-        "correct": false
+        "correct": false,
+        "why": "Err-disable isn't a violation mode. It's the state a port ends up in after a shutdown-mode violation."
       }
     ],
     "explanation": "Protect drops silently. Restrict drops, logs and counts. Shutdown err-disables the port."
@@ -582,7 +639,8 @@
     "options": [
       {
         "text": "clear mac address-table",
-        "correct": false
+        "correct": false,
+        "why": "Clearing the MAC table doesn't bring an err-disabled port back."
       },
       {
         "text": "shutdown, then no shutdown on the interface",
@@ -590,11 +648,13 @@
       },
       {
         "text": "switchport mode trunk",
-        "correct": false
+        "correct": false,
+        "why": "Making it a trunk doesn't recover it, and port security doesn't normally belong on trunks anyway."
       },
       {
         "text": "reload the VLAN",
-        "correct": false
+        "correct": false,
+        "why": "There's no \"reload the VLAN\". The port has to be bounced (shutdown, no shutdown)."
       }
     ],
     "explanation": "An err-disabled port is recovered by bouncing it (unless errdisable recovery is configured)."
@@ -612,7 +672,8 @@
     "options": [
       {
         "text": "Every access port with a PC",
-        "correct": false
+        "correct": false,
+        "why": "Access ports with PCs should stay untrusted, so a rogue DHCP server on one of them is blocked."
       },
       {
         "text": "The port towards the legitimate DHCP server",
@@ -620,11 +681,13 @@
       },
       {
         "text": "The port with the most traffic",
-        "correct": false
+        "correct": false,
+        "why": "Trust depends on where the real DHCP server is, not on how much traffic a port carries."
       },
       {
         "text": "No ports should be trusted",
-        "correct": false
+        "correct": false,
+        "why": "At least the port towards the real DHCP server (often the uplink) has to be trusted, or its replies are dropped too."
       }
     ],
     "explanation": "Only ports towards real DHCP servers are trusted; server messages arriving on untrusted ports are dropped."
@@ -646,15 +709,18 @@
       },
       {
         "text": "The port is in VLAN 1",
-        "correct": false
+        "correct": false,
+        "why": "The VLAN number doesn't matter. DAI checks the IP-to-MAC pair against the binding table."
       },
       {
         "text": "The ARP reply was too large",
-        "correct": false
+        "correct": false,
+        "why": "DAI doesn't check packet size. It checks whether the IP and MAC pair is known."
       },
       {
         "text": "Port security is disabled",
-        "correct": false
+        "correct": false,
+        "why": "Port security has nothing to do with DAI's decision. DAI relies on DHCP snooping's bindings."
       }
     ],
     "explanation": "DAI validates ARP against the DHCP snooping bindings; a host with a static or spoofed address has no matching binding."
@@ -672,7 +738,8 @@
     "options": [
       {
         "text": "AH",
-        "correct": false
+        "correct": false,
+        "why": "AH authenticates and protects integrity, but it doesn't encrypt."
       },
       {
         "text": "ESP",
@@ -680,11 +747,13 @@
       },
       {
         "text": "IKE",
-        "correct": false
+        "correct": false,
+        "why": "IKE negotiates the keys and security associations. It doesn't protect the data itself."
       },
       {
         "text": "GRE",
-        "correct": false
+        "correct": false,
+        "why": "GRE is a tunnel with no encryption. It's often wrapped in IPsec to protect it."
       }
     ],
     "explanation": "ESP encrypts and authenticates. AH only authenticates; IKE negotiates keys; GRE is a tunnel without encryption."
@@ -702,7 +771,8 @@
     "options": [
       {
         "text": "Site-to-site VPN",
-        "correct": false
+        "correct": false,
+        "why": "A site-to-site VPN joins whole networks through VPN gateways at each site. Here it's one person's device with a client."
       },
       {
         "text": "Remote access VPN",
@@ -710,27 +780,29 @@
       },
       {
         "text": "GRE tunnel",
-        "correct": false
+        "correct": false,
+        "why": "GRE is a tunnel with no encryption, usually between routers. It isn't a client on a laptop."
       },
       {
         "text": "DMVPN spoke",
-        "correct": false
+        "correct": false,
+        "why": "DMVPN connects branch routers (spokes) to each other and a hub. It's site-to-site, not a user's laptop."
       }
     ],
     "explanation": "A client on a single user's device connecting to a VPN gateway is a remote access VPN, often using TLS."
   },
-  {"id": "m10-q25", "lesson": "10.1", "topic": "Security concepts", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"], "question": "What is a vulnerability?", "options": [{"text": "An attack that is in progress", "correct": false}, {"text": "A weakness that could be exploited", "correct": true}, {"text": "A person who attacks a network", "correct": false}, {"text": "A security control", "correct": false}], "explanation": "A vulnerability is a weakness in a system. A threat is a potential danger; an exploit is the method that uses the vulnerability."},
-  {"id": "m10-q26", "lesson": "10.1", "topic": "Security concepts", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.1"], "question": "An attacker sends an email pretending to be the IT department, asking users to log in on a fake page. What kind of attack is this?", "options": [{"text": "Denial of service", "correct": false}, {"text": "Phishing", "correct": true}, {"text": "MAC flooding", "correct": false}, {"text": "Brute force", "correct": false}], "explanation": "Phishing tricks people into giving up credentials or running malware by pretending to be a trusted sender."},
-  {"id": "m10-q27", "lesson": "10.1", "topic": "Security concepts", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.1"], "question": "Many compromised hosts flood a web server with traffic until it stops responding. What is this attack?", "options": [{"text": "Man-in-the-middle", "correct": false}, {"text": "Distributed denial of service (DDoS)", "correct": true}, {"text": "Spoofing", "correct": false}, {"text": "Reconnaissance", "correct": false}], "explanation": "A DDoS uses many sources (often a botnet) to exhaust the target's bandwidth or resources."},
-  {"id": "m10-q28", "lesson": "10.1", "topic": "Security program", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"], "question": "Badge readers, locked wiring closets and security cameras are examples of which security program element?", "options": [{"text": "User awareness", "correct": false}, {"text": "Training", "correct": false}, {"text": "Physical access control", "correct": true}, {"text": "Multifactor authentication", "correct": false}], "explanation": "Physical access control limits who can physically reach equipment and facilities."},
-  {"id": "m10-q29", "lesson": "10.2", "topic": "Passwords", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.3"], "question": "Which command sets an encrypted (hashed) password for privileged EXEC mode?", "options": [{"text": "enable password", "correct": false}, {"text": "enable secret", "correct": true}, {"text": "service password-encryption", "correct": false}, {"text": "login local", "correct": false}], "explanation": "enable secret stores a strong hash. enable password is stored in clear text (or weak type 7 with service password-encryption)."},
-  {"id": "m10-q30", "lesson": "10.2", "topic": "Passwords", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.3"], "question": "Which commands make the console ask for a username and password from the local user database?", "options": [{"text": "line console 0, then login local", "correct": true}, {"text": "line console 0, then password cisco only", "correct": false}, {"text": "line vty 0 4, then transport input ssh", "correct": false}, {"text": "username admin privilege 15", "correct": false}], "explanation": "login local under the line makes it authenticate against the username/secret entries configured on the device."},
-  {"id": "m10-q31", "lesson": "10.2", "topic": "Password policy", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.4"], "question": "Which is an example of a password alternative?", "options": [{"text": "A longer password", "correct": false}, {"text": "A digital certificate", "correct": true}, {"text": "Changing the password every month", "correct": false}, {"text": "Writing the password down", "correct": false}], "explanation": "Certificates, biometrics and multifactor methods are alternatives to (or additions to) passwords alone."},
-  {"id": "m10-q32", "lesson": "10.7", "topic": "VPNs", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.5"], "question": "Which VPN type lets a single remote worker connect securely to the company network using a client on the laptop?", "options": [{"text": "Site-to-site VPN", "correct": false}, {"text": "Remote access VPN", "correct": true}, {"text": "GRE tunnel", "correct": false}, {"text": "MPLS VPN", "correct": false}], "explanation": "Remote access VPNs connect individual users (with a client such as Cisco Secure Client, or a browser) to the company network."},
-  {"id": "m10-q33", "lesson": "10.7", "topic": "VPNs", "difficulty": "Advanced", "domain": "5.0", "objectives": ["5.5"], "question": "Which IPsec protocol provides encryption of the payload?", "options": [{"text": "AH", "correct": false}, {"text": "ESP", "correct": true}, {"text": "IKE", "correct": false}, {"text": "GRE", "correct": false}], "explanation": "Encapsulating Security Payload (ESP) provides confidentiality as well as integrity and authentication. AH only authenticates; IKE negotiates the keys."},
-  {"id": "m10-q34", "lesson": "10.4", "topic": "ACLs", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.6"], "question": "Where should a standard ACL normally be placed?", "options": [{"text": "As close to the source as possible", "correct": false}, {"text": "As close to the destination as possible", "correct": true}, {"text": "On every interface", "correct": false}, {"text": "Only on the console line", "correct": false}], "explanation": "Standard ACLs match only the source address, so placing them near the destination avoids blocking traffic to other destinations."},
-  {"id": "m10-q35", "lesson": "10.4", "topic": "ACLs", "difficulty": "Advanced", "domain": "5.0", "objectives": ["5.6"], "question": "Which wildcard mask matches only hosts 192.168.1.0 to 192.168.1.63?", "options": [{"text": "0.0.0.63", "correct": true}, {"text": "0.0.0.64", "correct": false}, {"text": "255.255.255.192", "correct": false}, {"text": "0.0.0.255", "correct": false}], "explanation": "That range is a /26 block of 64 addresses, so the wildcard is 0.0.0.63."},
-  {"id": "m10-q36", "lesson": "10.5", "topic": "Layer 2 security", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.7"], "question": "What does dynamic ARP inspection use to decide whether an ARP message is valid?", "options": [{"text": "The routing table", "correct": false}, {"text": "The DHCP snooping binding table", "correct": true}, {"text": "The MAC address table only", "correct": false}, {"text": "The CDP neighbor table", "correct": false}], "explanation": "DAI checks ARP packets on untrusted ports against the IP-to-MAC bindings learned by DHCP snooping (or ARP ACLs)."},
-  {"id": "m10-q37", "lesson": "10.3", "topic": "AAA", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.8"], "question": "Which AAA function records what a user did, such as the commands entered and the session length?", "options": [{"text": "Authentication", "correct": false}, {"text": "Authorization", "correct": false}, {"text": "Accounting", "correct": true}, {"text": "Auditing", "correct": false}], "explanation": "Authentication checks who you are, authorization decides what you may do, and accounting records what you did."},
-  {"id": "m10-q38", "lesson": "10.3", "topic": "AAA", "difficulty": "Advanced", "domain": "5.0", "objectives": ["5.8"], "question": "Why is TACACS+ often preferred over RADIUS for administering network devices?", "options": [{"text": "It uses UDP", "correct": false}, {"text": "It encrypts only the password", "correct": false}, {"text": "It separates authentication, authorization and accounting and encrypts the whole payload", "correct": true}, {"text": "It is an open standard", "correct": false}], "explanation": "TACACS+ (TCP 49) encrypts the full body and handles AAA separately, allowing per-command authorization. RADIUS (UDP) combines authentication and authorization and only hides the password."}
+  {"id": "m10-q25", "lesson": "10.1", "topic": "Security concepts", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"], "question": "What is a vulnerability?", "options": [{"text": "An attack that is in progress", "correct": false, "why": "An attack in progress is an exploit being used, or an incident. A vulnerability is the weakness itself."}, {"text": "A weakness that could be exploited", "correct": true}, {"text": "A person who attacks a network", "correct": false, "why": "A person who attacks is a threat actor."}, {"text": "A security control", "correct": false, "why": "A security control is a mitigation that reduces risk, the opposite of a weakness."}], "explanation": "A vulnerability is a weakness in a system. A threat is a potential danger; an exploit is the method that uses the vulnerability."},
+  {"id": "m10-q26", "lesson": "10.1", "topic": "Security concepts", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.1"], "question": "An attacker sends an email pretending to be the IT department, asking users to log in on a fake page. What kind of attack is this?", "options": [{"text": "Denial of service", "correct": false, "why": "A denial of service attack overwhelms a system so it stops responding. This one tricks users into handing over passwords."}, {"text": "Phishing", "correct": true}, {"text": "MAC flooding", "correct": false, "why": "MAC flooding fills a switch's MAC table with fake addresses so it floods traffic. It doesn't involve emails."}, {"text": "Brute force", "correct": false, "why": "Brute force guesses passwords over and over. This attack tricks users into giving them away."}], "explanation": "Phishing tricks people into giving up credentials or running malware by pretending to be a trusted sender."},
+  {"id": "m10-q27", "lesson": "10.1", "topic": "Security concepts", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.1"], "question": "Many compromised hosts flood a web server with traffic until it stops responding. What is this attack?", "options": [{"text": "Man-in-the-middle", "correct": false, "why": "Man-in-the-middle intercepts or changes traffic between two parties. It isn't flooding a server."}, {"text": "Distributed denial of service (DDoS)", "correct": true}, {"text": "Spoofing", "correct": false, "why": "Spoofing fakes an address or identity. It can be part of an attack, but many hosts flooding a server is a DDoS."}, {"text": "Reconnaissance", "correct": false, "why": "Reconnaissance is gathering information before an attack, like scanning. It doesn't knock the server offline."}], "explanation": "A DDoS uses many sources (often a botnet) to exhaust the target's bandwidth or resources."},
+  {"id": "m10-q28", "lesson": "10.1", "topic": "Security program", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"], "question": "Badge readers, locked wiring closets and security cameras are examples of which security program element?", "options": [{"text": "User awareness", "correct": false, "why": "User awareness is about helping people recognise threats like phishing."}, {"text": "Training", "correct": false, "why": "Training builds staff skills. It doesn't control who can enter rooms."}, {"text": "Physical access control", "correct": true}, {"text": "Multifactor authentication", "correct": false, "why": "MFA is how users log in to systems. It doesn't lock doors or watch rooms."}], "explanation": "Physical access control limits who can physically reach equipment and facilities."},
+  {"id": "m10-q29", "lesson": "10.2", "topic": "Passwords", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.3"], "question": "Which command sets an encrypted (hashed) password for privileged EXEC mode?", "options": [{"text": "enable password", "correct": false, "why": "enable password is stored in clear text, or weak Type 7 with service password-encryption."}, {"text": "enable secret", "correct": true}, {"text": "service password-encryption", "correct": false, "why": "service password-encryption only applies weak Type 7 encoding to existing passwords. It doesn't set the enable password."}, {"text": "login local", "correct": false, "why": "login local makes a line use local usernames. It doesn't set the privileged EXEC password."}], "explanation": "enable secret stores a strong hash. enable password is stored in clear text (or weak type 7 with service password-encryption)."},
+  {"id": "m10-q30", "lesson": "10.2", "topic": "Passwords", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.3"], "question": "Which commands make the console ask for a username and password from the local user database?", "options": [{"text": "line console 0, then login local", "correct": true}, {"text": "line console 0, then password cisco only", "correct": false, "why": "A line password with plain login asks for a password only, not a username."}, {"text": "line vty 0 4, then transport input ssh", "correct": false, "why": "These commands are for the VTY (remote) lines, not the console, and transport input doesn't set authentication."}, {"text": "username admin privilege 15", "correct": false, "why": "username creates an account, but the console won't ask for it until login local is set on the line."}], "explanation": "login local under the line makes it authenticate against the username/secret entries configured on the device."},
+  {"id": "m10-q31", "lesson": "10.2", "topic": "Password policy", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.4"], "question": "Which is an example of a password alternative?", "options": [{"text": "A longer password", "correct": false, "why": "A longer password is still a password. An alternative is a different kind of credential."}, {"text": "A digital certificate", "correct": true}, {"text": "Changing the password every month", "correct": false, "why": "Changing passwords often is a password policy, not an alternative to passwords. Today it's generally discouraged unless a password may be compromised."}, {"text": "Writing the password down", "correct": false, "why": "Writing a password down is a bad practice, not an alternative."}], "explanation": "Certificates, biometrics and multifactor methods are alternatives to (or additions to) passwords alone."},
+  {"id": "m10-q32", "lesson": "10.7", "topic": "VPNs", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.5"], "question": "Which VPN type lets a single remote worker connect securely to the company network using a client on the laptop?", "options": [{"text": "Site-to-site VPN", "correct": false, "why": "A site-to-site VPN joins two networks through gateways. It doesn't need a client on each laptop."}, {"text": "Remote access VPN", "correct": true}, {"text": "GRE tunnel", "correct": false, "why": "GRE is an unencrypted tunnel between routers."}, {"text": "MPLS VPN", "correct": false, "why": "MPLS VPNs are run by a provider to connect company sites. They aren't for single remote workers."}], "explanation": "Remote access VPNs connect individual users (with a client such as Cisco Secure Client, or a browser) to the company network."},
+  {"id": "m10-q33", "lesson": "10.7", "topic": "VPNs", "difficulty": "Advanced", "domain": "5.0", "objectives": ["5.5"], "question": "Which IPsec protocol provides encryption of the payload?", "options": [{"text": "AH", "correct": false, "why": "AH authenticates the packet but doesn't encrypt the payload."}, {"text": "ESP", "correct": true}, {"text": "IKE", "correct": false, "why": "IKE sets up the keys. ESP does the actual encryption."}, {"text": "GRE", "correct": false, "why": "GRE is a tunnel without encryption."}], "explanation": "Encapsulating Security Payload (ESP) provides confidentiality as well as integrity and authentication. AH only authenticates; IKE negotiates the keys."},
+  {"id": "m10-q34", "lesson": "10.4", "topic": "ACLs", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.6"], "question": "Where should a standard ACL normally be placed?", "options": [{"text": "As close to the source as possible", "correct": false, "why": "A standard ACL near the source would block that source's traffic to every destination, not just the one you meant."}, {"text": "As close to the destination as possible", "correct": true}, {"text": "On every interface", "correct": false, "why": "ACLs on every interface would be hard to manage and could block traffic you need."}, {"text": "Only on the console line", "correct": false, "why": "ACLs on lines (access-class) control who can log in. Filtering traffic is done on interfaces."}], "explanation": "Standard ACLs match only the source address, so placing them near the destination avoids blocking traffic to other destinations."},
+  {"id": "m10-q35", "lesson": "10.4", "topic": "ACLs", "difficulty": "Advanced", "domain": "5.0", "objectives": ["5.6"], "question": "Which wildcard mask matches only hosts 192.168.1.0 to 192.168.1.63?", "options": [{"text": "0.0.0.63", "correct": true}, {"text": "0.0.0.64", "correct": false, "why": "0.0.0.64 isn't a continuous block; it only checks one bit. The block of 64 addresses uses 0.0.0.63."}, {"text": "255.255.255.192", "correct": false, "why": "255.255.255.192 is the subnet mask for a /26. ACLs use the wildcard, which is the inverse: 0.0.0.63."}, {"text": "0.0.0.255", "correct": false, "why": "0.0.0.255 matches the whole /24 (0–255), not just 0–63."}], "explanation": "That range is a /26 block of 64 addresses, so the wildcard is 0.0.0.63."},
+  {"id": "m10-q36", "lesson": "10.5", "topic": "Layer 2 security", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.7"], "question": "What does dynamic ARP inspection use to decide whether an ARP message is valid?", "options": [{"text": "The routing table", "correct": false, "why": "DAI doesn't look at routes. It checks IP-to-MAC pairs."}, {"text": "The DHCP snooping binding table", "correct": true}, {"text": "The MAC address table only", "correct": false, "why": "The MAC table has no IP addresses, so it can't confirm an IP-to-MAC pair."}, {"text": "The CDP neighbor table", "correct": false, "why": "CDP only knows about directly connected Cisco devices. It has nothing to do with checking ARP."}], "explanation": "DAI checks ARP packets on untrusted ports against the IP-to-MAC bindings learned by DHCP snooping (or ARP ACLs)."},
+  {"id": "m10-q37", "lesson": "10.3", "topic": "AAA", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.8"], "question": "Which AAA function records what a user did, such as the commands entered and the session length?", "options": [{"text": "Authentication", "correct": false, "why": "Authentication checks who the user is."}, {"text": "Authorization", "correct": false, "why": "Authorization decides what the user may do."}, {"text": "Accounting", "correct": true}, {"text": "Auditing", "correct": false, "why": "Auditing reviews records afterwards, but it isn't one of the three AAA functions. Recording is accounting."}], "explanation": "Authentication checks who you are, authorization decides what you may do, and accounting records what you did."},
+  {"id": "m10-q38", "lesson": "10.3", "topic": "AAA", "difficulty": "Advanced", "domain": "5.0", "objectives": ["5.8"], "question": "Why is TACACS+ often preferred over RADIUS for administering network devices?", "options": [{"text": "It uses UDP", "correct": false, "why": "TACACS+ uses TCP 49. RADIUS is the one that uses UDP."}, {"text": "It encrypts only the password", "correct": false, "why": "Encrypting only the password is RADIUS. TACACS+ encrypts the whole body."}, {"text": "It separates authentication, authorization and accounting and encrypts the whole payload", "correct": true}, {"text": "It is an open standard", "correct": false, "why": "TACACS+ came from Cisco. RADIUS is the open IETF standard."}], "explanation": "TACACS+ (TCP 49) encrypts the full body and handles AAA separately, allowing per-command authorization. RADIUS (UDP) combines authentication and authorization and only hides the password."}
 ]

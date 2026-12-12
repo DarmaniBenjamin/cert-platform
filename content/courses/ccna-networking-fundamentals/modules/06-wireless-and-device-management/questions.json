@@ -12,7 +12,8 @@
     "options": [
       {
         "text": "1, 5, 9",
-        "correct": false
+        "correct": false,
+        "why": "Channels 1, 5 and 9 are only four channels apart. Each 2.4 GHz channel is about 22 MHz wide, so they need to be five apart (1, 6, 11) to avoid overlap."
       },
       {
         "text": "1, 6, 11",
@@ -20,11 +21,13 @@
       },
       {
         "text": "2, 7, 12",
-        "correct": false
+        "correct": false,
+        "why": "2, 7 and 12 are five apart, but channel 12 isn't allowed everywhere (not in the US, for example). 1, 6 and 11 are the standard set used worldwide."
       },
       {
         "text": "1, 4, 8, 11",
-        "correct": false
+        "correct": false,
+        "why": "1, 4, 8 and 11 are only three or four apart, so neighbouring channels overlap. The 2.4 GHz band only fits three non-overlapping channels."
       }
     ],
     "explanation": "In the 2.4 GHz band, channels 1, 6 and 11 are the standard non-overlapping set."
@@ -42,7 +45,8 @@
     "options": [
       {
         "text": "BSSID",
-        "correct": false
+        "correct": false,
+        "why": "The BSSID is the MAC address of the AP's radio. Users don't pick networks by BSSID; they see the SSID."
       },
       {
         "text": "SSID",
@@ -50,11 +54,13 @@
       },
       {
         "text": "VLAN ID",
-        "correct": false
+        "correct": false,
+        "why": "The VLAN ID is a wired-side setting that maps a WLAN to a VLAN behind the AP. Users never see it."
       },
       {
         "text": "ESSID MAC",
-        "correct": false
+        "correct": false,
+        "why": "There's no such thing as an \"ESSID MAC\". ESSID is just another name for the SSID of a network made of several APs."
       }
     ],
     "explanation": "The SSID is the network name; the BSSID is the AP radio's MAC address."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "The network name",
-        "correct": false
+        "correct": false,
+        "why": "The network name is the SSID. The BSSID is a MAC address."
       },
       {
         "text": "The MAC address of the AP radio",
@@ -80,11 +87,13 @@
       },
       {
         "text": "The VLAN of the WLAN",
-        "correct": false
+        "correct": false,
+        "why": "The VLAN is decided by the WLAN's interface on the controller. It isn't the identifier of a BSS."
       },
       {
         "text": "The channel number",
-        "correct": false
+        "correct": false,
+        "why": "The channel is the frequency the AP uses. It's set separately from the BSSID."
       }
     ],
     "explanation": "Each BSS is identified by the radio MAC address of its AP, the BSSID."
@@ -102,11 +111,13 @@
     "options": [
       {
         "text": "IBSS",
-        "correct": false
+        "correct": false,
+        "why": "An IBSS (ad hoc network) has no AP at all; devices talk to each other directly."
       },
       {
         "text": "BSS",
-        "correct": false
+        "correct": false,
+        "why": "A BSS is just one AP and its clients. Several APs sharing an SSID so clients can roam form an ESS."
       },
       {
         "text": "ESS",
@@ -114,7 +125,8 @@
       },
       {
         "text": "MBSS",
-        "correct": false
+        "correct": false,
+        "why": "MBSS (multiple BSSIDs) means one AP radio offering several SSIDs. It doesn't describe several APs sharing one SSID."
       }
     ],
     "explanation": "An extended service set (ESS) is several BSSs with the same SSID joined by a distribution system."
@@ -136,15 +148,18 @@
       },
       {
         "text": "Wireless is full duplex",
-        "correct": false
+        "correct": false,
+        "why": "Wi-Fi is half duplex: a radio can't send and receive on the same channel at once. That's exactly why it can't detect collisions while it's sending."
       },
       {
         "text": "Collisions cannot happen on Wi-Fi",
-        "correct": false
+        "correct": false,
+        "why": "Collisions can happen on Wi-Fi when two stations send at once. CSMA/CA tries to avoid them and uses ACKs to detect lost frames."
       },
       {
         "text": "CSMA/CD is too slow",
-        "correct": false
+        "correct": false,
+        "why": "Speed isn't the reason. CSMA/CD needs a device to hear a collision while it's still sending, which a radio can't do."
       }
     ],
     "explanation": "A radio can't listen while it transmits, so Wi-Fi avoids collisions and confirms delivery with ACKs."
@@ -162,11 +177,13 @@
     "options": [
       {
         "text": "5 GHz travels farther through walls",
-        "correct": false
+        "correct": false,
+        "why": "It's the other way round. Lower frequencies like 2.4 GHz pass through walls better and reach farther."
       },
       {
         "text": "2.4 GHz has more non-overlapping channels",
-        "correct": false
+        "correct": false,
+        "why": "2.4 GHz has only three non-overlapping channels (1, 6, 11). 5 GHz has many more."
       },
       {
         "text": "5 GHz has more non-overlapping channels but shorter range",
@@ -174,7 +191,8 @@
       },
       {
         "text": "They use the same channels",
-        "correct": false
+        "correct": false,
+        "why": "They're different frequency bands with completely different channel numbers."
       }
     ],
     "explanation": "5 GHz offers many more non-overlapping channels, but higher frequencies are absorbed more, so the range is shorter."
@@ -192,7 +210,8 @@
     "options": [
       {
         "text": "The WLC",
-        "correct": false
+        "correct": false,
+        "why": "The WLC handles management jobs like authentication, roaming and RF planning. Time-critical jobs like beacons and ACKs need to happen right at the AP."
       },
       {
         "text": "The lightweight AP",
@@ -200,11 +219,13 @@
       },
       {
         "text": "The RADIUS server",
-        "correct": false
+        "correct": false,
+        "why": "A RADIUS server checks users' credentials. It doesn't send beacons or ACKs on the radio."
       },
       {
         "text": "The core switch",
-        "correct": false
+        "correct": false,
+        "why": "The core switch moves traffic in the wired network. It knows nothing about Wi-Fi frames."
       }
     ],
     "explanation": "Lightweight APs handle real-time radio functions; the WLC handles management functions such as authentication and RF management."
@@ -222,7 +243,8 @@
     "options": [
       {
         "text": "LWAPP over TCP",
-        "correct": false
+        "correct": false,
+        "why": "LWAPP was the older Cisco protocol, and it didn't run over TCP. Modern APs use CAPWAP, a standard, over UDP."
       },
       {
         "text": "CAPWAP over UDP",
@@ -230,11 +252,13 @@
       },
       {
         "text": "GRE over IP",
-        "correct": false
+        "correct": false,
+        "why": "GRE is a general tunnelling protocol. AP-to-WLC tunnels use CAPWAP."
       },
       {
         "text": "802.1Q trunks",
-        "correct": false
+        "correct": false,
+        "why": "802.1Q trunks carry VLANs between switches. The AP-to-WLC traffic is tunnelled in CAPWAP and can cross routers."
       }
     ],
     "explanation": "CAPWAP uses UDP 5246 for control (encrypted) and UDP 5247 for data."
@@ -252,7 +276,8 @@
     "options": [
       {
         "text": "As a trunk carrying all WLAN VLANs",
-        "correct": false
+        "correct": false,
+        "why": "In local mode the AP tunnels client traffic to the WLC in CAPWAP, so it doesn't need the WLAN VLANs on its port. A trunk is used for FlexConnect APs that switch traffic locally."
       },
       {
         "text": "As an access port",
@@ -260,11 +285,13 @@
       },
       {
         "text": "As an EtherChannel",
-        "correct": false
+        "correct": false,
+        "why": "An AP has one uplink and doesn't need to bundle links."
       },
       {
         "text": "As a routed port",
-        "correct": false
+        "correct": false,
+        "why": "The AP needs a normal Layer 2 access port in its management VLAN, not a routed port."
       }
     ],
     "explanation": "In local mode the client traffic is tunnelled to the WLC in CAPWAP, so the AP needs only an access port in its management VLAN."
@@ -282,7 +309,8 @@
     "options": [
       {
         "text": "With an access port in VLAN 1",
-        "correct": false
+        "correct": false,
+        "why": "The WLC has to reach several VLANs, one per WLAN plus management. An access port carries only one VLAN."
       },
       {
         "text": "With a trunk (often a LAG) carrying the WLAN VLANs",
@@ -290,11 +318,13 @@
       },
       {
         "text": "With a crossover cable to each AP",
-        "correct": false
+        "correct": false,
+        "why": "APs reach the WLC through the network over CAPWAP, which can cross routers. They aren't cabled straight to it."
       },
       {
         "text": "With a serial link",
-        "correct": false
+        "correct": false,
+        "why": "Serial links are old WAN links. A WLC connects to the switch with Ethernet trunk links."
       }
     ],
     "explanation": "The WLC bridges WLANs to VLANs, so it needs trunk links, usually bundled as a LAG."
@@ -312,11 +342,13 @@
     "options": [
       {
         "text": "Monitor",
-        "correct": false
+        "correct": false,
+        "why": "Monitor mode APs don't serve clients at all. They only scan for rogues and intrusions."
       },
       {
         "text": "Sniffer",
-        "correct": false
+        "correct": false,
+        "why": "Sniffer mode APs capture wireless frames and send them to a packet analyser. They don't serve clients."
       },
       {
         "text": "FlexConnect",
@@ -324,7 +356,8 @@
       },
       {
         "text": "Bridge",
-        "correct": false
+        "correct": false,
+        "why": "Bridge mode connects networks over a wireless point-to-point or mesh link. It isn't about branch APs carrying on without the WLC."
       }
     ],
     "explanation": "FlexConnect APs can switch traffic locally and keep working when the CAPWAP tunnel to the WLC is down."
@@ -342,7 +375,8 @@
     "options": [
       {
         "text": "Local",
-        "correct": false
+        "correct": false,
+        "why": "Local mode is the normal mode: the AP serves clients and tunnels their traffic to the WLC."
       },
       {
         "text": "Monitor",
@@ -350,11 +384,13 @@
       },
       {
         "text": "FlexConnect",
-        "correct": false
+        "correct": false,
+        "why": "FlexConnect APs serve clients and can switch traffic locally at a branch."
       },
       {
         "text": "SE-Connect",
-        "correct": false
+        "correct": false,
+        "why": "SE-Connect mode looks at the whole RF spectrum for interference (using a spectrum analyser). It isn't the rogue and IDS mode."
       }
     ],
     "explanation": "Monitor mode APs do not serve clients; they scan channels for rogues and IDS events."
@@ -372,11 +408,13 @@
     "options": [
       {
         "text": "RC4",
-        "correct": false
+        "correct": false,
+        "why": "RC4 is the cipher used by WEP and TKIP, which are both outdated. WPA2 uses AES."
       },
       {
         "text": "TKIP only",
-        "correct": false
+        "correct": false,
+        "why": "TKIP was the stopgap in the original WPA. WPA2 requires AES-CCMP; TKIP is deprecated."
       },
       {
         "text": "AES-CCMP",
@@ -384,7 +422,8 @@
       },
       {
         "text": "DES",
-        "correct": false
+        "correct": false,
+        "why": "DES is an old wired-encryption cipher and was never used by Wi-Fi security."
       }
     ],
     "explanation": "WPA2 uses AES with CCMP; WPA3 uses AES-GCMP."
@@ -402,7 +441,8 @@
     "options": [
       {
         "text": "802.1X",
-        "correct": false
+        "correct": false,
+        "why": "802.1X is used by Enterprise mode with a RADIUS server. WPA3-Personal still uses a passphrase, protected by SAE."
       },
       {
         "text": "SAE",
@@ -410,11 +450,13 @@
       },
       {
         "text": "TKIP",
-        "correct": false
+        "correct": false,
+        "why": "TKIP is an old encryption method from WPA. It has nothing to do with how WPA3 handles the passphrase."
       },
       {
         "text": "WEP",
-        "correct": false
+        "correct": false,
+        "why": "WEP is the original, broken Wi-Fi encryption. WPA3 is far beyond it."
       }
     ],
     "explanation": "Simultaneous Authentication of Equals (SAE) resists offline dictionary attacks against the passphrase."
@@ -432,7 +474,8 @@
     "options": [
       {
         "text": "The AP using a shared passphrase",
-        "correct": false
+        "correct": false,
+        "why": "A shared passphrase is Personal (PSK) mode, where everyone uses the same key. Enterprise checks each user separately."
       },
       {
         "text": "A RADIUS server using 802.1X/EAP",
@@ -440,11 +483,13 @@
       },
       {
         "text": "The DHCP server",
-        "correct": false
+        "correct": false,
+        "why": "DHCP hands out IP addresses after the client connects. It doesn't check credentials."
       },
       {
         "text": "The client itself",
-        "correct": false
+        "correct": false,
+        "why": "The client presents its credentials, but a server has to check them. A client can't approve itself."
       }
     ],
     "explanation": "Enterprise mode uses 802.1X with EAP, with an authentication server such as RADIUS checking each user."
@@ -466,15 +511,18 @@
       },
       {
         "text": "Under QoS, set Platinum",
-        "correct": false
+        "correct": false,
+        "why": "QoS profiles (Platinum, Gold and so on) set traffic priority, not authentication."
       },
       {
         "text": "Under Advanced, enable FlexConnect",
-        "correct": false
+        "correct": false,
+        "why": "FlexConnect is an AP mode for branches. It has nothing to do with how users authenticate."
       },
       {
         "text": "Under Controller > Interfaces, add a VLAN",
-        "correct": false
+        "correct": false,
+        "why": "Interfaces map WLANs to VLANs. They don't decide how clients authenticate."
       }
     ],
     "explanation": "The Layer 2 security tab sets the WPA version, cipher and authentication key management (PSK or 802.1X)."
@@ -492,7 +540,8 @@
     "options": [
       {
         "text": "The SSID",
-        "correct": false
+        "correct": false,
+        "why": "The SSID is just the name clients see. Two SSIDs could even go to the same VLAN; the interface decides which."
       },
       {
         "text": "The interface (dynamic interface) chosen for the WLAN",
@@ -500,11 +549,13 @@
       },
       {
         "text": "The AP group name",
-        "correct": false
+        "correct": false,
+        "why": "AP groups decide which APs broadcast which WLANs. The VLAN comes from the WLAN's interface."
       },
       {
         "text": "The RF profile",
-        "correct": false
+        "correct": false,
+        "why": "RF profiles tune radio settings like power and data rates. They don't decide the VLAN."
       }
     ],
     "explanation": "Each WLAN is mapped to a WLC interface, which belongs to a VLAN on the trunk."
@@ -526,15 +577,18 @@
       },
       {
         "text": "Enable secret and banner",
-        "correct": false
+        "correct": false,
+        "why": "An enable secret and a banner are good practice, but RSA keys are named from the hostname and domain name, not from these."
       },
       {
         "text": "Username and VLAN",
-        "correct": false
+        "correct": false,
+        "why": "A username is needed to log in with SSH later, but generating the keys needs a hostname and domain name. VLANs aren't involved."
       },
       {
         "text": "IP address and default route",
-        "correct": false
+        "correct": false,
+        "why": "An IP address is needed to reach the device, but the key generation itself needs the hostname and domain name."
       }
     ],
     "explanation": "The key name is built from the hostname and domain name, so both must be set first."
@@ -552,7 +606,8 @@
     "options": [
       {
         "text": "transport input all",
-        "correct": false
+        "correct": false,
+        "why": "transport input all allows every protocol on the VTY lines, including Telnet."
       },
       {
         "text": "transport input ssh",
@@ -560,11 +615,13 @@
       },
       {
         "text": "login local ssh",
-        "correct": false
+        "correct": false,
+        "why": "login local ssh isn't valid syntax. login local sets where the usernames come from; transport input chooses which protocols are allowed."
       },
       {
         "text": "ip ssh only",
-        "correct": false
+        "correct": false,
+        "why": "ip ssh only isn't an IOS command. The protocol filter is set on the lines with transport input ssh."
       }
     ],
     "explanation": "transport input ssh refuses Telnet and other protocols on the VTY lines."
@@ -582,7 +639,8 @@
     "options": [
       {
         "text": "Uses the line password",
-        "correct": false
+        "correct": false,
+        "why": "Using the line password is what plain login does. login local uses the username database instead."
       },
       {
         "text": "Checks usernames and passwords configured on the device",
@@ -590,11 +648,13 @@
       },
       {
         "text": "Disables authentication",
-        "correct": false
+        "correct": false,
+        "why": "login local turns authentication on. To disable it you'd use no login, which is a bad idea."
       },
       {
         "text": "Uses a RADIUS server",
-        "correct": false
+        "correct": false,
+        "why": "Using RADIUS takes AAA commands (aaa new-model and a RADIUS server group). login local uses accounts on the device itself."
       }
     ],
     "explanation": "login local authenticates against the local username database."
@@ -612,7 +672,8 @@
     "options": [
       {
         "text": "It is shorter",
-        "correct": false
+        "correct": false,
+        "why": "Length isn't the point. The two commands differ in how the password is stored."
       },
       {
         "text": "It is stored as a strong hash instead of plain text or weak encryption",
@@ -620,11 +681,13 @@
       },
       {
         "text": "It works only on SSH",
-        "correct": false
+        "correct": false,
+        "why": "enable secret protects privileged mode no matter how you connect: console, Telnet or SSH."
       },
       {
         "text": "It does not need a privilege level",
-        "correct": false
+        "correct": false,
+        "why": "Both commands work the same way with privilege levels. The difference is that enable secret is stored as a hash."
       }
     ],
     "explanation": "enable secret is hashed; enable password is clear text unless service password-encryption applies weak type 7 encoding."
@@ -646,28 +709,31 @@
       },
       {
         "text": "RSA keys are missing",
-        "correct": false
+        "correct": false,
+        "why": "If the RSA keys were missing, SSH wouldn't connect at all. Here the connection works and only the login fails."
       },
       {
         "text": "The switch needs ip routing",
-        "correct": false
+        "correct": false,
+        "why": "ip routing is about routing between networks. The admin can already reach the switch, so routing isn't the issue."
       },
       {
         "text": "transport input must be telnet",
-        "correct": false
+        "correct": false,
+        "why": "Allowing only Telnet would turn SSH off. The fix is to give SSH a username database with login local."
       }
     ],
     "explanation": "SSH requires a username; with plain login there is no user database, so it must be login local with a configured user."
   },
-  {"id": "m06-q23", "lesson": "6.1", "topic": "Wireless", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.11.b"], "question": "What is an SSID?", "options": [{"text": "The MAC address of an access point", "correct": false}, {"text": "The name that identifies a wireless network (WLAN)", "correct": true}, {"text": "The channel number", "correct": false}, {"text": "The encryption key", "correct": false}], "explanation": "The Service Set Identifier is the WLAN's name that clients see and join. One AP can offer several SSIDs."},
-  {"id": "m06-q24", "lesson": "6.1", "topic": "Wireless", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.11.b"], "question": "An AP broadcasts two SSIDs, CORP and GUEST, each mapped to a different VLAN. What does each SSID usually have?", "options": [{"text": "Its own AP", "correct": false}, {"text": "Its own BSSID (a MAC address used for that WLAN on the radio)", "correct": true}, {"text": "Its own physical channel", "correct": false}, {"text": "Its own Ethernet cable", "correct": false}], "explanation": "Each WLAN on an AP radio is advertised with its own BSSID, a MAC address derived from the radio's MAC, while sharing the same channel."},
-  {"id": "m06-q25", "lesson": "6.1", "topic": "Wireless security", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.11.d"], "question": "Which encryption protocol does WPA2 use?", "options": [{"text": "WEP (RC4)", "correct": false}, {"text": "TKIP", "correct": false}, {"text": "AES-CCMP", "correct": true}, {"text": "DES", "correct": false}], "explanation": "WPA2 uses AES in CCMP mode. WEP and TKIP are older and weaker; WPA3 uses AES with GCMP as an option."},
-  {"id": "m06-q26", "lesson": "6.1", "topic": "Wireless security", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.11.d"], "question": "Why is wireless traffic encrypted even on an internal network?", "options": [{"text": "Because radio signals can be captured by anyone in range", "correct": true}, {"text": "Because encryption increases range", "correct": false}, {"text": "Because it is required for roaming", "correct": false}, {"text": "Because clients can't get an IP address without it", "correct": false}], "explanation": "Radio waves travel beyond walls, so anyone nearby can capture frames. Encryption keeps the data unreadable without the key."},
-  {"id": "m06-q27", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Intermediate", "domain": "2.0", "objectives": ["2.9"], "question": "On a WLC's WLAN configuration, which tab sets the interface (VLAN) that wireless clients are placed in?", "options": [{"text": "General", "correct": true}, {"text": "Security", "correct": false}, {"text": "QoS", "correct": false}, {"text": "Advanced", "correct": false}], "explanation": "The General tab holds the profile name, SSID, status and the interface/interface group, which decides the VLAN clients join."},
-  {"id": "m06-q28", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Intermediate", "domain": "2.0", "objectives": ["2.9"], "question": "In a WLC's WLAN QoS settings, which profile should a voice WLAN use?", "options": [{"text": "Bronze", "correct": false}, {"text": "Silver", "correct": false}, {"text": "Gold", "correct": false}, {"text": "Platinum", "correct": true}], "explanation": "Platinum is for voice, Gold for video, Silver is best effort (the default) and Bronze is background traffic."},
-  {"id": "m06-q29", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Advanced", "domain": "2.0", "objectives": ["2.9"], "question": "A WLAN is created on a WLC but no clients can see the SSID. Which setting is the most likely cause?", "options": [{"text": "The WLAN Status is not set to Enabled", "correct": true}, {"text": "The QoS profile is Silver", "correct": false}, {"text": "The WLAN uses WPA2", "correct": false}, {"text": "The interface is VLAN 10", "correct": false}], "explanation": "A new WLAN stays disabled until its Status checkbox on the General tab is ticked, and a disabled WLAN isn't broadcast."},
-  {"id": "m06-q30", "lesson": "6.4", "topic": "SSH", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.8"], "question": "Which step must be done before a router can generate its RSA keys for SSH?", "options": [{"text": "Set a hostname other than Router and an IP domain name", "correct": true}, {"text": "Enable OSPF", "correct": false}, {"text": "Configure a banner", "correct": false}, {"text": "Enable service password-encryption", "correct": false}], "explanation": "The key name is built from the hostname and domain name, so both must be set (hostname not the default) before crypto key generate rsa."},
-  {"id": "m06-q31", "lesson": "6.4", "topic": "SSH", "difficulty": "Advanced", "domain": "4.0", "objectives": ["4.8"], "question": "Why is a modulus of at least 768 bits needed for SSH version 2?", "options": [{"text": "Smaller keys are refused by SSH version 2", "correct": true}, {"text": "It speeds up logins", "correct": false}, {"text": "It is required for Telnet", "correct": false}, {"text": "Shorter keys work only on switches", "correct": false}], "explanation": "IOS only allows SSH version 2 with RSA keys of 768 bits or more; 2048 bits is the usual recommendation."},
-  {"id": "m06-q32", "lesson": "6.3", "topic": "Wireless security", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.9"], "question": "Which Wi-Fi feature, introduced alongside WPA3, encrypts each client's traffic on open (no password) guest networks?", "options": [{"text": "SAE", "correct": false}, {"text": "OWE (Enhanced Open)", "correct": true}, {"text": "TKIP", "correct": false}, {"text": "PMF only", "correct": false}], "explanation": "Opportunistic Wireless Encryption (Wi-Fi Enhanced Open) encrypts traffic on open networks without needing a password."},
-  {"id": "m06-q33", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.10"], "question": "When configuring a WPA2 PSK WLAN on a WLC, what must clients enter to connect?", "options": [{"text": "A username and password from RADIUS", "correct": false}, {"text": "The pre-shared key (passphrase) configured on the WLAN", "correct": true}, {"text": "A certificate", "correct": false}, {"text": "Nothing", "correct": false}], "explanation": "With PSK authentication every client uses the same passphrase configured in the WLAN's Security > AKM settings."}
+  {"id": "m06-q23", "lesson": "6.1", "topic": "Wireless", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.11.b"], "question": "What is an SSID?", "options": [{"text": "The MAC address of an access point", "correct": false, "why": "The AP's radio MAC address is the BSSID, not the SSID."}, {"text": "The name that identifies a wireless network (WLAN)", "correct": true}, {"text": "The channel number", "correct": false, "why": "The channel is the frequency the AP uses. The SSID is the network's name."}, {"text": "The encryption key", "correct": false, "why": "The encryption key (passphrase) secures the WLAN. The SSID is just its name."}], "explanation": "The Service Set Identifier is the WLAN's name that clients see and join. One AP can offer several SSIDs."},
+  {"id": "m06-q24", "lesson": "6.1", "topic": "Wireless", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.11.b"], "question": "An AP broadcasts two SSIDs, CORP and GUEST, each mapped to a different VLAN. What does each SSID usually have?", "options": [{"text": "Its own AP", "correct": false, "why": "One AP can broadcast several SSIDs, so each one doesn't need its own AP."}, {"text": "Its own BSSID (a MAC address used for that WLAN on the radio)", "correct": true}, {"text": "Its own physical channel", "correct": false, "why": "Both WLANs on one radio share the same channel. Each one is told apart by its own BSSID."}, {"text": "Its own Ethernet cable", "correct": false, "why": "The AP uses one uplink cable (a trunk when it switches locally). The SSIDs are separated by VLAN tags and BSSIDs, not by cables."}], "explanation": "Each WLAN on an AP radio is advertised with its own BSSID, a MAC address derived from the radio's MAC, while sharing the same channel."},
+  {"id": "m06-q25", "lesson": "6.1", "topic": "Wireless security", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.11.d"], "question": "Which encryption protocol does WPA2 use?", "options": [{"text": "WEP (RC4)", "correct": false, "why": "WEP uses RC4 and was broken years ago. WPA2 replaced it with AES."}, {"text": "TKIP", "correct": false, "why": "TKIP was the stopgap in the original WPA. WPA2 uses AES-CCMP."}, {"text": "AES-CCMP", "correct": true}, {"text": "DES", "correct": false, "why": "DES has never been used for Wi-Fi security."}], "explanation": "WPA2 uses AES in CCMP mode. WEP and TKIP are older and weaker; WPA3 uses AES with GCMP as an option."},
+  {"id": "m06-q26", "lesson": "6.1", "topic": "Wireless security", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.11.d"], "question": "Why is wireless traffic encrypted even on an internal network?", "options": [{"text": "Because radio signals can be captured by anyone in range", "correct": true}, {"text": "Because encryption increases range", "correct": false, "why": "Encryption doesn't change radio range at all. It only protects what's in the frames."}, {"text": "Because it is required for roaming", "correct": false, "why": "Roaming works with or without encryption. Encryption is there to protect data from anyone listening."}, {"text": "Because clients can't get an IP address without it", "correct": false, "why": "DHCP works on open networks too. Encryption protects data; it isn't needed to get an address."}], "explanation": "Radio waves travel beyond walls, so anyone nearby can capture frames. Encryption keeps the data unreadable without the key."},
+  {"id": "m06-q27", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Intermediate", "domain": "2.0", "objectives": ["2.9"], "question": "On a WLC's WLAN configuration, which tab sets the interface (VLAN) that wireless clients are placed in?", "options": [{"text": "General", "correct": true}, {"text": "Security", "correct": false, "why": "The Security tab sets authentication and encryption (WPA2 or WPA3, PSK or 802.1X), not the VLAN."}, {"text": "QoS", "correct": false, "why": "The QoS tab sets the traffic priority profile (Platinum, Gold, Silver, Bronze)."}, {"text": "Advanced", "correct": false, "why": "The Advanced tab holds options such as session timeout, FlexConnect and DHCP settings. The interface (VLAN) is chosen on the General tab."}], "explanation": "The General tab holds the profile name, SSID, status and the interface/interface group, which decides the VLAN clients join."},
+  {"id": "m06-q28", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Intermediate", "domain": "2.0", "objectives": ["2.9"], "question": "In a WLC's WLAN QoS settings, which profile should a voice WLAN use?", "options": [{"text": "Bronze", "correct": false, "why": "Bronze is the background class, the lowest priority. Voice needs the highest."}, {"text": "Silver", "correct": false, "why": "Silver is best effort, the default. Voice needs higher priority than that."}, {"text": "Gold", "correct": false, "why": "Gold is for video. Voice gets Platinum, the highest priority."}, {"text": "Platinum", "correct": true}], "explanation": "Platinum is for voice, Gold for video, Silver is best effort (the default) and Bronze is background traffic."},
+  {"id": "m06-q29", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Advanced", "domain": "2.0", "objectives": ["2.9"], "question": "A WLAN is created on a WLC but no clients can see the SSID. Which setting is the most likely cause?", "options": [{"text": "The WLAN Status is not set to Enabled", "correct": true}, {"text": "The QoS profile is Silver", "correct": false, "why": "A Silver QoS profile only sets priority. It doesn't hide the SSID."}, {"text": "The WLAN uses WPA2", "correct": false, "why": "WPA2 is a normal security setting. Clients can still see a WPA2 SSID."}, {"text": "The interface is VLAN 10", "correct": false, "why": "Mapping to VLAN 10 decides where clients' traffic goes once they're connected. It doesn't stop the SSID being broadcast."}], "explanation": "A new WLAN stays disabled until its Status checkbox on the General tab is ticked, and a disabled WLAN isn't broadcast."},
+  {"id": "m06-q30", "lesson": "6.4", "topic": "SSH", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.8"], "question": "Which step must be done before a router can generate its RSA keys for SSH?", "options": [{"text": "Set a hostname other than Router and an IP domain name", "correct": true}, {"text": "Enable OSPF", "correct": false, "why": "OSPF is a routing protocol and has nothing to do with SSH keys."}, {"text": "Configure a banner", "correct": false, "why": "A banner is a login message. It isn't needed to generate RSA keys."}, {"text": "Enable service password-encryption", "correct": false, "why": "service password-encryption hides passwords in the configuration. It isn't needed for RSA keys."}], "explanation": "The key name is built from the hostname and domain name, so both must be set (hostname not the default) before crypto key generate rsa."},
+  {"id": "m06-q31", "lesson": "6.4", "topic": "SSH", "difficulty": "Advanced", "domain": "4.0", "objectives": ["4.8"], "question": "Why is a modulus of at least 768 bits needed for SSH version 2?", "options": [{"text": "Smaller keys are refused by SSH version 2", "correct": true}, {"text": "It speeds up logins", "correct": false, "why": "Bigger keys don't speed up logins; if anything they make the key exchange a little slower. The minimum is about SSH version 2 refusing weak keys."}, {"text": "It is required for Telnet", "correct": false, "why": "Telnet doesn't use RSA keys at all. It sends everything in plain text."}, {"text": "Shorter keys work only on switches", "correct": false, "why": "The 768-bit minimum applies to every IOS device running SSH version 2, routers and switches alike."}], "explanation": "IOS only allows SSH version 2 with RSA keys of 768 bits or more; 2048 bits is the usual recommendation."},
+  {"id": "m06-q32", "lesson": "6.3", "topic": "Wireless security", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.9"], "question": "Which Wi-Fi feature, introduced alongside WPA3, encrypts each client's traffic on open (no password) guest networks?", "options": [{"text": "SAE", "correct": false, "why": "SAE protects the passphrase on WPA3-Personal networks. Open guest networks have no passphrase; they use OWE."}, {"text": "OWE (Enhanced Open)", "correct": true}, {"text": "TKIP", "correct": false, "why": "TKIP is the old, deprecated cipher from WPA. It doesn't encrypt open networks."}, {"text": "PMF only", "correct": false, "why": "Protected Management Frames (PMF) protect management frames such as deauthentications. On its own it doesn't encrypt clients' data on open networks."}], "explanation": "Opportunistic Wireless Encryption (Wi-Fi Enhanced Open) encrypts traffic on open networks without needing a password."},
+  {"id": "m06-q33", "lesson": "6.3", "topic": "WLAN configuration", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.10"], "question": "When configuring a WPA2 PSK WLAN on a WLC, what must clients enter to connect?", "options": [{"text": "A username and password from RADIUS", "correct": false, "why": "Usernames and passwords checked by RADIUS are Enterprise (802.1X) mode. PSK uses one shared passphrase."}, {"text": "The pre-shared key (passphrase) configured on the WLAN", "correct": true}, {"text": "A certificate", "correct": false, "why": "Certificates are used with some 802.1X EAP methods (like EAP-TLS) in Enterprise mode, not with a pre-shared key."}, {"text": "Nothing", "correct": false, "why": "Connecting without entering anything is only possible on an open network. A PSK WLAN asks for the passphrase."}], "explanation": "With PSK authentication every client uses the same passphrase configured in the WLAN's Security > AKM settings."}
 ]

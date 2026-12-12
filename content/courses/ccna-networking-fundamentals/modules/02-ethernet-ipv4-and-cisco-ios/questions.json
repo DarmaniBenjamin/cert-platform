@@ -16,15 +16,18 @@
       },
       {
         "text": "It learns the destination MAC address of each frame",
-        "correct": false
+        "correct": false,
+        "why": "The destination MAC tells the switch where a frame is going, not where that address lives. Only the source MAC proves a device is reachable through the port the frame came in on."
       },
       {
         "text": "It sends ARP requests to every port",
-        "correct": false
+        "correct": false,
+        "why": "ARP is a Layer 3 helper that hosts use to find the MAC for an IP address. A Layer 2 switch doesn't send ARP requests to fill its MAC table; it just watches incoming frames."
       },
       {
         "text": "An administrator must enter every address",
-        "correct": false
+        "correct": false,
+        "why": "Static MAC entries can be typed in, but that isn't how the table is normally built. Switches learn addresses automatically from traffic."
       }
     ],
     "explanation": "Switches learn by reading the source MAC address of incoming frames and recording the port they arrived on."
@@ -42,11 +45,13 @@
     "options": [
       {
         "text": "Returns the frame to the sender",
-        "correct": false
+        "correct": false,
+        "why": "Switches never send a frame back to its sender. The sender's port is the one port the switch leaves out when it floods."
       },
       {
         "text": "Drops the frame",
-        "correct": false
+        "correct": false,
+        "why": "Dropping it would break the first conversation with any new device. Instead the switch floods it so it still arrives, then learns the destination's port from the reply."
       },
       {
         "text": "Floods the frame out of all ports in the VLAN except the incoming port",
@@ -54,7 +59,8 @@
       },
       {
         "text": "Forwards the frame to the default gateway",
-        "correct": false
+        "correct": false,
+        "why": "The default gateway is used by hosts for traffic to other IP networks. A Layer 2 switch has no idea about gateways and forwards purely on MAC addresses."
       }
     ],
     "explanation": "An unknown unicast is flooded out of every port in the VLAN except the one it arrived on, so it reaches the destination wherever it is."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "The switch updates the entry to a different port",
-        "correct": false
+        "correct": false,
+        "why": "The table is updated from the source MAC, not the destination. Nothing about this frame shows the destination has moved."
       },
       {
         "text": "The switch filters (drops) the frame",
@@ -80,11 +87,13 @@
       },
       {
         "text": "The switch forwards it back out of Fa0/5",
-        "correct": false
+        "correct": false,
+        "why": "Sending it back out of Fa0/5 would just give the segment a copy it already has. The destination saw the frame when it was first sent on that segment."
       },
       {
         "text": "The switch floods the frame",
-        "correct": false
+        "correct": false,
+        "why": "Flooding is for unknown destinations. This destination is known, and it's on the same port the frame came in on."
       }
     ],
     "explanation": "If the destination is on the same port the frame arrived on, the destination has already received it, so the switch filters it."
@@ -102,15 +111,18 @@
     "options": [
       {
         "text": "30 seconds",
-        "correct": false
+        "correct": false,
+        "why": "30 seconds isn't the default aging time. Cisco switches keep a dynamic entry for 300 seconds (5 minutes) after the last frame from that device."
       },
       {
         "text": "Until the switch reloads",
-        "correct": false
+        "correct": false,
+        "why": "Dynamic entries age out after 300 seconds of silence; they don't wait for a reload. Only static entries stay until they're removed."
       },
       {
         "text": "4 hours",
-        "correct": false
+        "correct": false,
+        "why": "4 hours (14,400 seconds) is the default ARP cache timeout on Cisco routers. The MAC address table ages entries after 300 seconds."
       },
       {
         "text": "300 seconds",
@@ -132,7 +144,8 @@
     "options": [
       {
         "text": "Preamble",
-        "correct": false
+        "correct": false,
+        "why": "The preamble is a pattern of alternating bits that lets the receiver lock on to the signal's timing. It doesn't check the frame's contents."
       },
       {
         "text": "FCS",
@@ -140,11 +153,13 @@
       },
       {
         "text": "Source MAC address",
-        "correct": false
+        "correct": false,
+        "why": "The source MAC says which device sent the frame. It can't tell the receiver whether the frame was damaged on the way."
       },
       {
         "text": "Type",
-        "correct": false
+        "correct": false,
+        "why": "The Type field says what's inside the frame, for example 0x0800 for IPv4. It doesn't check for errors."
       }
     ],
     "explanation": "The Frame Check Sequence carries a CRC value; the receiver recalculates it and discards the frame if they don't match."
@@ -166,15 +181,18 @@
       },
       {
         "text": "It guarantees in-order delivery",
-        "correct": false
+        "correct": false,
+        "why": "UDP has no sequence numbers, so it can't put data back in order. In-order delivery is a TCP feature."
       },
       {
         "text": "It uses a three-way handshake",
-        "correct": false
+        "correct": false,
+        "why": "The three-way handshake (SYN, SYN-ACK, ACK) is how TCP sets up a connection. UDP is connectionless and just sends."
       },
       {
         "text": "It uses windowing for flow control",
-        "correct": false
+        "correct": false,
+        "why": "Windowing is TCP's flow control: the receiver says how much data it can take before acknowledging. UDP has no acknowledgments and no windowing."
       }
     ],
     "explanation": "UDP sends datagrams without setting up a connection and has no acknowledgments, retransmission or ordering."
@@ -192,11 +210,13 @@
     "options": [
       {
         "text": "The FIN flag",
-        "correct": false
+        "correct": false,
+        "why": "The FIN flag closes a TCP connection gracefully. It has nothing to do with putting segments in order."
       },
       {
         "text": "Port numbers",
-        "correct": false
+        "correct": false,
+        "why": "Port numbers identify which application the data belongs to (for example 443 for HTTPS). They don't say what order the segments go in."
       },
       {
         "text": "Sequence numbers",
@@ -204,7 +224,8 @@
       },
       {
         "text": "The checksum",
-        "correct": false
+        "correct": false,
+        "why": "The checksum detects damaged segments. It doesn't record where each segment belongs in the stream."
       }
     ],
     "explanation": "Sequence numbers label the data so the receiver can reorder segments and detect missing ones."
@@ -222,15 +243,18 @@
     "options": [
       {
         "text": "UDP, because it guarantees delivery",
-        "correct": false
+        "correct": false,
+        "why": "UDP doesn't guarantee delivery: it has no acknowledgments and doesn't resend anything. It suits live video for a different reason, which is that it adds no retransmission delay."
       },
       {
         "text": "TCP, because it has a smaller header",
-        "correct": false
+        "correct": false,
+        "why": "TCP's header is bigger, at least 20 bytes against UDP's 8, so this gets the facts backwards."
       },
       {
         "text": "TCP, because every frame must be retransmitted",
-        "correct": false
+        "correct": false,
+        "why": "In a live stream, a frame that arrives late is useless; it has already been skipped. Retransmitting it just adds delay, which is why live video avoids TCP."
       },
       {
         "text": "UDP, because retransmitting late video frames would only add delay",
@@ -256,15 +280,18 @@
       },
       {
         "text": "NTP, TCP 161",
-        "correct": false
+        "correct": false,
+        "why": "NTP uses UDP 123. UDP 161 is SNMP. Neither runs on TCP 161."
       },
       {
         "text": "SSH, TCP 23",
-        "correct": false
+        "correct": false,
+        "why": "TCP 23 is Telnet. SSH uses TCP 22."
       },
       {
         "text": "DNS, UDP 69",
-        "correct": false
+        "correct": false,
+        "why": "DNS uses port 53 (UDP, and TCP for big replies). UDP 69 is TFTP."
       }
     ],
     "explanation": "HTTPS uses TCP 443. SSH is 22, Telnet 23, DNS 53, TFTP 69, NTP UDP 123 and SNMP UDP 161."
@@ -282,7 +309,8 @@
     "options": [
       {
         "text": "192.168.4.0",
-        "correct": false
+        "correct": false,
+        "why": "192.168.4.0 is the network address, with all host bits set to 0. It names the subnet and can't be used as a broadcast."
       },
       {
         "text": "192.168.4.255",
@@ -290,11 +318,13 @@
       },
       {
         "text": "255.255.255.255",
-        "correct": false
+        "correct": false,
+        "why": "255.255.255.255 is the limited broadcast, meant for \"this local network\" when a host doesn't know its subnet. The subnet's own broadcast (directed broadcast) is 192.168.4.255."
       },
       {
         "text": "192.168.4.254",
-        "correct": false
+        "correct": false,
+        "why": "192.168.4.254 is the last usable host address. The broadcast is the very last address, with every host bit set to 1."
       }
     ],
     "explanation": "With a /24, the last octet is the host portion; setting all host bits to 1 gives 192.168.4.255."
@@ -312,15 +342,18 @@
     "options": [
       {
         "text": "The PC is using IPv4 multicast",
-        "correct": false
+        "correct": false,
+        "why": "IPv4 multicast addresses are in 224.0.0.0 to 239.255.255.255. 169.254.x.x is link-local."
       },
       {
         "text": "The PC has a private address from DHCP",
-        "correct": false
+        "correct": false,
+        "why": "DHCP servers hand out real addresses from their pool, often private ranges like 10.x or 192.168.x. A 169.254.x.x address is what a PC gives itself when no DHCP server answers."
       },
       {
         "text": "The PC is testing its loopback interface",
-        "correct": false
+        "correct": false,
+        "why": "The loopback address is 127.0.0.1 (the whole 127.0.0.0/8 range). 169.254.x.x is the self-assigned link-local (APIPA) range."
       },
       {
         "text": "The PC failed to get an address from a DHCP server",
@@ -342,11 +375,13 @@
     "options": [
       {
         "text": "172.16.77.0",
-        "correct": false
+        "correct": false,
+        "why": "172.16.77.0 assumes a /24. With /21 the subnets in the third octet go up in steps of 8, so 77 can't start a subnet."
       },
       {
         "text": "172.16.76.0",
-        "correct": false
+        "correct": false,
+        "why": "76 isn't a multiple of 8. With a /21 the block size in the third octet is 8, so the subnets start at 64, 72, 80 and so on."
       },
       {
         "text": "172.16.72.0",
@@ -354,7 +389,8 @@
       },
       {
         "text": "172.16.64.0",
-        "correct": false
+        "correct": false,
+        "why": "172.16.64.0 is the start of the block 64–71. The host's third octet is 77, which falls in the next block, 72–79."
       }
     ],
     "explanation": "/21 is 255.255.248.0, so the 3rd octet has block size 8. 77 is in the block 72–79, so the network is 172.16.72.0."
@@ -376,15 +412,18 @@
       },
       {
         "text": "14",
-        "correct": false
+        "correct": false,
+        "why": "14 usable hosts is a /28, which has 4 host bits (2^4 − 2). A /27 has 5 host bits."
       },
       {
         "text": "62",
-        "correct": false
+        "correct": false,
+        "why": "62 usable hosts is a /26, which has 6 host bits (2^6 − 2). A /27 has 5 host bits."
       },
       {
         "text": "32",
-        "correct": false
+        "correct": false,
+        "why": "A /27 has 32 addresses in total, but the network and broadcast addresses can't be given to hosts, which leaves 30."
       }
     ],
     "explanation": "/27 leaves 5 host bits: 2^5 − 2 = 30 usable hosts."
@@ -402,7 +441,8 @@
     "options": [
       {
         "text": "10.1.1.128",
-        "correct": false
+        "correct": false,
+        "why": "10.1.1.128 is the network address of the next /26 (128–191). It isn't in 10.1.1.100's subnet, and it isn't a usable host at all."
       },
       {
         "text": "10.1.1.70",
@@ -410,11 +450,13 @@
       },
       {
         "text": "10.1.1.50",
-        "correct": false
+        "correct": false,
+        "why": "10.1.1.50 is in the first /26, 10.1.1.0–10.1.1.63. 10.1.1.100 is in 10.1.1.64–10.1.1.127."
       },
       {
         "text": "10.1.1.130",
-        "correct": false
+        "correct": false,
+        "why": "10.1.1.130 is in the 10.1.1.128–10.1.1.191 subnet, one block above 10.1.1.100's."
       }
     ],
     "explanation": "/26 gives block size 64: 10.1.1.100 is in 10.1.1.64–10.1.1.127, so only 10.1.1.70 shares the subnet."
@@ -432,11 +474,13 @@
     "options": [
       {
         "text": "192.169.0.1",
-        "correct": false
+        "correct": false,
+        "why": "The private range is 192.168.0.0/16. 192.169.x.x is one past it and is public."
       },
       {
         "text": "172.32.1.1",
-        "correct": false
+        "correct": false,
+        "why": "The 172 private range is 172.16.0.0 to 172.31.255.255. 172.32.1.1 is just outside it, so it's public."
       },
       {
         "text": "172.31.200.5",
@@ -444,7 +488,8 @@
       },
       {
         "text": "100.10.10.10",
-        "correct": false
+        "correct": false,
+        "why": "100.10.10.10 is a public address. The 100.64.0.0/10 shared range used by carriers is a separate range, and RFC 1918 has only 10/8, 172.16/12 and 192.168/16."
       }
     ],
     "explanation": "The private ranges are 10.0.0.0/8, 172.16.0.0/12 (172.16–172.31) and 192.168.0.0/16."
@@ -462,15 +507,18 @@
     "options": [
       {
         "text": "/24",
-        "correct": false
+        "correct": false,
+        "why": "A /24 gives 254 hosts, which fits 110 but isn't the smallest. A /25 (126 hosts) is enough and wastes less."
       },
       {
         "text": "/27",
-        "correct": false
+        "correct": false,
+        "why": "A /27 gives only 30 usable hosts, far too few for 110."
       },
       {
         "text": "/26",
-        "correct": false
+        "correct": false,
+        "why": "A /26 gives 62 usable hosts, which is still not enough for 110."
       },
       {
         "text": "/25",
@@ -492,7 +540,8 @@
     "options": [
       {
         "text": "The MAC address of 8.8.8.8",
-        "correct": false
+        "correct": false,
+        "why": "PC1 can't put 8.8.8.8's MAC address in the frame; that device is many networks away and PC1 can't ARP for it. Frames only go one hop, here to the gateway."
       },
       {
         "text": "The MAC address of 192.168.1.1",
@@ -500,11 +549,13 @@
       },
       {
         "text": "PC1's own MAC address",
-        "correct": false
+        "correct": false,
+        "why": "PC1's own MAC goes in the source field of the frame, not the destination."
       },
       {
         "text": "FFFF.FFFF.FFFF",
-        "correct": false
+        "correct": false,
+        "why": "FFFF.FFFF.FFFF is the broadcast MAC, used for things like ARP requests. A normal packet to a remote host goes as a unicast frame to the gateway's MAC."
       }
     ],
     "explanation": "For a remote destination the frame is addressed to the default gateway's MAC address; the IP packet still carries 8.8.8.8."
@@ -526,15 +577,18 @@
       },
       {
         "text": "Router(config-if)#",
-        "correct": false
+        "correct": false,
+        "why": "(config-if)# is interface configuration mode, which you reach from global config with an interface command."
       },
       {
         "text": "Router>",
-        "correct": false
+        "correct": false,
+        "why": "The > prompt is user EXEC mode, which only allows basic show commands. You type enable to get from > to #."
       },
       {
         "text": "Router(config)#",
-        "correct": false
+        "correct": false,
+        "why": "(config)# is global configuration mode, reached from privileged EXEC with configure terminal."
       }
     ],
     "explanation": "# without a mode in brackets is privileged EXEC; > is user EXEC."
@@ -552,15 +606,18 @@
     "options": [
       {
         "text": "The no shutdown command",
-        "correct": false
+        "correct": false,
+        "why": "no shutdown turns an interface on. Console lines aren't shut down, and the command doesn't make a line ask for a password."
       },
       {
         "text": "service password-encryption",
-        "correct": false
+        "correct": false,
+        "why": "service password-encryption only hides passwords in the configuration with weak Type 7 encryption. It doesn't make the console ask for one."
       },
       {
         "text": "The enable secret command",
-        "correct": false
+        "correct": false,
+        "why": "enable secret protects the step from user EXEC (>) up to privileged EXEC (#). It doesn't make the console line ask for its password when you connect."
       },
       {
         "text": "The login command under line console 0",
@@ -582,11 +639,13 @@
     "options": [
       {
         "text": "configure terminal",
-        "correct": false
+        "correct": false,
+        "why": "configure terminal was clearly used, since the administrator was able to make the changes. The problem is that they were never saved."
       },
       {
         "text": "service password-encryption",
-        "correct": false
+        "correct": false,
+        "why": "service password-encryption only scrambles passwords in the configuration. It doesn't save anything to NVRAM."
       },
       {
         "text": "copy running-config startup-config",
@@ -594,7 +653,8 @@
       },
       {
         "text": "show running-config",
-        "correct": false
+        "correct": false,
+        "why": "show running-config only displays the current settings. It doesn't save them."
       }
     ],
     "explanation": "Changes go into the running configuration in RAM; they survive a reload only after being copied to the startup configuration in NVRAM."
@@ -612,7 +672,8 @@
     "options": [
       {
         "text": "hostname and enable secret",
-        "correct": false
+        "correct": false,
+        "why": "hostname and enable secret name the switch and protect privileged mode. They don't give it an IP address anyone can reach."
       },
       {
         "text": "interface vlan 1, ip address, no shutdown, and ip default-gateway",
@@ -620,17 +681,19 @@
       },
       {
         "text": "ip route 0.0.0.0 0.0.0.0 only",
-        "correct": false
+        "correct": false,
+        "why": "A default route is for a Layer 3 device that's routing. A Layer 2 switch also needs an SVI with an IP address, and it uses ip default-gateway instead."
       },
       {
         "text": "interface fa0/1 and ip address",
-        "correct": false
+        "correct": false,
+        "why": "On a Layer 2 switch, physical ports like Fa0/1 are switch ports and can't take an IP address. Management goes on a VLAN interface (SVI)."
       }
     ],
     "explanation": "A Layer 2 switch is managed through an SVI with an address and no shutdown, and needs ip default-gateway to reply to other networks."
   },
-  {"id": "m02-q22", "lesson": "2.1", "topic": "Switching", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.13.b"], "question": "A switch receives a frame whose destination MAC address is in its MAC address table on port Fa0/5. What does it do?", "options": [{"text": "Floods the frame out of every port", "correct": false}, {"text": "Forwards the frame only out of Fa0/5", "correct": true}, {"text": "Drops the frame", "correct": false}, {"text": "Sends it to the router", "correct": false}], "explanation": "Known unicast frames are forwarded only out of the port listed for the destination MAC address in the table."},
-  {"id": "m02-q23", "lesson": "2.1", "topic": "Switching", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.13.b"], "question": "A switch receives a frame on Fa0/3 whose destination MAC address is also learned on Fa0/3. What happens?", "options": [{"text": "It forwards the frame back out of Fa0/3", "correct": false}, {"text": "It floods the frame", "correct": false}, {"text": "It filters (drops) the frame, because the destination is on the same segment", "correct": true}, {"text": "It sends it to the default gateway", "correct": false}], "explanation": "If source and destination are on the same port, the frame has already reached its segment, so the switch filters it rather than sending it back."},
-  {"id": "m02-q24", "lesson": "2.1", "topic": "Switching", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.13.d"], "question": "Which command displays the MAC address table on a Cisco switch?", "options": [{"text": "show mac address-table", "correct": true}, {"text": "show ip route", "correct": false}, {"text": "show arp", "correct": false}, {"text": "show interfaces trunk", "correct": false}], "explanation": "show mac address-table lists each learned MAC address with its VLAN, type (dynamic or static) and port."},
-  {"id": "m02-q25", "lesson": "2.1", "topic": "Switching", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.13.d"], "question": "What information does each entry in a switch's MAC address table contain?", "options": [{"text": "IP address and MAC address", "correct": false}, {"text": "VLAN, MAC address, type and port", "correct": true}, {"text": "Destination network and next hop", "correct": false}, {"text": "Hostname and serial number", "correct": false}], "explanation": "Each entry maps a MAC address in a VLAN to the port it was learned on, and shows whether it is dynamic or static."}
+  {"id": "m02-q22", "lesson": "2.1", "topic": "Switching", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.13.b"], "question": "A switch receives a frame whose destination MAC address is in its MAC address table on port Fa0/5. What does it do?", "options": [{"text": "Floods the frame out of every port", "correct": false, "why": "Flooding is only for broadcasts and destinations the switch doesn't know yet. This destination is in the table, so the switch sends it out of one port."}, {"text": "Forwards the frame only out of Fa0/5", "correct": true}, {"text": "Drops the frame", "correct": false, "why": "The switch only drops (filters) a frame when the destination is on the same port it arrived on. Here it's on Fa0/5, so the frame is forwarded."}, {"text": "Sends it to the router", "correct": false, "why": "A Layer 2 switch doesn't send frames to a router unless the router's MAC is the destination. It forwards straight to the port in its table."}], "explanation": "Known unicast frames are forwarded only out of the port listed for the destination MAC address in the table."},
+  {"id": "m02-q23", "lesson": "2.1", "topic": "Switching", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.13.b"], "question": "A switch receives a frame on Fa0/3 whose destination MAC address is also learned on Fa0/3. What happens?", "options": [{"text": "It forwards the frame back out of Fa0/3", "correct": false, "why": "Sending it back out of Fa0/3 would just give the segment a copy it already has. The destination saw the frame when it was first sent on that segment."}, {"text": "It floods the frame", "correct": false, "why": "Flooding is for unknown destinations. This destination is known, and it's on the very port the frame came in on."}, {"text": "It filters (drops) the frame, because the destination is on the same segment", "correct": true}, {"text": "It sends it to the default gateway", "correct": false, "why": "A switch doesn't use a default gateway to forward frames. It decides with its MAC address table, and here that says \"same port\"."}], "explanation": "If source and destination are on the same port, the frame has already reached its segment, so the switch filters it rather than sending it back."},
+  {"id": "m02-q24", "lesson": "2.1", "topic": "Switching", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.13.d"], "question": "Which command displays the MAC address table on a Cisco switch?", "options": [{"text": "show mac address-table", "correct": true}, {"text": "show ip route", "correct": false, "why": "show ip route shows the routing table: networks and next hops at Layer 3, not learned MAC addresses."}, {"text": "show arp", "correct": false, "why": "show arp shows the device's ARP table (IP-to-MAC mappings for neighbours it has talked to), not which switch port each MAC was learned on."}, {"text": "show interfaces trunk", "correct": false, "why": "show interfaces trunk lists trunk ports and the VLANs they carry. It doesn't list learned MAC addresses."}], "explanation": "show mac address-table lists each learned MAC address with its VLAN, type (dynamic or static) and port."},
+  {"id": "m02-q25", "lesson": "2.1", "topic": "Switching", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.13.d"], "question": "What information does each entry in a switch's MAC address table contain?", "options": [{"text": "IP address and MAC address", "correct": false, "why": "A Layer 2 switch's MAC table doesn't hold IP addresses. IP-to-MAC mappings are kept in an ARP table."}, {"text": "VLAN, MAC address, type and port", "correct": true}, {"text": "Destination network and next hop", "correct": false, "why": "Destination network and next hop are what a routing table holds, used by routers at Layer 3."}, {"text": "Hostname and serial number", "correct": false, "why": "The hostname and serial number describe the device itself (see show version). They aren't in the MAC address table."}], "explanation": "Each entry maps a MAC address in a VLAN to the port it was learned on, and shows whether it is dynamic or static."}
 ]

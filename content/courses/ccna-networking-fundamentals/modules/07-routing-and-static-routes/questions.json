@@ -16,15 +16,18 @@
       },
       {
         "text": "A Cisco proprietary route",
-        "correct": false
+        "correct": false,
+        "why": "Route codes describe where a route came from, not whether the protocol is Cisco's own. EIGRP, for example, uses D."
       },
       {
         "text": "A candidate default",
-        "correct": false
+        "correct": false,
+        "why": "A candidate default is shown with an asterisk (*), not C."
       },
       {
         "text": "A static route",
-        "correct": false
+        "correct": false,
+        "why": "Static routes are marked S. C means the network is on one of the router's own interfaces."
       }
     ],
     "explanation": "C marks a directly connected network; L marks the router's own address on it (/32 for IPv4)."
@@ -42,7 +45,8 @@
     "options": [
       {
         "text": "A learned route",
-        "correct": false
+        "correct": false,
+        "why": "Learned routes show the code of the protocol that taught them (O, D, R and so on). L isn't \"learned\"."
       },
       {
         "text": "A local route for the router's own interface address",
@@ -50,11 +54,13 @@
       },
       {
         "text": "A link-state route",
-        "correct": false
+        "correct": false,
+        "why": "There's no separate code for link-state routes. OSPF routes are marked O and IS-IS routes i."
       },
       {
         "text": "A loopback interface",
-        "correct": false
+        "correct": false,
+        "why": "A loopback interface's network appears as C and its address as L, like any interface. L itself means a local route for any interface's own address."
       }
     ],
     "explanation": "Local routes are /32 host routes for the router's own interface addresses."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "The administrative distance",
-        "correct": false
+        "correct": false,
+        "why": "The administrative distance is the first number in the brackets, 110 here, which is OSPF's default."
       },
       {
         "text": "The metric",
@@ -80,11 +87,13 @@
       },
       {
         "text": "The hop count",
-        "correct": false
+        "correct": false,
+        "why": "OSPF doesn't count hops. Its metric is cost, worked out from bandwidth."
       },
       {
         "text": "The age of the route",
-        "correct": false
+        "correct": false,
+        "why": "The route's age is shown after the next hop, as a timer like 00:05:12, not inside the brackets."
       }
     ],
     "explanation": "Inside the brackets, the first number is the AD and the second is the metric."
@@ -102,11 +111,13 @@
     "options": [
       {
         "text": "90",
-        "correct": false
+        "correct": false,
+        "why": "90 is the AD of internal EIGRP routes."
       },
       {
         "text": "100",
-        "correct": false
+        "correct": false,
+        "why": "100 was IGRP's AD, an old Cisco protocol that's no longer used. OSPF is 110."
       },
       {
         "text": "110",
@@ -114,7 +125,8 @@
       },
       {
         "text": "120",
-        "correct": false
+        "correct": false,
+        "why": "120 is RIP's AD."
       }
     ],
     "explanation": "OSPF 110, EIGRP 90, RIP 120, static 1, eBGP 20."
@@ -132,7 +144,8 @@
     "options": [
       {
         "text": "10.0.0.1 is the router's own address",
-        "correct": false
+        "correct": false,
+        "why": "10.0.0.1 is the next-hop address for the default route, usually a neighbouring router, not this router's own address."
       },
       {
         "text": "Packets with no more specific match are sent to 10.0.0.1",
@@ -140,11 +153,13 @@
       },
       {
         "text": "OSPF is disabled",
-        "correct": false
+        "correct": false,
+        "why": "The gateway of last resort just shows a default route exists. It says nothing about OSPF."
       },
       {
         "text": "All traffic goes to 10.0.0.1",
-        "correct": false
+        "correct": false,
+        "why": "Only packets with no more specific route go to 10.0.0.1. Anything matching a more specific route follows that route instead."
       }
     ],
     "explanation": "The gateway of last resort is the next hop of the default route, used when no more specific route matches."
@@ -162,7 +177,8 @@
     "options": [
       {
         "text": "The prefix length",
-        "correct": false
+        "correct": false,
+        "why": "The prefix length says how much of the address must match. It doesn't say where to send the packet."
       },
       {
         "text": "The next hop or exit interface",
@@ -170,11 +186,13 @@
       },
       {
         "text": "The AD",
-        "correct": false
+        "correct": false,
+        "why": "The AD decides which source's route goes into the table. It doesn't say where packets go."
       },
       {
         "text": "The route code",
-        "correct": false
+        "correct": false,
+        "why": "The route code shows how the route was learned (C, S, O and so on), not where to forward the packet."
       }
     ],
     "explanation": "The next-hop address or exit interface says where the packet is forwarded."
@@ -192,11 +210,13 @@
     "options": [
       {
         "text": "10.0.0.0/8",
-        "correct": false
+        "correct": false,
+        "why": "10.0.0.0/8 matches, but only on the first 8 bits. A more specific match exists."
       },
       {
         "text": "10.1.0.0/16",
-        "correct": false
+        "correct": false,
+        "why": "10.1.0.0/16 matches on 16 bits, but 10.1.1.0/24 matches on 24, so the /24 wins."
       },
       {
         "text": "10.1.1.0/24",
@@ -204,7 +224,8 @@
       },
       {
         "text": "All three, load-balanced",
-        "correct": false
+        "correct": false,
+        "why": "Routers don't load-balance across different prefixes. They use the single longest match."
       }
     ],
     "explanation": "Longest prefix match: the most specific matching route always wins."
@@ -222,7 +243,8 @@
     "options": [
       {
         "text": "OSPF, because its metric is lower",
-        "correct": false
+        "correct": false,
+        "why": "Metrics from different protocols can't be compared; OSPF cost and EIGRP's metric are worked out completely differently. The router compares AD instead."
       },
       {
         "text": "EIGRP, because its AD (90) is lower than OSPF (110)",
@@ -230,11 +252,13 @@
       },
       {
         "text": "Both",
-        "correct": false
+        "correct": false,
+        "why": "Only one source's route to a given prefix is installed. Lowest AD wins."
       },
       {
         "text": "Neither",
-        "correct": false
+        "correct": false,
+        "why": "One route is always installed: the one from the source with the lowest AD."
       }
     ],
     "explanation": "For the same prefix from different sources, the lowest AD wins."
@@ -253,7 +277,8 @@
     "options": [
       {
         "text": "The static route, because AD 1 is lower",
-        "correct": false
+        "correct": false,
+        "why": "AD only matters when two routes are for the exact same prefix. These are different prefixes, so longest match decides first."
       },
       {
         "text": "The OSPF route, because /24 is a longer match",
@@ -261,11 +286,13 @@
       },
       {
         "text": "Both",
-        "correct": false
+        "correct": false,
+        "why": "Both routes sit in the table, but each packet uses only one of them: the longest match."
       },
       {
         "text": "Neither",
-        "correct": false
+        "correct": false,
+        "why": "Both routes match 10.1.5.9, so the packet isn't dropped. The /24 is used."
       }
     ],
     "explanation": "Longest match is checked first; AD only compares routes to the same prefix."
@@ -283,7 +310,8 @@
     "options": [
       {
         "text": "Between routes from different protocols",
-        "correct": false
+        "correct": false,
+        "why": "Between different protocols the router compares AD. Metrics aren't comparable across protocols."
       },
       {
         "text": "Between routes to the same prefix from the same protocol",
@@ -291,11 +319,13 @@
       },
       {
         "text": "Always before the prefix length",
-        "correct": false
+        "correct": false,
+        "why": "Prefix length (longest match) is always checked first. Metric is the last tie-breaker."
       },
       {
         "text": "Only for static routes",
-        "correct": false
+        "correct": false,
+        "why": "Static routes have a metric of 0. Metrics matter mostly for routes learned by routing protocols."
       }
     ],
     "explanation": "Metrics compare paths within one protocol; AD compares between protocols."
@@ -313,7 +343,8 @@
     "options": [
       {
         "text": "Floods it",
-        "correct": false
+        "correct": false,
+        "why": "Routers never flood packets. Flooding is something switches do with frames inside one LAN."
       },
       {
         "text": "Drops it and may send an ICMP unreachable",
@@ -321,11 +352,13 @@
       },
       {
         "text": "Sends it back",
-        "correct": false
+        "correct": false,
+        "why": "Routers don't bounce packets back to the sender. At most they send a small ICMP unreachable message."
       },
       {
         "text": "Broadcasts it",
-        "correct": false
+        "correct": false,
+        "why": "Routers don't broadcast packets they can't route. They drop them."
       }
     ],
     "explanation": "With no matching route the router drops the packet and can reply with ICMP destination unreachable."
@@ -343,7 +376,8 @@
     "options": [
       {
         "text": "ip route 0.0.0.0 255.255.255.255 203.0.113.1",
-        "correct": false
+        "correct": false,
+        "why": "A mask of 255.255.255.255 would make this a host route for the single address 0.0.0.0, not a default route."
       },
       {
         "text": "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
@@ -351,11 +385,13 @@
       },
       {
         "text": "ip default-route 203.0.113.1",
-        "correct": false
+        "correct": false,
+        "why": "ip default-route isn't an IOS command. The default route is a static route to 0.0.0.0 0.0.0.0."
       },
       {
         "text": "ip route default 203.0.113.1",
-        "correct": false
+        "correct": false,
+        "why": "IOS doesn't accept the word default in ip route. You write 0.0.0.0 0.0.0.0 instead."
       }
     ],
     "explanation": "A default route matches 0.0.0.0 with mask 0.0.0.0."
@@ -377,15 +413,18 @@
       },
       {
         "text": "ip route 10.0.0.2 255.255.255.0 192.168.20.0",
-        "correct": false
+        "correct": false,
+        "why": "The fields are in the wrong order: the destination network comes first and the next hop last."
       },
       {
         "text": "ip route 192.168.20.1 255.255.255.255 10.0.0.2",
-        "correct": false
+        "correct": false,
+        "why": "A /32 to 192.168.20.1 is a host route for one address, not the whole /24 network."
       },
       {
         "text": "route add 192.168.20.0/24 10.0.0.2",
-        "correct": false
+        "correct": false,
+        "why": "route add is a Windows or Linux host command. Cisco routers use ip route."
       }
     ],
     "explanation": "The syntax is ip route NETWORK MASK NEXT-HOP."
@@ -403,7 +442,8 @@
     "options": [
       {
         "text": "It has a higher AD",
-        "correct": false
+        "correct": false,
+        "why": "A route with only an exit interface has the same AD (1) as one with a next hop."
       },
       {
         "text": "The router must ARP for every destination and relies on proxy ARP",
@@ -411,11 +451,13 @@
       },
       {
         "text": "It is not supported",
-        "correct": false
+        "correct": false,
+        "why": "It's supported, just not efficient on Ethernet."
       },
       {
         "text": "It disables CEF",
-        "correct": false
+        "correct": false,
+        "why": "It doesn't turn CEF off. It just makes the router ARP for every destination."
       }
     ],
     "explanation": "With only an Ethernet exit interface, every destination is treated as directly connected, so the router ARPs for each one."
@@ -437,15 +479,18 @@
       },
       {
         "text": "R1's AD is too high",
-        "correct": false
+        "correct": false,
+        "why": "AD only picks between routes to the same prefix. It doesn't stop traffic coming back."
       },
       {
         "text": "ARP is disabled",
-        "correct": false
+        "correct": false,
+        "why": "ARP is on by default and is needed for any traffic at all on Ethernet. The problem here is the missing return route."
       },
       {
         "text": "The PCs need OSPF",
-        "correct": false
+        "correct": false,
+        "why": "Static routes work fine without OSPF. R2 just needs a route back to R1's LAN, static or dynamic."
       }
     ],
     "explanation": "Routing must work in both directions; R2 needs a route to R1's LAN for replies to return."
@@ -463,7 +508,8 @@
     "options": [
       {
         "text": "Using an exit interface",
-        "correct": false
+        "correct": false,
+        "why": "A route can be floating whether it uses an exit interface or a next hop. What matters is its higher AD."
       },
       {
         "text": "An AD higher than the primary route's",
@@ -471,11 +517,13 @@
       },
       {
         "text": "A /32 mask",
-        "correct": false
+        "correct": false,
+        "why": "A /32 mask makes a host route, not a floating route."
       },
       {
         "text": "The permanent keyword",
-        "correct": false
+        "correct": false,
+        "why": "permanent keeps a static route in the table even if its interface goes down. That's the opposite of floating."
       }
     ],
     "explanation": "A floating static has a higher AD, so it is only installed when the primary route disappears."
@@ -493,15 +541,18 @@
     "options": [
       {
         "text": "1",
-        "correct": false
+        "correct": false,
+        "why": "AD 1 is lower than OSPF's 110, so the static route would win and replace the OSPF route straight away."
       },
       {
         "text": "90",
-        "correct": false
+        "correct": false,
+        "why": "90 is still lower than 110, so the static route would replace OSPF instead of waiting as a backup."
       },
       {
         "text": "100",
-        "correct": false
+        "correct": false,
+        "why": "100 is lower than 110, so the static route would still win over OSPF."
       },
       {
         "text": "120",
@@ -523,11 +574,13 @@
     "options": [
       {
         "text": "255.255.255.0",
-        "correct": false
+        "correct": false,
+        "why": "255.255.255.0 is a /24, covering 256 addresses, not one host."
       },
       {
         "text": "255.255.255.252",
-        "correct": false
+        "correct": false,
+        "why": "255.255.255.252 is a /30, often used on point-to-point links. It covers four addresses."
       },
       {
         "text": "255.255.255.255",
@@ -535,7 +588,8 @@
       },
       {
         "text": "0.0.0.0",
-        "correct": false
+        "correct": false,
+        "why": "0.0.0.0 is the mask of a default route, which matches every address."
       }
     ],
     "explanation": "A host route matches one address, so it uses /32 (255.255.255.255)."
@@ -557,15 +611,18 @@
       },
       {
         "text": "ipv6 route 0::0 0::0 2001:db8:12::2",
-        "correct": false
+        "correct": false,
+        "why": "IPv6 routes don't use separate dotted masks. The prefix and length are written together, as ::/0."
       },
       {
         "text": "ip route ::/128 2001:db8:12::2",
-        "correct": false
+        "correct": false,
+        "why": "IPv6 routes use ipv6 route, not ip route. And ::/128 matches only the unspecified address."
       },
       {
         "text": "ipv6 default-gateway 2001:db8:12::2",
-        "correct": false
+        "correct": false,
+        "why": "ipv6 default-gateway isn't the command for a router's default route. Routers use ipv6 route ::/0."
       }
     ],
     "explanation": "IPv6 static routes use prefix notation; ::/0 is the default route."
@@ -587,15 +644,18 @@
       },
       {
         "text": "A /128 prefix",
-        "correct": false
+        "correct": false,
+        "why": "The route's prefix depends on the destination you want, not on the next hop being link-local."
       },
       {
         "text": "An AD of 1",
-        "correct": false
+        "correct": false,
+        "why": "You can give any AD. The real requirement for a link-local next hop is naming the exit interface."
       },
       {
         "text": "The global unicast address",
-        "correct": false
+        "correct": false,
+        "why": "You can give a global address as the next hop instead, but if you use the link-local one you must add the exit interface."
       }
     ],
     "explanation": "Link-local addresses are only unique per link, so the exit interface must be specified with them."
@@ -613,7 +673,8 @@
     "options": [
       {
         "text": "Always, alongside the primary",
-        "correct": false
+        "correct": false,
+        "why": "A higher AD keeps this route out of the table while the primary exists. It doesn't run alongside it."
       },
       {
         "text": "When a default route with a lower AD is not in the table",
@@ -621,17 +682,19 @@
       },
       {
         "text": "Only for IPv6",
-        "correct": false
+        "correct": false,
+        "why": "This is an IPv4 route (ip route). It has nothing to do with IPv6."
       },
       {
         "text": "Only after a reload",
-        "correct": false
+        "correct": false,
+        "why": "It doesn't wait for a reload. It's installed as soon as the primary default disappears."
       }
     ],
     "explanation": "With AD 5 it stays out of the table while a default with AD 1 (or lower) exists."
   },
-  {"id": "m07-q22", "lesson": "7.1", "topic": "Routing table", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.1.b"], "question": "In the route O 10.1.12.0/24 [110/2] via 10.1.1.2, what is the prefix?", "options": [{"text": "10.1.1.2", "correct": false}, {"text": "10.1.12.0", "correct": true}, {"text": "110", "correct": false}, {"text": "2", "correct": false}], "explanation": "The prefix is the destination network, 10.1.12.0, and /24 is its prefix length. 10.1.1.2 is the next hop."},
-  {"id": "m07-q23", "lesson": "7.1", "topic": "Routing table", "difficulty": "Intermediate", "domain": "3.0", "objectives": ["3.1.b"], "question": "Why does a routing table list 10.0.0.0/8 and 10.1.1.0/24 as two separate routes?", "options": [{"text": "They are duplicates and one will be removed", "correct": false}, {"text": "They are different prefixes, so both are kept and the most specific match is used", "correct": true}, {"text": "The /8 route is always ignored", "correct": false}, {"text": "Routers can only hold one route per class A network", "correct": false}], "explanation": "Routes with different prefix lengths are different routes. For a packet to 10.1.1.5 the /24 wins by longest prefix match; other 10.x traffic uses the /8."},
-  {"id": "m07-q24", "lesson": "7.1", "topic": "Routing table", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.1.f"], "question": "In the route D 172.16.5.0/24 [90/3072] via 10.0.0.2, what is 3072?", "options": [{"text": "The administrative distance", "correct": false}, {"text": "The metric", "correct": true}, {"text": "The prefix length", "correct": false}, {"text": "The hop count limit", "correct": false}], "explanation": "The value in brackets is [administrative distance/metric]: 90 is EIGRP's AD and 3072 is the metric to the network."},
-  {"id": "m07-q25", "lesson": "7.1", "topic": "Routing table", "difficulty": "Intermediate", "domain": "3.0", "objectives": ["3.1.f"], "question": "A router learns two OSPF routes to the same prefix with costs 20 and 30. Which is installed?", "options": [{"text": "Both, with weighted load balancing", "correct": false}, {"text": "The one with cost 20", "correct": true}, {"text": "The one with cost 30", "correct": false}, {"text": "Neither, because they conflict", "correct": false}], "explanation": "Within one routing protocol the lowest metric wins. Only equal-cost paths are installed together for load balancing."}
+  {"id": "m07-q22", "lesson": "7.1", "topic": "Routing table", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.1.b"], "question": "In the route O 10.1.12.0/24 [110/2] via 10.1.1.2, what is the prefix?", "options": [{"text": "10.1.1.2", "correct": false, "why": "10.1.1.2 is the next-hop address, the neighbour the packets are sent to."}, {"text": "10.1.12.0", "correct": true}, {"text": "110", "correct": false, "why": "110 is OSPF's administrative distance."}, {"text": "2", "correct": false, "why": "2 is the OSPF cost (metric) to reach the network."}], "explanation": "The prefix is the destination network, 10.1.12.0, and /24 is its prefix length. 10.1.1.2 is the next hop."},
+  {"id": "m07-q23", "lesson": "7.1", "topic": "Routing table", "difficulty": "Intermediate", "domain": "3.0", "objectives": ["3.1.b"], "question": "Why does a routing table list 10.0.0.0/8 and 10.1.1.0/24 as two separate routes?", "options": [{"text": "They are duplicates and one will be removed", "correct": false, "why": "They aren't duplicates; the prefix lengths are different. A router keeps both."}, {"text": "They are different prefixes, so both are kept and the most specific match is used", "correct": true}, {"text": "The /8 route is always ignored", "correct": false, "why": "The /8 is used for any 10.x address that doesn't fall in 10.1.1.0/24."}, {"text": "Routers can only hold one route per class A network", "correct": false, "why": "Routers can hold any number of routes inside 10.0.0.0/8. Classful limits went away long ago."}], "explanation": "Routes with different prefix lengths are different routes. For a packet to 10.1.1.5 the /24 wins by longest prefix match; other 10.x traffic uses the /8."},
+  {"id": "m07-q24", "lesson": "7.1", "topic": "Routing table", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.1.f"], "question": "In the route D 172.16.5.0/24 [90/3072] via 10.0.0.2, what is 3072?", "options": [{"text": "The administrative distance", "correct": false, "why": "90 is the administrative distance, the first number in the brackets."}, {"text": "The metric", "correct": true}, {"text": "The prefix length", "correct": false, "why": "The prefix length is the /24 after the network address."}, {"text": "The hop count limit", "correct": false, "why": "EIGRP's metric isn't a hop count; it's worked out mainly from bandwidth and delay."}], "explanation": "The value in brackets is [administrative distance/metric]: 90 is EIGRP's AD and 3072 is the metric to the network."},
+  {"id": "m07-q25", "lesson": "7.1", "topic": "Routing table", "difficulty": "Intermediate", "domain": "3.0", "objectives": ["3.1.f"], "question": "A router learns two OSPF routes to the same prefix with costs 20 and 30. Which is installed?", "options": [{"text": "Both, with weighted load balancing", "correct": false, "why": "OSPF only load-balances across paths with equal cost. 20 and 30 aren't equal."}, {"text": "The one with cost 20", "correct": true}, {"text": "The one with cost 30", "correct": false, "why": "Cost 30 is the worse path. The lower metric wins."}, {"text": "Neither, because they conflict", "correct": false, "why": "Two paths to one prefix aren't a conflict. The router just picks the better one."}], "explanation": "Within one routing protocol the lowest metric wins. Only equal-cost paths are installed together for load balancing."}
 ]

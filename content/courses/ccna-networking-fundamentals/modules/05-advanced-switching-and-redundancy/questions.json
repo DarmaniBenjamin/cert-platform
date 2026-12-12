@@ -12,7 +12,8 @@
     "options": [
       {
         "text": "It is an IEEE standard",
-        "correct": false
+        "correct": false,
+        "why": "CDP is Cisco proprietary. The vendor-neutral IEEE standard is LLDP (802.1AB)."
       },
       {
         "text": "It shows only directly connected Cisco neighbors",
@@ -20,11 +21,13 @@
       },
       {
         "text": "It is disabled by default on Cisco switches",
-        "correct": false
+        "correct": false,
+        "why": "CDP is on by default on Cisco switches and routers. You turn it off with no cdp run, or no cdp enable on a single port."
       },
       {
         "text": "It is forwarded across routers",
-        "correct": false
+        "correct": false,
+        "why": "CDP messages stay on the local link and are never forwarded, so a router never passes them on. That's why CDP only shows direct neighbours."
       }
     ],
     "explanation": "CDP is Cisco proprietary, on by default, and its messages never leave the local link, so it only shows directly connected neighbors."
@@ -42,7 +45,8 @@
     "options": [
       {
         "text": "lldp enable",
-        "correct": false
+        "correct": false,
+        "why": "lldp enable isn't a global IOS command. LLDP is turned on globally with lldp run."
       },
       {
         "text": "lldp run",
@@ -50,11 +54,13 @@
       },
       {
         "text": "cdp run lldp",
-        "correct": false
+        "correct": false,
+        "why": "cdp run turns on CDP. It doesn't take an lldp keyword, and CDP and LLDP are separate protocols with separate commands."
       },
       {
         "text": "feature lldp",
-        "correct": false
+        "correct": false,
+        "why": "feature lldp is NX-OS syntax for Nexus switches. On Catalyst IOS switches the command is lldp run."
       }
     ],
     "explanation": "LLDP is off by default on Cisco IOS and is turned on with lldp run."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "S1's G0/0 connects to R1's G0/1",
-        "correct": false
+        "correct": false,
+        "why": "This mixes up the columns. Local Intrfce (Gig 0/1) is S1's own port, and Port ID (Gig 0/0) is R1's port."
       },
       {
         "text": "S1's G0/1 connects to R1's G0/0",
@@ -80,11 +87,13 @@
       },
       {
         "text": "R1 is two hops away",
-        "correct": false
+        "correct": false,
+        "why": "CDP only shows directly connected neighbours, so R1 is one hop away, right on the other end of the cable."
       },
       {
         "text": "R1 runs LLDP only",
-        "correct": false
+        "correct": false,
+        "why": "This line came from CDP, so R1 is clearly running CDP. The capability \"R\" means R1 is a router."
       }
     ],
     "explanation": "Local Intrfce is the local port (G0/1); Port ID is the neighbor's port (G0/0)."
@@ -102,7 +111,8 @@
     "options": [
       {
         "text": "no cdp run",
-        "correct": false
+        "correct": false,
+        "why": "no cdp run turns CDP off on the whole device, not just Fa0/10."
       },
       {
         "text": "no cdp enable",
@@ -110,11 +120,13 @@
       },
       {
         "text": "no lldp transmit",
-        "correct": false
+        "correct": false,
+        "why": "no lldp transmit stops LLDP advertisements on a port. It doesn't touch CDP."
       },
       {
         "text": "cdp disable",
-        "correct": false
+        "correct": false,
+        "why": "cdp disable isn't an IOS command. The interface command is no cdp enable."
       }
     ],
     "explanation": "no cdp enable in interface configuration mode disables CDP on that port only; no cdp run disables it on the whole device."
@@ -132,7 +144,8 @@
     "options": [
       {
         "text": "Advertisements every 60 s, holdtime 180 s",
-        "correct": false
+        "correct": false,
+        "why": "60 seconds and 180 seconds are CDP's default timers. LLDP uses 30 and 120."
       },
       {
         "text": "Advertisements every 30 s, holdtime 120 s",
@@ -140,11 +153,13 @@
       },
       {
         "text": "Advertisements every 2 s, holdtime 6 s",
-        "correct": false
+        "correct": false,
+        "why": "2 seconds is the STP hello time. LLDP advertises every 30 seconds by default."
       },
       {
         "text": "Advertisements every 10 s, holdtime 40 s",
-        "correct": false
+        "correct": false,
+        "why": "10 and 40 seconds are OSPF's hello and dead timers on broadcast networks, not LLDP's."
       }
     ],
     "explanation": "LLDP sends every 30 seconds with a 120-second holdtime; CDP uses 60 and 180 seconds."
@@ -162,7 +177,8 @@
     "options": [
       {
         "text": "lldp run, and no lldp receive on Gi0/5",
-        "correct": false
+        "correct": false,
+        "why": "no lldp receive would stop the switch learning about the server, which is the thing it needs to do. It's transmitting that has to stop."
       },
       {
         "text": "lldp run, and no lldp transmit on Gi0/5",
@@ -170,11 +186,13 @@
       },
       {
         "text": "no cdp run, and cdp enable on Gi0/5",
-        "correct": false
+        "correct": false,
+        "why": "CDP is Cisco proprietary, so a third-party server probably doesn't speak it. And this setup turns CDP off everywhere except the one port where it's needed least."
       },
       {
         "text": "no lldp run",
-        "correct": false
+        "correct": false,
+        "why": "no lldp run turns LLDP off everywhere, so the switch couldn't discover the server at all."
       }
     ],
     "explanation": "LLDP must run globally; no lldp transmit stops the port advertising while it still receives the server's information."
@@ -192,11 +210,13 @@
     "options": [
       {
         "text": "on and active",
-        "correct": false
+        "correct": false,
+        "why": "Mode on doesn't run any protocol, so it can't negotiate with an LACP active port. The bundle doesn't form."
       },
       {
         "text": "passive and passive",
-        "correct": false
+        "correct": false,
+        "why": "Passive only answers LACP and never starts it. With two passive ends nobody sends the first LACP message."
       },
       {
         "text": "active and passive",
@@ -204,7 +224,8 @@
       },
       {
         "text": "desirable and auto",
-        "correct": false
+        "correct": false,
+        "why": "Desirable and auto are PAgP modes, Cisco's proprietary protocol. LACP uses active and passive."
       }
     ],
     "explanation": "LACP needs at least one active end; passive and passive never start negotiation."
@@ -222,11 +243,13 @@
     "options": [
       {
         "text": "The bundle forms with LACP",
-        "correct": false
+        "correct": false,
+        "why": "Mode on doesn't speak LACP at all, so there's nothing for the active side to negotiate with."
       },
       {
         "text": "The bundle forms without a protocol",
-        "correct": false
+        "correct": false,
+        "why": "A bundle without a protocol only forms when both ends are set to on. The other side is waiting for LACP replies that never come."
       },
       {
         "text": "The bundle does not form",
@@ -234,7 +257,8 @@
       },
       {
         "text": "The ports form a PAgP bundle",
-        "correct": false
+        "correct": false,
+        "why": "Neither side is using PAgP (desirable or auto). One side uses no protocol and the other uses LACP."
       }
     ],
     "explanation": "Mode on uses no protocol and only bundles with another on; it never negotiates with LACP."
@@ -252,7 +276,8 @@
     "options": [
       {
         "text": "Bundled",
-        "correct": false
+        "correct": false,
+        "why": "A bundled port shows (P). (s) means suspended."
       },
       {
         "text": "Suspended because its settings don't match the bundle",
@@ -260,11 +285,13 @@
       },
       {
         "text": "Stand-alone",
-        "correct": false
+        "correct": false,
+        "why": "Stand-alone is shown as (I): the port is up but not bundled, usually because the other side isn't negotiating."
       },
       {
         "text": "Standby",
-        "correct": false
+        "correct": false,
+        "why": "Standby, (H), is a working port waiting as a spare when there are more than eight LACP members. (s) means it doesn't match the bundle's settings."
       }
     ],
     "explanation": "(s) means suspended, typically because of mismatched speed, duplex, mode or VLAN settings."
@@ -282,11 +309,13 @@
     "options": [
       {
         "text": "It numbers every frame",
-        "correct": false
+        "correct": false,
+        "why": "EtherChannel doesn't number frames. It avoids reordering by keeping each flow on one link."
       },
       {
         "text": "It sends every frame over all links",
-        "correct": false
+        "correct": false,
+        "why": "Sending every frame over all links would just duplicate traffic. Each frame goes over one member link."
       },
       {
         "text": "It load-balances per flow using a hash, so a flow always uses the same link",
@@ -294,7 +323,8 @@
       },
       {
         "text": "It disables load balancing for TCP",
-        "correct": false
+        "correct": false,
+        "why": "Load balancing stays on for all traffic. It's done per flow, which keeps each TCP conversation in order."
       }
     ],
     "explanation": "EtherChannel hashes addresses to pick a member link, so all frames of one flow follow the same link."
@@ -312,11 +342,13 @@
     "options": [
       {
         "text": "2",
-        "correct": false
+        "correct": false,
+        "why": "Two links is the minimum useful bundle, not the maximum."
       },
       {
         "text": "4",
-        "correct": false
+        "correct": false,
+        "why": "Four isn't the limit. One EtherChannel can have up to eight active links."
       },
       {
         "text": "8",
@@ -324,7 +356,8 @@
       },
       {
         "text": "16",
-        "correct": false
+        "correct": false,
+        "why": "LACP can have up to 16 members configured, but only 8 are active at once; the other 8 wait in standby."
       }
     ],
     "explanation": "An EtherChannel bundles up to eight active member links."
@@ -342,7 +375,8 @@
     "options": [
       {
         "text": "On each member port separately",
-        "correct": false
+        "correct": false,
+        "why": "Configuring members one by one risks them ending up different, which suspends them. Configure Port-channel 1 and IOS copies the settings to the members."
       },
       {
         "text": "On interface Port-channel 1",
@@ -350,11 +384,13 @@
       },
       {
         "text": "On VLAN 1",
-        "correct": false
+        "correct": false,
+        "why": "VLAN 1 is a VLAN, not an interface you set trunking on. Trunk settings go on the port-channel interface."
       },
       {
         "text": "On the SVI",
-        "correct": false
+        "correct": false,
+        "why": "An SVI is a Layer 3 VLAN interface for routing or management. Trunking is a Layer 2 port setting, set on the port-channel."
       }
     ],
     "explanation": "Configure the logical port-channel; its settings are copied to the member ports so they stay consistent."
@@ -372,7 +408,8 @@
     "options": [
       {
         "text": "The one with the highest bridge ID",
-        "correct": false
+        "correct": false,
+        "why": "STP picks the lowest bridge ID, not the highest. A higher priority number makes a switch less likely to be root."
       },
       {
         "text": "The one with the lowest bridge ID",
@@ -380,11 +417,13 @@
       },
       {
         "text": "The one with the most ports",
-        "correct": false
+        "correct": false,
+        "why": "The number of ports doesn't count in the root election. Only the bridge ID (priority, then MAC address) does."
       },
       {
         "text": "The one with the fastest uplinks",
-        "correct": false
+        "correct": false,
+        "why": "Faster uplinks change path costs, which decide root ports. They don't decide which switch is the root bridge."
       }
     ],
     "explanation": "The lowest bridge ID (priority first, then MAC address) wins the root election."
@@ -402,7 +441,8 @@
     "options": [
       {
         "text": "spanning-tree vlan 10 priority 0",
-        "correct": false
+        "correct": false,
+        "why": "priority 0 would make the switch root, but it hard-codes the lowest possible value rather than \"24576, or lower if needed\". root primary is the command that does that."
       },
       {
         "text": "spanning-tree vlan 10 root primary",
@@ -410,11 +450,13 @@
       },
       {
         "text": "spanning-tree vlan 10 root secondary",
-        "correct": false
+        "correct": false,
+        "why": "root secondary sets 28672 so the switch becomes the backup root, not the main one."
       },
       {
         "text": "spanning-tree mode rapid-pvst",
-        "correct": false
+        "correct": false,
+        "why": "spanning-tree mode rapid-pvst changes the STP version. It doesn't touch bridge priority or which switch is root."
       }
     ],
     "explanation": "root primary sets 24576, or 4096 below the current root if that is lower."
@@ -432,7 +474,8 @@
     "options": [
       {
         "text": "The port with cost 23",
-        "correct": false
+        "correct": false,
+        "why": "Cost 23 is the more expensive path. STP picks the path with the lowest total cost to the root."
       },
       {
         "text": "The port with cost 8",
@@ -440,11 +483,13 @@
       },
       {
         "text": "Both ports",
-        "correct": false
+        "correct": false,
+        "why": "A switch has only one root port per VLAN. Two forwarding paths to the root would make a loop."
       },
       {
         "text": "The port with the higher port ID",
-        "correct": false
+        "correct": false,
+        "why": "Port ID is only a tie-breaker when costs (and sender bridge IDs) are equal. Here the costs differ, so cost decides."
       }
     ],
     "explanation": "The root port is the one with the lowest total cost to the root bridge."
@@ -462,7 +507,8 @@
     "options": [
       {
         "text": "Blocking, listening, forwarding",
-        "correct": false
+        "correct": false,
+        "why": "Blocking, listening and forwarding are classic 802.1D states. RSTP folds blocking and listening into discarding."
       },
       {
         "text": "Discarding, learning, forwarding",
@@ -470,11 +516,13 @@
       },
       {
         "text": "Disabled, learning, forwarding",
-        "correct": false
+        "correct": false,
+        "why": "Disabled isn't one of RSTP's three port states. RSTP merges disabled, blocking and listening into discarding."
       },
       {
         "text": "Listening, learning, forwarding",
-        "correct": false
+        "correct": false,
+        "why": "RSTP has no listening state. Its states are discarding, learning and forwarding."
       }
     ],
     "explanation": "RSTP merges blocking, listening and disabled into discarding, leaving discarding, learning and forwarding."
@@ -492,7 +540,8 @@
     "options": [
       {
         "text": "spanning-tree vlan 10 root primary",
-        "correct": false
+        "correct": false,
+        "why": "root primary would set 24576 (plus 10, so 24586), or lower if another switch were already below that. 28672 comes from root secondary."
       },
       {
         "text": "spanning-tree vlan 10 root secondary",
@@ -500,11 +549,13 @@
       },
       {
         "text": "spanning-tree vlan 10 priority 28682",
-        "correct": false
+        "correct": false,
+        "why": "Priority has to be a multiple of 4096, so 28682 can't be typed in. The extra 10 is the VLAN ID that STP adds itself."
       },
       {
         "text": "spanning-tree portfast",
-        "correct": false
+        "correct": false,
+        "why": "PortFast affects how quickly an edge port starts forwarding. It doesn't change bridge priority."
       }
     ],
     "explanation": "root secondary sets priority 28672; the VLAN ID 10 is added as the extended system ID."
@@ -522,7 +573,8 @@
     "options": [
       {
         "text": "4",
-        "correct": false
+        "correct": false,
+        "why": "4 is the default cost of a 1 Gb/s port."
       },
       {
         "text": "19",
@@ -530,11 +582,13 @@
       },
       {
         "text": "100",
-        "correct": false
+        "correct": false,
+        "why": "100 is the default cost of a 10 Mb/s port."
       },
       {
         "text": "2",
-        "correct": false
+        "correct": false,
+        "why": "2 is the default cost of a 10 Gb/s port."
       }
     ],
     "explanation": "Short-method costs: 10 Mb/s 100, 100 Mb/s 19, 1 Gb/s 4, 10 Gb/s 2."
@@ -552,7 +606,8 @@
     "options": [
       {
         "text": "Each switch has exactly one designated port",
-        "correct": false
+        "correct": false,
+        "why": "A switch can have many designated ports, one for each segment where it's the best way to the root. The root bridge, for example, has all its ports designated."
       },
       {
         "text": "Every link has one designated port, and all ports on the root bridge are designated",
@@ -560,11 +615,13 @@
       },
       {
         "text": "Designated ports are always blocking",
-        "correct": false
+        "correct": false,
+        "why": "Designated ports forward. The ports that block are alternate or backup ports (non-designated)."
       },
       {
         "text": "Only access ports can be designated",
-        "correct": false
+        "correct": false,
+        "why": "Designated is an STP role and applies to any switch port taking part in STP, trunks included."
       }
     ],
     "explanation": "Each segment has one designated port; the root bridge's active ports are all designated."
@@ -586,15 +643,18 @@
       },
       {
         "text": "Increases the port speed",
-        "correct": false
+        "correct": false,
+        "why": "PortFast doesn't change speed. It only changes how quickly the port starts forwarding when it comes up."
       },
       {
         "text": "Blocks BPDUs",
-        "correct": false
+        "correct": false,
+        "why": "PortFast doesn't block BPDUs. That's BPDU filter, and BPDU guard shuts the port if one arrives."
       },
       {
         "text": "Bundles ports",
-        "correct": false
+        "correct": false,
+        "why": "Bundling ports is EtherChannel's job."
       }
     ],
     "explanation": "PortFast makes an edge port go straight to forwarding; use it only on end-device ports."
@@ -612,7 +672,8 @@
     "options": [
       {
         "text": "The port becomes root-inconsistent",
-        "correct": false
+        "correct": false,
+        "why": "Root-inconsistent is what root guard does, and only when a superior BPDU arrives. BPDU guard reacts to any BPDU by err-disabling the port."
       },
       {
         "text": "The port is err-disabled",
@@ -620,11 +681,13 @@
       },
       {
         "text": "The port loses PortFast and runs STP normally",
-        "correct": false
+        "correct": false,
+        "why": "That's what happens to a PortFast port without BPDU guard. With BPDU guard on, the port is err-disabled straight away."
       },
       {
         "text": "Nothing, because the switch is not the root",
-        "correct": false
+        "correct": false,
+        "why": "BPDU guard doesn't care whether the new switch could become root. Any BPDU arriving on that port is enough to err-disable it."
       }
     ],
     "explanation": "BPDU guard err-disables a port as soon as it receives a BPDU."
@@ -642,11 +705,13 @@
     "options": [
       {
         "text": "Loop guard",
-        "correct": false
+        "correct": false,
+        "why": "Loop guard protects against unidirectional links by stopping an alternate or root port going to forwarding. It doesn't stop a switch becoming root."
       },
       {
         "text": "BPDU filter",
-        "correct": false
+        "correct": false,
+        "why": "BPDU filter stops BPDUs being sent and processed, which can create loops. It isn't the safe way to protect the root."
       },
       {
         "text": "Root guard",
@@ -654,7 +719,8 @@
       },
       {
         "text": "PortFast",
-        "correct": false
+        "correct": false,
+        "why": "PortFast speeds up edge ports. It doesn't stop a downstream switch claiming root."
       }
     ],
     "explanation": "Root guard blocks a port that receives superior BPDUs, putting it in the root-inconsistent state."
@@ -672,7 +738,8 @@
     "options": [
       {
         "text": "It must be shut down and re-enabled",
-        "correct": false
+        "correct": false,
+        "why": "Root-inconsistent isn't err-disabled, so no shut / no shut isn't needed. The port recovers by itself."
       },
       {
         "text": "It recovers automatically when superior BPDUs stop arriving",
@@ -680,11 +747,13 @@
       },
       {
         "text": "The switch must be reloaded",
-        "correct": false
+        "correct": false,
+        "why": "No reload is needed. The port starts forwarding again as soon as the superior BPDUs stop."
       },
       {
         "text": "errdisable recovery must be configured",
-        "correct": false
+        "correct": false,
+        "why": "errdisable recovery is for err-disabled ports (like from BPDU guard). Root guard doesn't err-disable the port."
       }
     ],
     "explanation": "Root guard does not err-disable the port; it unblocks it automatically once the superior BPDUs stop."
@@ -702,7 +771,8 @@
     "options": [
       {
         "text": "Root guard",
-        "correct": false
+        "correct": false,
+        "why": "Root guard blocks ports that receive superior BPDUs. It does nothing when BPDUs stop arriving."
       },
       {
         "text": "Loop guard",
@@ -710,11 +780,13 @@
       },
       {
         "text": "BPDU guard",
-        "correct": false
+        "correct": false,
+        "why": "BPDU guard reacts when a BPDU arrives on an edge port. This problem is about BPDUs stopping on a non-edge port."
       },
       {
         "text": "PortFast",
-        "correct": false
+        "correct": false,
+        "why": "PortFast makes edge ports forward right away. It would make a unidirectional link problem worse, not better."
       }
     ],
     "explanation": "Loop guard puts the port in the loop-inconsistent state instead of letting it forward."
@@ -732,7 +804,8 @@
     "options": [
       {
         "text": "The port is err-disabled when a BPDU arrives",
-        "correct": false
+        "correct": false,
+        "why": "Err-disabling a port when a BPDU arrives is BPDU guard. BPDU filter does the opposite: it ignores BPDUs."
       },
       {
         "text": "Spanning tree is effectively disabled on the port, so a loop through it is not detected",
@@ -740,11 +813,13 @@
       },
       {
         "text": "All VLANs are pruned from the port",
-        "correct": false
+        "correct": false,
+        "why": "BPDU filter has nothing to do with which VLANs a trunk carries. That's the allowed VLAN list."
       },
       {
         "text": "The port becomes the root port",
-        "correct": false
+        "correct": false,
+        "why": "A port that ignores BPDUs can't become the root port; root port election depends on receiving BPDUs."
       }
     ],
     "explanation": "An interface-level BPDU filter neither sends nor processes BPDUs, so loops through that port go undetected."

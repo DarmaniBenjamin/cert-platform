@@ -12,15 +12,18 @@
     "options": [
       {
         "text": "32",
-        "correct": false
+        "correct": false,
+        "why": "32 bits is the size of an IPv4 address. IPv6 is four times longer."
       },
       {
         "text": "64",
-        "correct": false
+        "correct": false,
+        "why": "64 bits is only half an IPv6 address: the usual size of the prefix on a LAN, or of the interface ID. The whole address is 128 bits."
       },
       {
         "text": "96",
-        "correct": false
+        "correct": false,
+        "why": "96 isn't a standard IPv6 size. An IPv6 address is 128 bits, written as eight groups of 16 bits."
       },
       {
         "text": "128",
@@ -42,7 +45,8 @@
     "options": [
       {
         "text": "2001:DB8::A0::1",
-        "correct": false
+        "correct": false,
+        "why": ":: can only appear once in an address. With two of them nobody could tell how many zero groups each one stands for."
       },
       {
         "text": "2001:DB8::A0:0:1",
@@ -50,11 +54,13 @@
       },
       {
         "text": "2001:DB8:0:0:0:A::1",
-        "correct": false
+        "correct": false,
+        "why": "00A0 loses only its leading zeros, which gives A0, not A. Trailing zeros carry value and must stay. The :: is also in the wrong place here."
       },
       {
         "text": "2001:DB8::A:0:1",
-        "correct": false
+        "correct": false,
+        "why": "00A0 becomes A0, not A. Dropping the trailing zero changes the value from 0x00A0 to 0x000A."
       }
     ],
     "explanation": "Drop leading zeros (00A0 becomes A0, not A) and replace the longest run of zero groups (three groups) with :: once."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "8",
-        "correct": false
+        "correct": false,
+        "why": "8 bits would take you from /48 to /56. A /64 is 16 bits further than /48."
       },
       {
         "text": "16",
@@ -80,11 +87,13 @@
       },
       {
         "text": "32",
-        "correct": false
+        "correct": false,
+        "why": "32 bits would take you from /48 to /80, which is past the /64 boundary. LANs use /64, so only 16 bits are left for subnets."
       },
       {
         "text": "64",
-        "correct": false
+        "correct": false,
+        "why": "64 bits is the size of the interface ID (the host part), not the space for subnet IDs between /48 and /64."
       }
     ],
     "explanation": "From /48 to /64 there are 16 bits, the fourth group, giving 65,536 subnets."
@@ -102,7 +111,8 @@
     "options": [
       {
         "text": "2001:DB8:CAFE::/64",
-        "correct": false
+        "correct": false,
+        "why": "This prefix drops the fourth group (A1) and puts zeros in its place. A /64 keeps all of the first four groups."
       },
       {
         "text": "2001:DB8:CAFE:A1::/64",
@@ -110,11 +120,13 @@
       },
       {
         "text": "2001:DB8:CAFE:A1:20C::/64",
-        "correct": false
+        "correct": false,
+        "why": "This keeps 20C from the fifth group, which is part of the interface ID. A /64 stops after the fourth group."
       },
       {
         "text": "2001:DB8::/64",
-        "correct": false
+        "correct": false,
+        "why": "2001:DB8::/64 keeps only the first two groups and sets CAFE and A1 to zero. It's a different /64 that the host isn't in."
       }
     ],
     "explanation": "A /64 keeps the first four groups and sets the interface ID (last 64 bits) to zero."
@@ -132,7 +144,8 @@
     "options": [
       {
         "text": "FC00::/7",
-        "correct": false
+        "correct": false,
+        "why": "FC00::/7 is the unique local range, the IPv6 version of private addresses, routed inside an organization. Link-local is FE80::/10."
       },
       {
         "text": "FE80::/10",
@@ -140,11 +153,13 @@
       },
       {
         "text": "FF00::/8",
-        "correct": false
+        "correct": false,
+        "why": "FF00::/8 is for multicast. Link-local unicast addresses are FE80::/10."
       },
       {
         "text": "2000::/3",
-        "correct": false
+        "correct": false,
+        "why": "2000::/3 is global unicast, the publicly routable addresses. Link-local is FE80::/10."
       }
     ],
     "explanation": "Link-local addresses come from FE80::/10 and exist on every IPv6-enabled interface."
@@ -162,11 +177,13 @@
     "options": [
       {
         "text": "Global unicast",
-        "correct": false
+        "correct": false,
+        "why": "Global unicast addresses are public and routable on the internet, like public IPv4 addresses. They're the opposite of private."
       },
       {
         "text": "Link-local",
-        "correct": false
+        "correct": false,
+        "why": "Link-local addresses only work on one link and are never routed at all. Private IPv4 addresses are routed inside an organization, which matches unique local."
       },
       {
         "text": "Unique local",
@@ -174,7 +191,8 @@
       },
       {
         "text": "Multicast",
-        "correct": false
+        "correct": false,
+        "why": "Multicast addresses deliver to groups of devices. They aren't a kind of private address."
       }
     ],
     "explanation": "Unique local addresses (FC00::/7, in practice FD00::/8) are used inside an organization and not routed on the internet."
@@ -192,7 +210,8 @@
     "options": [
       {
         "text": "FF02::1",
-        "correct": false
+        "correct": false,
+        "why": "FF02::1 is the all-nodes group. Every IPv6 device joins it as soon as IPv6 is on, router or not."
       },
       {
         "text": "FF02::2",
@@ -200,11 +219,13 @@
       },
       {
         "text": "FF02::1:FF00:1",
-        "correct": false
+        "correct": false,
+        "why": "FF02::1:FFxx:xxxx is a solicited-node group, which every interface joins for each of its own addresses, whether it routes or not."
       },
       {
         "text": "FF02::1:2",
-        "correct": false
+        "correct": false,
+        "why": "FF02::1:2 is the all-DHCP-servers-and-relays group. A router only joins it when acting as a DHCPv6 server or relay, not just because routing is on."
       }
     ],
     "explanation": "FF02::2 is the all-routers group. All nodes, including routers, are in FF02::1."
@@ -226,15 +247,18 @@
       },
       {
         "text": "FF02::1:FFBC:12",
-        "correct": false
+        "correct": false,
+        "why": "This takes only 16 bits (BC12) plus a stray 12. The solicited-node address copies the last 24 bits: 4A:BC12."
       },
       {
         "text": "FF02::1:FF00:BC12",
-        "correct": false
+        "correct": false,
+        "why": "The 00 should be 4A. The last 24 bits of 2001:DB8:ACAD:1::4A:BC12 are 4A followed by BC12."
       },
       {
         "text": "FF02::4A:BC12",
-        "correct": false
+        "correct": false,
+        "why": "This is missing the fixed 1:FF part. Every solicited-node address starts FF02::1:FF before the last 24 bits."
       }
     ],
     "explanation": "Take FF02::1:FF and add the last 24 bits (six hex digits) of the unicast address: 4A:BC12."
@@ -252,11 +276,13 @@
     "options": [
       {
         "text": "It is delivered to every device in a group",
-        "correct": false
+        "correct": false,
+        "why": "Delivery to every device in a group is multicast. Anycast delivers to just one, the nearest."
       },
       {
         "text": "It is an address in FF00::/8",
-        "correct": false
+        "correct": false,
+        "why": "FF00::/8 is the multicast range. Anycast addresses come from the ordinary unicast space and look like any other unicast address."
       },
       {
         "text": "It is a unicast address assigned to several devices, and packets go to the nearest one",
@@ -264,7 +290,8 @@
       },
       {
         "text": "It can only be used on one link",
-        "correct": false
+        "correct": false,
+        "why": "Anycast is useful precisely because the same address is used in different places, often on different links or sites. Routing picks the nearest copy."
       }
     ],
     "explanation": "Anycast uses ordinary unicast addresses configured in several places; routing delivers each packet to the nearest."
@@ -282,7 +309,8 @@
     "options": [
       {
         "text": "::",
-        "correct": false
+        "correct": false,
+        "why": ":: (all zeros) is the unspecified address, used by a host that doesn't have an address yet, for example during DAD. It isn't loopback."
       },
       {
         "text": "::1",
@@ -290,11 +318,13 @@
       },
       {
         "text": "FE80::1",
-        "correct": false
+        "correct": false,
+        "why": "FE80::1 is a link-local address that you might configure on a router interface. It isn't the loopback."
       },
       {
         "text": "127.0.0.1",
-        "correct": false
+        "correct": false,
+        "why": "127.0.0.1 is the IPv4 loopback. In IPv6 the loopback is ::1."
       }
     ],
     "explanation": "::1 is the loopback address. :: (all zeros) is the unspecified address."
@@ -312,7 +342,8 @@
     "options": [
       {
         "text": "001A:2BFF:FE3C:4D5E",
-        "correct": false
+        "correct": false,
+        "why": "This misses the bit flip. In modified EUI-64 the seventh bit of the first byte is inverted, which turns 00 into 02."
       },
       {
         "text": "021A:2BFF:FE3C:4D5E",
@@ -320,11 +351,13 @@
       },
       {
         "text": "021A:2BFE:FF3C:4D5E",
-        "correct": false
+        "correct": false,
+        "why": "The inserted bytes are FFFE, not FEFF. They go between the two MAC halves as FF then FE: 2BFF:FE3C."
       },
       {
         "text": "001A:2BFE:FF3C:4D5E",
-        "correct": false
+        "correct": false,
+        "why": "Two mistakes: the inserted bytes are in the wrong order (FEFF instead of FFFE), and the seventh bit wasn't flipped (00 should become 02)."
       }
     ],
     "explanation": "Split the MAC, insert FFFE in the middle, and flip the 7th bit of the first byte: 00 becomes 02."
@@ -346,15 +379,18 @@
       },
       {
         "text": "ipv6 address autoconfig",
-        "correct": false
+        "correct": false,
+        "why": "ipv6 address autoconfig makes the router act like a host and get an address from another router's advertisements (SLAAC). It doesn't apply a prefix you choose with EUI-64."
       },
       {
         "text": "ipv6 enable",
-        "correct": false
+        "correct": false,
+        "why": "ipv6 enable only creates a link-local address on the interface. It doesn't set any global address."
       },
       {
         "text": "ipv6 address 2001:db8:1::1/64 link-local",
-        "correct": false
+        "correct": false,
+        "why": "This sets a fixed address, 2001:db8:1::1, as the link-local address. It doesn't build anything from the MAC, and link-local addresses must come from FE80::/10 anyway."
       }
     ],
     "explanation": "The eui-64 keyword with a /64 prefix tells IOS to build the interface ID from the MAC address."
@@ -372,7 +408,8 @@
     "options": [
       {
         "text": "ipv6 enable",
-        "correct": false
+        "correct": false,
+        "why": "The interfaces already have IPv6 addresses, so IPv6 is already on them. ipv6 enable only adds a link-local address and doesn't turn on routing."
       },
       {
         "text": "ipv6 unicast-routing",
@@ -380,11 +417,13 @@
       },
       {
         "text": "ip routing",
-        "correct": false
+        "correct": false,
+        "why": "ip routing turns on IPv4 routing (and it's on by default on routers). IPv6 routing needs its own command."
       },
       {
         "text": "ipv6 address autoconfig",
-        "correct": false
+        "correct": false,
+        "why": "ipv6 address autoconfig makes the router get an address like a host (SLAAC). It doesn't make it forward IPv6 or send router advertisements."
       }
     ],
     "explanation": "Without ipv6 unicast-routing, a Cisco router neither forwards IPv6 packets nor sends router advertisements."
@@ -402,11 +441,13 @@
     "options": [
       {
         "text": "Router Solicitation",
-        "correct": false
+        "correct": false,
+        "why": "A Router Solicitation asks \"are there any routers here?\" so the host can get a prefix and gateway. It doesn't ask for a neighbour's MAC."
       },
       {
         "text": "Router Advertisement",
-        "correct": false
+        "correct": false,
+        "why": "Routers send Router Advertisements to announce the prefix and themselves as gateway. Hosts don't send them to find a neighbour's MAC."
       },
       {
         "text": "Neighbor Solicitation",
@@ -414,7 +455,8 @@
       },
       {
         "text": "Neighbor Advertisement",
-        "correct": false
+        "correct": false,
+        "why": "A Neighbor Advertisement is the answer that carries the MAC address. The host first has to ask with a Neighbor Solicitation."
       }
     ],
     "explanation": "A Neighbor Solicitation to the target's solicited-node group replaces the ARP request; the Neighbor Advertisement is the reply."
@@ -432,7 +474,8 @@
     "options": [
       {
         "text": "From a DHCPv6 server",
-        "correct": false
+        "correct": false,
+        "why": "With pure SLAAC there's no DHCPv6 server handing out addresses. The prefix comes from the router's advertisement."
       },
       {
         "text": "From the router advertisement",
@@ -440,11 +483,13 @@
       },
       {
         "text": "From its own MAC address",
-        "correct": false
+        "correct": false,
+        "why": "The MAC can be used to build the interface ID (the last 64 bits, with EUI-64). The prefix, the first 64 bits, comes from the router."
       },
       {
         "text": "From the DNS server",
-        "correct": false
+        "correct": false,
+        "why": "DNS turns names into addresses. It doesn't give a host its own prefix."
       }
     ],
     "explanation": "The router advertisement carries the prefix; the host adds its own interface ID."
@@ -462,15 +507,18 @@
     "options": [
       {
         "text": "An IPv6 address",
-        "correct": false
+        "correct": false,
+        "why": "Handing out IPv6 addresses is exactly what makes DHCPv6 \"stateful\": the server assigns them and keeps track of them."
       },
       {
         "text": "DNS server addresses",
-        "correct": false
+        "correct": false,
+        "why": "DHCPv6 servers, stateful or stateless, can give out DNS server addresses."
       },
       {
         "text": "A domain name",
-        "correct": false
+        "correct": false,
+        "why": "A DHCPv6 server can give clients a domain name (the DNS search list) along with the DNS servers."
       },
       {
         "text": "The default gateway",
@@ -492,7 +540,8 @@
     "options": [
       {
         "text": "ipconfig",
-        "correct": false
+        "correct": false,
+        "why": "Plain ipconfig shows only the IP address, mask and default gateway. You need /all to see the MAC, DHCP server and DNS servers."
       },
       {
         "text": "ipconfig /all",
@@ -500,11 +549,13 @@
       },
       {
         "text": "netstat -r",
-        "correct": false
+        "correct": false,
+        "why": "netstat -r prints the routing table. It doesn't show the adapter's MAC, DHCP server or DNS servers."
       },
       {
         "text": "arp -a",
-        "correct": false
+        "correct": false,
+        "why": "arp -a shows the ARP cache: neighbours' IP-to-MAC mappings, not the adapter's own DHCP and DNS settings."
       }
     ],
     "explanation": "ipconfig /all adds the physical address, DHCP details and DNS servers to the basic output."
@@ -526,15 +577,18 @@
       },
       {
         "text": "ip route",
-        "correct": false
+        "correct": false,
+        "why": "ip route shows the routing table and the default gateway, not each interface's addresses."
       },
       {
         "text": "ipconfig",
-        "correct": false
+        "correct": false,
+        "why": "ipconfig is a Windows command. On Linux, interface addresses come from ip address (or the older ifconfig)."
       },
       {
         "text": "netstat -rn",
-        "correct": false
+        "correct": false,
+        "why": "netstat -rn shows the routing table with numeric addresses. It doesn't list each interface's IPv4 and IPv6 addresses."
       }
     ],
     "explanation": "ip address (ip addr or ip a) lists each interface's addresses; ip route shows routes and the gateway."
@@ -552,7 +606,8 @@
     "options": [
       {
         "text": "The DNS server is down",
-        "correct": false
+        "correct": false,
+        "why": "If DNS were down, the PC would still have a normal address from DHCP; names just wouldn't resolve. A 169.254 address means DHCP itself failed."
       },
       {
         "text": "The PC could not reach a DHCP server",
@@ -560,11 +615,13 @@
       },
       {
         "text": "The default gateway is shut down",
-        "correct": false
+        "correct": false,
+        "why": "A down gateway would stop traffic leaving the LAN, but the PC would still have got its normal DHCP address. 169.254 means no DHCP reply arrived."
       },
       {
         "text": "The PC has a duplicate static address",
-        "correct": false
+        "correct": false,
+        "why": "A duplicate static address would still be the static address the admin typed. 169.254.x.x is self-assigned when DHCP gets no answer."
       }
     ],
     "explanation": "169.254.0.0/16 is APIPA, assigned when a DHCP client gets no answer."
@@ -582,7 +639,8 @@
     "options": [
       {
         "text": "/22",
-        "correct": false
+        "correct": false,
+        "why": "/22 is 255.255.252.0, which is 0xfffffc00. 0xfe in the third octet is 254."
       },
       {
         "text": "/23",
@@ -590,11 +648,13 @@
       },
       {
         "text": "/24",
-        "correct": false
+        "correct": false,
+        "why": "/24 is 255.255.255.0, which is 0xffffff00. Here the third octet is fe (254), not ff."
       },
       {
         "text": "/25",
-        "correct": false
+        "correct": false,
+        "why": "/25 is 255.255.255.128, which is 0xffffff80. That doesn't match 0xfffffe00."
       }
     ],
     "explanation": "0xfffffe00 is 255.255.254.0, which is /23."
@@ -612,7 +672,8 @@
     "options": [
       {
         "text": "Giants",
-        "correct": false
+        "correct": false,
+        "why": "Giants are frames bigger than the maximum allowed size. They're counted for size, not for a failed check."
       },
       {
         "text": "CRC",
@@ -620,11 +681,13 @@
       },
       {
         "text": "Collisions",
-        "correct": false
+        "correct": false,
+        "why": "Collisions count frames that hit another transmission on a half-duplex link. They aren't failed FCS checks."
       },
       {
         "text": "Output drops",
-        "correct": false
+        "correct": false,
+        "why": "Output drops are frames the interface threw away because its outgoing queue was full (congestion). They have nothing to do with damaged frames coming in."
       }
     ],
     "explanation": "A CRC error means the frame check sequence did not match: the frame was damaged."
@@ -642,11 +705,13 @@
     "options": [
       {
         "text": "The link stays down",
-        "correct": false
+        "correct": false,
+        "why": "The router can still sense 100 Mb/s from the signal, so the link comes up. It's the duplex it can't work out."
       },
       {
         "text": "Both ends run 100 Mb/s full duplex",
-        "correct": false
+        "correct": false,
+        "why": "The switch is hard-coded and doesn't negotiate, so the router can't learn the duplex. It falls back to half duplex, so only the switch runs full."
       },
       {
         "text": "The router runs half duplex, causing a duplex mismatch",
@@ -654,7 +719,8 @@
       },
       {
         "text": "Both ends run 1000 Mb/s full duplex",
-        "correct": false
+        "correct": false,
+        "why": "The switch is fixed at 100 Mb/s, so the link can't run at 1000."
       }
     ],
     "explanation": "The router senses the speed but cannot negotiate duplex, so it falls back to half duplex at 100 Mb/s."
@@ -672,7 +738,8 @@
     "options": [
       {
         "text": "Runts and CRC errors",
-        "correct": false
+        "correct": false,
+        "why": "Runts and CRC errors show up on the full-duplex end. It receives frames the half-duplex side cut off when it thought it saw a collision."
       },
       {
         "text": "Collisions and late collisions",
@@ -680,11 +747,13 @@
       },
       {
         "text": "Giants",
-        "correct": false
+        "correct": false,
+        "why": "Giants are oversized frames, usually from MTU or encapsulation mismatches. They aren't caused by a duplex mismatch."
       },
       {
         "text": "Input queue drops",
-        "correct": false
+        "correct": false,
+        "why": "Input queue drops come from the device being too busy to process incoming packets. They don't point to a duplex mismatch."
       }
     ],
     "explanation": "The half-duplex side sees the other side transmitting while it sends and counts collisions, including late collisions."
@@ -702,7 +771,8 @@
     "options": [
       {
         "text": "Configure duplex half on both",
-        "correct": false
+        "correct": false,
+        "why": "The duplex isn't the problem. Hard-coded speeds that don't match (10 and 100) stop the link coming up at all."
       },
       {
         "text": "Set both ports to the same speed or back to auto",
@@ -710,11 +780,13 @@
       },
       {
         "text": "Replace the cable with a crossover cable",
-        "correct": false
+        "correct": false,
+        "why": "Modern switch ports use Auto-MDIX and the cable is good. The link is down because the two speeds don't match."
       },
       {
         "text": "Enable PortFast",
-        "correct": false
+        "correct": false,
+        "why": "PortFast only skips STP's listening and learning states once a link is up. It can't bring up a link whose speeds don't match."
       }
     ],
     "explanation": "Two different hard-coded speeds keep the link down; make them match, ideally with auto on both ends."
@@ -732,7 +804,8 @@
     "options": [
       {
         "text": "Switches discard collided frames",
-        "correct": false
+        "correct": false,
+        "why": "Switches don't discard collided frames; on a full-duplex point-to-point port collisions simply can't happen."
       },
       {
         "text": "Each switch port is a point-to-point full-duplex link",
@@ -740,15 +813,17 @@
       },
       {
         "text": "Switches use CSMA/CA",
-        "correct": false
+        "correct": false,
+        "why": "CSMA/CA is how Wi-Fi avoids collisions. Wired switch ports run full duplex and need no collision handling at all."
       },
       {
         "text": "PCs never send at the same time as switches",
-        "correct": false
+        "correct": false,
+        "why": "PCs and switches do send at the same moment. That's fine on full duplex, because each direction has its own wire pair."
       }
     ],
     "explanation": "A switch port is a point-to-point link that runs full duplex, so collisions can't happen."
   },
-  {"id": "m03-q26", "lesson": "3.2", "topic": "IPv6 address types", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.9.b"], "question": "What is an IPv6 anycast address?", "options": [{"text": "An address that reaches every node on the link", "correct": false}, {"text": "A unicast address assigned to several devices, where packets go to the nearest one", "correct": true}, {"text": "An address used only for neighbor discovery", "correct": false}, {"text": "A link-local address", "correct": false}], "explanation": "Anycast addresses look like ordinary unicast addresses but are configured on several devices; routing delivers each packet to the closest one."},
-  {"id": "m03-q27", "lesson": "3.2", "topic": "IPv6 address types", "difficulty": "Advanced", "domain": "1.0", "objectives": ["1.9.b"], "question": "How does a router know an IPv6 address configured on its interface is anycast?", "options": [{"text": "Anycast addresses start with FF", "correct": false}, {"text": "It is configured with the anycast keyword, because anycast addresses use the unicast address space", "correct": true}, {"text": "Anycast addresses always end in ::1", "correct": false}, {"text": "Anycast is detected automatically by DAD", "correct": false}], "explanation": "Anycast addresses come from the unicast space, so they can't be recognized by their format; on IOS you add the anycast keyword when configuring the address."}
+  {"id": "m03-q26", "lesson": "3.2", "topic": "IPv6 address types", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.9.b"], "question": "What is an IPv6 anycast address?", "options": [{"text": "An address that reaches every node on the link", "correct": false, "why": "Reaching every node on the link is multicast to FF02::1 (all nodes). Anycast goes to one device, the nearest."}, {"text": "A unicast address assigned to several devices, where packets go to the nearest one", "correct": true}, {"text": "An address used only for neighbor discovery", "correct": false, "why": "Neighbor discovery uses solicited-node multicast and link-local addresses. Anycast is a general-purpose unicast address on several devices."}, {"text": "A link-local address", "correct": false, "why": "Link-local addresses (FE80::/10) are for one link only and identify one interface. Anycast addresses are shared by several devices, usually in different places."}], "explanation": "Anycast addresses look like ordinary unicast addresses but are configured on several devices; routing delivers each packet to the closest one."},
+  {"id": "m03-q27", "lesson": "3.2", "topic": "IPv6 address types", "difficulty": "Advanced", "domain": "1.0", "objectives": ["1.9.b"], "question": "How does a router know an IPv6 address configured on its interface is anycast?", "options": [{"text": "Anycast addresses start with FF", "correct": false, "why": "Addresses starting with FF are multicast. Anycast addresses come from the unicast space, so they look like any other unicast address."}, {"text": "It is configured with the anycast keyword, because anycast addresses use the unicast address space", "correct": true}, {"text": "Anycast addresses always end in ::1", "correct": false, "why": "There's no rule that anycast addresses end in ::1. Any unicast address can be used as anycast."}, {"text": "Anycast is detected automatically by DAD", "correct": false, "why": "Duplicate Address Detection is skipped for anycast because the address is supposed to be on several devices. It doesn't detect anycast; the keyword tells the router."}], "explanation": "Anycast addresses come from the unicast space, so they can't be recognized by their format; on IOS you add the anycast keyword when configuring the address."}
 ]

@@ -12,7 +12,8 @@
     "options": [
       {
         "text": "Request, Offer, Discover, Ack",
-        "correct": false
+        "correct": false,
+        "why": "A client can't ask for (Request) an address before a server has offered one. The exchange starts with the client's Discover broadcast."
       },
       {
         "text": "Discover, Offer, Request, Ack",
@@ -20,11 +21,13 @@
       },
       {
         "text": "Discover, Request, Offer, Ack",
-        "correct": false
+        "correct": false,
+        "why": "The client requests a specific offered address, so the Offer has to come before the Request."
       },
       {
         "text": "Offer, Discover, Ack, Request",
-        "correct": false
+        "correct": false,
+        "why": "The server has nothing to offer until a client sends a Discover, and the Ack only comes after the Request."
       }
     ],
     "explanation": "DORA: Discover, Offer, Request, Acknowledge."
@@ -46,15 +49,18 @@
       },
       {
         "text": "To encrypt DHCP",
-        "correct": false
+        "correct": false,
+        "why": "The DHCP relay doesn't encrypt anything. DHCP messages travel in clear text."
       },
       {
         "text": "To assign the default gateway",
-        "correct": false
+        "correct": false,
+        "why": "The default gateway comes from the server's pool (default-router). The helper address only forwards the request."
       },
       {
         "text": "To enable DNS",
-        "correct": false
+        "correct": false,
+        "why": "DNS is separate from DHCP relay. The helper just forwards DHCP broadcasts to the server."
       }
     ],
     "explanation": "The helper address turns the client's broadcast into a unicast to the server, adding giaddr."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "The interface facing the DHCP server",
-        "correct": false
+        "correct": false,
+        "why": "The interface facing the server never sees the clients' broadcasts, so a helper there wouldn't catch them."
       },
       {
         "text": "The interface facing the clients",
@@ -80,11 +87,13 @@
       },
       {
         "text": "Any loopback",
-        "correct": false
+        "correct": false,
+        "why": "Loopbacks don't receive client broadcasts. The helper goes where the Discover arrives."
       },
       {
         "text": "The WAN interface only",
-        "correct": false
+        "correct": false,
+        "why": "The clients are on the LAN side, so that's where the helper goes."
       }
     ],
     "explanation": "It goes on the interface that receives the client broadcasts, usually the clients' gateway interface."
@@ -106,15 +115,18 @@
       },
       {
         "text": "ip dhcp client",
-        "correct": false
+        "correct": false,
+        "why": "ip dhcp client isn't how you tell an interface to get an address from DHCP. The interface command is ip address dhcp."
       },
       {
         "text": "ip helper-address dhcp",
-        "correct": false
+        "correct": false,
+        "why": "ip helper-address relays other devices' DHCP requests to a server. It doesn't give this router an address."
       },
       {
         "text": "dhcp enable",
-        "correct": false
+        "correct": false,
+        "why": "dhcp enable isn't an IOS interface command."
       }
     ],
     "explanation": "ip address dhcp makes the interface a DHCP client; IOS also installs the learned default route with AD 254."
@@ -132,7 +144,8 @@
     "options": [
       {
         "text": "A name to an IPv6 address",
-        "correct": false
+        "correct": false,
+        "why": "Names that map to IPv6 addresses use AAAA (\"quad-A\") records."
       },
       {
         "text": "A name to an IPv4 address",
@@ -140,11 +153,13 @@
       },
       {
         "text": "An address to a name",
-        "correct": false
+        "correct": false,
+        "why": "Mapping an address back to a name is a PTR record (a reverse lookup)."
       },
       {
         "text": "A domain to its mail server",
-        "correct": false
+        "correct": false,
+        "why": "The mail server for a domain is given by an MX record."
       }
     ],
     "explanation": "A maps to IPv4, AAAA to IPv6, PTR from address to name, MX to mail servers."
@@ -162,7 +177,8 @@
     "options": [
       {
         "text": "The DHCP server assigned it",
-        "correct": false
+        "correct": false,
+        "why": "DHCP servers don't hand out 169.254.x.x addresses. The client gives itself one when no server answers."
       },
       {
         "text": "The client could not reach a DHCP server and used APIPA",
@@ -170,11 +186,13 @@
       },
       {
         "text": "The address is a public address",
-        "correct": false
+        "correct": false,
+        "why": "169.254.0.0/16 is link-local and is never routed on the internet."
       },
       {
         "text": "DNS failed",
-        "correct": false
+        "correct": false,
+        "why": "A DNS failure wouldn't change the IP address. 169.254 means DHCP didn't answer."
       }
     ],
     "explanation": "169.254.x.x is self-assigned when no DHCP server answers."
@@ -192,7 +210,8 @@
     "options": [
       {
         "text": "The inside host's private address",
-        "correct": false
+        "correct": false,
+        "why": "The inside host's private address is the inside local address."
       },
       {
         "text": "The public address representing the inside host",
@@ -200,11 +219,13 @@
       },
       {
         "text": "The outside host's real address",
-        "correct": false
+        "correct": false,
+        "why": "An outside host's real address is the outside global address."
       },
       {
         "text": "The router's loopback",
-        "correct": false
+        "correct": false,
+        "why": "The router's loopback isn't part of NAT's address terms. Inside global is the public address used for the inside host."
       }
     ],
     "explanation": "Inside local is private; inside global is the public address used for the inside host."
@@ -222,11 +243,13 @@
     "options": [
       {
         "text": "static",
-        "correct": false
+        "correct": false,
+        "why": "static creates a fixed one-to-one mapping. It doesn't let hosts share an address."
       },
       {
         "text": "pool",
-        "correct": false
+        "correct": false,
+        "why": "pool names a range of public addresses. Without overload, each host still needs its own address from it."
       },
       {
         "text": "overload",
@@ -234,7 +257,8 @@
       },
       {
         "text": "extendable",
-        "correct": false
+        "correct": false,
+        "why": "extendable lets static entries share an inside or outside address for redundancy. It isn't what makes many hosts share one address."
       }
     ],
     "explanation": "overload enables PAT, separating sessions by port number."
@@ -252,7 +276,8 @@
     "options": [
       {
         "text": "PAT",
-        "correct": false
+        "correct": false,
+        "why": "PAT entries are created by inside hosts starting connections. An outside user can't reach a server through PAT without a static port mapping."
       },
       {
         "text": "Static NAT",
@@ -260,11 +285,13 @@
       },
       {
         "text": "Dynamic NAT without overload",
-        "correct": false
+        "correct": false,
+        "why": "Dynamic NAT mappings only appear when the inside host sends first, so internet users couldn't reach the server reliably."
       },
       {
         "text": "None",
-        "correct": false
+        "correct": false,
+        "why": "NAT can allow inbound access with a static mapping, which is the usual way to publish a server."
       }
     ],
     "explanation": "Static NAT creates a permanent one-to-one mapping that works for inbound connections."
@@ -286,15 +313,18 @@
       },
       {
         "text": "overload is missing",
-        "correct": false
+        "correct": false,
+        "why": "Without overload you'd still get dynamic NAT translations, at least for the first host. No translations at all means the ACL isn't matching the PCs."
       },
       {
         "text": "The outside interface is wrong",
-        "correct": false
+        "correct": false,
+        "why": "A wrong outside interface would cause other problems, but the ACL clearly doesn't match the PCs' subnet, which is enough to stop every translation."
       },
       {
         "text": "NAT needs OSPF",
-        "correct": false
+        "correct": false,
+        "why": "NAT doesn't need any routing protocol. It just needs the ACL, the NAT rule and inside and outside interfaces."
       }
     ],
     "explanation": "The NAT ACL selects which source addresses are translated; it must match the inside subnet."
@@ -312,7 +342,8 @@
     "options": [
       {
         "text": "show ip nat statistics",
-        "correct": false
+        "correct": false,
+        "why": "show ip nat statistics gives counts (active translations, hits and misses) and the interface roles. It doesn't list each translation."
       },
       {
         "text": "show ip nat translations",
@@ -320,11 +351,13 @@
       },
       {
         "text": "show nat",
-        "correct": false
+        "correct": false,
+        "why": "show nat isn't an IOS command."
       },
       {
         "text": "show ip route nat",
-        "correct": false
+        "correct": false,
+        "why": "NAT entries aren't routes and aren't kept in the routing table."
       }
     ],
     "explanation": "show ip nat translations lists inside/outside local and global addresses for each entry."
@@ -342,7 +375,8 @@
     "options": [
       {
         "text": "It shares an address",
-        "correct": false
+        "correct": false,
+        "why": "Sharing an address needs PAT (overload), which this pool doesn't have."
       },
       {
         "text": "Its traffic is dropped until an address frees up",
@@ -350,11 +384,13 @@
       },
       {
         "text": "It uses the interface address",
-        "correct": false
+        "correct": false,
+        "why": "Using the interface address needs an interface overload rule. This rule only uses the pool."
       },
       {
         "text": "It is routed without NAT",
-        "correct": false
+        "correct": false,
+        "why": "Traffic that matches the NAT ACL but can't get an address isn't sent untranslated. It's dropped (counted as a miss)."
       }
     ],
     "explanation": "Without overload each host needs its own pool address; extra hosts are dropped and counted as misses."
@@ -376,15 +412,18 @@
       },
       {
         "text": "ip nat outside source list 1 pool PUBLIC",
-        "correct": false
+        "correct": false,
+        "why": "ip nat outside source translates outside addresses. Inside hosts are translated with ip nat inside source. And without overload it isn't PAT."
       },
       {
         "text": "ip nat pool PUBLIC list 1",
-        "correct": false
+        "correct": false,
+        "why": "ip nat pool defines the pool's addresses. It doesn't link the ACL to the pool."
       },
       {
         "text": "ip nat inside source static list 1 PUBLIC",
-        "correct": false
+        "correct": false,
+        "why": "static is for fixed one-to-one mappings. It can't be combined with an ACL and a pool like this."
       }
     ],
     "explanation": "Adding overload to the pool rule makes it PAT across the pool's addresses."
@@ -402,7 +441,8 @@
     "options": [
       {
         "text": "TCP 123",
-        "correct": false
+        "correct": false,
+        "why": "NTP runs over UDP, not TCP, on port 123."
       },
       {
         "text": "UDP 123",
@@ -410,11 +450,13 @@
       },
       {
         "text": "UDP 161",
-        "correct": false
+        "correct": false,
+        "why": "UDP 161 is SNMP, for queries to agents."
       },
       {
         "text": "UDP 514",
-        "correct": false
+        "correct": false,
+        "why": "UDP 514 is syslog."
       }
     ],
     "explanation": "NTP uses UDP 123."
@@ -432,11 +474,13 @@
     "options": [
       {
         "text": "2",
-        "correct": false
+        "correct": false,
+        "why": "Stratum 2 is R1 itself (ntp master 2). R3 is two steps further down."
       },
       {
         "text": "3",
-        "correct": false
+        "correct": false,
+        "why": "Stratum 3 is R2, which syncs straight from R1. R3 is one more step down."
       },
       {
         "text": "4",
@@ -444,7 +488,8 @@
       },
       {
         "text": "5",
-        "correct": false
+        "correct": false,
+        "why": "Each client is exactly one stratum below its server, so R3 is 4, not 5."
       }
     ],
     "explanation": "Each client is one stratum higher than its server: R1 2, R2 3, R3 4."
@@ -462,11 +507,13 @@
     "options": [
       {
         "text": "3",
-        "correct": false
+        "correct": false,
+        "why": "Level 3 is errors."
       },
       {
         "text": "4",
-        "correct": false
+        "correct": false,
+        "why": "Level 4 is warnings."
       },
       {
         "text": "5",
@@ -474,7 +521,8 @@
       },
       {
         "text": "6",
-        "correct": false
+        "correct": false,
+        "why": "Level 6 is informational."
       }
     ],
     "explanation": "0 emergencies, 1 alerts, 2 critical, 3 errors, 4 warnings, 5 notifications, 6 informational, 7 debugging."
@@ -496,15 +544,18 @@
       },
       {
         "text": "Level 3 only",
-        "correct": false
+        "correct": false,
+        "why": "A syslog level means that level and everything more severe, not that level alone."
       },
       {
         "text": "Levels 3–7",
-        "correct": false
+        "correct": false,
+        "why": "Levels 3–7 would include the less severe ones. Lower numbers are more severe, so errors means 0 to 3."
       },
       {
         "text": "All levels",
-        "correct": false
+        "correct": false,
+        "why": "Sending every level would need logging trap debugging (level 7)."
       }
     ],
     "explanation": "The configured level and everything more severe (lower) are sent."
@@ -522,11 +573,13 @@
     "options": [
       {
         "text": "Get",
-        "correct": false
+        "correct": false,
+        "why": "A Get is sent by the manager to read a value from the agent."
       },
       {
         "text": "Set",
-        "correct": false
+        "correct": false,
+        "why": "A Set is sent by the manager to change a value on the agent."
       },
       {
         "text": "Trap",
@@ -534,7 +587,8 @@
       },
       {
         "text": "GetBulk",
-        "correct": false
+        "correct": false,
+        "why": "GetBulk is the manager asking for lots of values at once. The agent only answers it."
       }
     ],
     "explanation": "Traps (and informs) are sent by the agent to the manager, on UDP 162."
@@ -552,11 +606,13 @@
     "options": [
       {
         "text": "v1",
-        "correct": false
+        "correct": false,
+        "why": "SNMPv1 sends its community string in clear text, with no real authentication or encryption."
       },
       {
         "text": "v2c",
-        "correct": false
+        "correct": false,
+        "why": "SNMPv2c still uses clear-text community strings."
       },
       {
         "text": "v3",
@@ -564,7 +620,8 @@
       },
       {
         "text": "All versions",
-        "correct": false
+        "correct": false,
+        "why": "Only v3 adds authentication and encryption."
       }
     ],
     "explanation": "SNMPv3 adds user-based authentication and encryption; v1 and v2c use clear-text community strings."
@@ -582,11 +639,13 @@
     "options": [
       {
         "text": "AF41",
-        "correct": false
+        "correct": false,
+        "why": "AF41 is usually used for interactive video, not voice."
       },
       {
         "text": "CS0",
-        "correct": false
+        "correct": false,
+        "why": "CS0 (DSCP 0) is the default best-effort marking."
       },
       {
         "text": "EF (46)",
@@ -594,7 +653,8 @@
       },
       {
         "text": "AF11",
-        "correct": false
+        "correct": false,
+        "why": "AF11 is a low-priority data class."
       }
     ],
     "explanation": "Voice is marked Expedited Forwarding, DSCP 46."
@@ -612,7 +672,8 @@
     "options": [
       {
         "text": "Policing buffers excess traffic; shaping drops it",
-        "correct": false
+        "correct": false,
+        "why": "It's the other way round. Policing drops or re-marks; shaping buffers."
       },
       {
         "text": "Policing drops or re-marks excess traffic; shaping buffers it",
@@ -620,11 +681,13 @@
       },
       {
         "text": "They are the same",
-        "correct": false
+        "correct": false,
+        "why": "They handle excess traffic differently: policing causes loss, shaping adds delay."
       },
       {
         "text": "Shaping only works on input",
-        "correct": false
+        "correct": false,
+        "why": "Shaping is normally applied outbound. Policing can be applied in either direction."
       }
     ],
     "explanation": "Policers drop or re-mark immediately; shapers queue the excess and send it later."
@@ -642,11 +705,13 @@
     "options": [
       {
         "text": "FIFO",
-        "correct": false
+        "correct": false,
+        "why": "FIFO is first-in first-out, a single queue with no priority for voice."
       },
       {
         "text": "WRED",
-        "correct": false
+        "correct": false,
+        "why": "WRED drops packets early to avoid congestion. It doesn't give voice a priority queue."
       },
       {
         "text": "LLQ",
@@ -654,7 +719,8 @@
       },
       {
         "text": "CBWFQ without priority",
-        "correct": false
+        "correct": false,
+        "why": "CBWFQ guarantees bandwidth per class, but without the priority queue voice still waits behind other traffic."
       }
     ],
     "explanation": "LLQ adds a policed strict priority queue to CBWFQ."
@@ -672,7 +738,8 @@
     "options": [
       {
         "text": "It uses TCP 21 and requires a login",
-        "correct": false
+        "correct": false,
+        "why": "TCP 21 with a login is FTP. TFTP uses UDP 69 and no login."
       },
       {
         "text": "It uses UDP 69 and has no authentication",
@@ -680,11 +747,13 @@
       },
       {
         "text": "It encrypts files",
-        "correct": false
+        "correct": false,
+        "why": "TFTP sends files in clear text. SCP or SFTP encrypt."
       },
       {
         "text": "It supports directory listings",
-        "correct": false
+        "correct": false,
+        "why": "TFTP can't list directories; you need to know the exact file name."
       }
     ],
     "explanation": "TFTP is simple: UDP 69, no login, no listing."
@@ -702,7 +771,8 @@
     "options": [
       {
         "text": "copy tftp: running-config",
-        "correct": false
+        "correct": false,
+        "why": "This copies from the TFTP server into the running config, which is a restore, not a backup."
       },
       {
         "text": "copy running-config tftp:",
@@ -710,32 +780,34 @@
       },
       {
         "text": "copy startup-config running-config",
-        "correct": false
+        "correct": false,
+        "why": "This copies the startup config into the running config, all on the router. Nothing goes to a server."
       },
       {
         "text": "write memory tftp",
-        "correct": false
+        "correct": false,
+        "why": "write memory saves to NVRAM and doesn't take a tftp argument."
       }
     ],
     "explanation": "copy SOURCE DESTINATION: from running-config to tftp:."
   },
-  {"id": "m09-q25", "lesson": "9.2", "topic": "NAT", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.1"], "question": "In NAT terminology, what is the inside local address?", "options": [{"text": "The public address the inside host appears as", "correct": false}, {"text": "The private address configured on the inside host", "correct": true}, {"text": "The address of the outside server", "correct": false}, {"text": "The ISP's router address", "correct": false}], "explanation": "Inside local is the inside host's real (usually private) address; inside global is the public address it is translated to."},
-  {"id": "m09-q26", "lesson": "9.2", "topic": "NAT", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.1"], "question": "Which command applies the NAT role to the interface facing the internet?", "options": [{"text": "ip nat inside", "correct": false}, {"text": "ip nat outside", "correct": true}, {"text": "ip nat enable", "correct": false}, {"text": "ip nat pool", "correct": false}], "explanation": "Interfaces toward the private LAN are ip nat inside; the interface toward the internet is ip nat outside."},
-  {"id": "m09-q27", "lesson": "9.3", "topic": "NAT", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.1"], "question": "A dynamic NAT pool has 5 public addresses and no overload keyword. What happens when a sixth inside host tries to reach the internet while five translations are in use?", "options": [{"text": "It shares an address using ports", "correct": false}, {"text": "Its traffic is not translated and is dropped until an address is free", "correct": true}, {"text": "It is given the router's own address", "correct": false}, {"text": "It is assigned an IPv6 address", "correct": false}], "explanation": "Without overload each translation uses a whole pool address. When the pool is empty, new hosts fail until a translation times out."},
-  {"id": "m09-q28", "lesson": "9.3", "topic": "NAT", "difficulty": "Advanced", "domain": "4.0", "objectives": ["4.1"], "question": "What does the overload keyword change in ip nat inside source list 1 pool PUB overload?", "options": [{"text": "It allows the pool to be larger than 254 addresses", "correct": false}, {"text": "It lets many inside hosts share the pool addresses by using different port numbers (PAT)", "correct": true}, {"text": "It makes translations permanent", "correct": false}, {"text": "It translates outside addresses", "correct": false}], "explanation": "Overload turns on Port Address Translation, so one public address can carry thousands of sessions, kept apart by source port."},
-  {"id": "m09-q29", "lesson": "9.4", "topic": "NTP", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.2"], "question": "Which command makes a Cisco router act as an NTP server with stratum 3 when it has no external time source?", "options": [{"text": "ntp server 3", "correct": false}, {"text": "ntp master 3", "correct": true}, {"text": "clock set 3", "correct": false}, {"text": "ntp source 3", "correct": false}], "explanation": "ntp master [stratum] makes the router an authoritative NTP server using its own clock."},
-  {"id": "m09-q30", "lesson": "9.4", "topic": "NTP", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.2"], "question": "Which command shows whether a router's clock is synchronized with NTP?", "options": [{"text": "show clock detail only", "correct": false}, {"text": "show ntp status", "correct": true}, {"text": "show ntp master", "correct": false}, {"text": "show time", "correct": false}], "explanation": "show ntp status reports Clock is synchronized (or unsynchronized), the stratum and the reference clock. show ntp associations lists the servers."},
-  {"id": "m09-q31", "lesson": "9.1", "topic": "DHCP and DNS", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.3"], "question": "What does DNS do?", "options": [{"text": "Assigns IP addresses to hosts", "correct": false}, {"text": "Resolves names such as www.example.com to IP addresses", "correct": true}, {"text": "Translates private addresses to public ones", "correct": false}, {"text": "Synchronizes clocks", "correct": false}], "explanation": "The Domain Name System maps names to IP addresses (and other records) so users don't need to remember addresses."},
-  {"id": "m09-q32", "lesson": "9.1", "topic": "DHCP and DNS", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.3"], "question": "Which settings does a DHCP server commonly give a client besides its IP address and mask?", "options": [{"text": "The MAC address and VLAN", "correct": false}, {"text": "The default gateway and DNS servers", "correct": true}, {"text": "The OSPF router ID", "correct": false}, {"text": "The switch port number", "correct": false}], "explanation": "Along with the address and mask, DHCP normally supplies the default gateway, DNS servers, domain name and the lease time."},
-  {"id": "m09-q33", "lesson": "9.4", "topic": "SNMP", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.4"], "question": "Which SNMP version adds authentication and encryption?", "options": [{"text": "SNMPv1", "correct": false}, {"text": "SNMPv2c", "correct": false}, {"text": "SNMPv3", "correct": true}, {"text": "All versions", "correct": false}], "explanation": "SNMPv1 and v2c use clear-text community strings. SNMPv3 adds user-based authentication and encryption (authPriv)."},
-  {"id": "m09-q34", "lesson": "9.4", "topic": "SNMP", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.4"], "question": "An SNMP agent sends an unsolicited message to the manager when an interface goes down. What is this message?", "options": [{"text": "A Get", "correct": false}, {"text": "A Set", "correct": false}, {"text": "A Trap", "correct": true}, {"text": "A Walk", "correct": false}], "explanation": "Traps (and informs, which are acknowledged) are messages the agent sends on its own when an event happens. Get and Set are requests from the manager."},
-  {"id": "m09-q35", "lesson": "9.4", "topic": "Syslog", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.5"], "question": "Which syslog severity level is the least severe?", "options": [{"text": "0 Emergency", "correct": false}, {"text": "4 Warning", "correct": false}, {"text": "6 Informational", "correct": false}, {"text": "7 Debugging", "correct": true}], "explanation": "Severities run from 0 (emergency, the most severe) to 7 (debugging, the least)."},
-  {"id": "m09-q36", "lesson": "9.4", "topic": "Syslog", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.5"], "question": "A router has logging trap warnings configured. Which messages does it send to the syslog server?", "options": [{"text": "Only level 4", "correct": false}, {"text": "Levels 4 through 7", "correct": false}, {"text": "Levels 0 through 4", "correct": true}, {"text": "Every level", "correct": false}], "explanation": "Setting a level sends that level and everything more severe: warnings (4), errors (3), critical (2), alerts (1) and emergencies (0)."},
-  {"id": "m09-q37", "lesson": "9.1", "topic": "DHCP relay", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.6"], "question": "Which command makes a Cisco router get its interface address from a DHCP server?", "options": [{"text": "ip dhcp pool WAN", "correct": false}, {"text": "ip address dhcp", "correct": true}, {"text": "ip helper-address dhcp", "correct": false}, {"text": "dhcp client enable", "correct": false}], "explanation": "ip address dhcp on an interface makes the router a DHCP client on that interface, which is common on ISP-facing links."},
-  {"id": "m09-q38", "lesson": "9.1", "topic": "DHCP relay", "difficulty": "Advanced", "domain": "4.0", "objectives": ["4.6"], "question": "When a router relays a DHCP Discover, which field does it fill in so the server knows which pool to use?", "options": [{"text": "The client MAC address", "correct": false}, {"text": "The giaddr (gateway IP address) field, with the address of the interface that received the request", "correct": true}, {"text": "The option 82 circuit ID only", "correct": false}, {"text": "The DNS server field", "correct": false}], "explanation": "The relay agent sets giaddr to the IP address of the receiving interface; the server picks the pool for that subnet."},
-  {"id": "m09-q39", "lesson": "9.5", "topic": "QoS", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.7"], "question": "Which QoS tool decides what to do when a queue is full and packets arrive faster than they can be sent?", "options": [{"text": "Classification", "correct": false}, {"text": "Congestion management and avoidance (queuing and dropping)", "correct": true}, {"text": "Marking", "correct": false}, {"text": "DNS", "correct": false}], "explanation": "Queuing schedules which packets go first during congestion, and congestion avoidance such as WRED drops some packets early to prevent tail drop."},
-  {"id": "m09-q40", "lesson": "9.5", "topic": "QoS", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.7"], "question": "What is the difference between policing and shaping?", "options": [{"text": "Policing buffers excess traffic; shaping drops it", "correct": false}, {"text": "Policing drops or re-marks traffic above the rate; shaping buffers it and sends it later", "correct": true}, {"text": "They are the same", "correct": false}, {"text": "Shaping only works on inbound traffic", "correct": false}], "explanation": "A policer enforces a rate by dropping or re-marking the excess. A shaper delays the excess in a buffer to smooth traffic to the rate, adding delay instead of loss."},
-  {"id": "m09-q41", "lesson": "9.5", "topic": "QoS", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.7"], "question": "Which DSCP value is normally used to mark voice traffic?", "options": [{"text": "EF (46)", "correct": true}, {"text": "AF11 (10)", "correct": false}, {"text": "CS0 (0)", "correct": false}, {"text": "AF41 (34)", "correct": false}], "explanation": "Expedited Forwarding (DSCP 46) is the standard marking for voice, giving it low loss, latency and jitter."},
-  {"id": "m09-q42", "lesson": "9.6", "topic": "File transfer", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.9"], "question": "Which protocol uses UDP port 69 and has no authentication?", "options": [{"text": "FTP", "correct": false}, {"text": "TFTP", "correct": true}, {"text": "SFTP", "correct": false}, {"text": "SCP", "correct": false}], "explanation": "TFTP is a simple file transfer protocol over UDP 69 without login, listing or encryption."},
-  {"id": "m09-q43", "lesson": "9.6", "topic": "File transfer", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.9"], "question": "Which command copies the running configuration to a TFTP server?", "options": [{"text": "copy running-config tftp:", "correct": true}, {"text": "copy tftp: running-config", "correct": false}, {"text": "write tftp", "correct": false}, {"text": "save tftp", "correct": false}], "explanation": "copy running-config tftp: prompts for the server address and file name and uploads the configuration."}
+  {"id": "m09-q25", "lesson": "9.2", "topic": "NAT", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.1"], "question": "In NAT terminology, what is the inside local address?", "options": [{"text": "The public address the inside host appears as", "correct": false, "why": "The public address the inside host appears as is the inside global address."}, {"text": "The private address configured on the inside host", "correct": true}, {"text": "The address of the outside server", "correct": false, "why": "The outside server's address is an outside address (outside local or outside global)."}, {"text": "The ISP's router address", "correct": false, "why": "The ISP's router address isn't one of the four NAT address terms."}], "explanation": "Inside local is the inside host's real (usually private) address; inside global is the public address it is translated to."},
+  {"id": "m09-q26", "lesson": "9.2", "topic": "NAT", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.1"], "question": "Which command applies the NAT role to the interface facing the internet?", "options": [{"text": "ip nat inside", "correct": false, "why": "ip nat inside goes on interfaces facing the private LAN."}, {"text": "ip nat outside", "correct": true}, {"text": "ip nat enable", "correct": false, "why": "ip nat enable belongs to the NVI (NAT Virtual Interface) way of doing NAT, not the classic inside/outside model the CCNA uses."}, {"text": "ip nat pool", "correct": false, "why": "ip nat pool is a global command that defines addresses. It's not set on an interface."}], "explanation": "Interfaces toward the private LAN are ip nat inside; the interface toward the internet is ip nat outside."},
+  {"id": "m09-q27", "lesson": "9.3", "topic": "NAT", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.1"], "question": "A dynamic NAT pool has 5 public addresses and no overload keyword. What happens when a sixth inside host tries to reach the internet while five translations are in use?", "options": [{"text": "It shares an address using ports", "correct": false, "why": "Sharing by port numbers needs PAT (overload), which isn't configured."}, {"text": "Its traffic is not translated and is dropped until an address is free", "correct": true}, {"text": "It is given the router's own address", "correct": false, "why": "The router's own address is only used with interface overload. This rule only uses the pool."}, {"text": "It is assigned an IPv6 address", "correct": false, "why": "NAT doesn't switch hosts to IPv6."}], "explanation": "Without overload each translation uses a whole pool address. When the pool is empty, new hosts fail until a translation times out."},
+  {"id": "m09-q28", "lesson": "9.3", "topic": "NAT", "difficulty": "Advanced", "domain": "4.0", "objectives": ["4.1"], "question": "What does the overload keyword change in ip nat inside source list 1 pool PUB overload?", "options": [{"text": "It allows the pool to be larger than 254 addresses", "correct": false, "why": "The pool size is set in ip nat pool. Overload doesn't change it."}, {"text": "It lets many inside hosts share the pool addresses by using different port numbers (PAT)", "correct": true}, {"text": "It makes translations permanent", "correct": false, "why": "Permanent translations come from static NAT. Overload entries still time out."}, {"text": "It translates outside addresses", "correct": false, "why": "Translating outside addresses is ip nat outside source. Overload applies to inside hosts here."}], "explanation": "Overload turns on Port Address Translation, so one public address can carry thousands of sessions, kept apart by source port."},
+  {"id": "m09-q29", "lesson": "9.4", "topic": "NTP", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.2"], "question": "Which command makes a Cisco router act as an NTP server with stratum 3 when it has no external time source?", "options": [{"text": "ntp server 3", "correct": false, "why": "ntp server tells the router to sync from another server. It doesn't make the router a source of time."}, {"text": "ntp master 3", "correct": true}, {"text": "clock set 3", "correct": false, "why": "clock set sets the time by hand, but it doesn't make the router serve NTP or set a stratum."}, {"text": "ntp source 3", "correct": false, "why": "ntp source sets which interface's address NTP packets come from. It isn't a stratum setting."}], "explanation": "ntp master [stratum] makes the router an authoritative NTP server using its own clock."},
+  {"id": "m09-q30", "lesson": "9.4", "topic": "NTP", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.2"], "question": "Which command shows whether a router's clock is synchronized with NTP?", "options": [{"text": "show clock detail only", "correct": false, "why": "show clock detail shows the time and where it came from, but show ntp status is the command that clearly reports whether NTP is synchronized, with the stratum and reference."}, {"text": "show ntp status", "correct": true}, {"text": "show ntp master", "correct": false, "why": "show ntp master isn't a valid IOS command."}, {"text": "show time", "correct": false, "why": "show time isn't an IOS command; it's show clock."}], "explanation": "show ntp status reports Clock is synchronized (or unsynchronized), the stratum and the reference clock. show ntp associations lists the servers."},
+  {"id": "m09-q31", "lesson": "9.1", "topic": "DHCP and DNS", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.3"], "question": "What does DNS do?", "options": [{"text": "Assigns IP addresses to hosts", "correct": false, "why": "Giving hosts IP addresses is DHCP's job."}, {"text": "Resolves names such as www.example.com to IP addresses", "correct": true}, {"text": "Translates private addresses to public ones", "correct": false, "why": "Translating private to public addresses is NAT."}, {"text": "Synchronizes clocks", "correct": false, "why": "Synchronising clocks is NTP."}], "explanation": "The Domain Name System maps names to IP addresses (and other records) so users don't need to remember addresses."},
+  {"id": "m09-q32", "lesson": "9.1", "topic": "DHCP and DNS", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.3"], "question": "Which settings does a DHCP server commonly give a client besides its IP address and mask?", "options": [{"text": "The MAC address and VLAN", "correct": false, "why": "The client already knows its own MAC, and VLANs are set on switch ports, not by DHCP."}, {"text": "The default gateway and DNS servers", "correct": true}, {"text": "The OSPF router ID", "correct": false, "why": "An OSPF router ID is a router setting. DHCP clients don't need one."}, {"text": "The switch port number", "correct": false, "why": "The switch port is a physical connection. DHCP doesn't tell the client which port it's on."}], "explanation": "Along with the address and mask, DHCP normally supplies the default gateway, DNS servers, domain name and the lease time."},
+  {"id": "m09-q33", "lesson": "9.4", "topic": "SNMP", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.4"], "question": "Which SNMP version adds authentication and encryption?", "options": [{"text": "SNMPv1", "correct": false, "why": "SNMPv1 has no authentication or encryption, just a clear-text community string."}, {"text": "SNMPv2c", "correct": false, "why": "SNMPv2c also uses clear-text community strings."}, {"text": "SNMPv3", "correct": true}, {"text": "All versions", "correct": false, "why": "Only SNMPv3 adds authentication and encryption."}], "explanation": "SNMPv1 and v2c use clear-text community strings. SNMPv3 adds user-based authentication and encryption (authPriv)."},
+  {"id": "m09-q34", "lesson": "9.4", "topic": "SNMP", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.4"], "question": "An SNMP agent sends an unsolicited message to the manager when an interface goes down. What is this message?", "options": [{"text": "A Get", "correct": false, "why": "A Get is a request from the manager. The agent only answers it."}, {"text": "A Set", "correct": false, "why": "A Set is the manager changing something on the agent."}, {"text": "A Trap", "correct": true}, {"text": "A Walk", "correct": false, "why": "A Walk is the manager stepping through many values with repeated Get requests."}], "explanation": "Traps (and informs, which are acknowledged) are messages the agent sends on its own when an event happens. Get and Set are requests from the manager."},
+  {"id": "m09-q35", "lesson": "9.4", "topic": "Syslog", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.5"], "question": "Which syslog severity level is the least severe?", "options": [{"text": "0 Emergency", "correct": false, "why": "0 (emergency) is the most severe level, not the least."}, {"text": "4 Warning", "correct": false, "why": "4 (warning) is in the middle of the scale."}, {"text": "6 Informational", "correct": false, "why": "6 (informational) is less severe than most, but 7 (debugging) is less severe still."}, {"text": "7 Debugging", "correct": true}], "explanation": "Severities run from 0 (emergency, the most severe) to 7 (debugging, the least)."},
+  {"id": "m09-q36", "lesson": "9.4", "topic": "Syslog", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.5"], "question": "A router has logging trap warnings configured. Which messages does it send to the syslog server?", "options": [{"text": "Only level 4", "correct": false, "why": "A syslog level includes everything more severe as well, not just that one level."}, {"text": "Levels 4 through 7", "correct": false, "why": "Levels 5 to 7 are less severe than warnings, so they're left out. The more severe ones, 0 to 3, are included."}, {"text": "Levels 0 through 4", "correct": true}, {"text": "Every level", "correct": false, "why": "Every level would need logging trap debugging."}], "explanation": "Setting a level sends that level and everything more severe: warnings (4), errors (3), critical (2), alerts (1) and emergencies (0)."},
+  {"id": "m09-q37", "lesson": "9.1", "topic": "DHCP relay", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.6"], "question": "Which command makes a Cisco router get its interface address from a DHCP server?", "options": [{"text": "ip dhcp pool WAN", "correct": false, "why": "ip dhcp pool sets the router up as a DHCP server for clients. It doesn't get the router an address."}, {"text": "ip address dhcp", "correct": true}, {"text": "ip helper-address dhcp", "correct": false, "why": "ip helper-address relays DHCP for other devices."}, {"text": "dhcp client enable", "correct": false, "why": "dhcp client enable isn't an IOS command."}], "explanation": "ip address dhcp on an interface makes the router a DHCP client on that interface, which is common on ISP-facing links."},
+  {"id": "m09-q38", "lesson": "9.1", "topic": "DHCP relay", "difficulty": "Advanced", "domain": "4.0", "objectives": ["4.6"], "question": "When a router relays a DHCP Discover, which field does it fill in so the server knows which pool to use?", "options": [{"text": "The client MAC address", "correct": false, "why": "The client's MAC is already in the request (chaddr). The relay adds giaddr so the server knows which subnet the client is on."}, {"text": "The giaddr (gateway IP address) field, with the address of the interface that received the request", "correct": true}, {"text": "The option 82 circuit ID only", "correct": false, "why": "Option 82 can add extra details, but it's optional. giaddr is what the server always uses to pick the pool."}, {"text": "The DNS server field", "correct": false, "why": "The relay doesn't fill in DNS servers. Those come from the server's pool settings."}], "explanation": "The relay agent sets giaddr to the IP address of the receiving interface; the server picks the pool for that subnet."},
+  {"id": "m09-q39", "lesson": "9.5", "topic": "QoS", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.7"], "question": "Which QoS tool decides what to do when a queue is full and packets arrive faster than they can be sent?", "options": [{"text": "Classification", "correct": false, "why": "Classification sorts traffic into classes. It doesn't decide what happens when queues are full."}, {"text": "Congestion management and avoidance (queuing and dropping)", "correct": true}, {"text": "Marking", "correct": false, "why": "Marking sets DSCP or CoS values so later devices know the class. It doesn't schedule or drop."}, {"text": "DNS", "correct": false, "why": "DNS has nothing to do with QoS."}], "explanation": "Queuing schedules which packets go first during congestion, and congestion avoidance such as WRED drops some packets early to prevent tail drop."},
+  {"id": "m09-q40", "lesson": "9.5", "topic": "QoS", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.7"], "question": "What is the difference between policing and shaping?", "options": [{"text": "Policing buffers excess traffic; shaping drops it", "correct": false, "why": "It's the other way round. Policing drops or re-marks; shaping buffers."}, {"text": "Policing drops or re-marks traffic above the rate; shaping buffers it and sends it later", "correct": true}, {"text": "They are the same", "correct": false, "why": "They behave differently: policing causes loss, shaping adds delay."}, {"text": "Shaping only works on inbound traffic", "correct": false, "why": "Shaping is applied outbound."}], "explanation": "A policer enforces a rate by dropping or re-marking the excess. A shaper delays the excess in a buffer to smooth traffic to the rate, adding delay instead of loss."},
+  {"id": "m09-q41", "lesson": "9.5", "topic": "QoS", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.7"], "question": "Which DSCP value is normally used to mark voice traffic?", "options": [{"text": "EF (46)", "correct": true}, {"text": "AF11 (10)", "correct": false, "why": "AF11 (10) is a low-priority data class."}, {"text": "CS0 (0)", "correct": false, "why": "CS0 (0) is best effort, the default."}, {"text": "AF41 (34)", "correct": false, "why": "AF41 (34) is usually used for interactive video."}], "explanation": "Expedited Forwarding (DSCP 46) is the standard marking for voice, giving it low loss, latency and jitter."},
+  {"id": "m09-q42", "lesson": "9.6", "topic": "File transfer", "difficulty": "Beginner", "domain": "4.0", "objectives": ["4.9"], "question": "Which protocol uses UDP port 69 and has no authentication?", "options": [{"text": "FTP", "correct": false, "why": "FTP uses TCP 20 and 21 and requires a login."}, {"text": "TFTP", "correct": true}, {"text": "SFTP", "correct": false, "why": "SFTP runs over SSH on TCP 22 and requires authentication."}, {"text": "SCP", "correct": false, "why": "SCP also runs over SSH on TCP 22 and requires authentication."}], "explanation": "TFTP is a simple file transfer protocol over UDP 69 without login, listing or encryption."},
+  {"id": "m09-q43", "lesson": "9.6", "topic": "File transfer", "difficulty": "Intermediate", "domain": "4.0", "objectives": ["4.9"], "question": "Which command copies the running configuration to a TFTP server?", "options": [{"text": "copy running-config tftp:", "correct": true}, {"text": "copy tftp: running-config", "correct": false, "why": "This copies from the server into the running config, which is a restore, not an upload."}, {"text": "write tftp", "correct": false, "why": "write tftp isn't a current IOS command. The copy command is used."}, {"text": "save tftp", "correct": false, "why": "save tftp isn't an IOS command."}], "explanation": "copy running-config tftp: prompts for the server address and file name and uploads the configuration."}
 ]

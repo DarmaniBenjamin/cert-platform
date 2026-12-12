@@ -12,7 +12,8 @@
     "options": [
       {
         "text": "It removes the need for IP addressing",
-        "correct": false
+        "correct": false,
+        "why": "Automated devices still need IP addresses. Automation changes how configurations are pushed, not whether devices need addresses."
       },
       {
         "text": "Changes are consistent across many devices",
@@ -20,11 +21,13 @@
       },
       {
         "text": "Devices no longer need passwords",
-        "correct": false
+        "correct": false,
+        "why": "Devices still need passwords and access control. Automation tools log in with credentials too."
       },
       {
         "text": "It increases configuration drift",
-        "correct": false
+        "correct": false,
+        "why": "Automation reduces drift, because the same standard is applied everywhere. Manual one-off changes are what cause drift."
       }
     ],
     "explanation": "Automation applies the same tested change the same way everywhere, reducing errors and drift."
@@ -42,7 +45,8 @@
     "options": [
       {
         "text": "Packets taking different paths",
-        "correct": false
+        "correct": false,
+        "why": "Packets taking different paths is about routing or load balancing, not configuration drift."
       },
       {
         "text": "Devices slowly becoming different from the standard configuration",
@@ -50,11 +54,13 @@
       },
       {
         "text": "A routing loop",
-        "correct": false
+        "correct": false,
+        "why": "A routing loop is a forwarding problem. Drift is about configurations slowly changing."
       },
       {
         "text": "Clock differences between devices",
-        "correct": false
+        "correct": false,
+        "why": "Clock differences are fixed with NTP. Drift here means configurations wandering from the standard."
       }
     ],
     "explanation": "Small one-off manual changes over time make devices differ from the standard."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "Data plane",
-        "correct": false
+        "correct": false,
+        "why": "The data plane forwards packets using the tables. It doesn't build them."
       },
       {
         "text": "Control plane",
@@ -80,11 +87,13 @@
       },
       {
         "text": "Management plane",
-        "correct": false
+        "correct": false,
+        "why": "The management plane is how people and tools access the device (SSH, SNMP). OSPF isn't part of it."
       },
       {
         "text": "Forwarding plane",
-        "correct": false
+        "correct": false,
+        "why": "The forwarding plane is another name for the data plane."
       }
     ],
     "explanation": "Routing protocols, STP and ARP are control plane functions; forwarding packets is the data plane."
@@ -102,11 +111,13 @@
     "options": [
       {
         "text": "Data plane",
-        "correct": false
+        "correct": false,
+        "why": "The data plane forwards user traffic. SSH, SNMP and syslog are about managing the device."
       },
       {
         "text": "Control plane",
-        "correct": false
+        "correct": false,
+        "why": "The control plane runs protocols like OSPF and STP that decide how traffic flows."
       },
       {
         "text": "Management plane",
@@ -114,7 +125,8 @@
       },
       {
         "text": "User plane",
-        "correct": false
+        "correct": false,
+        "why": "\"User plane\" is a mobile-network term for the data plane. It doesn't hold management protocols."
       }
     ],
     "explanation": "These are how people and tools manage the device: the management plane."
@@ -133,7 +145,8 @@
     "options": [
       {
         "text": "Every device runs its own control plane",
-        "correct": false
+        "correct": false,
+        "why": "Every device running its own control plane is how traditional networks work. SDN centralises it."
       },
       {
         "text": "The control plane is separated from the data plane and centralised",
@@ -141,11 +154,13 @@
       },
       {
         "text": "The data plane is moved to the cloud",
-        "correct": false
+        "correct": false,
+        "why": "In SDN the devices still forward traffic locally. The data plane isn't moved to the cloud."
       },
       {
         "text": "All devices use the same IOS version",
-        "correct": false
+        "correct": false,
+        "why": "SDN has nothing to do with every device running the same software version."
       }
     ],
     "explanation": "SDN centralises control in a controller while devices keep forwarding traffic."
@@ -163,7 +178,8 @@
     "options": [
       {
         "text": "Southbound API",
-        "correct": false
+        "correct": false,
+        "why": "Southbound APIs connect the controller to the network devices, not to applications."
       },
       {
         "text": "Northbound API",
@@ -171,11 +187,13 @@
       },
       {
         "text": "Eastbound API",
-        "correct": false
+        "correct": false,
+        "why": "East-west interfaces connect controllers to each other. They aren't how an application asks for data."
       },
       {
         "text": "Data plane API",
-        "correct": false
+        "correct": false,
+        "why": "There's no \"data plane API\" in the SDN model. Applications use the northbound API."
       }
     ],
     "explanation": "Northbound APIs face applications and scripts; southbound APIs face the network devices."
@@ -193,7 +211,8 @@
     "options": [
       {
         "text": "A REST API used by a dashboard",
-        "correct": false
+        "correct": false,
+        "why": "A REST API used by a dashboard faces applications, so it's northbound."
       },
       {
         "text": "OpenFlow",
@@ -201,11 +220,13 @@
       },
       {
         "text": "HTTP GET from a script",
-        "correct": false
+        "correct": false,
+        "why": "A script sending HTTP GET to a controller is using the northbound API."
       },
       {
         "text": "JSON",
-        "correct": false
+        "correct": false,
+        "why": "JSON is a data format, not a protocol. It can be carried by northbound or southbound APIs."
       }
     ],
     "explanation": "OpenFlow, NETCONF, RESTCONF, SNMP and CLI over SSH are southbound: the controller uses them to program devices."
@@ -223,7 +244,8 @@
     "options": [
       {
         "text": "The physical switches and cabling",
-        "correct": false
+        "correct": false,
+        "why": "The physical switches and cabling, with IP routing between them, are the underlay."
       },
       {
         "text": "Virtual networks built on top of the underlay with VXLAN tunnels",
@@ -231,11 +253,13 @@
       },
       {
         "text": "The controller's database",
-        "correct": false
+        "correct": false,
+        "why": "The controller's database is part of the management system, not the overlay."
       },
       {
         "text": "The management VLAN",
-        "correct": false
+        "correct": false,
+        "why": "The management VLAN is a traditional way to reach devices. The overlay is the set of VXLAN virtual networks."
       }
     ],
     "explanation": "The overlay is the logical network of VXLAN tunnels on top of the routed underlay; together they form the fabric."
@@ -253,7 +277,8 @@
     "options": [
       {
         "text": "POST",
-        "correct": false
+        "correct": false,
+        "why": "POST creates a new resource."
       },
       {
         "text": "GET",
@@ -261,11 +286,13 @@
       },
       {
         "text": "PUT",
-        "correct": false
+        "correct": false,
+        "why": "PUT replaces or updates a resource."
       },
       {
         "text": "DELETE",
-        "correct": false
+        "correct": false,
+        "why": "DELETE removes a resource."
       }
     ],
     "explanation": "Read in CRUD maps to GET."
@@ -287,15 +314,18 @@
       },
       {
         "text": "Read",
-        "correct": false
+        "correct": false,
+        "why": "Read maps to GET."
       },
       {
         "text": "Update",
-        "correct": false
+        "correct": false,
+        "why": "Update maps to PUT or PATCH."
       },
       {
         "text": "Delete",
-        "correct": false
+        "correct": false,
+        "why": "Delete maps to DELETE."
       }
     ],
     "explanation": "POST normally creates a new resource."
@@ -313,7 +343,8 @@
     "options": [
       {
         "text": "The server keeps a session for every client",
-        "correct": false
+        "correct": false,
+        "why": "Keeping a session for every client is the opposite of stateless. A REST server doesn't remember earlier requests."
       },
       {
         "text": "Each request contains all the information needed, including authentication",
@@ -321,11 +352,13 @@
       },
       {
         "text": "They can't change device configurations",
-        "correct": false
+        "correct": false,
+        "why": "REST APIs can change configurations with POST, PUT, PATCH and DELETE."
       },
       {
         "text": "They only work over UDP",
-        "correct": false
+        "correct": false,
+        "why": "REST runs over HTTP or HTTPS, which use TCP."
       }
     ],
     "explanation": "The server doesn't remember earlier requests; every request stands alone."
@@ -343,11 +376,13 @@
     "options": [
       {
         "text": "The request worked",
-        "correct": false
+        "correct": false,
+        "why": "Success is a 2xx code, such as 200 OK."
       },
       {
         "text": "The resource was not found",
-        "correct": false
+        "correct": false,
+        "why": "Not found is 404."
       },
       {
         "text": "The client is authenticated but not allowed to do this",
@@ -355,7 +390,8 @@
       },
       {
         "text": "The server had an internal error",
-        "correct": false
+        "correct": false,
+        "why": "A server error is a 5xx code, such as 500."
       }
     ],
     "explanation": "403 Forbidden: the server knows who you are but you don't have permission. 401 means not authenticated."
@@ -373,7 +409,8 @@
     "options": [
       {
         "text": "Basic authentication on every request",
-        "correct": false
+        "correct": false,
+        "why": "Basic authentication sends the username and password with every request. Here the script signed in once and reuses a value."
       },
       {
         "text": "A token",
@@ -381,11 +418,13 @@
       },
       {
         "text": "OAuth consent screen",
-        "correct": false
+        "correct": false,
+        "why": "The OAuth consent screen is where a user approves access in a browser. Sending a stored value in a header is token authentication."
       },
       {
         "text": "An SNMP community string",
-        "correct": false
+        "correct": false,
+        "why": "SNMP community strings are for SNMP, not REST APIs."
       }
     ],
     "explanation": "Token authentication: you get a token after signing in and send it with each request until it expires."
@@ -403,7 +442,8 @@
     "options": [
       {
         "text": "Curly braces { }",
-        "correct": false
+        "correct": false,
+        "why": "Curly braces surround objects (key: value pairs), not arrays."
       },
       {
         "text": "Square brackets [ ]",
@@ -411,11 +451,13 @@
       },
       {
         "text": "Angle brackets < >",
-        "correct": false
+        "correct": false,
+        "why": "Angle brackets are used in XML tags, not JSON."
       },
       {
         "text": "Parentheses ( )",
-        "correct": false
+        "correct": false,
+        "why": "Parentheses have no meaning in JSON."
       }
     ],
     "explanation": "Arrays use square brackets; objects use curly braces."
@@ -433,11 +475,13 @@
     "options": [
       {
         "text": "{'hostname': 'R1'}",
-        "correct": false
+        "correct": false,
+        "why": "JSON requires double quotes. Single quotes aren't allowed."
       },
       {
         "text": "{\"hostname\": \"R1\", }",
-        "correct": false
+        "correct": false,
+        "why": "JSON doesn't allow a trailing comma after the last item."
       },
       {
         "text": "{\"hostname\": \"R1\", \"enabled\": true}",
@@ -445,7 +489,8 @@
       },
       {
         "text": "{hostname: R1}",
-        "correct": false
+        "correct": false,
+        "why": "Keys and string values must be in double quotes."
       }
     ],
     "explanation": "Keys and strings need double quotes, booleans are lowercase, and there must be no trailing comma."
@@ -463,7 +508,8 @@
     "options": [
       {
         "text": "Object",
-        "correct": false
+        "correct": false,
+        "why": "An object would use curly braces with key: value pairs."
       },
       {
         "text": "Array",
@@ -471,11 +517,13 @@
       },
       {
         "text": "String",
-        "correct": false
+        "correct": false,
+        "why": "A string would be text in double quotes."
       },
       {
         "text": "Number",
-        "correct": false
+        "correct": false,
+        "why": "Each item inside is a number, but the value as a whole is a list in square brackets, so it's an array."
       }
     ],
     "explanation": "Square brackets make it an array of three numbers."
@@ -493,7 +541,8 @@
     "options": [
       {
         "text": "With an agent installed on each device",
-        "correct": false
+        "correct": false,
+        "why": "Ansible is agentless. Nothing needs to be installed on the devices."
       },
       {
         "text": "Over SSH, without an agent",
@@ -501,11 +550,13 @@
       },
       {
         "text": "Through SNMP traps",
-        "correct": false
+        "correct": false,
+        "why": "SNMP traps are alerts sent by devices. Ansible doesn't use them to push changes."
       },
       {
         "text": "Through a USB console",
-        "correct": false
+        "correct": false,
+        "why": "Ansible works over the network. It doesn't need a console cable."
       }
     ],
     "explanation": "Ansible is agentless and pushes changes over SSH (or APIs)."
@@ -523,11 +574,13 @@
     "options": [
       {
         "text": "HCL",
-        "correct": false
+        "correct": false,
+        "why": "HCL is HashiCorp's language for Terraform, not Ansible."
       },
       {
         "text": "XML",
-        "correct": false
+        "correct": false,
+        "why": "Playbooks aren't written in XML."
       },
       {
         "text": "YAML",
@@ -535,7 +588,8 @@
       },
       {
         "text": "Python only",
-        "correct": false
+        "correct": false,
+        "why": "Ansible itself is written in Python, but playbooks are YAML."
       }
     ],
     "explanation": "Playbooks are YAML. Ansible itself is written in Python; Terraform uses HCL."
@@ -553,7 +607,8 @@
     "options": [
       {
         "text": "Stores device passwords",
-        "correct": false
+        "correct": false,
+        "why": "The state file isn't for storing passwords (although it can contain secrets, which is why it must be protected)."
       },
       {
         "text": "Records what Terraform has built so it can compare with the desired configuration",
@@ -561,11 +616,13 @@
       },
       {
         "text": "Contains the playbook tasks",
-        "correct": false
+        "correct": false,
+        "why": "Tasks belong to Ansible playbooks, not Terraform."
       },
       {
         "text": "Logs every SSH session",
-        "correct": false
+        "correct": false,
+        "why": "Terraform doesn't log SSH sessions in the state file."
       }
     ],
     "explanation": "The state file lets Terraform work out what to add, change or destroy."
@@ -583,7 +640,8 @@
     "options": [
       {
         "text": "Statelessness",
-        "correct": false
+        "correct": false,
+        "why": "Statelessness is about a server not remembering past requests, as with REST. It isn't about repeat runs giving the same result."
       },
       {
         "text": "Idempotence",
@@ -591,11 +649,13 @@
       },
       {
         "text": "Redundancy",
-        "correct": false
+        "correct": false,
+        "why": "Redundancy means having backups or spare paths."
       },
       {
         "text": "Convergence",
-        "correct": false
+        "correct": false,
+        "why": "Convergence is when routing protocols agree on the topology after a change."
       }
     ],
     "explanation": "Idempotent automation gives the same result however many times it runs."
@@ -613,11 +673,13 @@
     "options": [
       {
         "text": "Flagging an unusual traffic spike",
-        "correct": false
+        "correct": false,
+        "why": "Flagging an unusual spike is predictive AI (anomaly detection). It doesn't create new content."
       },
       {
         "text": "Forecasting link capacity",
-        "correct": false
+        "correct": false,
+        "why": "Forecasting is predictive AI: it predicts from past data rather than creating something new."
       },
       {
         "text": "Drafting an ACL from a plain-language request",
@@ -625,7 +687,8 @@
       },
       {
         "text": "Baselining normal Wi-Fi behaviour",
-        "correct": false
+        "correct": false,
+        "why": "Baselining normal behaviour is predictive or machine-learning analysis, not generating content."
       }
     ],
     "explanation": "Generative AI creates new content such as configurations; the others are predictive uses."
@@ -643,7 +706,8 @@
     "options": [
       {
         "text": "Apply it straight to production",
-        "correct": false
+        "correct": false,
+        "why": "AI output can be confidently wrong. Applying it to production without review risks outages."
       },
       {
         "text": "Review and test it before applying",
@@ -651,37 +715,39 @@
       },
       {
         "text": "Delete it; AI output can't be used",
-        "correct": false
+        "correct": false,
+        "why": "AI output can be useful as a draft. It just needs reviewing and testing."
       },
       {
         "text": "Paste the device passwords into the assistant to improve it",
-        "correct": false
+        "correct": false,
+        "why": "Never paste passwords or other sensitive data into an AI assistant."
       }
     ],
     "explanation": "Generative AI can be confidently wrong, so keep a human in the loop, test first and never share sensitive data."
   },
-  {"id": "m11-q23", "lesson": "11.1", "topic": "Automation", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.1"], "question": "Which is a main benefit of network automation?", "options": [{"text": "It removes the need for network engineers", "correct": false}, {"text": "Changes are faster and more consistent, with fewer manual errors", "correct": true}, {"text": "It makes devices cheaper", "correct": false}, {"text": "It disables the CLI", "correct": false}], "explanation": "Automation applies changes quickly and the same way everywhere, which reduces human error and frees engineers for other work."},
-  {"id": "m11-q24", "lesson": "11.1", "topic": "Automation", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.1"], "question": "What risk does automation bring if a change template contains a mistake?", "options": [{"text": "None, automation checks itself", "correct": false}, {"text": "The mistake is copied quickly to every device the template touches", "correct": true}, {"text": "Only the first device is affected", "correct": false}, {"text": "Devices ignore wrong templates", "correct": false}], "explanation": "Automation scales mistakes as well as good changes, which is why templates are tested and changes reviewed before being pushed."},
-  {"id": "m11-q25", "lesson": "11.1", "topic": "Automation", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.1"], "question": "What is configuration drift?", "options": [{"text": "Devices slowly losing power", "correct": false}, {"text": "Devices' configurations gradually differing from the intended standard because of manual one-off changes", "correct": true}, {"text": "OSPF costs changing", "correct": false}, {"text": "Clock differences between devices", "correct": false}], "explanation": "Ad hoc manual changes make devices drift from the standard. Automation and configuration management detect and correct drift."},
-  {"id": "m11-q26", "lesson": "11.2", "topic": "Controller-based networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.2"], "question": "In a traditional network, where is the control plane?", "options": [{"text": "Centralized in a controller", "correct": false}, {"text": "Distributed: every device runs its own control plane", "correct": true}, {"text": "In the cloud only", "correct": false}, {"text": "In the end hosts", "correct": false}], "explanation": "Traditionally each router and switch runs its own control plane (routing protocols, STP) and is configured individually."},
-  {"id": "m11-q27", "lesson": "11.2", "topic": "Controller-based networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.2"], "question": "What is an advantage of controller-based networking?", "options": [{"text": "Each device must be configured manually", "correct": false}, {"text": "A central controller applies policy consistently across the network and provides a network-wide view", "correct": true}, {"text": "It removes the data plane", "correct": false}, {"text": "It needs no network connectivity", "correct": false}], "explanation": "The controller centralizes configuration, policy and monitoring, making changes consistent and easier to automate."},
-  {"id": "m11-q28", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3"], "question": "In SD-Access, what is the overlay?", "options": [{"text": "The physical cabling", "correct": false}, {"text": "Virtual networks (VXLAN tunnels) built on top of the routed underlay", "correct": true}, {"text": "The controller's GUI", "correct": false}, {"text": "The management VLAN", "correct": false}], "explanation": "The overlay is the set of logical tunnels and virtual networks that carry user traffic over the underlay's IP connectivity."},
-  {"id": "m11-q29", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Advanced", "domain": "6.0", "objectives": ["6.3"], "question": "What does fabric mean in SD-Access?", "options": [{"text": "The physical cables only", "correct": false}, {"text": "The combination of the underlay and the overlay, managed as one system", "correct": true}, {"text": "A type of access point", "correct": false}, {"text": "A WAN service", "correct": false}], "explanation": "The fabric is the underlay network plus the overlay virtual networks and the policy that ties them together, managed by Catalyst Center."},
-  {"id": "m11-q30", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3.a"], "question": "Which plane forwards packets in the network devices?", "options": [{"text": "Management plane", "correct": false}, {"text": "Control plane", "correct": false}, {"text": "Data plane", "correct": true}, {"text": "Application plane", "correct": false}], "explanation": "The data (forwarding) plane moves packets. The control plane builds the tables that tell it how; the management plane is how people and tools manage the device."},
-  {"id": "m11-q31", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3.a"], "question": "Which of these is a control plane function?", "options": [{"text": "Forwarding a frame out of a port", "correct": false}, {"text": "Running OSPF to build the routing table", "correct": true}, {"text": "Encrypting a packet in hardware", "correct": false}, {"text": "Counting input errors", "correct": false}], "explanation": "Routing protocols, STP and other protocols that decide how traffic should flow are control plane functions."},
-  {"id": "m11-q32", "lesson": "11.2", "topic": "APIs", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.3.b"], "question": "A script asks the controller for a list of devices. Which API does it use?", "options": [{"text": "Southbound", "correct": false}, {"text": "Northbound", "correct": true}, {"text": "Eastbound", "correct": false}, {"text": "Westbound", "correct": false}], "explanation": "Applications and scripts talk to the controller through its northbound API, usually a REST API."},
-  {"id": "m11-q33", "lesson": "11.2", "topic": "APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3.b"], "question": "Which of these is a southbound protocol a controller uses to program devices?", "options": [{"text": "NETCONF", "correct": true}, {"text": "HTTP GET from a browser", "correct": false}, {"text": "SMTP", "correct": false}, {"text": "DNS", "correct": false}], "explanation": "Southbound interfaces such as NETCONF, RESTCONF, OpenFlow or the CLI/SSH connect the controller to the devices."},
-  {"id": "m11-q34", "lesson": "11.6", "topic": "AI in networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.4"], "question": "A tool learns what normal traffic looks like and alerts when a switch starts behaving unusually. What is this?", "options": [{"text": "Static thresholds", "correct": false}, {"text": "Machine learning anomaly detection", "correct": true}, {"text": "A syslog filter", "correct": false}, {"text": "A routing protocol", "correct": false}], "explanation": "Machine learning builds a baseline of normal behaviour and flags anomalies that fixed thresholds would miss."},
-  {"id": "m11-q35", "lesson": "11.6", "topic": "AI in networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.4"], "question": "Which task suits generative AI in network operations?", "options": [{"text": "Forwarding packets at line rate", "correct": false}, {"text": "Drafting a configuration or summarizing logs in plain language for an engineer to review", "correct": true}, {"text": "Replacing spanning tree", "correct": false}, {"text": "Assigning MAC addresses", "correct": false}], "explanation": "Generative AI creates content such as configurations, scripts and summaries. Its output must still be reviewed and tested."},
-  {"id": "m11-q36", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.5"], "question": "Which HTTP verb creates a new resource through a REST API?", "options": [{"text": "GET", "correct": false}, {"text": "POST", "correct": true}, {"text": "DELETE", "correct": false}, {"text": "HEAD", "correct": false}], "explanation": "In CRUD terms, POST creates, GET reads, PUT/PATCH update and DELETE deletes."},
-  {"id": "m11-q37", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.5"], "question": "What does HTTP status code 404 mean in an API response?", "options": [{"text": "Success", "correct": false}, {"text": "Created", "correct": false}, {"text": "Not found: the resource does not exist", "correct": true}, {"text": "Server error", "correct": false}], "explanation": "2xx codes mean success, 4xx are client errors (400 bad request, 401 unauthorized, 403 forbidden, 404 not found) and 5xx are server errors."},
-  {"id": "m11-q38", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.5"], "question": "Which REST API authentication method sends a token in a header with each request?", "options": [{"text": "Bearer (token) authentication", "correct": true}, {"text": "Telnet", "correct": false}, {"text": "Community strings", "correct": false}, {"text": "Port security", "correct": false}], "explanation": "Many APIs issue a token after login; the client then sends it (for example in an Authorization: Bearer header) with every request."},
-  {"id": "m11-q39", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.5"], "question": "Which data format do most modern REST APIs use for the request and response body?", "options": [{"text": "JSON", "correct": true}, {"text": "CSV", "correct": false}, {"text": "Binary BPDUs", "correct": false}, {"text": "Syslog", "correct": false}], "explanation": "JSON is the most common encoding; XML is also used by some APIs."},
-  {"id": "m11-q40", "lesson": "11.5", "topic": "Configuration management", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.6"], "question": "In which format are Ansible playbooks written?", "options": [{"text": "JSON", "correct": false}, {"text": "YAML", "correct": true}, {"text": "HCL", "correct": false}, {"text": "XML", "correct": false}], "explanation": "Ansible playbooks are YAML files listing tasks to run against groups of hosts from the inventory."},
-  {"id": "m11-q41", "lesson": "11.5", "topic": "Configuration management", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.6"], "question": "How does Ansible connect to network devices?", "options": [{"text": "Through an agent installed on each device", "correct": false}, {"text": "Agentless, usually over SSH (or APIs)", "correct": true}, {"text": "Through SNMP traps", "correct": false}, {"text": "Through CDP", "correct": false}], "explanation": "Ansible is agentless: it connects over SSH or device APIs, so nothing has to be installed on the routers and switches."},
-  {"id": "m11-q42", "lesson": "11.5", "topic": "Configuration management", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.6"], "question": "What does terraform plan do?", "options": [{"text": "Applies changes immediately", "correct": false}, {"text": "Shows what changes Terraform would make to reach the configuration, without making them", "correct": true}, {"text": "Deletes the state file", "correct": false}, {"text": "Installs providers", "correct": false}], "explanation": "terraform plan compares the configuration with the state and shows the changes; terraform apply makes them."},
-  {"id": "m11-q43", "lesson": "11.4", "topic": "JSON", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.7"], "question": "Which characters enclose a JSON object?", "options": [{"text": "Square brackets [ ]", "correct": false}, {"text": "Curly braces { }", "correct": true}, {"text": "Parentheses ( )", "correct": false}, {"text": "Angle brackets < >", "correct": false}], "explanation": "Objects use curly braces with key: value pairs; arrays use square brackets."},
-  {"id": "m11-q44", "lesson": "11.4", "topic": "JSON", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.7"], "question": "In the JSON {\"vlans\": [10, 20, 30]}, what type is the value of vlans?", "options": [{"text": "Object", "correct": false}, {"text": "Array", "correct": true}, {"text": "String", "correct": false}, {"text": "Boolean", "correct": false}], "explanation": "Square brackets make an array, here a list of three numbers."},
-  {"id": "m11-q45", "lesson": "11.4", "topic": "JSON", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.7"], "question": "Which JSON value is valid?", "options": [{"text": "{\"enabled\": True}", "correct": false}, {"text": "{\"enabled\": true}", "correct": true}, {"text": "{enabled: true}", "correct": false}, {"text": "{\"enabled\" = true}", "correct": false}], "explanation": "JSON keys must be double-quoted strings, key and value are separated by a colon, and booleans are lowercase true/false."},
-  {"id": "m11-q46", "lesson": "11.4", "topic": "JSON", "difficulty": "Advanced", "domain": "6.0", "objectives": ["6.7"], "question": "How do you write a JSON value that has no data?", "options": [{"text": "None", "correct": false}, {"text": "null", "correct": true}, {"text": "nil", "correct": false}, {"text": "undefined", "correct": false}], "explanation": "JSON uses the keyword null for an empty value."}
+  {"id": "m11-q23", "lesson": "11.1", "topic": "Automation", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.1"], "question": "Which is a main benefit of network automation?", "options": [{"text": "It removes the need for network engineers", "correct": false, "why": "Automation changes engineers' work but still needs engineers to design, test and review."}, {"text": "Changes are faster and more consistent, with fewer manual errors", "correct": true}, {"text": "It makes devices cheaper", "correct": false, "why": "Automation doesn't change hardware prices."}, {"text": "It disables the CLI", "correct": false, "why": "The CLI still works. Automation tools often use it over SSH."}], "explanation": "Automation applies changes quickly and the same way everywhere, which reduces human error and frees engineers for other work."},
+  {"id": "m11-q24", "lesson": "11.1", "topic": "Automation", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.1"], "question": "What risk does automation bring if a change template contains a mistake?", "options": [{"text": "None, automation checks itself", "correct": false, "why": "Automation doesn't check itself. It applies whatever the template says, mistakes included."}, {"text": "The mistake is copied quickly to every device the template touches", "correct": true}, {"text": "Only the first device is affected", "correct": false, "why": "Every device the template touches gets the mistake, not just the first one."}, {"text": "Devices ignore wrong templates", "correct": false, "why": "Devices apply wrong configurations if they're valid commands. They can't tell what you meant."}], "explanation": "Automation scales mistakes as well as good changes, which is why templates are tested and changes reviewed before being pushed."},
+  {"id": "m11-q25", "lesson": "11.1", "topic": "Automation", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.1"], "question": "What is configuration drift?", "options": [{"text": "Devices slowly losing power", "correct": false, "why": "Losing power has nothing to do with configuration drift."}, {"text": "Devices' configurations gradually differing from the intended standard because of manual one-off changes", "correct": true}, {"text": "OSPF costs changing", "correct": false, "why": "OSPF costs only change if someone changes them. Drift is about manual one-off changes in general."}, {"text": "Clock differences between devices", "correct": false, "why": "Clock differences are fixed with NTP and aren't configuration drift."}], "explanation": "Ad hoc manual changes make devices drift from the standard. Automation and configuration management detect and correct drift."},
+  {"id": "m11-q26", "lesson": "11.2", "topic": "Controller-based networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.2"], "question": "In a traditional network, where is the control plane?", "options": [{"text": "Centralized in a controller", "correct": false, "why": "A centralised controller is controller-based (SDN) networking, not traditional."}, {"text": "Distributed: every device runs its own control plane", "correct": true}, {"text": "In the cloud only", "correct": false, "why": "Traditional devices make their own control decisions locally, not in the cloud."}, {"text": "In the end hosts", "correct": false, "why": "End hosts don't run the network's control plane."}], "explanation": "Traditionally each router and switch runs its own control plane (routing protocols, STP) and is configured individually."},
+  {"id": "m11-q27", "lesson": "11.2", "topic": "Controller-based networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.2"], "question": "What is an advantage of controller-based networking?", "options": [{"text": "Each device must be configured manually", "correct": false, "why": "Configuring each device by hand is the traditional approach that controllers aim to replace."}, {"text": "A central controller applies policy consistently across the network and provides a network-wide view", "correct": true}, {"text": "It removes the data plane", "correct": false, "why": "Devices still forward traffic in their data plane. The controller handles control and management."}, {"text": "It needs no network connectivity", "correct": false, "why": "The controller needs connectivity to the devices to manage them."}], "explanation": "The controller centralizes configuration, policy and monitoring, making changes consistent and easier to automate."},
+  {"id": "m11-q28", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3"], "question": "In SD-Access, what is the overlay?", "options": [{"text": "The physical cabling", "correct": false, "why": "Physical cabling is part of the underlay."}, {"text": "Virtual networks (VXLAN tunnels) built on top of the routed underlay", "correct": true}, {"text": "The controller's GUI", "correct": false, "why": "The GUI is how administrators use the controller. It isn't the overlay."}, {"text": "The management VLAN", "correct": false, "why": "The management VLAN is a traditional design element, not the SD-Access overlay."}], "explanation": "The overlay is the set of logical tunnels and virtual networks that carry user traffic over the underlay's IP connectivity."},
+  {"id": "m11-q29", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Advanced", "domain": "6.0", "objectives": ["6.3"], "question": "What does fabric mean in SD-Access?", "options": [{"text": "The physical cables only", "correct": false, "why": "Cabling alone is only part of the underlay. The fabric is underlay plus overlay."}, {"text": "The combination of the underlay and the overlay, managed as one system", "correct": true}, {"text": "A type of access point", "correct": false, "why": "Access points can join the fabric, but the fabric isn't a type of AP."}, {"text": "A WAN service", "correct": false, "why": "The fabric is a campus design, not a WAN service."}], "explanation": "The fabric is the underlay network plus the overlay virtual networks and the policy that ties them together, managed by Catalyst Center."},
+  {"id": "m11-q30", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3.a"], "question": "Which plane forwards packets in the network devices?", "options": [{"text": "Management plane", "correct": false, "why": "The management plane is SSH, SNMP and the like, used to manage the device."}, {"text": "Control plane", "correct": false, "why": "The control plane builds the tables (routing, MAC, STP) but doesn't move the packets itself."}, {"text": "Data plane", "correct": true}, {"text": "Application plane", "correct": false, "why": "The \"application plane\" in SDN is the applications talking to the controller, not packet forwarding."}], "explanation": "The data (forwarding) plane moves packets. The control plane builds the tables that tell it how; the management plane is how people and tools manage the device."},
+  {"id": "m11-q31", "lesson": "11.2", "topic": "SDN architecture", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3.a"], "question": "Which of these is a control plane function?", "options": [{"text": "Forwarding a frame out of a port", "correct": false, "why": "Forwarding a frame is the data plane."}, {"text": "Running OSPF to build the routing table", "correct": true}, {"text": "Encrypting a packet in hardware", "correct": false, "why": "Encrypting packets in hardware is part of forwarding traffic, so it's data plane."}, {"text": "Counting input errors", "correct": false, "why": "Counting errors is interface statistics, which you look at through the management plane. It doesn't decide how traffic flows."}], "explanation": "Routing protocols, STP and other protocols that decide how traffic should flow are control plane functions."},
+  {"id": "m11-q32", "lesson": "11.2", "topic": "APIs", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.3.b"], "question": "A script asks the controller for a list of devices. Which API does it use?", "options": [{"text": "Southbound", "correct": false, "why": "Southbound APIs connect the controller to the devices."}, {"text": "Northbound", "correct": true}, {"text": "Eastbound", "correct": false, "why": "East-west interfaces connect controllers to each other."}, {"text": "Westbound", "correct": false, "why": "West-east is the same idea as east-west, between controllers, not scripts."}], "explanation": "Applications and scripts talk to the controller through its northbound API, usually a REST API."},
+  {"id": "m11-q33", "lesson": "11.2", "topic": "APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3.b"], "question": "Which of these is a southbound protocol a controller uses to program devices?", "options": [{"text": "NETCONF", "correct": true}, {"text": "HTTP GET from a browser", "correct": false, "why": "A browser using HTTP GET to talk to the controller is northbound."}, {"text": "SMTP", "correct": false, "why": "SMTP is for sending email."}, {"text": "DNS", "correct": false, "why": "DNS resolves names. It doesn't program network devices."}], "explanation": "Southbound interfaces such as NETCONF, RESTCONF, OpenFlow or the CLI/SSH connect the controller to the devices."},
+  {"id": "m11-q34", "lesson": "11.6", "topic": "AI in networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.4"], "question": "A tool learns what normal traffic looks like and alerts when a switch starts behaving unusually. What is this?", "options": [{"text": "Static thresholds", "correct": false, "why": "Static thresholds are fixed limits someone sets by hand. They don't learn what normal looks like."}, {"text": "Machine learning anomaly detection", "correct": true}, {"text": "A syslog filter", "correct": false, "why": "A syslog filter selects log messages. It doesn't learn behaviour."}, {"text": "A routing protocol", "correct": false, "why": "Routing protocols share routes. They don't detect unusual behaviour."}], "explanation": "Machine learning builds a baseline of normal behaviour and flags anomalies that fixed thresholds would miss."},
+  {"id": "m11-q35", "lesson": "11.6", "topic": "AI in networking", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.4"], "question": "Which task suits generative AI in network operations?", "options": [{"text": "Forwarding packets at line rate", "correct": false, "why": "Forwarding at line rate is done by hardware (ASICs), not AI."}, {"text": "Drafting a configuration or summarizing logs in plain language for an engineer to review", "correct": true}, {"text": "Replacing spanning tree", "correct": false, "why": "Spanning tree is a protocol on switches. AI doesn't replace it."}, {"text": "Assigning MAC addresses", "correct": false, "why": "MAC addresses are burned into hardware by the manufacturer."}], "explanation": "Generative AI creates content such as configurations, scripts and summaries. Its output must still be reviewed and tested."},
+  {"id": "m11-q36", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.5"], "question": "Which HTTP verb creates a new resource through a REST API?", "options": [{"text": "GET", "correct": false, "why": "GET reads data."}, {"text": "POST", "correct": true}, {"text": "DELETE", "correct": false, "why": "DELETE removes a resource."}, {"text": "HEAD", "correct": false, "why": "HEAD gets only the headers of a resource, without the body."}], "explanation": "In CRUD terms, POST creates, GET reads, PUT/PATCH update and DELETE deletes."},
+  {"id": "m11-q37", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.5"], "question": "What does HTTP status code 404 mean in an API response?", "options": [{"text": "Success", "correct": false, "why": "Success is a 2xx code, such as 200."}, {"text": "Created", "correct": false, "why": "Created is 201, returned after a successful POST."}, {"text": "Not found: the resource does not exist", "correct": true}, {"text": "Server error", "correct": false, "why": "Server errors are 5xx, such as 500."}], "explanation": "2xx codes mean success, 4xx are client errors (400 bad request, 401 unauthorized, 403 forbidden, 404 not found) and 5xx are server errors."},
+  {"id": "m11-q38", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.5"], "question": "Which REST API authentication method sends a token in a header with each request?", "options": [{"text": "Bearer (token) authentication", "correct": true}, {"text": "Telnet", "correct": false, "why": "Telnet is a clear-text remote login protocol, not REST API authentication."}, {"text": "Community strings", "correct": false, "why": "Community strings are SNMP's simple shared passwords."}, {"text": "Port security", "correct": false, "why": "Port security limits MAC addresses on switch ports."}], "explanation": "Many APIs issue a token after login; the client then sends it (for example in an Authorization: Bearer header) with every request."},
+  {"id": "m11-q39", "lesson": "11.3", "topic": "REST APIs", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.5"], "question": "Which data format do most modern REST APIs use for the request and response body?", "options": [{"text": "JSON", "correct": true}, {"text": "CSV", "correct": false, "why": "CSV is for tables and spreadsheets. It's rarely used in REST APIs."}, {"text": "Binary BPDUs", "correct": false, "why": "BPDUs are spanning tree messages between switches."}, {"text": "Syslog", "correct": false, "why": "Syslog is a logging protocol, not an API data format."}], "explanation": "JSON is the most common encoding; XML is also used by some APIs."},
+  {"id": "m11-q40", "lesson": "11.5", "topic": "Configuration management", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.6"], "question": "In which format are Ansible playbooks written?", "options": [{"text": "JSON", "correct": false, "why": "Playbooks aren't written in JSON, although Ansible can produce JSON output."}, {"text": "YAML", "correct": true}, {"text": "HCL", "correct": false, "why": "HCL is Terraform's language."}, {"text": "XML", "correct": false, "why": "Playbooks aren't XML."}], "explanation": "Ansible playbooks are YAML files listing tasks to run against groups of hosts from the inventory."},
+  {"id": "m11-q41", "lesson": "11.5", "topic": "Configuration management", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.6"], "question": "How does Ansible connect to network devices?", "options": [{"text": "Through an agent installed on each device", "correct": false, "why": "Ansible is agentless. No agent is installed on devices."}, {"text": "Agentless, usually over SSH (or APIs)", "correct": true}, {"text": "Through SNMP traps", "correct": false, "why": "SNMP traps are alerts sent from devices. Ansible doesn't use them to manage devices."}, {"text": "Through CDP", "correct": false, "why": "CDP discovers neighbouring Cisco devices. It can't be used to configure them."}], "explanation": "Ansible is agentless: it connects over SSH or device APIs, so nothing has to be installed on the routers and switches."},
+  {"id": "m11-q42", "lesson": "11.5", "topic": "Configuration management", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.6"], "question": "What does terraform plan do?", "options": [{"text": "Applies changes immediately", "correct": false, "why": "terraform apply makes the changes. plan only shows them."}, {"text": "Shows what changes Terraform would make to reach the configuration, without making them", "correct": true}, {"text": "Deletes the state file", "correct": false, "why": "plan doesn't delete the state file. It reads it to work out what would change."}, {"text": "Installs providers", "correct": false, "why": "Installing providers is terraform init."}], "explanation": "terraform plan compares the configuration with the state and shows the changes; terraform apply makes them."},
+  {"id": "m11-q43", "lesson": "11.4", "topic": "JSON", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.7"], "question": "Which characters enclose a JSON object?", "options": [{"text": "Square brackets [ ]", "correct": false, "why": "Square brackets enclose arrays."}, {"text": "Curly braces { }", "correct": true}, {"text": "Parentheses ( )", "correct": false, "why": "Parentheses aren't used in JSON."}, {"text": "Angle brackets < >", "correct": false, "why": "Angle brackets are XML."}], "explanation": "Objects use curly braces with key: value pairs; arrays use square brackets."},
+  {"id": "m11-q44", "lesson": "11.4", "topic": "JSON", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.7"], "question": "In the JSON {\"vlans\": [10, 20, 30]}, what type is the value of vlans?", "options": [{"text": "Object", "correct": false, "why": "An object would use curly braces with key: value pairs."}, {"text": "Array", "correct": true}, {"text": "String", "correct": false, "why": "A string would be text in double quotes."}, {"text": "Boolean", "correct": false, "why": "A boolean is just true or false, not a list."}], "explanation": "Square brackets make an array, here a list of three numbers."},
+  {"id": "m11-q45", "lesson": "11.4", "topic": "JSON", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.7"], "question": "Which JSON value is valid?", "options": [{"text": "{\"enabled\": True}", "correct": false, "why": "JSON booleans are lowercase. True with a capital T is Python, not JSON."}, {"text": "{\"enabled\": true}", "correct": true}, {"text": "{enabled: true}", "correct": false, "why": "JSON keys must be in double quotes."}, {"text": "{\"enabled\" = true}", "correct": false, "why": "JSON separates keys and values with a colon, not =."}], "explanation": "JSON keys must be double-quoted strings, key and value are separated by a colon, and booleans are lowercase true/false."},
+  {"id": "m11-q46", "lesson": "11.4", "topic": "JSON", "difficulty": "Advanced", "domain": "6.0", "objectives": ["6.7"], "question": "How do you write a JSON value that has no data?", "options": [{"text": "None", "correct": false, "why": "None is Python's empty value, not JSON's."}, {"text": "null", "correct": true}, {"text": "nil", "correct": false, "why": "nil is used in languages like Ruby and Go, not JSON."}, {"text": "undefined", "correct": false, "why": "undefined is JavaScript, not valid JSON."}], "explanation": "JSON uses the keyword null for an empty value."}
 ]
