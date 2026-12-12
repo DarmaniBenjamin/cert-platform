@@ -8,10 +8,12 @@ const isDev = process.env.NODE_ENV === "development";
  * 'unsafe-inline' is needed for the inline scripts Next.js adds to pages that
  * are prerendered (a nonce would force every page to render per request).
  * Google's "I'm not a robot" box (reCAPTCHA) loads its script and frame from Google.
+ * Python in lessons runs as WebAssembly, which needs 'wasm-unsafe-eval' (not 'unsafe-eval').
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
+  // 'wasm-unsafe-eval' lets lessons run Python in the browser (Pyodide is WebAssembly, served from /pyodide/).
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
   "frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
@@ -48,6 +50,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Signed-in pages and API answers must never be stored by shared caches.
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // Python's files live in a folder named after their version, so browsers can keep them for good.
+      { source: "/pyodide/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
   turbopack: {

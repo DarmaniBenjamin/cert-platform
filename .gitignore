@@ -20,3 +20,6 @@ prisma/backups/
 
 # whole-site exports made by npm run site:export (contain password hashes)
 exports/
+
+# Python for the browser, copied from node_modules by scripts/copy-pyodide.mjs
+public/pyodide/

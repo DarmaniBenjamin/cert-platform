@@ -60,6 +60,7 @@ export function describeBlock(block: string) {
   if (first.startsWith("###")) return { kind: "Heading", text: first.replace(/^###\s+/, "") };
   if (/^```\s*(correction|solution)/i.test(first)) return { kind: "Correction", text: block.split("\n")[1] ?? "" };
   if (/^```\s*walkthrough/i.test(first)) return { kind: "Packet walk-through", text: first.replace(/^```\s*walkthrough\s*/i, "") };
+  if (/^```\s*python/i.test(first)) return { kind: "Python", text: first.replace(/^```\s*python\s*/i, "") || "Runnable code" };
   if (first.startsWith("```")) return { kind: "CLI", text: block.split("\n")[1] ?? "" };
   if (/^!\[/.test(first)) return { kind: "Image", text: first.match(/^!\[([^\]]*)\]/)?.[1] || "Image" };
   if (/^\[task\s+\d+\]$/i.test(first)) return { kind: "Lab task", text: first };
@@ -83,6 +84,7 @@ export const SNIPPETS: { label: string; text: string }[] = [
     label: "Packet walk-through",
     text: "```walkthrough How PC1 reaches the server\ndevices: PC1 | S1 | R1 | SERVER\n---\nat: PC1 > S1\ntitle: PC1 sends the packet to its gateway\nEthernet: PC1 MAC > R1 MAC\nIP: 192.168.1.10 > 10.0.0.5\ntext: The server is on another network, so the frame goes to the router.\n---\nat: R1 > SERVER\ntitle: R1 forwards it\nEthernet: R1 MAC > SERVER MAC\nIP: 192.168.1.10 > 10.0.0.5\ntext: The router builds a new frame; the IP addresses stay the same.\n```",
   },
+  { label: "Python exercise", text: "```python Show the routers' interfaces\n#! lab: auto-branch\n#! expect: GigabitEthernet0/0/0\nfrom netmiko import ConnectHandler\n\nr1 = ConnectHandler(device_type=\"cisco_ios\", host=\"10.0.0.1\", username=\"netadmin\", password=\"Passpath123!\")\nprint(r1.send_command(\"show ip interface brief\"))\nr1.disconnect()\n```" },
   { label: "Short answer", text: "? [question-id] Which device forwards frames inside a LAN? = switch | a switch" },
   { label: "Practice drill", text: "[drill subnet-facts 5]" },
   { label: "Multiple choice", text: "? [question-id] At which OSI layer does a switch forward frames?\n( ) Layer 1\n(x) Layer 2\n( ) Layer 3" },

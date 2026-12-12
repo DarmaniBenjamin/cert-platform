@@ -298,6 +298,26 @@ export function showIpIntBrief(t: Topology, dev: Device) {
   return out;
 }
 
+/** show interfaces description: one line per interface with its status and description. */
+export function showInterfacesDescription(t: Topology, dev: Device) {
+  const out = ["Interface                      Status         Protocol Description"];
+  for (const ifc of dev.ios!.cfg.ifaces) {
+    const state = ifState(t, dev, ifc);
+    const status = state.status === "administratively down" ? "admin down" : state.status;
+    out.push(`${shortIf(ifc.name).padEnd(30)} ${status.padEnd(14)} ${state.protocol.padEnd(8)} ${ifc.description ?? ""}`.trimEnd());
+  }
+  return out;
+}
+
+function shortIf(name: string) {
+  return name
+    .replace(/^GigabitEthernet/, "Gi")
+    .replace(/^FastEthernet/, "Fa")
+    .replace(/^Loopback/, "Lo")
+    .replace(/^Port-channel/, "Po")
+    .replace(/^Vlan/, "Vl");
+}
+
 function hardwareLine(dev: Device, ifc: Iface) {
   if (ifc.kind === "loopback") return "  Hardware is Loopback";
   if (ifc.kind === "svi") return `  Hardware is CPU Interface, address is ${ifc.mac} (bia ${ifc.mac})`;

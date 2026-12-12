@@ -23,7 +23,7 @@ const QUESTION = /^\?\s+(.*)$/;
 const FIXED_ID = /^\[([a-z][a-z0-9-]{0,39})\]\s+(.+)$/;
 const OPTION = /^\(\s*([xX]?)\s*\)\s+\S/;
 const BULLET_OPTION = /^[-*]\s+\(\s*[xX]?\s*\)/;
-const KNOWN_FENCES = new Set(["", "cli", "text", "correction", "solution", "walkthrough"]);
+const KNOWN_FENCES = new Set(["", "cli", "text", "correction", "solution", "walkthrough", "python"]);
 const MAX_ANSWER_WORDS = 6;
 
 export function lintLesson(content: string, options: LintOptions): { issues: LessonIssue[]; questionIds: string[]; mediaIds: string[] } {
@@ -41,7 +41,7 @@ export function lintLesson(content: string, options: LintOptions): { issues: Les
 
     const fence = line.match(/^```\s*([a-z]*)/i);
     if (fence) {
-      if (!KNOWN_FENCES.has(fence[1].toLowerCase())) warn(n, `Unknown code block type "${fence[1]}". Use cli, correction or text.`);
+      if (!KNOWN_FENCES.has(fence[1].toLowerCase())) warn(n, `Unknown code block type "${fence[1]}". Use cli, correction, text, walkthrough or python.`);
       let closed = false;
       for (i++; i < lines.length; i++) {
         if (lines[i].trim().startsWith("```")) {

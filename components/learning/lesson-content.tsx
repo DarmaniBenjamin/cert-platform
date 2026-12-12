@@ -8,6 +8,7 @@ import { LessonDrill } from "@/components/learning/lesson-drill";
 import { ProofNote } from "@/components/labs/lab-flag-panel";
 import { GlossaryText } from "@/components/ui/glossary-term";
 import { PacketWalkthrough } from "@/components/learning/packet-walkthrough";
+import { PythonBlock } from "@/components/learning/python-block";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -467,6 +468,8 @@ function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock
           </table>
         </div>
       );
+    case "python":
+      return <PythonBlock title={block.title} code={block.code} lab={block.lab} expect={block.expect} />;
     case "walkthrough":
       return <PacketWalkthrough title={block.title} devices={block.devices} steps={block.steps} />;
   }

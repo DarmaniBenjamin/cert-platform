@@ -34,6 +34,10 @@
  *   ( ) wrong option                                 one option per line,
  *   (x) correct option                               (x) marks the answer
  *   | Col | Col |              a table: a header row, a |---|---| line, then rows
+ *   ```python Title           runnable Python; optional first lines "#! lab: auto-branch"
+ *   #! expect: text           (a network the script can reach) and "#! expect: ..." (text the
+ *   print("hello")            output must contain for the exercise to count as done)
+ *   ```
  *   [task 2]                  live status card for task 2 of the lesson's lab
  *   [drill mask, subnet-facts 5]  practice drill; 5 correct answers completes it
  */
@@ -55,10 +59,24 @@ export type Block =
   | { type: "task"; index: number }
   | { type: "drill"; kinds: string[]; goal: number }
   | { type: "table"; header: Inline[][]; rows: Inline[][][] }
+  | { type: "python"; title: string; code: string; lab: string | null; expect: string[] }
   | { type: "walkthrough"; title: string; devices: string[]; steps: WalkStep[] };
 
 /** One step of a packet walk-through: where the packet is, what it carries, what's happening. */
 export type WalkStep = { from: string; to: string | null; title: string; headers: { name: string; value: string }[]; text: string };
+
+/** Reads a ```python block: "#! lab:" and "#! expect:" lines at the top, then the code. */
+export function parsePython(title: string, text: string): Extract<Block, { type: "python" }> {
+  const lines = text.split("\n");
+  let lab: string | null = null;
+  const expect: string[] = [];
+  while (lines.length && /^#!\s*\w+:/.test(lines[0])) {
+    const [, key, value] = lines.shift()!.match(/^#!\s*(\w+):\s*(.*)$/)!;
+    if (key.toLowerCase() === "lab") lab = value.trim() || null;
+    else if (key.toLowerCase() === "expect" && value.trim()) expect.push(value.trim());
+  }
+  return { type: "python", title: title.trim() || "Try it", code: lines.join("\n").replace(/^\n+/, ""), lab, expect };
+}
 
 /** Reads a ```walkthrough block. Steps are separated by lines of three dashes. */
 export function parseWalkthrough(title: string, text: string): Extract<Block, { type: "walkthrough" }> {
@@ -142,6 +160,7 @@ export function parseLesson(content: string): Section[] {
       const text = body.join("\n").replace(/\s+$/, "");
       if (kind === "correction" || kind === "solution") current().blocks.push({ type: "correction", id: `c${++correctionCount}`, text, label: fence[2] || "Show correction" });
       else if (kind === "walkthrough") current().blocks.push(parseWalkthrough(fence[2] || "Follow the packet", text));
+      else if (kind === "python") current().blocks.push(parsePython(fence[2], text));
       else current().blocks.push({ type: "cli", text, label: fence[2] });
       continue;
     }
