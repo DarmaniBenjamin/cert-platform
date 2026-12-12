@@ -128,11 +128,15 @@ export async function runPython(code: string, lab: Lab | null, onOutput: (text: 
     // A fresh namespace each run, so one example's variables don't leak into the next.
     py.runPython(
       `
-import sys as _sys, traceback as _tb
-_ns = {"__name__": "__main__"}
+import sys as _sys, traceback as _tb, types as _types
+# A fresh __main__ module each run: one example's variables don't leak into the next, and tools
+# that look for __main__ (unittest.main(), for one) find the student's code.
+_main = _types.ModuleType("__main__")
+_saved_main = _sys.modules.get("__main__")
+_sys.modules["__main__"] = _main
 _sys.settrace(_passpath_limit(${STEP_LIMIT}))
 try:
-    exec(compile(_code, "script.py", "exec"), _ns)
+    exec(compile(_code, "script.py", "exec"), _main.__dict__)
 except BaseException as _e:
     _sys.settrace(None)
     _lines = _tb.format_exception(type(_e), _e, _e.__traceback__)
@@ -144,6 +148,8 @@ else:
     _failed = False
 finally:
     _sys.settrace(None)
+    if _saved_main is not None:
+        _sys.modules["__main__"] = _saved_main
 `,
       { globals: py.toPy({ _code: code, _passpath_limit: py.globals.get("_passpath_limit") }) }
     );

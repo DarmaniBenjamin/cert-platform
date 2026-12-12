@@ -1,0 +1,162 @@
+[
+  {
+    "id": "au-m06-q01",
+    "lesson": "6.1",
+    "topic": "Network fundamentals",
+    "difficulty": "Beginner",
+    "objectives": [
+      "6.1"
+    ],
+    "question": "A host at 10.1.1.20/24 sends to 10.1.2.30. Where does it send the packet?",
+    "options": [
+      {
+        "text": "To its default gateway",
+        "correct": true
+      },
+      {
+        "text": "Directly to 10.1.2.30",
+        "correct": false,
+        "why": "10.1.2.30 is on a different /24, so the gateway is needed."
+      },
+      {
+        "text": "To the DNS server",
+        "correct": false,
+        "why": "DNS resolves names; it doesn't forward packets."
+      },
+      {
+        "text": "To every host on the LAN",
+        "correct": false,
+        "why": "That's a broadcast, not unicast routing."
+      }
+    ],
+    "explanation": "Off-subnet traffic goes to the default gateway."
+  },
+  {
+    "id": "au-m06-q02",
+    "lesson": "6.1",
+    "topic": "Network fundamentals",
+    "difficulty": "Beginner",
+    "objectives": [
+      "6.1"
+    ],
+    "question": "What do VLANs do?",
+    "options": [
+      {
+        "text": "Split a switched network into separate broadcast domains",
+        "correct": true
+      },
+      {
+        "text": "Encrypt traffic between switches",
+        "correct": false,
+        "why": "VLANs separate, they don't encrypt."
+      },
+      {
+        "text": "Route between subnets",
+        "correct": false,
+        "why": "Routing needs a router or Layer 3 switch."
+      },
+      {
+        "text": "Assign IP addresses",
+        "correct": false,
+        "why": "That's DHCP."
+      }
+    ],
+    "explanation": "Hosts in different VLANs need a router to communicate."
+  },
+  {
+    "id": "au-m06-q03",
+    "lesson": "6.2",
+    "topic": "Network fundamentals",
+    "difficulty": "Beginner",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "Which port does HTTPS use?",
+    "options": [
+      {
+        "text": "TCP 443",
+        "correct": true
+      },
+      {
+        "text": "TCP 80",
+        "correct": false,
+        "why": "That's HTTP."
+      },
+      {
+        "text": "TCP 22",
+        "correct": false,
+        "why": "That's SSH."
+      },
+      {
+        "text": "TCP 830",
+        "correct": false,
+        "why": "That's NETCONF."
+      }
+    ],
+    "explanation": "HTTPS and RESTCONF use 443."
+  },
+  {
+    "id": "au-m06-q04",
+    "lesson": "6.2",
+    "topic": "Network fundamentals",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "Which plane runs OSPF and builds the routing table?",
+    "options": [
+      {
+        "text": "Control plane",
+        "correct": true
+      },
+      {
+        "text": "Data plane",
+        "correct": false,
+        "why": "The data plane forwards packets using the tables."
+      },
+      {
+        "text": "Management plane",
+        "correct": false,
+        "why": "The management plane is for SSH, SNMP and APIs."
+      },
+      {
+        "text": "Application plane",
+        "correct": false,
+        "why": "Not one of the three device planes."
+      }
+    ],
+    "explanation": "Routing protocols are control plane functions."
+  },
+  {
+    "id": "au-m06-q05",
+    "lesson": "6.2",
+    "topic": "Network fundamentals",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "6.5"
+    ],
+    "question": "A script on a corporate laptop can't reach a public API, while a browser can. Which setting is most likely missing?",
+    "options": [
+      {
+        "text": "The proxy setting (for example HTTPS_PROXY)",
+        "correct": true
+      },
+      {
+        "text": "A default gateway",
+        "correct": false,
+        "why": "The browser works, so routing works."
+      },
+      {
+        "text": "A VLAN",
+        "correct": false,
+        "why": "VLAN membership is the same for both."
+      },
+      {
+        "text": "An NTP server",
+        "correct": false,
+        "why": "Time sync doesn't block connections like this."
+      }
+    ],
+    "explanation": "Browsers often pick up proxy settings automatically; scripts need them set."
+  }
+]

@@ -1,0 +1,226 @@
+[
+  {
+    "id": "au-m01-q01",
+    "lesson": "1.1",
+    "topic": "Data formats",
+    "difficulty": "Beginner",
+    "objectives": [
+      "1.1"
+    ],
+    "question": "Which data format do Ansible playbooks use?",
+    "options": [
+      {
+        "text": "YAML",
+        "correct": true
+      },
+      {
+        "text": "XML",
+        "correct": false,
+        "why": "XML is used by NETCONF."
+      },
+      {
+        "text": "JSON",
+        "correct": false,
+        "why": "JSON is typical of REST APIs; playbooks are YAML."
+      },
+      {
+        "text": "CSV",
+        "correct": false,
+        "why": "CSV is for flat tables."
+      }
+    ],
+    "explanation": "Ansible playbooks and inventories are written in YAML."
+  },
+  {
+    "id": "au-m01-q02",
+    "lesson": "1.1",
+    "topic": "Data formats",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "1.1"
+    ],
+    "question": "Which statement about JSON is true?",
+    "options": [
+      {
+        "text": "Keys must be strings in double quotes, and it has no comments",
+        "correct": true
+      },
+      {
+        "text": "It supports comments with #",
+        "correct": false,
+        "why": "That's YAML."
+      },
+      {
+        "text": "It uses opening and closing tags",
+        "correct": false,
+        "why": "That's XML."
+      },
+      {
+        "text": "It requires indentation to show structure",
+        "correct": false,
+        "why": "JSON uses braces and brackets; indentation is optional."
+      }
+    ],
+    "explanation": "JSON uses double-quoted string keys and has no comment syntax."
+  },
+  {
+    "id": "au-m01-q03",
+    "lesson": "1.2",
+    "topic": "Development methods",
+    "difficulty": "Beginner",
+    "objectives": [
+      "1.3"
+    ],
+    "question": "In TDD, what is the first step of the cycle?",
+    "options": [
+      {
+        "text": "Write a failing test",
+        "correct": true
+      },
+      {
+        "text": "Write the code",
+        "correct": false,
+        "why": "In TDD the test comes first."
+      },
+      {
+        "text": "Refactor",
+        "correct": false,
+        "why": "Refactoring is the last step."
+      },
+      {
+        "text": "Deploy to production",
+        "correct": false,
+        "why": "Deployment isn't part of the red-green-refactor cycle."
+      }
+    ],
+    "explanation": "Red (failing test), green (pass it), refactor."
+  },
+  {
+    "id": "au-m01-q04",
+    "lesson": "1.2",
+    "topic": "Development methods",
+    "difficulty": "Beginner",
+    "objectives": [
+      "1.3"
+    ],
+    "question": "Which method delivers working software in short iterations with frequent feedback?",
+    "options": [
+      {
+        "text": "Agile",
+        "correct": true
+      },
+      {
+        "text": "Waterfall",
+        "correct": false,
+        "why": "Waterfall delivers at the end of sequential phases."
+      },
+      {
+        "text": "Lean manufacturing",
+        "correct": false,
+        "why": "Lean focuses on removing waste; agile is defined by iterations."
+      },
+      {
+        "text": "Big bang",
+        "correct": false,
+        "why": "That isn't a recognized iterative method."
+      }
+    ],
+    "explanation": "Agile uses short iterations such as two-week sprints."
+  },
+  {
+    "id": "au-m01-q05",
+    "lesson": "1.3",
+    "topic": "Design patterns",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "1.5"
+    ],
+    "question": "In MVC, which component handles user input and updates the model?",
+    "options": [
+      {
+        "text": "Controller",
+        "correct": true
+      },
+      {
+        "text": "View",
+        "correct": false,
+        "why": "The view displays data."
+      },
+      {
+        "text": "Model",
+        "correct": false,
+        "why": "The model holds the data and its rules."
+      },
+      {
+        "text": "Observer",
+        "correct": false,
+        "why": "Observer is a different pattern."
+      }
+    ],
+    "explanation": "The controller sits between input, model and view."
+  },
+  {
+    "id": "au-m01-q06",
+    "lesson": "1.4",
+    "topic": "Git",
+    "difficulty": "Beginner",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Which command records staged changes in the local repository?",
+    "options": [
+      {
+        "text": "git commit",
+        "correct": true
+      },
+      {
+        "text": "git add",
+        "correct": false,
+        "why": "add stages changes; commit records them."
+      },
+      {
+        "text": "git push",
+        "correct": false,
+        "why": "push sends commits to a remote."
+      },
+      {
+        "text": "git status",
+        "correct": false,
+        "why": "status only reports."
+      }
+    ],
+    "explanation": "git commit -m \"message\" records the staged snapshot."
+  },
+  {
+    "id": "au-m01-q07",
+    "lesson": "1.4",
+    "topic": "Git",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "1.7"
+    ],
+    "question": "Two branches changed the same line of config.yml. What happens when you merge them?",
+    "options": [
+      {
+        "text": "A merge conflict, which you resolve by editing the file and committing",
+        "correct": true
+      },
+      {
+        "text": "Git keeps the newer change automatically",
+        "correct": false,
+        "why": "Git can't decide which change is right."
+      },
+      {
+        "text": "The merge is rejected permanently",
+        "correct": false,
+        "why": "You can resolve the conflict and finish the merge."
+      },
+      {
+        "text": "Both lines are kept without markers",
+        "correct": false,
+        "why": "Git marks the conflict with <<<<<<<, ======= and >>>>>>>."
+      }
+    ],
+    "explanation": "Resolve the conflict, git add the file, then git commit."
+  }
+]

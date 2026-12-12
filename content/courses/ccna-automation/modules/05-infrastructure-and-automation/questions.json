@@ -1,0 +1,226 @@
+[
+  {
+    "id": "au-m05-q01",
+    "lesson": "5.1",
+    "topic": "YANG",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "In a YANG model, what becomes a JSON array?",
+    "options": [
+      {
+        "text": "A list",
+        "correct": true
+      },
+      {
+        "text": "A container",
+        "correct": false,
+        "why": "A container becomes a JSON object."
+      },
+      {
+        "text": "A leaf",
+        "correct": false,
+        "why": "A leaf is one value."
+      },
+      {
+        "text": "A module",
+        "correct": false,
+        "why": "A module is the whole model."
+      }
+    ],
+    "explanation": "Lists hold repeating entries identified by a key."
+  },
+  {
+    "id": "au-m05-q02",
+    "lesson": "5.1",
+    "topic": "Management",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "What is an advantage of controller-level management over device-level?",
+    "options": [
+      {
+        "text": "One API call can apply intent across many devices with a network-wide view",
+        "correct": true
+      },
+      {
+        "text": "It needs no controller",
+        "correct": false,
+        "why": "It depends on the controller."
+      },
+      {
+        "text": "It always works on any device, however old",
+        "correct": false,
+        "why": "Device support depends on the controller."
+      },
+      {
+        "text": "It avoids APIs entirely",
+        "correct": false,
+        "why": "Controllers expose APIs."
+      }
+    ],
+    "explanation": "Controllers abstract the network and act on many devices at once."
+  },
+  {
+    "id": "au-m05-q03",
+    "lesson": "5.2",
+    "topic": "NETCONF",
+    "difficulty": "Beginner",
+    "objectives": [
+      "5.10"
+    ],
+    "question": "Which transport and port does NETCONF use?",
+    "options": [
+      {
+        "text": "SSH on TCP 830",
+        "correct": true
+      },
+      {
+        "text": "HTTPS on TCP 443",
+        "correct": false,
+        "why": "That's RESTCONF."
+      },
+      {
+        "text": "Telnet on TCP 23",
+        "correct": false,
+        "why": "NETCONF never uses Telnet."
+      },
+      {
+        "text": "UDP 161",
+        "correct": false,
+        "why": "That's SNMP."
+      }
+    ],
+    "explanation": "NETCONF runs over SSH, port 830."
+  },
+  {
+    "id": "au-m05-q04",
+    "lesson": "5.2",
+    "topic": "RESTCONF",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.10"
+    ],
+    "question": "A RESTCONF PATCH returns 204. What does that mean?",
+    "options": [
+      {
+        "text": "The change succeeded and there's no body to return",
+        "correct": true
+      },
+      {
+        "text": "The change failed",
+        "correct": false,
+        "why": "2xx is success."
+      },
+      {
+        "text": "The resource doesn't exist",
+        "correct": false,
+        "why": "That's 404."
+      },
+      {
+        "text": "The change is still in progress",
+        "correct": false,
+        "why": "That would be 202."
+      }
+    ],
+    "explanation": "204 No Content means success."
+  },
+  {
+    "id": "au-m05-q05",
+    "lesson": "5.3",
+    "topic": "Automation tools",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which tool keeps a state file and uses plan and apply?",
+    "options": [
+      {
+        "text": "Terraform",
+        "correct": true
+      },
+      {
+        "text": "Ansible",
+        "correct": false,
+        "why": "Ansible has no state file; it applies tasks directly."
+      },
+      {
+        "text": "pyATS",
+        "correct": false,
+        "why": "pyATS is a test framework."
+      },
+      {
+        "text": "Git",
+        "correct": false,
+        "why": "Git versions files."
+      }
+    ],
+    "explanation": "Terraform compares desired configuration with its state, plans and applies."
+  },
+  {
+    "id": "au-m05-q06",
+    "lesson": "5.3",
+    "topic": "Automation tools",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "An Ansible playbook uses the apt, user and service modules. Which workflows does it automate?",
+    "options": [
+      {
+        "text": "Package installation, user management and starting or restarting a service",
+        "correct": true
+      },
+      {
+        "text": "Configuration backups of routers",
+        "correct": false,
+        "why": "Those modules manage Linux hosts."
+      },
+      {
+        "text": "IOS upgrades",
+        "correct": false,
+        "why": "None of those modules touch network OS images."
+      },
+      {
+        "text": "DNS record changes",
+        "correct": false,
+        "why": "None of the modules manage DNS."
+      }
+    ],
+    "explanation": "apt installs packages, user manages accounts, service starts and stops services."
+  },
+  {
+    "id": "au-m05-q07",
+    "lesson": "5.4",
+    "topic": "Diffs",
+    "difficulty": "Beginner",
+    "objectives": [
+      "5.7"
+    ],
+    "question": "In a unified diff, what does a line starting with - mean?",
+    "options": [
+      {
+        "text": "The line was removed",
+        "correct": true
+      },
+      {
+        "text": "The line was added",
+        "correct": false,
+        "why": "Added lines start with +."
+      },
+      {
+        "text": "The line is unchanged",
+        "correct": false,
+        "why": "Unchanged lines start with a space."
+      },
+      {
+        "text": "The line is a comment",
+        "correct": false,
+        "why": "The - marks a removal."
+      }
+    ],
+    "explanation": "- removed, + added, space unchanged."
+  }
+]

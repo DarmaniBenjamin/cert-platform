@@ -1,0 +1,258 @@
+[
+  {
+    "id": "au-m04-q01",
+    "lesson": "4.1",
+    "topic": "Deployment",
+    "difficulty": "Beginner",
+    "objectives": [
+      "4.1"
+    ],
+    "question": "Which deployment type shares the host's kernel?",
+    "options": [
+      {
+        "text": "Containers",
+        "correct": true
+      },
+      {
+        "text": "Virtual machines",
+        "correct": false,
+        "why": "Each VM runs its own OS kernel."
+      },
+      {
+        "text": "Bare metal",
+        "correct": false,
+        "why": "Bare metal runs one OS directly on hardware."
+      },
+      {
+        "text": "Hybrid cloud",
+        "correct": false,
+        "why": "That's a deployment model, not a type."
+      }
+    ],
+    "explanation": "Containers share the host kernel, which makes them light and fast."
+  },
+  {
+    "id": "au-m04-q02",
+    "lesson": "4.2",
+    "topic": "Docker",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.6"
+    ],
+    "question": "In a Dockerfile, what's the difference between RUN and CMD?",
+    "options": [
+      {
+        "text": "RUN executes at build time; CMD sets the default command when a container starts",
+        "correct": true
+      },
+      {
+        "text": "They're identical",
+        "correct": false,
+        "why": "They run at different times."
+      },
+      {
+        "text": "CMD runs at build time; RUN at start",
+        "correct": false,
+        "why": "It's the other way round."
+      },
+      {
+        "text": "RUN only works with Python",
+        "correct": false,
+        "why": "RUN executes any shell command."
+      }
+    ],
+    "explanation": "RUN builds layers; CMD is the runtime default."
+  },
+  {
+    "id": "au-m04-q03",
+    "lesson": "4.2",
+    "topic": "Docker",
+    "difficulty": "Beginner",
+    "objectives": [
+      "4.6"
+    ],
+    "question": "Which command lists running containers?",
+    "options": [
+      {
+        "text": "docker ps",
+        "correct": true
+      },
+      {
+        "text": "docker images",
+        "correct": false,
+        "why": "That lists images."
+      },
+      {
+        "text": "docker build",
+        "correct": false,
+        "why": "That builds an image."
+      },
+      {
+        "text": "docker logs",
+        "correct": false,
+        "why": "That shows one container's output."
+      }
+    ],
+    "explanation": "docker ps (docker ps -a includes stopped ones)."
+  },
+  {
+    "id": "au-m04-q04",
+    "lesson": "4.3",
+    "topic": "CI/CD",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.4"
+    ],
+    "question": "In continuous integration, what happens on every merge to the main branch?",
+    "options": [
+      {
+        "text": "The code is built and tested automatically",
+        "correct": true
+      },
+      {
+        "text": "It's deployed to production without tests",
+        "correct": false,
+        "why": "Tests are central to CI."
+      },
+      {
+        "text": "A manager reviews it weeks later",
+        "correct": false,
+        "why": "CI gives fast, automated feedback."
+      },
+      {
+        "text": "Nothing until the next release",
+        "correct": false,
+        "why": "CI runs on every change."
+      }
+    ],
+    "explanation": "CI catches problems early with automatic builds and tests."
+  },
+  {
+    "id": "au-m04-q05",
+    "lesson": "4.3",
+    "topic": "Unit tests",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.4"
+    ],
+    "question": "Which unittest method runs before each test method?",
+    "options": [
+      {
+        "text": "setUp",
+        "correct": true
+      },
+      {
+        "text": "tearDown",
+        "correct": false,
+        "why": "tearDown runs after each test."
+      },
+      {
+        "text": "main",
+        "correct": false,
+        "why": "unittest.main runs the tests."
+      },
+      {
+        "text": "assertEqual",
+        "correct": false,
+        "why": "That's an assertion."
+      }
+    ],
+    "explanation": "setUp prepares fresh data for each test."
+  },
+  {
+    "id": "au-m04-q06",
+    "lesson": "4.4",
+    "topic": "Security",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.8"
+    ],
+    "question": "Which defence stops SQL injection?",
+    "options": [
+      {
+        "text": "Parameterized queries",
+        "correct": true
+      },
+      {
+        "text": "Base64-encoding input",
+        "correct": false,
+        "why": "Encoding doesn't stop the database interpreting it."
+      },
+      {
+        "text": "HTTPS",
+        "correct": false,
+        "why": "HTTPS protects transport, not the query."
+      },
+      {
+        "text": "Longer passwords",
+        "correct": false,
+        "why": "Unrelated to injection."
+      }
+    ],
+    "explanation": "Parameters keep input as data, never as SQL."
+  },
+  {
+    "id": "au-m04-q07",
+    "lesson": "4.4",
+    "topic": "Security",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "4.8"
+    ],
+    "question": "A malicious site makes a logged-in user's browser submit a request to your application. Which attack is this?",
+    "options": [
+      {
+        "text": "CSRF",
+        "correct": true
+      },
+      {
+        "text": "XSS",
+        "correct": false,
+        "why": "XSS injects script into your pages."
+      },
+      {
+        "text": "SQL injection",
+        "correct": false,
+        "why": "That targets the database query."
+      },
+      {
+        "text": "DNS spoofing",
+        "correct": false,
+        "why": "That redirects name resolution."
+      }
+    ],
+    "explanation": "Cross-site request forgery abuses the user's existing session."
+  },
+  {
+    "id": "au-m04-q08",
+    "lesson": "4.5",
+    "topic": "Bash",
+    "difficulty": "Beginner",
+    "objectives": [
+      "4.11"
+    ],
+    "question": "Which command makes deploy.sh executable?",
+    "options": [
+      {
+        "text": "chmod +x deploy.sh",
+        "correct": true
+      },
+      {
+        "text": "export deploy.sh",
+        "correct": false,
+        "why": "export sets environment variables."
+      },
+      {
+        "text": "mkdir deploy.sh",
+        "correct": false,
+        "why": "mkdir creates directories."
+      },
+      {
+        "text": "cat deploy.sh",
+        "correct": false,
+        "why": "cat prints the file."
+      }
+    ],
+    "explanation": "chmod +x adds execute permission."
+  }
+]

@@ -1,0 +1,226 @@
+[
+  {
+    "id": "au-m02-q01",
+    "lesson": "2.1",
+    "topic": "REST",
+    "difficulty": "Beginner",
+    "objectives": [
+      "2.1"
+    ],
+    "question": "Which status code means a POST created a new resource?",
+    "options": [
+      {
+        "text": "201",
+        "correct": true
+      },
+      {
+        "text": "200",
+        "correct": false,
+        "why": "200 is a generic success."
+      },
+      {
+        "text": "204",
+        "correct": false,
+        "why": "204 is success with no body."
+      },
+      {
+        "text": "202",
+        "correct": false,
+        "why": "202 means accepted for asynchronous processing."
+      }
+    ],
+    "explanation": "201 Created, often with a Location header."
+  },
+  {
+    "id": "au-m02-q02",
+    "lesson": "2.1",
+    "topic": "REST",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "2.1"
+    ],
+    "question": "What are the three parts of an HTTP response?",
+    "options": [
+      {
+        "text": "Status code, headers and body",
+        "correct": true
+      },
+      {
+        "text": "Method, URL and body",
+        "correct": false,
+        "why": "Those are parts of a request."
+      },
+      {
+        "text": "Token, key and secret",
+        "correct": false,
+        "why": "Those are credentials."
+      },
+      {
+        "text": "Path, query and fragment",
+        "correct": false,
+        "why": "Those are URL parts."
+      }
+    ],
+    "explanation": "Status line, headers and body."
+  },
+  {
+    "id": "au-m02-q03",
+    "lesson": "2.2",
+    "topic": "Authentication",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "Why must basic authentication only be used over HTTPS?",
+    "options": [
+      {
+        "text": "Base64 is easily decoded, so the password is effectively sent in clear text",
+        "correct": true
+      },
+      {
+        "text": "Basic auth doesn't work over HTTP at all",
+        "correct": false,
+        "why": "It works, which is the danger."
+      },
+      {
+        "text": "HTTPS is required to calculate Base64",
+        "correct": false,
+        "why": "Base64 needs no encryption."
+      },
+      {
+        "text": "Basic auth uses certificates",
+        "correct": false,
+        "why": "It uses a username and password."
+      }
+    ],
+    "explanation": "Base64 is encoding, not encryption."
+  },
+  {
+    "id": "au-m02-q04",
+    "lesson": "2.2",
+    "topic": "API styles",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "An API call returns 202 and a task URL. What style of operation is this?",
+    "options": [
+      {
+        "text": "Asynchronous",
+        "correct": true
+      },
+      {
+        "text": "Synchronous",
+        "correct": false,
+        "why": "A synchronous call returns the result in the same response."
+      },
+      {
+        "text": "RPC only",
+        "correct": false,
+        "why": "202 and polling are about timing, not REST versus RPC."
+      },
+      {
+        "text": "Stateful",
+        "correct": false,
+        "why": "REST APIs remain stateless."
+      }
+    ],
+    "explanation": "The work continues in the background; poll the task or wait for a callback."
+  },
+  {
+    "id": "au-m02-q05",
+    "lesson": "2.2",
+    "topic": "Constraints",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "2.3"
+    ],
+    "question": "A script receives 429 Too Many Requests. What should it do?",
+    "options": [
+      {
+        "text": "Wait (respecting Retry-After) and retry with back-off",
+        "correct": true
+      },
+      {
+        "text": "Retry immediately in a loop",
+        "correct": false,
+        "why": "That makes the rate limiting worse."
+      },
+      {
+        "text": "Get a new API key",
+        "correct": false,
+        "why": "The key is valid; the request rate is the problem."
+      },
+      {
+        "text": "Switch to HTTP",
+        "correct": false,
+        "why": "The protocol doesn't affect rate limits."
+      }
+    ],
+    "explanation": "Respect the rate limit and back off."
+  },
+  {
+    "id": "au-m02-q06",
+    "lesson": "2.3",
+    "topic": "Webhooks",
+    "difficulty": "Beginner",
+    "objectives": [
+      "2.2"
+    ],
+    "question": "What is a webhook?",
+    "options": [
+      {
+        "text": "An HTTP POST that a platform sends to your URL when an event happens",
+        "correct": true
+      },
+      {
+        "text": "A script that polls an API every minute",
+        "correct": false,
+        "why": "That's polling, the opposite."
+      },
+      {
+        "text": "A type of API key",
+        "correct": false,
+        "why": "Webhooks deliver events; they aren't credentials."
+      },
+      {
+        "text": "An SSH session to a device",
+        "correct": false,
+        "why": "Webhooks use HTTP(S)."
+      }
+    ],
+    "explanation": "Webhooks push events to a registered URL."
+  },
+  {
+    "id": "au-m02-q07",
+    "lesson": "2.4",
+    "topic": "Troubleshooting",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "2.5"
+    ],
+    "question": "An API call returns 403 Forbidden with a valid token. What's the likely cause?",
+    "options": [
+      {
+        "text": "The account lacks permission for that operation",
+        "correct": true
+      },
+      {
+        "text": "The token is missing",
+        "correct": false,
+        "why": "That would be 401."
+      },
+      {
+        "text": "The URL is wrong",
+        "correct": false,
+        "why": "That would usually be 404."
+      },
+      {
+        "text": "The server is down",
+        "correct": false,
+        "why": "That would be 5xx or a connection error."
+      }
+    ],
+    "explanation": "403 means authenticated but not authorized."
+  }
+]

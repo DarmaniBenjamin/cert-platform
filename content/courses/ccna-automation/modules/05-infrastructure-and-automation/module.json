@@ -1,0 +1,5 @@
+{
+  "key": "a05",
+  "title": "Infrastructure and Automation",
+  "description": "Model-driven programmability with YANG, NETCONF and RESTCONF, controller versus device management, automation tools and infrastructure as code, and reading scripts, playbooks, diffs and sequence diagrams."
+}

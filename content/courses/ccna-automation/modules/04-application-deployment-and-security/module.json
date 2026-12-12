@@ -1,0 +1,5 @@
+{
+  "key": "a04",
+  "title": "Application Deployment and Security",
+  "description": "Deployment models and types, Docker, CI/CD and DevOps, unit tests, Bash, and application security from secrets to OWASP."
+}

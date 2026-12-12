@@ -1,0 +1,194 @@
+[
+  {
+    "id": "au-m03-q01",
+    "lesson": "3.1",
+    "topic": "Cisco platforms",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "3.2"
+    ],
+    "question": "Which header carries the token in Catalyst Center Intent API calls?",
+    "options": [
+      {
+        "text": "X-Auth-Token",
+        "correct": true
+      },
+      {
+        "text": "X-Cisco-Meraki-API-Key",
+        "correct": false,
+        "why": "That's Meraki's API key header."
+      },
+      {
+        "text": "APIC-cookie",
+        "correct": false,
+        "why": "That's ACI's session cookie."
+      },
+      {
+        "text": "X-API-Version",
+        "correct": false,
+        "why": "Not an authentication header."
+      }
+    ],
+    "explanation": "Get the token from /dna/system/api/v1/auth/token, then send X-Auth-Token."
+  },
+  {
+    "id": "au-m03-q02",
+    "lesson": "3.1",
+    "topic": "Cisco platforms",
+    "difficulty": "Beginner",
+    "objectives": [
+      "3.2"
+    ],
+    "question": "Which platform manages data center fabrics with tenants, EPGs and contracts?",
+    "options": [
+      {
+        "text": "ACI (APIC)",
+        "correct": true
+      },
+      {
+        "text": "Meraki",
+        "correct": false,
+        "why": "Meraki is cloud-managed campus and branch."
+      },
+      {
+        "text": "Webex",
+        "correct": false,
+        "why": "Webex is collaboration."
+      },
+      {
+        "text": "Umbrella",
+        "correct": false,
+        "why": "Umbrella is DNS-layer security."
+      }
+    ],
+    "explanation": "ACI models everything as objects in the management information tree."
+  },
+  {
+    "id": "au-m03-q03",
+    "lesson": "3.2",
+    "topic": "Cisco platforms",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "3.3"
+    ],
+    "question": "A script must isolate an infected laptop from the network after malware is detected. Which platforms fit?",
+    "options": [
+      {
+        "text": "Secure Endpoint and ISE",
+        "correct": true
+      },
+      {
+        "text": "Webex and Intersight",
+        "correct": false,
+        "why": "Those are collaboration and compute."
+      },
+      {
+        "text": "Meraki and UCS Manager",
+        "correct": false,
+        "why": "Neither detects malware on endpoints."
+      },
+      {
+        "text": "Umbrella Reporting only",
+        "correct": false,
+        "why": "Reporting reads data; it doesn't isolate hosts."
+      }
+    ],
+    "explanation": "Secure Endpoint detects and can isolate; ISE changes the endpoint's network access."
+  },
+  {
+    "id": "au-m03-q04",
+    "lesson": "3.3",
+    "topic": "Device APIs",
+    "difficulty": "Beginner",
+    "objectives": [
+      "3.1"
+    ],
+    "question": "Which IOS XE command enables RESTCONF?",
+    "options": [
+      {
+        "text": "restconf",
+        "correct": true
+      },
+      {
+        "text": "netconf-yang",
+        "correct": false,
+        "why": "That enables NETCONF."
+      },
+      {
+        "text": "feature nxapi",
+        "correct": false,
+        "why": "That's NX-OS."
+      },
+      {
+        "text": "ip ssh version 2",
+        "correct": false,
+        "why": "That configures SSH, not RESTCONF."
+      }
+    ],
+    "explanation": "restconf plus ip http secure-server enables RESTCONF on IOS XE."
+  },
+  {
+    "id": "au-m03-q05",
+    "lesson": "3.3",
+    "topic": "DevNet",
+    "difficulty": "Beginner",
+    "objectives": [
+      "3.1"
+    ],
+    "question": "Where would you find curated example code repositories for Cisco APIs?",
+    "options": [
+      {
+        "text": "DevNet Code Exchange",
+        "correct": true
+      },
+      {
+        "text": "DevNet Sandbox",
+        "correct": false,
+        "why": "Sandbox provides labs to test against."
+      },
+      {
+        "text": "API documentation",
+        "correct": false,
+        "why": "Docs describe endpoints, not complete projects."
+      },
+      {
+        "text": "Pearson VUE",
+        "correct": false,
+        "why": "That's the exam provider."
+      }
+    ],
+    "explanation": "Code Exchange curates example repositories."
+  },
+  {
+    "id": "au-m03-q06",
+    "lesson": "3.3",
+    "topic": "SDKs",
+    "difficulty": "Intermediate",
+    "objectives": [
+      "3.1"
+    ],
+    "question": "What is an advantage of using a Cisco SDK instead of raw requests calls?",
+    "options": [
+      {
+        "text": "It handles authentication, pagination and retries for you",
+        "correct": true
+      },
+      {
+        "text": "It works without an API key",
+        "correct": false,
+        "why": "SDKs still need credentials."
+      },
+      {
+        "text": "It bypasses rate limits",
+        "correct": false,
+        "why": "SDKs respect rate limits and retry politely."
+      },
+      {
+        "text": "It replaces the need for an API",
+        "correct": false,
+        "why": "SDKs call the API."
+      }
+    ],
+    "explanation": "SDKs wrap the API so your code focuses on the task."
+  }
+]
