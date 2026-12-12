@@ -95,7 +95,10 @@ export function drawQuestions<T extends { id: string; domain: string | null }>(p
   return shuffle(Object.entries(take).flatMap(([code, n]) => shuffle(byDomain.get(code) ?? []).slice(0, n)));
 }
 
-export type GradableOption = { id: string; text: string; isCorrect: boolean; position: number; match: string | null };
+export type GradableOption = { id: string; text: string; isCorrect: boolean; position: number; match: string | null; why: string | null };
+
+/** One option of a single or choose-several question in the answer review: whether it was right, picked, and why. */
+export type ReviewChoice = { text: string; correct: boolean; picked: boolean; why: string | null };
 
 export type GradableQuestion = {
   id: string;
@@ -166,6 +169,16 @@ export function validAnswer(question: GradableQuestion, answer: string, seed: st
   }
 }
 
+/**
+ * Every option of a single or choose-several question, in the order the course wrote them, with
+ * its reason. Only sent once the answers are in. Empty when no option has a reason yet, so the
+ * review keeps its shorter form.
+ */
+function choicesOf(question: GradableQuestion, picked: Set<string>): ReviewChoice[] {
+  if (!question.options.some((o) => o.why)) return [];
+  return question.options.map((o) => ({ text: o.text, correct: o.isCorrect, picked: picked.has(o.id), why: o.why }));
+}
+
 /** Marks one answer, with the answer given and the right answer written out for the review. */
 function markAnswer(question: GradableQuestion, answer: string | undefined, seed: string) {
   const byId = new Map(question.options.map((o) => [o.id, o]));
@@ -174,6 +187,7 @@ function markAnswer(question: GradableQuestion, answer: string | undefined, seed
       const chosen = splitAnswer(answer).map((id) => byId.get(id)).filter((o): o is GradableOption => !!o);
       const right = question.options.filter((o) => o.isCorrect);
       return {
+        choices: choicesOf(question, new Set(chosen.map((o) => o.id))),
         isCorrect: chosen.length === right.length && chosen.every((o) => o.isCorrect),
         selected: chosen.length ? chosen.map((o) => o.text).join(" · ") : null,
         correct: right.map((o) => o.text).join(" · "),
@@ -200,7 +214,12 @@ function markAnswer(question: GradableQuestion, answer: string | undefined, seed
     }
     default: {
       const selected = byId.get(answer ?? "") ?? null;
-      return { isCorrect: !!selected?.isCorrect, selected: selected?.text ?? null, correct: question.options.find((o) => o.isCorrect)!.text };
+      return {
+        choices: choicesOf(question, new Set(selected ? [selected.id] : [])),
+        isCorrect: !!selected?.isCorrect,
+        selected: selected?.text ?? null,
+        correct: question.options.find((o) => o.isCorrect)!.text,
+      };
     }
   }
 }
@@ -230,6 +249,7 @@ export function grade(questions: GradableQuestion[], answers: Record<string, str
       correctOptionText: mark.correct,
       isCorrect,
       explanation: question.explanation,
+      choices: "choices" in mark ? mark.choices : [],
     };
   });
   const total = questions.length;
@@ -270,7 +290,7 @@ export const gradableSelect = {
   text: true,
   explanation: true,
   kind: true,
-  options: { select: { id: true, text: true, isCorrect: true, position: true, match: true } },
+  options: { select: { id: true, text: true, isCorrect: true, position: true, match: true, why: true } },
   objectives: { select: { objective: { select: { code: true } } } },
 } as const;
 

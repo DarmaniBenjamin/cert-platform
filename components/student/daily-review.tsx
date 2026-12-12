@@ -22,7 +22,7 @@ type State =
   | { status: "empty"; streak: number }
   | { status: "ready"; streak: number; count: number; lessons: number }
   | { status: "active" | "done"; streak: number; review: Review };
-type Feedback = { optionId: string; correct: boolean; correctOptionId: string; explanation: string; next: State };
+type Feedback = { optionId: string; correct: boolean; correctOptionId: string; explanation: string; reasons: Record<string, string>; next: State };
 
 const LETTERS = "ABCDEFGH";
 
@@ -109,6 +109,7 @@ export function DailyReview() {
         correct: data.correct,
         correctOptionId: data.correctOptionId,
         explanation: data.explanation,
+        reasons: data.reasons ?? {},
         next: { status: data.status, streak: data.streak, review: data.review },
       });
     } catch (err) {
@@ -267,7 +268,15 @@ export function DailyReview() {
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border font-mono text-[0.6875rem] font-semibold ${feedback && isRight ? "border-emerald-500 bg-emerald-500 text-white" : feedback && isPicked ? "border-red-500 bg-red-500 text-white" : "border-border text-muted"}`}>
                   {LETTERS[i]}
                 </span>
-                <span>{option.text}</span>
+                <span>
+                  {option.text}
+                  {feedback?.reasons[option.id] && !isRight && (
+                    <span className="mt-1 block text-xs leading-5 text-muted">
+                      <span className="font-semibold text-foreground/80">Why it&apos;s wrong: </span>
+                      {feedback.reasons[option.id]}
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}

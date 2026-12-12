@@ -9,6 +9,7 @@ import type { Lab, LabSnapshot } from "@/lib/netsim/lab";
 import { readStored, writeStored } from "@/components/learning/lesson-store";
 import { saveStatusText, type SaveStatus } from "@/components/labs/lab-save";
 import { GlossaryText } from "@/components/ui/glossary-term";
+import { ChoiceReview, type ReviewChoice } from "@/components/learning/choice-review";
 import { ExamAnswers } from "@/components/learning/exam-answers";
 import { isComplete, type PresentedQuestion } from "@/lib/assessments/kinds";
 
@@ -56,6 +57,8 @@ type Result = {
     correctOptionText: string;
     isCorrect: boolean;
     explanation: string;
+    /** Every option with why it is right or wrong (empty for questions without reasons). */
+    choices?: ReviewChoice[];
   }[];
   labResults?: { labId: string; title: string; domain: string; tasks: { title: string; detail: string; passed: boolean; review?: TaskReview }[] }[];
 };
@@ -623,17 +626,23 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                   </span>
                 </div>
                 <QuestionText text={item.question} className="mt-3 text-[0.9375rem] font-medium leading-7" />
-                {!item.isCorrect && item.selectedOptionText && (
-                  <p className="mt-3 text-sm text-red-500">
-                    <span className="text-muted">Your answer:</span> {item.selectedOptionText}
-                  </p>
+                {item.choices?.length ? (
+                  <ChoiceReview choices={item.choices} explanation={item.explanation} />
+                ) : (
+                  <>
+                    {!item.isCorrect && item.selectedOptionText && (
+                      <p className="mt-3 text-sm text-red-500">
+                        <span className="text-muted">Your answer:</span> {item.selectedOptionText}
+                      </p>
+                    )}
+                    <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
+                      <span className="text-muted">Correct answer:</span> {item.correctOptionText}
+                    </p>
+                    <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">
+                      <GlossaryText text={item.explanation} />
+                    </p>
+                  </>
                 )}
-                <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
-                  <span className="text-muted">Correct answer:</span> {item.correctOptionText}
-                </p>
-                <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">
-                  <GlossaryText text={item.explanation} />
-                </p>
               </article>
             ))}
             {!shown.length && <p className="text-sm text-muted">Nothing here.</p>}

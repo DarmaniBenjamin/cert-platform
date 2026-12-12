@@ -54,7 +54,7 @@ export type PackageQuestion = {
   /** single, multi, order or match (lib/assessments/kinds.ts). */
   kind: QuestionKind;
   /** order: position is the item's place. match: match is its partner. */
-  options: { text: string; correct: boolean; position?: number; match?: string }[];
+  options: { text: string; correct: boolean; position?: number; match?: string; why?: string }[];
 };
 
 export type PackageModule = { key: string; dir: string; title: string; description: string | null; lessons: PackageLesson[]; questions: PackageQuestion[] };
@@ -267,10 +267,11 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
           problem(questionFile, `${where} (${id}): each item and each partner must be different.`);
         }
       } else {
-        options = (Array.isArray(raw.options) ? raw.options : []).map((option) => ({
-          text: text((option as Record<string, unknown>).text, 500),
-          correct: (option as Record<string, unknown>).correct === true,
-        }));
+        // Each option can say why it is right or wrong ("why"), for the answer review.
+        options = (Array.isArray(raw.options) ? raw.options : []).map((option) => {
+          const why = text((option as Record<string, unknown>).why, 1000);
+          return { text: text((option as Record<string, unknown>).text, 500), correct: (option as Record<string, unknown>).correct === true, ...(why ? { why } : {}) };
+        });
         const correct = options.filter((option) => option.correct).length;
         if (options.length < 2 || options.some((option) => !option.text)) problem(questionFile, `${where} (${id}): needs at least two options, each with text.`);
         if (kind === "single" && correct !== 1) problem(questionFile, `${where} (${id}): needs exactly one correct option.`);

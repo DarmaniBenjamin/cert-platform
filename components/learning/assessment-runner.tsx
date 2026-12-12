@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { playSound } from "@/components/ui/sounds";
 import { QuestionText } from "@/components/learning/question-text";
 import { GlossaryText } from "@/components/ui/glossary-term";
+import { ChoiceReview, type ReviewChoice } from "@/components/learning/choice-review";
 
 type AssessmentQuestion = {
   id: string;
@@ -36,6 +37,8 @@ type Result = {
     correctOptionText: string;
     isCorrect: boolean;
     explanation: string;
+    /** Every option with why it is right or wrong (empty for questions without reasons). */
+    choices?: ReviewChoice[];
     lesson?: LessonLink | null;
   }[];
   /** The lessons behind the questions answered wrong, most missed first. */
@@ -260,11 +263,17 @@ export function AssessmentRunner({
                 <p className={`mt-4 text-sm font-semibold ${item.isCorrect ? "text-emerald-600" : "text-red-500"}`}>
                   {item.isCorrect ? "Correct" : "Incorrect"}
                 </p>
-                <p className="mt-2 text-sm text-muted">Your answer: {item.selectedOptionText}</p>
-                {!item.isCorrect && <p className="mt-2 text-sm text-muted">Correct answer: {item.correctOptionText}</p>}
-                <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">
-                  <GlossaryText text={item.explanation} />
-                </p>
+                {item.choices?.length ? (
+                  <ChoiceReview choices={item.choices} explanation={item.explanation} />
+                ) : (
+                  <>
+                    <p className="mt-2 text-sm text-muted">Your answer: {item.selectedOptionText}</p>
+                    {!item.isCorrect && <p className="mt-2 text-sm text-muted">Correct answer: {item.correctOptionText}</p>}
+                    <p className="mt-3 border-t border-border pt-3 text-sm leading-7 text-muted">
+                      <GlossaryText text={item.explanation} />
+                    </p>
+                  </>
+                )}
                 {!item.isCorrect && item.lesson && (
                   <Link href={item.lesson.href} className="mt-2 inline-block text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
                     Study this in Lesson {item.lesson.number}: {item.lesson.title} →

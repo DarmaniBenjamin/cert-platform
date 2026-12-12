@@ -29,7 +29,7 @@ type LessonRow = {
 };
 /** kind, position and match are missing in files from before the extra question formats. */
 type QuestionRow = { id: string; text: string; explanation: string; topic: string; difficulty: string; lessonId: string | null; kind?: string };
-type OptionRow = { id: string; questionId: string; text: string; isCorrect: boolean; position?: number; match?: string | null };
+type OptionRow = { id: string; questionId: string; text: string; isCorrect: boolean; position?: number; match?: string | null; why?: string | null };
 type AssessmentRow = {
   id: string; title: string; description: string | null; type: string; passingScore: number; questionCount: number;
   shuffleQuestions: boolean; shuffleAnswers: boolean; isPublished: boolean; moduleId: string | null; lessonId: string | null;
@@ -100,7 +100,7 @@ export async function exportCourse(courseId: string): Promise<CourseBundle | nul
     lessonObjectives: lessonObjectives.map(({ lessonId, objectiveId }) => ({ lessonId, objectiveId })),
     questions: questions.map(({ id, text, explanation, topic, difficulty, lessonId, kind }) => ({ id, text, explanation, topic, difficulty, lessonId, kind })),
     options: questions.flatMap((question) =>
-      question.options.map(({ id, questionId, text, isCorrect, position, match }) => ({ id, questionId, text, isCorrect, position, match }))
+      question.options.map(({ id, questionId, text, isCorrect, position, match, why }) => ({ id, questionId, text, isCorrect, position, match, why }))
     ),
     questionObjectives: questions.flatMap((question) => question.objectives.map(({ questionId, objectiveId }) => ({ questionId, objectiveId }))),
     assessments: assessments.map(({ id, title, description, type, passingScore, questionCount, shuffleQuestions, shuffleAnswers, isPublished, moduleId, lessonId, timeLimitMinutes, domainWeights }) => ({
@@ -164,7 +164,7 @@ export function readBundle(data: unknown): { bundle: CourseBundle } | { problems
     options: list<OptionRow>(
       data,
       "options",
-      (r) => id(r.id) && id(r.questionId) && str(r.text, 5000) && bool(r.isCorrect) && (r.position === undefined || int(r.position)) && (r.match === undefined || optStr(r.match, 5000)),
+      (r) => id(r.id) && id(r.questionId) && str(r.text, 5000) && bool(r.isCorrect) && (r.position === undefined || int(r.position)) && (r.match === undefined || optStr(r.match, 5000)) && (r.why === undefined || optStr(r.why, 5000)),
       problems
     ),
     questionObjectives: list<{ questionId: string; objectiveId: string }>(data, "questionObjectives", (r) => id(r.questionId) && id(r.objectiveId), problems),
@@ -214,7 +214,7 @@ export function readBundle(data: unknown): { bundle: CourseBundle } | { problems
       ),
       lessonObjectives: bundle.lessonObjectives.map((r) => pick(r, ["lessonId", "objectiveId"])),
       questions: bundle.questions.map((r) => pick(r, ["id", "text", "explanation", "topic", "difficulty", "lessonId", "kind"])),
-      options: bundle.options.map((r) => pick(r, ["id", "questionId", "text", "isCorrect", "position", "match"])),
+      options: bundle.options.map((r) => pick(r, ["id", "questionId", "text", "isCorrect", "position", "match", "why"])),
       questionObjectives: bundle.questionObjectives.map((r) => pick(r, ["questionId", "objectiveId"])),
       assessments: bundle.assessments.map((r) =>
         pick(r, ["id", "title", "description", "type", "passingScore", "questionCount", "shuffleQuestions", "shuffleAnswers", "isPublished", "moduleId", "lessonId", "timeLimitMinutes", "domainWeights"])

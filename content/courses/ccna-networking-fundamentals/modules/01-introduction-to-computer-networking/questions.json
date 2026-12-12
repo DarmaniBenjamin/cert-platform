@@ -16,15 +16,18 @@
       },
       {
         "text": "A PoE injector",
-        "correct": false
+        "correct": false,
+        "why": "A PoE injector only adds electrical power to an Ethernet cable so a device like an access point or phone can run without its own power supply. It doesn't look at addresses or forward traffic between networks."
       },
       {
         "text": "A wireless access point",
-        "correct": false
+        "correct": false,
+        "why": "An access point connects wireless clients to the wired LAN, which is a Layer 2 job inside one network. It doesn't route packets between 192.168.10.0/24 and 192.168.20.0/24."
       },
       {
         "text": "A Layer 2 switch",
-        "correct": false
+        "correct": false,
+        "why": "A Layer 2 switch forwards frames by MAC address inside one LAN (one subnet). To get from one IP network to another, something has to look at the IP address and route, which a Layer 2 switch can't do."
       }
     ],
     "explanation": "Traffic between different IP networks must be routed. A router, or a Layer 3 switch, forwards packets between networks; a Layer 2 switch only forwards frames within one LAN."
@@ -42,11 +45,13 @@
     "options": [
       {
         "text": "It asks the default gateway",
-        "correct": false
+        "correct": false,
+        "why": "The default gateway is where hosts send traffic meant for other networks. A switch forwarding a frame inside the LAN never asks the gateway anything; it uses its own MAC address table."
       },
       {
         "text": "It sends every frame out of every port",
-        "correct": false
+        "correct": false,
+        "why": "That describes a hub, or what a switch does only for broadcasts and for unknown destination MACs (flooding). Once a switch has learned where a MAC address lives, it sends the frame out of just that one port."
       },
       {
         "text": "It looks up the destination MAC address in its MAC address table",
@@ -54,7 +59,8 @@
       },
       {
         "text": "It checks the destination IP address against its routing table",
-        "correct": false
+        "correct": false,
+        "why": "IP addresses and routing tables are Layer 3, used by routers and Layer 3 switches. A Layer 2 switch never reads the IP header; it forwards on the destination MAC address."
       }
     ],
     "explanation": "A Layer 2 switch learns which MAC address is reachable on which port and stores this in its MAC address table. It forwards each frame using the destination MAC address."
@@ -72,7 +78,8 @@
     "options": [
       {
         "text": "A wireless LAN controller",
-        "correct": false
+        "correct": false,
+        "why": "A wireless LAN controller manages access points: their settings, radio channels and roaming. It isn't built to inspect traffic for attack signatures."
       },
       {
         "text": "An IPS placed inline",
@@ -80,11 +87,13 @@
       },
       {
         "text": "An IDS connected to a mirror port",
-        "correct": false
+        "correct": false,
+        "why": "An IDS on a mirror (SPAN) port only receives a copy of the traffic. It can raise an alert, but the real packets have already gone past it, so it can't drop them."
       },
       {
         "text": "A Layer 2 switch",
-        "correct": false
+        "correct": false,
+        "why": "A Layer 2 switch forwards frames by MAC address. It has no signature database and doesn't inspect traffic for attacks."
       }
     ],
     "explanation": "An IPS sits inline in the traffic path, so it can drop malicious traffic. An IDS only receives a copy of the traffic, so it can alert but not block."
@@ -103,15 +112,18 @@
     "options": [
       {
         "text": "A DNS server",
-        "correct": false
+        "correct": false,
+        "why": "A DNS server turns names like www.example.com into IP addresses. It has nothing to do with configuring access points or their radios."
       },
       {
         "text": "An NGFW",
-        "correct": false
+        "correct": false,
+        "why": "A next-generation firewall filters and inspects traffic between zones. It doesn't push configuration to access points or manage radio channels and roaming."
       },
       {
         "text": "A spine switch",
-        "correct": false
+        "correct": false,
+        "why": "A spine switch is the backbone of a data centre spine-leaf fabric, connecting leaf switches. It doesn't manage wireless access points."
       },
       {
         "text": "A wireless LAN controller",
@@ -133,11 +145,13 @@
     "options": [
       {
         "text": "IEEE 802.1Q",
-        "correct": false
+        "correct": false,
+        "why": "IEEE 802.1Q is the standard for VLAN tagging on trunk links. It has nothing to do with supplying power."
       },
       {
         "text": "IEEE 802.3af (PoE)",
-        "correct": false
+        "correct": false,
+        "why": "802.3af is the original PoE standard and gives at most 15.4 W at the switch port (about 12.95 W at the device). That's not enough for a 25 W access point."
       },
       {
         "text": "IEEE 802.3at (PoE+)",
@@ -145,7 +159,8 @@
       },
       {
         "text": "IEEE 802.3ab",
-        "correct": false
+        "correct": false,
+        "why": "802.3ab is the standard for 1000BASE-T, gigabit Ethernet over copper. It defines speed on the cable, not power."
       }
     ],
     "explanation": "802.3af provides up to 15.4 W per port, which is not enough. 802.3at (PoE+) provides up to 30 W per port, covering a 25 W device."
@@ -168,15 +183,18 @@
       },
       {
         "text": "A server requests services and a client provides them",
-        "correct": false
+        "correct": false,
+        "why": "This swaps the roles. The client is the one asking (a browser asking for a web page); the server is the one answering and providing the service."
       },
       {
         "text": "Servers do not need IP addresses",
-        "correct": false
+        "correct": false,
+        "why": "Every device that talks on an IP network needs an IP address, servers included. Clients need to know the server's address to reach it in the first place."
       },
       {
         "text": "A device can only ever be a client or a server, never both",
-        "correct": false
+        "correct": false,
+        "why": "Client and server are roles, not types of hardware. A PC can be a client of a web server while also acting as a file-sharing server for other PCs."
       }
     ],
     "explanation": "Client and server describe roles: a client requests a service and a server provides it. The same device can act as a client for one service and a server for another."
@@ -191,15 +209,18 @@
     "options": [
       {
         "text": "Layer 3, Network",
-        "correct": false
+        "correct": false,
+        "why": "Layer 3 is where IP works, with addressing and routing. TCP and UDP sit one layer above it and use port numbers."
       },
       {
         "text": "Layer 2, Data Link",
-        "correct": false
+        "correct": false,
+        "why": "Layer 2 is where Ethernet frames and MAC addresses are. TCP and UDP don't deal with frames or MAC addresses."
       },
       {
         "text": "Layer 7, Application",
-        "correct": false
+        "correct": false,
+        "why": "Layer 7 holds the protocols users' applications speak, such as HTTP, DNS and SMTP. Those ride on top of TCP or UDP; they aren't TCP and UDP themselves."
       },
       {
         "text": "Layer 4, Transport",
@@ -218,7 +239,8 @@
     "options": [
       {
         "text": "Neither; all addresses change at every router",
-        "correct": false
+        "correct": false,
+        "why": "The IP addresses don't change at routers (unless NAT is used). Only the Layer 2 frame, with its MAC addresses, is rebuilt at each hop."
       },
       {
         "text": "Source and destination IP addresses",
@@ -226,11 +248,13 @@
       },
       {
         "text": "Both the MAC and IP addresses",
-        "correct": false
+        "correct": false,
+        "why": "The IP addresses do stay the same, but the MAC addresses don't. Each router strips off the old frame and builds a new one with its own MAC as the source and the next hop's MAC as the destination."
       },
       {
         "text": "Source and destination MAC addresses",
-        "correct": false
+        "correct": false,
+        "why": "It's the other way round. MAC addresses only matter on one link, so they change at every router. The IP addresses are what stay the same end to end."
       }
     ],
     "explanation": "IP addresses identify the original source and final destination and stay the same end to end (without NAT). Each router builds a new frame, so the MAC addresses change at every hop."
@@ -252,15 +276,18 @@
       },
       {
         "text": "Spine switches connect directly to servers",
-        "correct": false
+        "correct": false,
+        "why": "Servers plug into the leaf switches, not the spines. Spines only connect to leaves."
       },
       {
         "text": "Leaf switches connect to each other in a full mesh",
-        "correct": false
+        "correct": false,
+        "why": "Leaves never connect to each other in spine-leaf. Each leaf connects to every spine, so traffic from one leaf to another always goes leaf, spine, leaf."
       },
       {
         "text": "It is designed mainly for small office networks",
-        "correct": false
+        "correct": false,
+        "why": "Spine-leaf is a data centre design for lots of server-to-server traffic. A small office uses a simple SOHO or two-tier design."
       }
     ],
     "explanation": "In spine-leaf, every leaf connects to every spine; leaves don't connect to leaves and spines don't connect to spines. Server-to-server traffic always crosses leaf, spine, leaf, giving predictable delay."
@@ -279,11 +306,13 @@
     "options": [
       {
         "text": "Three-tier",
-        "correct": false
+        "correct": false,
+        "why": "Three-tier adds a separate core layer on top of access and distribution. That's for large campuses with many buildings; this campus said it doesn't need a separate core."
       },
       {
         "text": "Full mesh",
-        "correct": false
+        "correct": false,
+        "why": "A full mesh links every device to every other device. It gets expensive and complicated fast and isn't a structured campus design like two-tier or three-tier."
       },
       {
         "text": "Two-tier (collapsed core)",
@@ -291,7 +320,8 @@
       },
       {
         "text": "Spine-leaf",
-        "correct": false
+        "correct": false,
+        "why": "Spine-leaf is built for data centres with lots of server-to-server (east-west) traffic. A one-building campus for users is a job for a two-tier design."
       }
     ],
     "explanation": "A two-tier (collapsed core) design combines the core and distribution layers into one, which suits smaller campuses that don't need a dedicated core."
@@ -309,15 +339,18 @@
     "options": [
       {
         "text": "Multimode has a narrower core and reaches longer distances",
-        "correct": false
+        "correct": false,
+        "why": "It's the reverse. Multimode has the wider core (50 or 62.5 microns) and the shorter reach; single-mode has the narrow core and goes the longest distances."
       },
       {
         "text": "Multimode fiber carries electrical signals",
-        "correct": false
+        "correct": false,
+        "why": "All fibre carries light, not electricity. Copper cables (like UTP) are the ones that carry electrical signals."
       },
       {
         "text": "Single-mode fiber is limited to 100 meters",
-        "correct": false
+        "correct": false,
+        "why": "100 metres is the limit for copper twisted-pair Ethernet. Single-mode fibre reaches tens of kilometres."
       },
       {
         "text": "Single-mode has a narrower core, uses lasers and reaches longer distances",
@@ -339,7 +372,8 @@
     "options": [
       {
         "text": "Switches only allow one device to transmit at a time",
-        "correct": false
+        "correct": false,
+        "why": "That's how a shared hub network behaves, where devices must take turns. A switch lets every port send and receive at the same time."
       },
       {
         "text": "Each link is point-to-point and runs full duplex",
@@ -347,11 +381,13 @@
       },
       {
         "text": "They use CSMA/CD to prevent all collisions",
-        "correct": false
+        "correct": false,
+        "why": "CSMA/CD is for half-duplex shared media and only detects and recovers from collisions after they happen. On full-duplex links it is turned off because collisions can't happen at all."
       },
       {
         "text": "They use single-mode fiber",
-        "correct": false
+        "correct": false,
+        "why": "Collisions are avoided by point-to-point full-duplex links, whatever the cable. Copper switched links don't have collisions either, and fibre doesn't stop a half-duplex link from colliding."
       }
     ],
     "explanation": "Each device connects to its own switch port over a point-to-point link. With full duplex both ends can send and receive simultaneously, so collisions cannot occur and CSMA/CD isn't needed."
@@ -369,11 +405,13 @@
     "options": [
       {
         "text": "Containers each run a complete guest operating system",
-        "correct": false
+        "correct": false,
+        "why": "That's a virtual machine. Containers don't carry their own full operating system; they share the host's kernel."
       },
       {
         "text": "Virtual machines cannot run on a Type 1 hypervisor",
-        "correct": false
+        "correct": false,
+        "why": "A Type 1 hypervisor (like VMware ESXi or Hyper-V) is exactly what runs virtual machines directly on the hardware, so VMs certainly can run on one."
       },
       {
         "text": "Containers share the host's kernel, so they are lighter and start faster",
@@ -381,7 +419,8 @@
       },
       {
         "text": "Containers require a separate physical server each",
-        "correct": false
+        "correct": false,
+        "why": "Many containers run side by side on one host and share its kernel. Needing a whole server each would defeat the point of containers."
       }
     ],
     "explanation": "A VM includes its own full operating system. Containers package only the application and its libraries and share the host kernel, making them smaller and faster to start, with less isolation."
@@ -403,15 +442,18 @@
       },
       {
         "text": "Two VLANs on a Layer 2 switch",
-        "correct": false
+        "correct": false,
+        "why": "VLANs split a Layer 2 network into separate broadcast domains, but a router with one routing table still can't hold 10.0.0.0/24 twice. The overlap is a Layer 3 problem."
       },
       {
         "text": "A Type 2 hypervisor",
-        "correct": false
+        "correct": false,
+        "why": "A Type 2 hypervisor runs virtual machines on top of a desktop operating system. It doesn't let one router keep two customers' overlapping routes apart."
       },
       {
         "text": "A larger subnet mask",
-        "correct": false
+        "correct": false,
+        "why": "Changing the mask doesn't stop the two customers' identical 10.0.0.0/24 ranges from clashing in one routing table. They need separate routing tables, which is what VRFs give."
       }
     ],
     "explanation": "Each VRF has its own routing table, so overlapping address ranges can exist on one router while staying completely separate."
@@ -429,11 +471,13 @@
     "options": [
       {
         "text": "ping",
-        "correct": false
+        "correct": false,
+        "why": "ping tests whether another device answers; it doesn't show the PC's own address, mask or gateway."
       },
       {
         "text": "arp -d",
-        "correct": false
+        "correct": false,
+        "why": "arp -d deletes entries from the PC's ARP cache (IP-to-MAC mappings). It doesn't display the IP settings."
       },
       {
         "text": "ipconfig",
@@ -441,7 +485,8 @@
       },
       {
         "text": "show ip interface brief",
-        "correct": false
+        "correct": false,
+        "why": "show ip interface brief is a Cisco IOS command for routers and switches. It doesn't exist on a Windows PC."
       }
     ],
     "explanation": "ipconfig displays the PC's IP settings; ping tests reachability."
@@ -459,7 +504,8 @@
     "options": [
       {
         "text": "show cdp neighbors",
-        "correct": false
+        "correct": false,
+        "why": "show cdp neighbors lists the Cisco devices directly connected to the switch (other switches, routers, phones), not every MAC address learned on each port."
       },
       {
         "text": "show mac address-table",
@@ -467,44 +513,46 @@
       },
       {
         "text": "show ip route",
-        "correct": false
+        "correct": false,
+        "why": "show ip route displays the routing table: networks and next hops at Layer 3. It doesn't map MAC addresses to switch ports."
       },
       {
         "text": "ipconfig /all",
-        "correct": false
+        "correct": false,
+        "why": "ipconfig /all is a Windows command that shows the PC's own settings. It doesn't run on a Cisco switch."
       }
     ],
     "explanation": "The MAC address table maps learned MAC addresses to switch ports."
   },
-  {"id": "m01-q17", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.d"], "question": "A company connects offices in three cities over links leased from a service provider. What type of network is this?", "options": [{"text": "A LAN", "correct": false}, {"text": "A WAN", "correct": true}, {"text": "A PAN", "correct": false}, {"text": "A SOHO network", "correct": false}], "explanation": "A wide area network (WAN) connects sites that are far apart, usually over links or services bought from a provider such as MPLS, metro Ethernet or internet VPNs."},
-  {"id": "m01-q18", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.d"], "question": "Which WAN topology connects every branch to a central site, so branch-to-branch traffic passes through the hub?", "options": [{"text": "Full mesh", "correct": false}, {"text": "Point-to-point", "correct": false}, {"text": "Hub and spoke", "correct": true}, {"text": "Bus", "correct": false}], "explanation": "In a hub-and-spoke WAN each branch (spoke) has one link to the hub. It is cheaper than a full mesh, but traffic between branches goes through the hub."},
-  {"id": "m01-q19", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.d"], "question": "A branch has two WAN connections from two different providers so it stays online if one provider fails. What is this design called?", "options": [{"text": "Single-homed", "correct": false}, {"text": "Dual-homed", "correct": false}, {"text": "Dual multihomed", "correct": true}, {"text": "Hub and spoke", "correct": false}], "explanation": "Two links to two different providers is dual multihomed. Dual-homed means two links to the same provider; single-homed is one link to one provider."},
-  {"id": "m01-q20", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.e"], "question": "Which device usually provides routing, switching, Wi-Fi and a firewall in one box in a small office/home office (SOHO)?", "options": [{"text": "A multilayer core switch", "correct": false}, {"text": "A wireless LAN controller", "correct": false}, {"text": "A SOHO (consumer-grade) router", "correct": true}, {"text": "A spine switch", "correct": false}], "explanation": "A SOHO router combines a router, a small switch, a wireless access point and a basic firewall (and often a DHCP server and NAT) in one device."},
-  {"id": "m01-q21", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.e"], "question": "A home office router receives one public IPv4 address from the ISP but has six devices on its LAN. Which feature lets them all reach the internet?", "options": [{"text": "NAT/PAT", "correct": true}, {"text": "OSPF", "correct": false}, {"text": "STP", "correct": false}, {"text": "VTP", "correct": false}], "explanation": "The SOHO router uses PAT (NAT overload) to translate the private addresses of every LAN device to its single public address, using port numbers to keep the sessions apart."},
-  {"id": "m01-q22", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.e"], "question": "Which statement best describes a SOHO network?", "options": [{"text": "It always uses a three-tier campus design", "correct": false}, {"text": "It is a small network of a few users, usually built around one all-in-one router and an internet connection", "correct": true}, {"text": "It requires a spine-leaf fabric", "correct": false}, {"text": "It never uses wireless", "correct": false}], "explanation": "SOHO networks serve a handful of people in a home or small office, typically with one all-in-one router connected to a broadband internet service."},
-  {"id": "m01-q23", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.f"], "question": "A company moves its email from servers in its own building to a provider's service paid for each month. Where does the email service now run?", "options": [{"text": "On-premises", "correct": false}, {"text": "In the cloud", "correct": true}, {"text": "In the DMZ of the company firewall", "correct": false}, {"text": "On the access switches", "correct": false}], "explanation": "Services hosted by a provider and consumed over the network are cloud services. On-premises means the company owns and runs the equipment at its own site."},
-  {"id": "m01-q24", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.f"], "question": "Which is an advantage of cloud services over on-premises servers?", "options": [{"text": "The company has full physical control of the hardware", "correct": false}, {"text": "Capacity can be added or removed quickly and paid for as it is used", "correct": true}, {"text": "They never need an internet or WAN connection", "correct": false}, {"text": "They remove all security responsibility from the customer", "correct": false}], "explanation": "Cloud computing is on-demand, elastic and usually pay-as-you-go. The customer still shares security responsibility and depends on the network connection to the provider."},
-  {"id": "m01-q25", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.f"], "question": "In which cloud service model does the provider supply virtual machines and networking while the customer installs and manages the operating systems and applications?", "options": [{"text": "SaaS", "correct": false}, {"text": "PaaS", "correct": false}, {"text": "IaaS", "correct": true}, {"text": "On-premises", "correct": false}], "explanation": "Infrastructure as a Service (IaaS) provides compute, storage and networking; the customer manages everything from the OS up. PaaS adds the platform, SaaS delivers a finished application."},
-  {"id": "m01-q26", "lesson": "1.2", "topic": "Network devices", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.a"], "question": "Which device forwards packets between different IP networks by looking at the destination IP address?", "options": [{"text": "Hub", "correct": false}, {"text": "Layer 2 switch", "correct": false}, {"text": "Router", "correct": true}, {"text": "Access point", "correct": false}], "explanation": "A router connects different IP networks and chooses the path for each packet from its routing table, using the destination IP address."},
-  {"id": "m01-q27", "lesson": "1.2", "topic": "Network devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.a"], "question": "A router receives a packet for a network that is not in its routing table and it has no default route. What does it do?", "options": [{"text": "Floods the packet out of every interface", "correct": false}, {"text": "Drops the packet", "correct": true}, {"text": "Sends it back to the source", "correct": false}, {"text": "Broadcasts an ARP request for the network", "correct": false}], "explanation": "Without a matching route or a gateway of last resort, the router drops the packet (and normally sends an ICMP destination unreachable message to the source)."},
-  {"id": "m01-q28", "lesson": "1.2", "topic": "Security devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.c"], "question": "What can a next-generation firewall do that a traditional stateful firewall cannot?", "options": [{"text": "Filter on source and destination ports", "correct": false}, {"text": "Track TCP sessions", "correct": false}, {"text": "Identify and control traffic by application and user, and inspect it for threats", "correct": true}, {"text": "Route between VLANs", "correct": false}], "explanation": "An NGFW adds application visibility and control, user identity, an integrated IPS and threat intelligence on top of stateful filtering."},
-  {"id": "m01-q29", "lesson": "1.2", "topic": "Security devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.c"], "question": "An IPS is placed inline and detects an exploit attempt in a packet. What can it do that an IDS cannot?", "options": [{"text": "Log the event", "correct": false}, {"text": "Send an alert", "correct": false}, {"text": "Drop the malicious packet before it reaches the target", "correct": true}, {"text": "Copy the traffic to a collector", "correct": false}], "explanation": "An intrusion prevention system sits in the traffic path and can block the attack. An intrusion detection system only watches a copy of the traffic and alerts."},
-  {"id": "m01-q30", "lesson": "1.2", "topic": "Wireless devices", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.d"], "question": "What is the main job of a wireless access point?", "options": [{"text": "Route between subnets", "correct": false}, {"text": "Connect wireless clients to the wired network", "correct": true}, {"text": "Assign IP addresses", "correct": false}, {"text": "Translate private addresses to public ones", "correct": false}], "explanation": "An access point bridges wireless clients onto the wired LAN, acting as the radio interface between 802.11 devices and Ethernet."},
-  {"id": "m01-q31", "lesson": "1.2", "topic": "Wireless devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.d"], "question": "An office of 300 users needs 40 access points. Why is a wireless LAN controller usually added?", "options": [{"text": "APs can't work without one", "correct": false}, {"text": "To manage the configuration, channels, power and security of all APs centrally", "correct": true}, {"text": "To give the APs PoE", "correct": false}, {"text": "To replace the access switches", "correct": false}], "explanation": "With many APs, a WLC (on-premises or cloud) configures them all from one place and handles RF management, roaming and security policy."},
-  {"id": "m01-q32", "lesson": "1.2", "topic": "Network devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.e"], "question": "What does a network controller such as Cisco Catalyst Center do?", "options": [{"text": "Forwards every user packet itself", "correct": false}, {"text": "Centrally configures, monitors and automates many network devices", "correct": true}, {"text": "Replaces the need for IP addressing", "correct": false}, {"text": "Acts as a DHCP relay only", "correct": false}], "explanation": "Controllers hold the network-wide view and push configuration and policy to devices through southbound APIs; the devices still forward the traffic."},
-  {"id": "m01-q33", "lesson": "1.2", "topic": "Network devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.e"], "question": "Lightweight access points use which kind of device to receive their configuration and policies?", "options": [{"text": "A wireless LAN controller", "correct": true}, {"text": "A DNS server", "correct": false}, {"text": "A NAT router", "correct": false}, {"text": "A Layer 2 switch", "correct": false}], "explanation": "Lightweight APs build a CAPWAP tunnel to a WLC, which configures them and centralizes control of the wireless network."},
-  {"id": "m01-q34", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.f"], "question": "Which of these is an endpoint?", "options": [{"text": "A router", "correct": false}, {"text": "A distribution switch", "correct": false}, {"text": "An IP phone", "correct": true}, {"text": "A wireless LAN controller", "correct": false}], "explanation": "Endpoints are the devices at the edge that people or things use: PCs, phones, printers, cameras, IoT sensors. Routers, switches and controllers are network infrastructure."},
-  {"id": "m01-q35", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.f"], "question": "Why do networks today have far more endpoints than users?", "options": [{"text": "Every user needs one switch port per application", "correct": false}, {"text": "Each user often has several devices, and IoT devices such as cameras and sensors connect too", "correct": true}, {"text": "Routers count as endpoints", "correct": false}, {"text": "Endpoints must be duplicated for redundancy", "correct": false}], "explanation": "Laptops, phones, tablets and many IoT devices (cameras, badge readers, sensors) each need network access, so endpoints outnumber people."},
-  {"id": "m01-q36", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.g"], "question": "What is the role of a server in a network?", "options": [{"text": "To forward frames between switch ports", "correct": false}, {"text": "To provide services or data, such as files, email or web pages, to clients", "correct": true}, {"text": "To give PoE to phones", "correct": false}, {"text": "To block attacks inline", "correct": false}], "explanation": "Servers respond to client requests and provide shared services and data. They can be physical, virtual or in the cloud."},
-  {"id": "m01-q37", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.g"], "question": "A single physical host runs twelve virtual servers. Which software makes that possible?", "options": [{"text": "A hypervisor", "correct": true}, {"text": "A routing protocol", "correct": false}, {"text": "A WLC", "correct": false}, {"text": "A port-channel", "correct": false}], "explanation": "A hypervisor shares one physical server's CPU, memory, storage and network among many virtual machines."},
-  {"id": "m01-q38", "lesson": "1.3", "topic": "Power over Ethernet", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.h"], "question": "Which devices are commonly powered through PoE?", "options": [{"text": "Core routers and firewalls", "correct": false}, {"text": "IP phones, access points and IP cameras", "correct": true}, {"text": "Servers", "correct": false}, {"text": "Laptops", "correct": false}], "explanation": "PoE delivers electrical power over the Ethernet cable from the switch (the PSE) to devices such as phones, APs and cameras, so they need no separate power supply."},
-  {"id": "m01-q39", "lesson": "1.3", "topic": "Power over Ethernet", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.h"], "question": "A switch has a 370 W PoE budget. What happens when new powered devices would need more than that?", "options": [{"text": "The switch draws extra power from the cable", "correct": false}, {"text": "Some ports don't receive power (or are reduced) because the budget is used up", "correct": true}, {"text": "PoE switches off on every port", "correct": false}, {"text": "The switch reboots", "correct": false}], "explanation": "A PoE switch can only supply its total power budget. Once it is used, further devices are refused power or get less, depending on priorities and policy."},
-  {"id": "m01-q40", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.a"], "question": "In a two-tier (collapsed core) campus design, which two layers are combined?", "options": [{"text": "Access and distribution", "correct": false}, {"text": "Distribution and core", "correct": true}, {"text": "Access and core", "correct": false}, {"text": "Spine and leaf", "correct": false}], "explanation": "A two-tier design merges the core and distribution layers into one collapsed core, which suits small and medium campuses."},
-  {"id": "m01-q41", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.a"], "question": "A campus has one building and a few hundred users. Which design is usually the best fit?", "options": [{"text": "Three-tier with a separate core", "correct": false}, {"text": "Two-tier collapsed core", "correct": true}, {"text": "Spine-leaf", "correct": false}, {"text": "Full-mesh WAN", "correct": false}], "explanation": "Without many buildings or distribution blocks to tie together, a separate core adds cost but little benefit, so a two-tier collapsed core is typical."},
-  {"id": "m01-q42", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.b"], "question": "In a three-tier campus, what is the main job of the core layer?", "options": [{"text": "Connecting end users", "correct": false}, {"text": "Applying detailed access policies", "correct": false}, {"text": "Fast, highly available transport between distribution blocks", "correct": true}, {"text": "Providing PoE", "correct": false}], "explanation": "The core is a fast, simple, redundant backbone joining distribution blocks (buildings) and connecting to the data center and WAN edge."},
-  {"id": "m01-q43", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.b"], "question": "Why do large campuses add a separate core layer instead of meshing every distribution switch together?", "options": [{"text": "To give users more access ports", "correct": false}, {"text": "Because a full mesh between many distribution pairs needs too many links; a core keeps the design scalable", "correct": true}, {"text": "Because distribution switches cannot route", "correct": false}, {"text": "To remove the need for spanning tree", "correct": false}], "explanation": "As distribution blocks are added, fully meshing them grows quickly in links and complexity. A core layer gives each block a few uplinks and scales cleanly."},
-  {"id": "m01-q44", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.c"], "question": "In a spine-leaf data center, how is each leaf switch connected?", "options": [{"text": "To one spine only", "correct": false}, {"text": "To every spine switch", "correct": true}, {"text": "To the other leaf switches", "correct": false}, {"text": "Directly to the WAN", "correct": false}], "explanation": "Every leaf connects to every spine and leaves never connect to each other, so any two servers are the same number of hops apart."},
-  {"id": "m01-q45", "lesson": "1.5", "topic": "Architectures", "difficulty": "Advanced", "domain": "1.0", "objectives": ["1.2.c"], "question": "A spine-leaf fabric is running out of bandwidth between leaves. What is the usual way to add capacity?", "options": [{"text": "Connect the leaves to each other", "correct": false}, {"text": "Add another spine switch and connect every leaf to it", "correct": true}, {"text": "Add a third tier", "correct": false}, {"text": "Replace the leaves with hubs", "correct": false}], "explanation": "Adding a spine adds an equal-cost path between every pair of leaves, increasing bandwidth without changing the design."},
-  {"id": "m01-q46", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.d"], "question": "A branch office in Europe has a leased line with 32 timeslots of 64 kbps each. Which type of line is it?", "options": [{"text": "T1", "correct": false}, {"text": "E1", "correct": true}, {"text": "T3", "correct": false}, {"text": "DS0", "correct": false}], "explanation": "An E1 has 32 timeslots of 64 kbps, 2.048 Mbps in total. A T1, used in North America and Japan, has 24 channels and runs at 1.544 Mbps."},
-  {"id": "m01-q47", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.d"], "question": "Two Cisco routers in a lab are joined with a back-to-back serial cable and no CSU/DSU. The link stays down. What is the most likely missing setting?", "options": [{"text": "The clock rate command on the router with the DCE end of the cable", "correct": true}, {"text": "encapsulation hdlc on both routers", "correct": false}, {"text": "An IP helper address", "correct": false}, {"text": "no shutdown on the CSU/DSU", "correct": false}], "explanation": "With no CSU/DSU, nothing supplies the clock. The router with the DCE end of the cable must provide it with the clock rate command, for example clock rate 64000. HDLC is already the default on Cisco serial interfaces."}
+  {"id": "m01-q17", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.d"], "question": "A company connects offices in three cities over links leased from a service provider. What type of network is this?", "options": [{"text": "A LAN", "correct": false, "why": "A LAN covers one building or campus that the company owns and runs itself. Offices in three different cities joined over leased provider links are a WAN."}, {"text": "A WAN", "correct": true}, {"text": "A PAN", "correct": false, "why": "A PAN (personal area network) covers a few metres around one person, like Bluetooth headphones and a phone. It doesn't connect offices."}, {"text": "A SOHO network", "correct": false, "why": "A SOHO network is one small home or office with an all-in-one router. Linking three city offices over provider links is a WAN."}], "explanation": "A wide area network (WAN) connects sites that are far apart, usually over links or services bought from a provider such as MPLS, metro Ethernet or internet VPNs."},
+  {"id": "m01-q18", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.d"], "question": "Which WAN topology connects every branch to a central site, so branch-to-branch traffic passes through the hub?", "options": [{"text": "Full mesh", "correct": false, "why": "In a full mesh every branch has a direct link to every other branch, so branch-to-branch traffic doesn't need to pass through a central site."}, {"text": "Point-to-point", "correct": false, "why": "Point-to-point is one link between exactly two sites. The question describes many branches all linked to one central site."}, {"text": "Hub and spoke", "correct": true}, {"text": "Bus", "correct": false, "why": "A bus is an old LAN layout where every device shares one cable. It isn't how WAN branches connect to a central site."}], "explanation": "In a hub-and-spoke WAN each branch (spoke) has one link to the hub. It is cheaper than a full mesh, but traffic between branches goes through the hub."},
+  {"id": "m01-q19", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.d"], "question": "A branch has two WAN connections from two different providers so it stays online if one provider fails. What is this design called?", "options": [{"text": "Single-homed", "correct": false, "why": "Single-homed means one link to one provider. If that link or provider fails, the branch goes offline."}, {"text": "Dual-homed", "correct": false, "why": "Dual-homed means two links, but both to the same provider. If that provider has an outage, both links can go down together."}, {"text": "Dual multihomed", "correct": true}, {"text": "Hub and spoke", "correct": false, "why": "Hub and spoke describes how branches connect to a central site, not how one branch connects to its internet or WAN providers."}], "explanation": "Two links to two different providers is dual multihomed. Dual-homed means two links to the same provider; single-homed is one link to one provider."},
+  {"id": "m01-q20", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.e"], "question": "Which device usually provides routing, switching, Wi-Fi and a firewall in one box in a small office/home office (SOHO)?", "options": [{"text": "A multilayer core switch", "correct": false, "why": "A multilayer core switch is a large, expensive campus switch. It doesn't usually include Wi-Fi or a firewall, and it's far more than a small office needs."}, {"text": "A wireless LAN controller", "correct": false, "why": "A wireless LAN controller manages many access points in a larger network. It doesn't route, switch and firewall for a small office in one box."}, {"text": "A SOHO (consumer-grade) router", "correct": true}, {"text": "A spine switch", "correct": false, "why": "A spine switch is part of a data centre spine-leaf fabric. You won't find one in a home or small office."}], "explanation": "A SOHO router combines a router, a small switch, a wireless access point and a basic firewall (and often a DHCP server and NAT) in one device."},
+  {"id": "m01-q21", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.e"], "question": "A home office router receives one public IPv4 address from the ISP but has six devices on its LAN. Which feature lets them all reach the internet?", "options": [{"text": "NAT/PAT", "correct": true}, {"text": "OSPF", "correct": false, "why": "OSPF is a routing protocol that lets routers share routes with each other. It doesn't let six private addresses share one public address."}, {"text": "STP", "correct": false, "why": "STP stops Layer 2 loops between switches. It has nothing to do with getting private addresses onto the internet."}, {"text": "VTP", "correct": false, "why": "VTP shares VLAN information between Cisco switches. It doesn't translate addresses."}], "explanation": "The SOHO router uses PAT (NAT overload) to translate the private addresses of every LAN device to its single public address, using port numbers to keep the sessions apart."},
+  {"id": "m01-q22", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.e"], "question": "Which statement best describes a SOHO network?", "options": [{"text": "It always uses a three-tier campus design", "correct": false, "why": "Three-tier is a design for large campuses with many buildings. A SOHO network is tiny and is usually just one all-in-one router."}, {"text": "It is a small network of a few users, usually built around one all-in-one router and an internet connection", "correct": true}, {"text": "It requires a spine-leaf fabric", "correct": false, "why": "Spine-leaf is a data centre design. A small office has no need for a fabric of spine and leaf switches."}, {"text": "It never uses wireless", "correct": false, "why": "Most SOHO routers have built-in Wi-Fi, and wireless is often the main way devices connect in a home or small office."}], "explanation": "SOHO networks serve a handful of people in a home or small office, typically with one all-in-one router connected to a broadband internet service."},
+  {"id": "m01-q23", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.f"], "question": "A company moves its email from servers in its own building to a provider's service paid for each month. Where does the email service now run?", "options": [{"text": "On-premises", "correct": false, "why": "On-premises means the company owns and runs the servers in its own building. That's where the email was before the move, not where it is now."}, {"text": "In the cloud", "correct": true}, {"text": "In the DMZ of the company firewall", "correct": false, "why": "A DMZ is a separate zone on the company's own firewall for its own public-facing servers. The email now runs at the provider, not on company equipment."}, {"text": "On the access switches", "correct": false, "why": "Access switches connect end devices to the network. They don't run email services."}], "explanation": "Services hosted by a provider and consumed over the network are cloud services. On-premises means the company owns and runs the equipment at its own site."},
+  {"id": "m01-q24", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.f"], "question": "Which is an advantage of cloud services over on-premises servers?", "options": [{"text": "The company has full physical control of the hardware", "correct": false, "why": "Full physical control of the hardware is an advantage of on-premises. With cloud services the provider owns and controls the hardware."}, {"text": "Capacity can be added or removed quickly and paid for as it is used", "correct": true}, {"text": "They never need an internet or WAN connection", "correct": false, "why": "Cloud services are reached over the internet or a WAN link. Without that connection, users can't reach them at all."}, {"text": "They remove all security responsibility from the customer", "correct": false, "why": "Security is shared in the cloud. The provider secures its infrastructure, but the customer still has to secure its accounts, data and settings."}], "explanation": "Cloud computing is on-demand, elastic and usually pay-as-you-go. The customer still shares security responsibility and depends on the network connection to the provider."},
+  {"id": "m01-q25", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.f"], "question": "In which cloud service model does the provider supply virtual machines and networking while the customer installs and manages the operating systems and applications?", "options": [{"text": "SaaS", "correct": false, "why": "In SaaS the provider runs the whole application (like Microsoft 365 or Gmail); the customer just uses it and installs no operating systems."}, {"text": "PaaS", "correct": false, "why": "In PaaS the provider also manages the operating system and runtime, and the customer only deploys their code. Here the customer installs the operating systems themselves."}, {"text": "IaaS", "correct": true}, {"text": "On-premises", "correct": false, "why": "On-premises means the company owns the hardware in its own building. Here the provider supplies the virtual machines and networking."}], "explanation": "Infrastructure as a Service (IaaS) provides compute, storage and networking; the customer manages everything from the OS up. PaaS adds the platform, SaaS delivers a finished application."},
+  {"id": "m01-q26", "lesson": "1.2", "topic": "Network devices", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.a"], "question": "Which device forwards packets between different IP networks by looking at the destination IP address?", "options": [{"text": "Hub", "correct": false, "why": "A hub is a Layer 1 device: it repeats every bit it receives out of all its other ports. It doesn't read any addresses, IP or MAC."}, {"text": "Layer 2 switch", "correct": false, "why": "A Layer 2 switch reads destination MAC addresses and forwards frames within one LAN. It doesn't look at IP addresses or move traffic between IP networks."}, {"text": "Router", "correct": true}, {"text": "Access point", "correct": false, "why": "An access point bridges wireless clients onto the wired LAN at Layer 2. Choosing paths between IP networks is a router's job."}], "explanation": "A router connects different IP networks and chooses the path for each packet from its routing table, using the destination IP address."},
+  {"id": "m01-q27", "lesson": "1.2", "topic": "Network devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.a"], "question": "A router receives a packet for a network that is not in its routing table and it has no default route. What does it do?", "options": [{"text": "Floods the packet out of every interface", "correct": false, "why": "Routers never flood packets. Flooding unknown destinations is something a Layer 2 switch does with frames inside one LAN."}, {"text": "Drops the packet", "correct": true}, {"text": "Sends it back to the source", "correct": false, "why": "A router doesn't bounce the packet back. It drops it and normally sends a small ICMP \"destination unreachable\" message to the source instead."}, {"text": "Broadcasts an ARP request for the network", "correct": false, "why": "ARP finds the MAC address for an IP address on a directly connected network. It can't find a route to a remote network, and the router only uses ARP after it has a route."}], "explanation": "Without a matching route or a gateway of last resort, the router drops the packet (and normally sends an ICMP destination unreachable message to the source)."},
+  {"id": "m01-q28", "lesson": "1.2", "topic": "Security devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.c"], "question": "What can a next-generation firewall do that a traditional stateful firewall cannot?", "options": [{"text": "Filter on source and destination ports", "correct": false, "why": "Filtering on source and destination ports is something every traditional firewall (and even an ACL) can already do."}, {"text": "Track TCP sessions", "correct": false, "why": "Tracking TCP sessions is exactly what makes a firewall \"stateful\". A traditional stateful firewall already does this."}, {"text": "Identify and control traffic by application and user, and inspect it for threats", "correct": true}, {"text": "Route between VLANs", "correct": false, "why": "Routing between VLANs is a router or Layer 3 switch job. Some firewalls can do it, but it isn't what sets a next-generation firewall apart."}], "explanation": "An NGFW adds application visibility and control, user identity, an integrated IPS and threat intelligence on top of stateful filtering."},
+  {"id": "m01-q29", "lesson": "1.2", "topic": "Security devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.c"], "question": "An IPS is placed inline and detects an exploit attempt in a packet. What can it do that an IDS cannot?", "options": [{"text": "Log the event", "correct": false, "why": "An IDS logs events too. Logging is something both systems do, so it isn't what an IPS adds."}, {"text": "Send an alert", "correct": false, "why": "Alerting is the main job of an IDS. An IPS can alert as well, but that's not the extra ability the question asks about."}, {"text": "Drop the malicious packet before it reaches the target", "correct": true}, {"text": "Copy the traffic to a collector", "correct": false, "why": "Copying traffic to a collector is done by a mirror (SPAN) port or a network tap. That's how an IDS receives traffic; it isn't something extra an IPS can do."}], "explanation": "An intrusion prevention system sits in the traffic path and can block the attack. An intrusion detection system only watches a copy of the traffic and alerts."},
+  {"id": "m01-q30", "lesson": "1.2", "topic": "Wireless devices", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.d"], "question": "What is the main job of a wireless access point?", "options": [{"text": "Route between subnets", "correct": false, "why": "Routing between subnets is a router or Layer 3 switch job. An access point works at Layer 2, bridging wireless onto the wired LAN."}, {"text": "Connect wireless clients to the wired network", "correct": true}, {"text": "Assign IP addresses", "correct": false, "why": "Handing out IP addresses is a DHCP server's job (often a router or a server). The access point just passes the clients' DHCP messages through."}, {"text": "Translate private addresses to public ones", "correct": false, "why": "Translating private to public addresses is NAT, done by a router or firewall at the internet edge. An access point doesn't do this."}], "explanation": "An access point bridges wireless clients onto the wired LAN, acting as the radio interface between 802.11 devices and Ethernet."},
+  {"id": "m01-q31", "lesson": "1.2", "topic": "Wireless devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.d"], "question": "An office of 300 users needs 40 access points. Why is a wireless LAN controller usually added?", "options": [{"text": "APs can't work without one", "correct": false, "why": "Autonomous access points work on their own, each configured separately. A controller is added because managing 40 APs one by one is slow and error-prone."}, {"text": "To manage the configuration, channels, power and security of all APs centrally", "correct": true}, {"text": "To give the APs PoE", "correct": false, "why": "PoE comes from the switch ports (or PoE injectors). A WLC is a management device and doesn't supply power."}, {"text": "To replace the access switches", "correct": false, "why": "The access points still plug into access switches. The WLC manages the APs; it doesn't replace any switches."}], "explanation": "With many APs, a WLC (on-premises or cloud) configures them all from one place and handles RF management, roaming and security policy."},
+  {"id": "m01-q32", "lesson": "1.2", "topic": "Network devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.e"], "question": "What does a network controller such as Cisco Catalyst Center do?", "options": [{"text": "Forwards every user packet itself", "correct": false, "why": "The controller manages the network, but the routers and switches still forward the users' traffic. Sending every packet through the controller would make it a bottleneck."}, {"text": "Centrally configures, monitors and automates many network devices", "correct": true}, {"text": "Replaces the need for IP addressing", "correct": false, "why": "Devices still need IP addresses, and the controller needs them too to reach and manage the devices."}, {"text": "Acts as a DHCP relay only", "correct": false, "why": "A DHCP relay (ip helper-address) forwards DHCP requests to a server. A controller does far more: configuration, monitoring and automation across the whole network."}], "explanation": "Controllers hold the network-wide view and push configuration and policy to devices through southbound APIs; the devices still forward the traffic."},
+  {"id": "m01-q33", "lesson": "1.2", "topic": "Network devices", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.e"], "question": "Lightweight access points use which kind of device to receive their configuration and policies?", "options": [{"text": "A wireless LAN controller", "correct": true}, {"text": "A DNS server", "correct": false, "why": "A DNS server turns names into IP addresses. Lightweight APs can use DNS to find their controller, but the configuration and policies come from the WLC."}, {"text": "A NAT router", "correct": false, "why": "A NAT router translates addresses at the network edge. It doesn't push configuration to access points."}, {"text": "A Layer 2 switch", "correct": false, "why": "The access point plugs into a Layer 2 switch for its connection (and often power), but the switch doesn't configure the AP."}], "explanation": "Lightweight APs build a CAPWAP tunnel to a WLC, which configures them and centralizes control of the wireless network."},
+  {"id": "m01-q34", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.f"], "question": "Which of these is an endpoint?", "options": [{"text": "A router", "correct": false, "why": "A router is network infrastructure that moves traffic between networks. Endpoints are the devices at the edge that people or things use."}, {"text": "A distribution switch", "correct": false, "why": "A distribution switch is part of the network's infrastructure, joining access switches. It isn't an end device."}, {"text": "An IP phone", "correct": true}, {"text": "A wireless LAN controller", "correct": false, "why": "A wireless LAN controller is infrastructure that manages access points. Endpoints are the devices people use, like phones and laptops."}], "explanation": "Endpoints are the devices at the edge that people or things use: PCs, phones, printers, cameras, IoT sensors. Routers, switches and controllers are network infrastructure."},
+  {"id": "m01-q35", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.f"], "question": "Why do networks today have far more endpoints than users?", "options": [{"text": "Every user needs one switch port per application", "correct": false, "why": "A user doesn't need a switch port per application. One connection carries traffic for all of a device's applications."}, {"text": "Each user often has several devices, and IoT devices such as cameras and sensors connect too", "correct": true}, {"text": "Routers count as endpoints", "correct": false, "why": "Routers are infrastructure, not endpoints. The growth comes from users' many devices plus IoT."}, {"text": "Endpoints must be duplicated for redundancy", "correct": false, "why": "Endpoints aren't duplicated for redundancy. Redundancy is built into the network (links, switches, routers), not into users' devices."}], "explanation": "Laptops, phones, tablets and many IoT devices (cameras, badge readers, sensors) each need network access, so endpoints outnumber people."},
+  {"id": "m01-q36", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.g"], "question": "What is the role of a server in a network?", "options": [{"text": "To forward frames between switch ports", "correct": false, "why": "Forwarding frames between ports is a switch's job. A server provides services such as files, email and web pages."}, {"text": "To provide services or data, such as files, email or web pages, to clients", "correct": true}, {"text": "To give PoE to phones", "correct": false, "why": "PoE comes from switch ports or injectors. A server provides services to clients."}, {"text": "To block attacks inline", "correct": false, "why": "Blocking attacks inline is an IPS or firewall job. A server's role is to provide services and data."}], "explanation": "Servers respond to client requests and provide shared services and data. They can be physical, virtual or in the cloud."},
+  {"id": "m01-q37", "lesson": "1.3", "topic": "Endpoints and servers", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.g"], "question": "A single physical host runs twelve virtual servers. Which software makes that possible?", "options": [{"text": "A hypervisor", "correct": true}, {"text": "A routing protocol", "correct": false, "why": "A routing protocol (like OSPF) lets routers learn routes from each other. It doesn't run virtual servers."}, {"text": "A WLC", "correct": false, "why": "A WLC manages wireless access points. It doesn't split one server into many virtual machines."}, {"text": "A port-channel", "correct": false, "why": "A port-channel bundles several physical links into one logical link (EtherChannel). It's for bandwidth and redundancy, not for running virtual servers."}], "explanation": "A hypervisor shares one physical server's CPU, memory, storage and network among many virtual machines."},
+  {"id": "m01-q38", "lesson": "1.3", "topic": "Power over Ethernet", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1.h"], "question": "Which devices are commonly powered through PoE?", "options": [{"text": "Core routers and firewalls", "correct": false, "why": "Core routers and firewalls need far more power than PoE can give and use their own power supplies."}, {"text": "IP phones, access points and IP cameras", "correct": true}, {"text": "Servers", "correct": false, "why": "Servers draw hundreds of watts and have their own power supplies. PoE delivers at most about 90 W per port even with the newest standard."}, {"text": "Laptops", "correct": false, "why": "Laptops normally charge from their own power adapter or USB-C. Standard network PoE is aimed at phones, APs and cameras."}], "explanation": "PoE delivers electrical power over the Ethernet cable from the switch (the PSE) to devices such as phones, APs and cameras, so they need no separate power supply."},
+  {"id": "m01-q39", "lesson": "1.3", "topic": "Power over Ethernet", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.1.h"], "question": "A switch has a 370 W PoE budget. What happens when new powered devices would need more than that?", "options": [{"text": "The switch draws extra power from the cable", "correct": false, "why": "A switch can't pull extra power from the cable. The cable only carries power the switch sends, and the switch can only send what its power supply allows."}, {"text": "Some ports don't receive power (or are reduced) because the budget is used up", "correct": true}, {"text": "PoE switches off on every port", "correct": false, "why": "The switch doesn't cut power to everything. Devices already powered keep running; only new or lower-priority ports miss out."}, {"text": "The switch reboots", "correct": false, "why": "Running out of PoE budget doesn't make the switch reboot. It simply refuses or limits power to some ports."}], "explanation": "A PoE switch can only supply its total power budget. Once it is used, further devices are refused power or get less, depending on priorities and policy."},
+  {"id": "m01-q40", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.a"], "question": "In a two-tier (collapsed core) campus design, which two layers are combined?", "options": [{"text": "Access and distribution", "correct": false, "why": "Access stays a separate layer in both two-tier and three-tier designs, because it's where end devices plug in. The layers merged are distribution and core."}, {"text": "Distribution and core", "correct": true}, {"text": "Access and core", "correct": false, "why": "Access and core aren't merged. Users still connect at the access layer; the collapsed core is distribution and core combined."}, {"text": "Spine and leaf", "correct": false, "why": "Spine and leaf are the two layers of a data centre fabric, not layers of a campus design."}], "explanation": "A two-tier design merges the core and distribution layers into one collapsed core, which suits small and medium campuses."},
+  {"id": "m01-q41", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.a"], "question": "A campus has one building and a few hundred users. Which design is usually the best fit?", "options": [{"text": "Three-tier with a separate core", "correct": false, "why": "A separate core layer is meant for joining many buildings or distribution blocks. For one building it adds cost and complexity without much benefit."}, {"text": "Two-tier collapsed core", "correct": true}, {"text": "Spine-leaf", "correct": false, "why": "Spine-leaf is a data centre design for lots of server-to-server traffic, not a campus design for users."}, {"text": "Full-mesh WAN", "correct": false, "why": "A full-mesh WAN connects distant sites. Inside one building the question is the campus design, not the WAN."}], "explanation": "Without many buildings or distribution blocks to tie together, a separate core adds cost but little benefit, so a two-tier collapsed core is typical."},
+  {"id": "m01-q42", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.b"], "question": "In a three-tier campus, what is the main job of the core layer?", "options": [{"text": "Connecting end users", "correct": false, "why": "End users connect at the access layer. The core never connects users directly."}, {"text": "Applying detailed access policies", "correct": false, "why": "Detailed policies (ACLs, QoS, routing boundaries) are applied at the distribution layer. The core is kept simple so it can be as fast as possible."}, {"text": "Fast, highly available transport between distribution blocks", "correct": true}, {"text": "Providing PoE", "correct": false, "why": "PoE is supplied at the access layer, where phones, APs and cameras plug in."}], "explanation": "The core is a fast, simple, redundant backbone joining distribution blocks (buildings) and connecting to the data center and WAN edge."},
+  {"id": "m01-q43", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.b"], "question": "Why do large campuses add a separate core layer instead of meshing every distribution switch together?", "options": [{"text": "To give users more access ports", "correct": false, "why": "More access ports come from adding access switches. A core layer is about joining distribution blocks, not adding user ports."}, {"text": "Because a full mesh between many distribution pairs needs too many links; a core keeps the design scalable", "correct": true}, {"text": "Because distribution switches cannot route", "correct": false, "why": "Distribution switches are normally Layer 3 and do route. The core is added to keep the number of links between blocks manageable."}, {"text": "To remove the need for spanning tree", "correct": false, "why": "The core is usually routed (Layer 3), but adding it isn't done to remove spanning tree; STP still runs at the access and distribution layers."}], "explanation": "As distribution blocks are added, fully meshing them grows quickly in links and complexity. A core layer gives each block a few uplinks and scales cleanly."},
+  {"id": "m01-q44", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.c"], "question": "In a spine-leaf data center, how is each leaf switch connected?", "options": [{"text": "To one spine only", "correct": false, "why": "Connecting each leaf to just one spine would leave a single path and a single point of failure. Each leaf connects to every spine."}, {"text": "To every spine switch", "correct": true}, {"text": "To the other leaf switches", "correct": false, "why": "Leaves never connect to each other in spine-leaf. They reach each other through the spines."}, {"text": "Directly to the WAN", "correct": false, "why": "The WAN connects through dedicated border leaf switches. Ordinary leaves connect to every spine."}], "explanation": "Every leaf connects to every spine and leaves never connect to each other, so any two servers are the same number of hops apart."},
+  {"id": "m01-q45", "lesson": "1.5", "topic": "Architectures", "difficulty": "Advanced", "domain": "1.0", "objectives": ["1.2.c"], "question": "A spine-leaf fabric is running out of bandwidth between leaves. What is the usual way to add capacity?", "options": [{"text": "Connect the leaves to each other", "correct": false, "why": "Leaves never connect to each other in spine-leaf. Linking them would break the design's equal, predictable paths."}, {"text": "Add another spine switch and connect every leaf to it", "correct": true}, {"text": "Add a third tier", "correct": false, "why": "Spine-leaf is kept at two layers on purpose so every path has the same number of hops. Adding a tier would break that."}, {"text": "Replace the leaves with hubs", "correct": false, "why": "Hubs are shared, half-duplex Layer 1 devices. They would make the fabric far slower, not faster."}], "explanation": "Adding a spine adds an equal-cost path between every pair of leaves, increasing bandwidth without changing the design."},
+  {"id": "m01-q46", "lesson": "1.5", "topic": "Architectures", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2.d"], "question": "A branch office in Europe has a leased line with 32 timeslots of 64 kbps each. Which type of line is it?", "options": [{"text": "T1", "correct": false, "why": "A T1 has 24 channels of 64 kbps (1.544 Mbps) and is used in North America and Japan. 32 timeslots is an E1."}, {"text": "E1", "correct": true}, {"text": "T3", "correct": false, "why": "A T3 bundles 28 T1s, about 44.7 Mbps. It's far more than 32 timeslots of 64 kbps."}, {"text": "DS0", "correct": false, "why": "A DS0 is a single 64 kbps channel. The line in the question has 32 of them."}], "explanation": "An E1 has 32 timeslots of 64 kbps, 2.048 Mbps in total. A T1, used in North America and Japan, has 24 channels and runs at 1.544 Mbps."},
+  {"id": "m01-q47", "lesson": "1.5", "topic": "Architectures", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2.d"], "question": "Two Cisco routers in a lab are joined with a back-to-back serial cable and no CSU/DSU. The link stays down. What is the most likely missing setting?", "options": [{"text": "The clock rate command on the router with the DCE end of the cable", "correct": true}, {"text": "encapsulation hdlc on both routers", "correct": false, "why": "HDLC is already the default encapsulation on Cisco serial interfaces, so setting it changes nothing. The missing piece is the clock."}, {"text": "An IP helper address", "correct": false, "why": "An IP helper address forwards DHCP requests to a server on another network. It has nothing to do with a serial link coming up."}, {"text": "no shutdown on the CSU/DSU", "correct": false, "why": "The question says there is no CSU/DSU. Without one, the router on the DCE end of the cable has to supply the clock itself."}], "explanation": "With no CSU/DSU, nothing supplies the clock. The router with the DCE end of the cable must provide it with the clock rate command, for example clock rate 64000. HDLC is already the default on Cisco serial interfaces."}
 ]

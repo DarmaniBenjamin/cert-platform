@@ -108,6 +108,8 @@ model AnswerOption {
   position   Int     @default(0)
   /// Match questions: the item's partner.
   match      String?
+  /// Single and choose-several questions: why this option is right or wrong, shown in the answer review.
+  why        String?
   questionId String
 
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)

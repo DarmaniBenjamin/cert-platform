@@ -105,6 +105,8 @@ export async function POST(request: Request) {
     correct,
     correctOptionId: question.options.find((o) => o.isCorrect)!.id,
     explanation: question.explanation,
+    // Why each option is right or wrong, now that the answer is in.
+    reasons: Object.fromEntries(question.options.filter((o) => o.why).map((o) => [o.id, o.why])),
     requeued: !correct,
     status: done ? "done" : "active",
     streak: await streak(student.id, day),

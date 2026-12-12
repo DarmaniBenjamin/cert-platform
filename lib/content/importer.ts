@@ -45,12 +45,13 @@ type HashedQuestion = {
   topic: string;
   difficulty: string;
   kind?: string;
-  options: { text: string; correct: boolean; position?: number; match?: string | null }[];
+  options: { text: string; correct: boolean; position?: number; match?: string | null; why?: string | null }[];
 };
 /** Single-answer questions hash exactly as before the other formats existed, so nothing re-imports. */
 const questionHash = (q: HashedQuestion) => {
   const options = [...q.options].sort((a, b) => a.text.localeCompare(b.text));
-  const base = [q.text, q.explanation, q.topic, q.difficulty, options.map((o) => [o.text, o.correct])];
+  // An option's reason only counts once it has one, so questions without reasons keep the hash they had.
+  const base = [q.text, q.explanation, q.topic, q.difficulty, options.map((o) => (o.why ? [o.text, o.correct, o.why] : [o.text, o.correct]))];
   if (!q.kind || q.kind === "single") return hash(base);
   return hash([...base, q.kind, options.map((o) => [o.position ?? 0, o.match ?? null])]);
 };
@@ -77,7 +78,7 @@ const questionData = (question: PackageQuestion) => ({
 });
 
 const optionRows = (options: PackageQuestion["options"]) =>
-  options.map((o) => ({ text: o.text, isCorrect: o.correct, position: o.position ?? 0, match: o.match ?? null }));
+  options.map((o) => ({ text: o.text, isCorrect: o.correct, position: o.position ?? 0, match: o.match ?? null, why: o.why || null }));
 
 /** Work out (and, with apply, perform) what an import would do. */
 export type ImportOptions = { updatePublished?: boolean };
@@ -151,7 +152,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
           topic: true,
           difficulty: true,
           kind: true,
-          options: { select: { text: true, isCorrect: true, position: true, match: true } },
+          options: { select: { text: true, isCorrect: true, position: true, match: true, why: true } },
         },
       })
     ).map((question) => [question.id, question])
@@ -335,7 +336,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
         if (!current) action = "deleted";
         else {
           questionId = current.id;
-          const currentHash = questionHash({ ...current, options: current.options.map((o) => ({ text: o.text, correct: o.isCorrect, position: o.position, match: o.match })) });
+          const currentHash = questionHash({ ...current, options: current.options.map((o) => ({ text: o.text, correct: o.isCorrect, position: o.position, match: o.match, why: o.why })) });
           action = currentHash !== record.contentHash ? "keep-edited" : record.contentHash === fileHashQuestion ? "unchanged" : "update";
         }
       }
