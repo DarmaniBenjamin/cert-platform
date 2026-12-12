@@ -5,7 +5,9 @@
     "topic": "OSPF concepts",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "What type of routing protocol is OSPF?",
     "options": [
       {
@@ -36,7 +38,9 @@
     "topic": "OSPF concepts",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "What does OSPF use as its metric?",
     "options": [
       {
@@ -67,7 +71,9 @@
     "topic": "OSPF concepts",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "With the default reference bandwidth of 100 Mb/s, what is the OSPF cost of a GigabitEthernet interface?",
     "options": [
       {
@@ -98,7 +104,9 @@
     "topic": "OSPF concepts",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "How often are OSPF hellos sent on a broadcast network by default?",
     "options": [
       {
@@ -129,7 +137,9 @@
     "topic": "OSPF concepts",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Which mismatch prevents two OSPF routers from becoming neighbors?",
     "options": [
       {
@@ -160,7 +170,9 @@
     "topic": "OSPF concepts",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "How does a router choose its OSPF router ID when router-id is not configured?",
     "options": [
       {
@@ -191,7 +203,9 @@
     "topic": "OSPF concepts",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Which neighbor state means two OSPF routers have synchronized their databases?",
     "options": [
       {
@@ -222,7 +236,9 @@
     "topic": "OSPF configuration",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Which command enables OSPF on interfaces in 10.1.1.0/24 for area 0?",
     "options": [
       {
@@ -253,7 +269,9 @@
     "topic": "OSPF configuration",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Which interface command enables OSPF process 1 for area 0 directly?",
     "options": [
       {
@@ -284,7 +302,9 @@
     "topic": "OSPF configuration",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "What does passive-interface g0/0 do under router ospf?",
     "options": [
       {
@@ -315,7 +335,9 @@
     "topic": "OSPF configuration",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Which command shares a router's default route with the rest of the OSPF area?",
     "options": [
       {
@@ -346,7 +368,9 @@
     "topic": "OSPF configuration",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Which command lists OSPF neighbors and their states?",
     "options": [
       {
@@ -377,7 +401,9 @@
     "topic": "DR/BDR",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3.b"
+    ],
     "question": "On which network type does OSPF elect a DR and BDR?",
     "options": [
       {
@@ -408,7 +434,9 @@
     "topic": "DR/BDR",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3.b"
+    ],
     "question": "Which router becomes the DR?",
     "options": [
       {
@@ -439,7 +467,9 @@
     "topic": "DR/BDR",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3.b"
+    ],
     "question": "What does ip ospf priority 0 do?",
     "options": [
       {
@@ -470,7 +500,9 @@
     "topic": "DR/BDR",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3.b"
+    ],
     "question": "A new router with priority 255 joins a segment where a DR already exists. What happens?",
     "options": [
       {
@@ -501,7 +533,9 @@
     "topic": "DR/BDR",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3.b"
+    ],
     "question": "Which neighbor state is normal between two DROTHER routers?",
     "options": [
       {
@@ -532,7 +566,9 @@
     "topic": "DR/BDR",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3.b"
+    ],
     "question": "Why configure ip ospf network point-to-point on an Ethernet link between two routers?",
     "options": [
       {
@@ -563,7 +599,9 @@
     "topic": "FHRP",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.4"
+    ],
     "question": "What problem does a first-hop redundancy protocol solve?",
     "options": [
       {
@@ -594,7 +632,9 @@
     "topic": "FHRP",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.4"
+    ],
     "question": "Which statement about HSRP is true?",
     "options": [
       {
@@ -625,7 +665,9 @@
     "topic": "FHRP",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.4"
+    ],
     "question": "Which FHRP is an open standard?",
     "options": [
       {
@@ -656,7 +698,9 @@
     "topic": "FHRP",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.4"
+    ],
     "question": "R1 has HSRP priority 110 and R2 the default 100. R1 fails and later recovers, but stays standby. What is missing?",
     "options": [
       {
@@ -687,7 +731,9 @@
     "topic": "OSPFv3",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "How is OSPFv3 enabled on a router interface?",
     "options": [
       {
@@ -718,7 +764,9 @@
     "topic": "OSPFv3",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "An IPv6-only router logs %OSPFv3-4-NORTRID after ipv6 router ospf 1. What is the fix?",
     "options": [
       {
@@ -749,7 +797,9 @@
     "topic": "OSPFv3",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "In show ipv6 route, an OSPFv3 route's next hop is FE80::2. What is that address?",
     "options": [
       {
@@ -780,7 +830,9 @@
     "topic": "OSPFv3",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Which multicast address do OSPFv3 routers send hellos to?",
     "options": [
       {
@@ -811,7 +863,9 @@
     "topic": "OSPF troubleshooting",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "R1 and R2 are on the same /30 but show ip ospf neighbor is empty on both. show ip ospf interface shows R1 in area 0 and R2 in area 1. What is the fix?",
     "options": [
       {
@@ -842,7 +896,9 @@
     "topic": "OSPF troubleshooting",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "A neighbour is stuck in INIT. What does that mean?",
     "options": [
       {
@@ -873,7 +929,9 @@
     "topic": "OSPF troubleshooting",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "R3's LAN is 192.168.3.0/24, and R3's OSPF configuration has network 192.168.30.0 0.0.0.255 area 0. The neighbours are FULL. What happens to the LAN?",
     "options": [
       {
@@ -904,7 +962,9 @@
     "topic": "OSPF troubleshooting",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.3"
+    ],
     "question": "Two OSPF neighbours are stuck in EXSTART. What is the most likely cause?",
     "options": [
       {
@@ -935,7 +995,9 @@
     "topic": "FHRP",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.4"
+    ],
     "question": "show standby brief on R1 and R2 both show State Active for group 1. What does this indicate?",
     "options": [
       {
@@ -966,7 +1028,9 @@
     "topic": "FHRP",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.4"
+    ],
     "question": "In VRRP, what is the router that forwards traffic for the virtual IP called?",
     "options": [
       {
@@ -997,7 +1061,9 @@
     "topic": "FHRP",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.4"
+    ],
     "question": "In show vrrp brief, a router shows Pri 255 and Own marked. What does that tell you?",
     "options": [
       {

@@ -1,0 +1,1058 @@
+[
+  {
+    "id": "v2-m14-q01",
+    "lesson": "14.1",
+    "topic": "Automation",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which is a benefit of network automation compared to manual CLI changes?",
+    "options": [
+      {
+        "text": "It removes the need for IP addressing",
+        "correct": false,
+        "why": "Automated devices still need IP addresses. Automation changes how configurations are pushed, not whether devices need addresses."
+      },
+      {
+        "text": "Changes are consistent across many devices",
+        "correct": true
+      },
+      {
+        "text": "Devices no longer need passwords",
+        "correct": false,
+        "why": "Devices still need passwords and access control. Automation tools log in with credentials too."
+      },
+      {
+        "text": "It increases configuration drift",
+        "correct": false,
+        "why": "Automation reduces drift, because the same standard is applied everywhere. Manual one-off changes are what cause drift."
+      }
+    ],
+    "explanation": "Automation applies the same tested change the same way everywhere, reducing errors and drift."
+  },
+  {
+    "id": "v2-m14-q02",
+    "lesson": "14.1",
+    "topic": "Automation",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What is configuration drift?",
+    "options": [
+      {
+        "text": "Packets taking different paths",
+        "correct": false,
+        "why": "Packets taking different paths is about routing or load balancing, not configuration drift."
+      },
+      {
+        "text": "Devices slowly becoming different from the standard configuration",
+        "correct": true
+      },
+      {
+        "text": "A routing loop",
+        "correct": false,
+        "why": "A routing loop is a forwarding problem. Drift is about configurations slowly changing."
+      },
+      {
+        "text": "Clock differences between devices",
+        "correct": false,
+        "why": "Clock differences are fixed with NTP. Drift here means configurations wandering from the standard."
+      }
+    ],
+    "explanation": "Small one-off manual changes over time make devices differ from the standard."
+  },
+  {
+    "id": "v2-m14-q03",
+    "lesson": "14.1",
+    "topic": "Automation",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which is a main benefit of network automation?",
+    "options": [
+      {
+        "text": "It removes the need for network engineers",
+        "correct": false,
+        "why": "Automation changes engineers' work but still needs engineers to design, test and review."
+      },
+      {
+        "text": "Changes are faster and more consistent, with fewer manual errors",
+        "correct": true
+      },
+      {
+        "text": "It makes devices cheaper",
+        "correct": false,
+        "why": "Automation doesn't change hardware prices."
+      },
+      {
+        "text": "It disables the CLI",
+        "correct": false,
+        "why": "The CLI still works. Automation tools often use it over SSH."
+      }
+    ],
+    "explanation": "Automation applies changes quickly and the same way everywhere, which reduces human error and frees engineers for other work."
+  },
+  {
+    "id": "v2-m14-q04",
+    "lesson": "14.1",
+    "topic": "Automation",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What risk does automation bring if a change template contains a mistake?",
+    "options": [
+      {
+        "text": "None, automation checks itself",
+        "correct": false,
+        "why": "Automation doesn't check itself. It applies whatever the template says, mistakes included."
+      },
+      {
+        "text": "The mistake is copied quickly to every device the template touches",
+        "correct": true
+      },
+      {
+        "text": "Only the first device is affected",
+        "correct": false,
+        "why": "Every device the template touches gets the mistake, not just the first one."
+      },
+      {
+        "text": "Devices ignore wrong templates",
+        "correct": false,
+        "why": "Devices apply wrong configurations if they're valid commands. They can't tell what you meant."
+      }
+    ],
+    "explanation": "Automation scales mistakes as well as good changes, which is why templates are tested and changes reviewed before being pushed."
+  },
+  {
+    "id": "v2-m14-q05",
+    "lesson": "14.1",
+    "topic": "Automation",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What is configuration drift?",
+    "options": [
+      {
+        "text": "Devices slowly losing power",
+        "correct": false,
+        "why": "Losing power has nothing to do with configuration drift."
+      },
+      {
+        "text": "Devices' configurations gradually differing from the intended standard because of manual one-off changes",
+        "correct": true
+      },
+      {
+        "text": "OSPF costs changing",
+        "correct": false,
+        "why": "OSPF costs only change if someone changes them. Drift is about manual one-off changes in general."
+      },
+      {
+        "text": "Clock differences between devices",
+        "correct": false,
+        "why": "Clock differences are fixed with NTP and aren't configuration drift."
+      }
+    ],
+    "explanation": "Ad hoc manual changes make devices drift from the standard. Automation and configuration management detect and correct drift."
+  },
+  {
+    "id": "v2-m14-q06",
+    "lesson": "14.2",
+    "topic": "Planes",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Building the routing table with OSPF is a function of which plane?",
+    "options": [
+      {
+        "text": "Data plane",
+        "correct": false,
+        "why": "The data plane forwards packets using the tables. It doesn't build them."
+      },
+      {
+        "text": "Control plane",
+        "correct": true
+      },
+      {
+        "text": "Management plane",
+        "correct": false,
+        "why": "The management plane is how people and tools access the device (SSH, SNMP). OSPF isn't part of it."
+      },
+      {
+        "text": "Forwarding plane",
+        "correct": false,
+        "why": "The forwarding plane is another name for the data plane."
+      }
+    ],
+    "explanation": "Routing protocols, STP and ARP are control plane functions; forwarding packets is the data plane."
+  },
+  {
+    "id": "v2-m14-q07",
+    "lesson": "14.2",
+    "topic": "Planes",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which plane includes SSH, SNMP and syslog?",
+    "options": [
+      {
+        "text": "Data plane",
+        "correct": false,
+        "why": "The data plane forwards user traffic. SSH, SNMP and syslog are about managing the device."
+      },
+      {
+        "text": "Control plane",
+        "correct": false,
+        "why": "The control plane runs protocols like OSPF and STP that decide how traffic flows."
+      },
+      {
+        "text": "Management plane",
+        "correct": true
+      },
+      {
+        "text": "User plane",
+        "correct": false,
+        "why": "\"User plane\" is a mobile-network term for the data plane. It doesn't hold management protocols."
+      }
+    ],
+    "explanation": "These are how people and tools manage the device: the management plane."
+  },
+  {
+    "id": "v2-m14-q08",
+    "lesson": "14.2",
+    "topic": "SDN",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What is the main architectural idea of software-defined networking?",
+    "options": [
+      {
+        "text": "Every device runs its own control plane",
+        "correct": false,
+        "why": "Every device running its own control plane is how traditional networks work. SDN centralises it."
+      },
+      {
+        "text": "The control plane is separated from the data plane and centralised",
+        "correct": true
+      },
+      {
+        "text": "The data plane is moved to the cloud",
+        "correct": false,
+        "why": "In SDN the devices still forward traffic locally. The data plane isn't moved to the cloud."
+      },
+      {
+        "text": "All devices use the same IOS version",
+        "correct": false,
+        "why": "SDN has nothing to do with every device running the same software version."
+      }
+    ],
+    "explanation": "SDN centralises control in a controller while devices keep forwarding traffic."
+  },
+  {
+    "id": "v2-m14-q09",
+    "lesson": "14.2",
+    "topic": "APIs",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "A network monitoring application asks a controller for the list of devices. Which API does it use?",
+    "options": [
+      {
+        "text": "Southbound API",
+        "correct": false,
+        "why": "Southbound APIs connect the controller to the network devices, not to applications."
+      },
+      {
+        "text": "Northbound API",
+        "correct": true
+      },
+      {
+        "text": "Eastbound API",
+        "correct": false,
+        "why": "East-west interfaces connect controllers to each other. They aren't how an application asks for data."
+      },
+      {
+        "text": "Data plane API",
+        "correct": false,
+        "why": "There's no \"data plane API\" in the SDN model. Applications use the northbound API."
+      }
+    ],
+    "explanation": "Northbound APIs face applications and scripts; southbound APIs face the network devices."
+  },
+  {
+    "id": "v2-m14-q10",
+    "lesson": "14.2",
+    "topic": "APIs",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which is a southbound protocol?",
+    "options": [
+      {
+        "text": "A REST API used by a dashboard",
+        "correct": false,
+        "why": "A REST API used by a dashboard faces applications, so it's northbound."
+      },
+      {
+        "text": "OpenFlow",
+        "correct": true
+      },
+      {
+        "text": "HTTP GET from a script",
+        "correct": false,
+        "why": "A script sending HTTP GET to a controller is using the northbound API."
+      },
+      {
+        "text": "JSON",
+        "correct": false,
+        "why": "JSON is a data format, not a protocol. It can be carried by northbound or southbound APIs."
+      }
+    ],
+    "explanation": "OpenFlow, NETCONF, RESTCONF, SNMP and CLI over SSH are southbound: the controller uses them to program devices."
+  },
+  {
+    "id": "v2-m14-q11",
+    "lesson": "14.2",
+    "topic": "SD-Access",
+    "difficulty": "Advanced",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "In Cisco SD-Access, what is the overlay?",
+    "options": [
+      {
+        "text": "The physical switches and cabling",
+        "correct": false,
+        "why": "The physical switches and cabling, with IP routing between them, are the underlay."
+      },
+      {
+        "text": "Virtual networks built on top of the underlay with VXLAN tunnels",
+        "correct": true
+      },
+      {
+        "text": "The controller's database",
+        "correct": false,
+        "why": "The controller's database is part of the management system, not the overlay."
+      },
+      {
+        "text": "The management VLAN",
+        "correct": false,
+        "why": "The management VLAN is a traditional way to reach devices. The overlay is the set of VXLAN virtual networks."
+      }
+    ],
+    "explanation": "The overlay is the logical network of VXLAN tunnels on top of the routed underlay; together they form the fabric."
+  },
+  {
+    "id": "v2-m14-q12",
+    "lesson": "14.2",
+    "topic": "Controller-based networking",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "In a traditional network, where is the control plane?",
+    "options": [
+      {
+        "text": "Centralized in a controller",
+        "correct": false,
+        "why": "A centralised controller is controller-based (SDN) networking, not traditional."
+      },
+      {
+        "text": "Distributed: every device runs its own control plane",
+        "correct": true
+      },
+      {
+        "text": "In the cloud only",
+        "correct": false,
+        "why": "Traditional devices make their own control decisions locally, not in the cloud."
+      },
+      {
+        "text": "In the end hosts",
+        "correct": false,
+        "why": "End hosts don't run the network's control plane."
+      }
+    ],
+    "explanation": "Traditionally each router and switch runs its own control plane (routing protocols, STP) and is configured individually."
+  },
+  {
+    "id": "v2-m14-q13",
+    "lesson": "14.2",
+    "topic": "Controller-based networking",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What is an advantage of controller-based networking?",
+    "options": [
+      {
+        "text": "Each device must be configured manually",
+        "correct": false,
+        "why": "Configuring each device by hand is the traditional approach that controllers aim to replace."
+      },
+      {
+        "text": "A central controller applies policy consistently across the network and provides a network-wide view",
+        "correct": true
+      },
+      {
+        "text": "It removes the data plane",
+        "correct": false,
+        "why": "Devices still forward traffic in their data plane. The controller handles control and management."
+      },
+      {
+        "text": "It needs no network connectivity",
+        "correct": false,
+        "why": "The controller needs connectivity to the devices to manage them."
+      }
+    ],
+    "explanation": "The controller centralizes configuration, policy and monitoring, making changes consistent and easier to automate."
+  },
+  {
+    "id": "v2-m14-q14",
+    "lesson": "14.2",
+    "topic": "SDN architecture",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "In SD-Access, what is the overlay?",
+    "options": [
+      {
+        "text": "The physical cabling",
+        "correct": false,
+        "why": "Physical cabling is part of the underlay."
+      },
+      {
+        "text": "Virtual networks (VXLAN tunnels) built on top of the routed underlay",
+        "correct": true
+      },
+      {
+        "text": "The controller's GUI",
+        "correct": false,
+        "why": "The GUI is how administrators use the controller. It isn't the overlay."
+      },
+      {
+        "text": "The management VLAN",
+        "correct": false,
+        "why": "The management VLAN is a traditional design element, not the SD-Access overlay."
+      }
+    ],
+    "explanation": "The overlay is the set of logical tunnels and virtual networks that carry user traffic over the underlay's IP connectivity."
+  },
+  {
+    "id": "v2-m14-q15",
+    "lesson": "14.2",
+    "topic": "SDN architecture",
+    "difficulty": "Advanced",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What does fabric mean in SD-Access?",
+    "options": [
+      {
+        "text": "The physical cables only",
+        "correct": false,
+        "why": "Cabling alone is only part of the underlay. The fabric is underlay plus overlay."
+      },
+      {
+        "text": "The combination of the underlay and the overlay, managed as one system",
+        "correct": true
+      },
+      {
+        "text": "A type of access point",
+        "correct": false,
+        "why": "Access points can join the fabric, but the fabric isn't a type of AP."
+      },
+      {
+        "text": "A WAN service",
+        "correct": false,
+        "why": "The fabric is a campus design, not a WAN service."
+      }
+    ],
+    "explanation": "The fabric is the underlay network plus the overlay virtual networks and the policy that ties them together, managed by Catalyst Center."
+  },
+  {
+    "id": "v2-m14-q16",
+    "lesson": "14.2",
+    "topic": "SDN architecture",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which plane forwards packets in the network devices?",
+    "options": [
+      {
+        "text": "Management plane",
+        "correct": false,
+        "why": "The management plane is SSH, SNMP and the like, used to manage the device."
+      },
+      {
+        "text": "Control plane",
+        "correct": false,
+        "why": "The control plane builds the tables (routing, MAC, STP) but doesn't move the packets itself."
+      },
+      {
+        "text": "Data plane",
+        "correct": true
+      },
+      {
+        "text": "Application plane",
+        "correct": false,
+        "why": "The \"application plane\" in SDN is the applications talking to the controller, not packet forwarding."
+      }
+    ],
+    "explanation": "The data (forwarding) plane moves packets. The control plane builds the tables that tell it how; the management plane is how people and tools manage the device."
+  },
+  {
+    "id": "v2-m14-q17",
+    "lesson": "14.2",
+    "topic": "SDN architecture",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which of these is a control plane function?",
+    "options": [
+      {
+        "text": "Forwarding a frame out of a port",
+        "correct": false,
+        "why": "Forwarding a frame is the data plane."
+      },
+      {
+        "text": "Running OSPF to build the routing table",
+        "correct": true
+      },
+      {
+        "text": "Encrypting a packet in hardware",
+        "correct": false,
+        "why": "Encrypting packets in hardware is part of forwarding traffic, so it's data plane."
+      },
+      {
+        "text": "Counting input errors",
+        "correct": false,
+        "why": "Counting errors is interface statistics, which you look at through the management plane. It doesn't decide how traffic flows."
+      }
+    ],
+    "explanation": "Routing protocols, STP and other protocols that decide how traffic should flow are control plane functions."
+  },
+  {
+    "id": "v2-m14-q18",
+    "lesson": "14.2",
+    "topic": "APIs",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "A script asks the controller for a list of devices. Which API does it use?",
+    "options": [
+      {
+        "text": "Southbound",
+        "correct": false,
+        "why": "Southbound APIs connect the controller to the devices."
+      },
+      {
+        "text": "Northbound",
+        "correct": true
+      },
+      {
+        "text": "Eastbound",
+        "correct": false,
+        "why": "East-west interfaces connect controllers to each other."
+      },
+      {
+        "text": "Westbound",
+        "correct": false,
+        "why": "West-east is the same idea as east-west, between controllers, not scripts."
+      }
+    ],
+    "explanation": "Applications and scripts talk to the controller through its northbound API, usually a REST API."
+  },
+  {
+    "id": "v2-m14-q19",
+    "lesson": "14.2",
+    "topic": "APIs",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which of these is a southbound protocol a controller uses to program devices?",
+    "options": [
+      {
+        "text": "NETCONF",
+        "correct": true
+      },
+      {
+        "text": "HTTP GET from a browser",
+        "correct": false,
+        "why": "A browser using HTTP GET to talk to the controller is northbound."
+      },
+      {
+        "text": "SMTP",
+        "correct": false,
+        "why": "SMTP is for sending email."
+      },
+      {
+        "text": "DNS",
+        "correct": false,
+        "why": "DNS resolves names. It doesn't program network devices."
+      }
+    ],
+    "explanation": "Southbound interfaces such as NETCONF, RESTCONF, OpenFlow or the CLI/SSH connect the controller to the devices."
+  },
+  {
+    "id": "v2-m14-q20",
+    "lesson": "14.3",
+    "topic": "AI",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "Which is an example of generative AI in network operations?",
+    "options": [
+      {
+        "text": "Flagging an unusual traffic spike",
+        "correct": false,
+        "why": "Flagging an unusual spike is predictive AI (anomaly detection). It doesn't create new content."
+      },
+      {
+        "text": "Forecasting link capacity",
+        "correct": false,
+        "why": "Forecasting is predictive AI: it predicts from past data rather than creating something new."
+      },
+      {
+        "text": "Drafting an ACL from a plain-language request",
+        "correct": true
+      },
+      {
+        "text": "Baselining normal Wi-Fi behaviour",
+        "correct": false,
+        "why": "Baselining normal behaviour is predictive or machine-learning analysis, not generating content."
+      }
+    ],
+    "explanation": "Generative AI creates new content such as configurations; the others are predictive uses."
+  },
+  {
+    "id": "v2-m14-q21",
+    "lesson": "14.3",
+    "topic": "AI",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "What should an engineer do with a configuration suggested by an AI assistant?",
+    "options": [
+      {
+        "text": "Apply it straight to production",
+        "correct": false,
+        "why": "AI output can be confidently wrong. Applying it to production without review risks outages."
+      },
+      {
+        "text": "Review and test it before applying",
+        "correct": true
+      },
+      {
+        "text": "Delete it; AI output can't be used",
+        "correct": false,
+        "why": "AI output can be useful as a draft. It just needs reviewing and testing."
+      },
+      {
+        "text": "Paste the device passwords into the assistant to improve it",
+        "correct": false,
+        "why": "Never paste passwords or other sensitive data into an AI assistant."
+      }
+    ],
+    "explanation": "Generative AI can be confidently wrong, so keep a human in the loop, test first and never share sensitive data."
+  },
+  {
+    "id": "v2-m14-q22",
+    "lesson": "14.3",
+    "topic": "AI in networking",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "A tool learns what normal traffic looks like and alerts when a switch starts behaving unusually. What is this?",
+    "options": [
+      {
+        "text": "Static thresholds",
+        "correct": false,
+        "why": "Static thresholds are fixed limits someone sets by hand. They don't learn what normal looks like."
+      },
+      {
+        "text": "Machine learning anomaly detection",
+        "correct": true
+      },
+      {
+        "text": "A syslog filter",
+        "correct": false,
+        "why": "A syslog filter selects log messages. It doesn't learn behaviour."
+      },
+      {
+        "text": "A routing protocol",
+        "correct": false,
+        "why": "Routing protocols share routes. They don't detect unusual behaviour."
+      }
+    ],
+    "explanation": "Machine learning builds a baseline of normal behaviour and flags anomalies that fixed thresholds would miss."
+  },
+  {
+    "id": "v2-m14-q23",
+    "lesson": "14.3",
+    "topic": "AI in networking",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "Which task suits generative AI in network operations?",
+    "options": [
+      {
+        "text": "Forwarding packets at line rate",
+        "correct": false,
+        "why": "Forwarding at line rate is done by hardware (ASICs), not AI."
+      },
+      {
+        "text": "Drafting a configuration or summarizing logs in plain language for an engineer to review",
+        "correct": true
+      },
+      {
+        "text": "Replacing spanning tree",
+        "correct": false,
+        "why": "Spanning tree is a protocol on switches. AI doesn't replace it."
+      },
+      {
+        "text": "Assigning MAC addresses",
+        "correct": false,
+        "why": "MAC addresses are burned into hardware by the manufacturer."
+      }
+    ],
+    "explanation": "Generative AI creates content such as configurations, scripts and summaries. Its output must still be reviewed and tested."
+  },
+  {
+    "id": "v2-m14-q24",
+    "lesson": "14.1",
+    "topic": "Management approaches",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "A company manages its branch switches and access points from a vendor's web dashboard over the internet, with no management servers of its own. Which approach is this?",
+    "options": [
+      {
+        "text": "Cloud-based management",
+        "correct": true
+      },
+      {
+        "text": "Device-based management",
+        "correct": false,
+        "why": "Device-based means logging in to each device individually."
+      },
+      {
+        "text": "Controller-based management",
+        "correct": false,
+        "why": "A controller is software the company runs itself, such as Catalyst Center or a WLC."
+      },
+      {
+        "text": "Infrastructure as code",
+        "correct": false,
+        "why": "IaC keeps configurations in version-controlled files applied by tools."
+      }
+    ],
+    "explanation": "Cloud-based management, such as Cisco Meraki, runs the dashboard in the vendor's cloud."
+  },
+  {
+    "id": "v2-m14-q25",
+    "lesson": "14.1",
+    "topic": "Management approaches",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "Which approach keeps the network's desired configuration in version-controlled files that tools apply to devices?",
+    "options": [
+      {
+        "text": "Infrastructure as code",
+        "correct": true
+      },
+      {
+        "text": "Device-based management",
+        "correct": false,
+        "why": "Device-based changes are typed on each device and aren't kept as versioned files."
+      },
+      {
+        "text": "Cloud-based management",
+        "correct": false,
+        "why": "A cloud dashboard stores settings in the vendor's cloud, not in your own versioned files."
+      },
+      {
+        "text": "SNMP polling",
+        "correct": false,
+        "why": "SNMP monitors devices; it doesn't describe the desired configuration."
+      }
+    ],
+    "explanation": "Infrastructure as code treats configuration like software: files in Git, reviewed and applied by tools."
+  },
+  {
+    "id": "v2-m14-q26",
+    "lesson": "14.1",
+    "topic": "Management approaches",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.3"
+    ],
+    "question": "What is a drawback of device-based management in a large network?",
+    "options": [
+      {
+        "text": "It doesn't scale, and configurations drift apart over time",
+        "correct": true
+      },
+      {
+        "text": "It needs a cloud subscription",
+        "correct": false,
+        "why": "Device-based management needs nothing but a connection to each device."
+      },
+      {
+        "text": "Devices stop forwarding traffic if the management server is down",
+        "correct": false,
+        "why": "There's no management server in device-based management."
+      },
+      {
+        "text": "It can't use SSH",
+        "correct": false,
+        "why": "Device-based management usually uses SSH to the CLI."
+      }
+    ],
+    "explanation": "Configuring hundreds of devices one at a time is slow, error-prone and leads to inconsistent configurations."
+  },
+  {
+    "id": "v2-m14-q27",
+    "lesson": "14.3",
+    "topic": "AI in operations",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "What distinguishes an AI agent from a generative AI assistant?",
+    "options": [
+      {
+        "text": "The agent works towards a goal by planning steps and using tools to take actions",
+        "correct": true
+      },
+      {
+        "text": "The agent only answers questions in plain language",
+        "correct": false,
+        "why": "Answering questions is what an assistant does; an agent also acts."
+      },
+      {
+        "text": "The agent can't make mistakes",
+        "correct": false,
+        "why": "Agents can be wrong, which is why guardrails are needed."
+      },
+      {
+        "text": "The agent doesn't use a language model",
+        "correct": false,
+        "why": "Agents are usually built on a large language model plus tools."
+      }
+    ],
+    "explanation": "Agentic AI plans, calls tools such as show commands or APIs, checks the results and loops towards a goal."
+  },
+  {
+    "id": "v2-m14-q28",
+    "lesson": "14.3",
+    "topic": "AI in operations",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.1"
+    ],
+    "question": "Which guardrail is most important before letting an AI agent change production devices?",
+    "options": [
+      {
+        "text": "Requiring a human to approve changes, with read-only access by default",
+        "correct": true
+      },
+      {
+        "text": "Giving the agent full administrator access so it can fix anything quickly",
+        "correct": false,
+        "why": "Broad privileges increase the damage a mistaken agent can do."
+      },
+      {
+        "text": "Turning off logging to reduce noise",
+        "correct": false,
+        "why": "Logging is essential to audit what the agent did."
+      },
+      {
+        "text": "Letting the agent work only outside office hours",
+        "correct": false,
+        "why": "Timing doesn't stop a wrong change; approval and limited permissions do."
+      }
+    ],
+    "explanation": "Least privilege and human approval keep an agent's mistakes from reaching production."
+  },
+  {
+    "id": "v2-m14-q29",
+    "lesson": "14.4",
+    "topic": "Prompting",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "In a prompt, which part does \"You are a senior network engineer specialising in Cisco routing\" provide?",
+    "options": [
+      {
+        "text": "Persona",
+        "correct": true
+      },
+      {
+        "text": "Output format",
+        "correct": false,
+        "why": "The output format describes the shape of the answer, such as a table or JSON."
+      },
+      {
+        "text": "Data classification",
+        "correct": false,
+        "why": "Classification is about whether the data is safe to share."
+      },
+      {
+        "text": "Constraints",
+        "correct": false,
+        "why": "Constraints limit what the answer may contain, such as \"only IOS XE commands\"."
+      }
+    ],
+    "explanation": "A persona tells the model whose expertise and voice to use."
+  },
+  {
+    "id": "v2-m14-q30",
+    "lesson": "14.4",
+    "topic": "Prompting",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "Before pasting a router's running configuration into a public AI chatbot, what should an engineer do?",
+    "options": [
+      {
+        "text": "Check the data's classification and remove secrets, keys and identifying details",
+        "correct": true
+      },
+      {
+        "text": "Nothing, because configurations aren't sensitive",
+        "correct": false,
+        "why": "Configurations contain password hashes, SNMP communities and VPN keys."
+      },
+      {
+        "text": "Convert it to JSON first",
+        "correct": false,
+        "why": "The format doesn't change how sensitive the data is."
+      },
+      {
+        "text": "Paste it in smaller pieces",
+        "correct": false,
+        "why": "Splitting it up still shares every secret."
+      }
+    ],
+    "explanation": "Classify the data first; sanitise it or use an approved internal AI system."
+  },
+  {
+    "id": "v2-m14-q31",
+    "lesson": "14.4",
+    "topic": "Prompting",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "Which prompt element is \"Return the answer as YAML I can use in an Ansible playbook\"?",
+    "options": [
+      {
+        "text": "Output format",
+        "correct": true
+      },
+      {
+        "text": "Persona",
+        "correct": false,
+        "why": "The persona sets who the AI acts as."
+      },
+      {
+        "text": "Data classification",
+        "correct": false,
+        "why": "That concerns what data may be shared."
+      },
+      {
+        "text": "Context",
+        "correct": false,
+        "why": "Context describes the situation, not the shape of the answer."
+      }
+    ],
+    "explanation": "Asking for a specific format makes the answer directly usable."
+  },
+  {
+    "id": "v2-m14-q32",
+    "lesson": "14.4",
+    "topic": "Prompting",
+    "difficulty": "Advanced",
+    "domain": "5.0",
+    "objectives": [
+      "5.2"
+    ],
+    "question": "Which prompt is likely to give the most useful answer?",
+    "options": [
+      {
+        "text": "\"You are a Cisco network engineer. R1 and R2 (IOS XE 17.9) share 10.0.12.0/30 but have no OSPF adjacency. Below is sanitised show ip ospf interface output from both. List the likely causes in order, as a table with Cause, Evidence and Fix.\"",
+        "correct": true
+      },
+      {
+        "text": "\"My OSPF is broken, help.\"",
+        "correct": false,
+        "why": "With no context, constraints or format, the answer can only be generic."
+      },
+      {
+        "text": "\"Tell me everything about OSPF.\"",
+        "correct": false,
+        "why": "That asks for a lecture, not help with this problem."
+      },
+      {
+        "text": "\"Here's my full running config with passwords. Why doesn't OSPF work?\"",
+        "correct": false,
+        "why": "It shares secrets and gives no symptom or format."
+      }
+    ],
+    "explanation": "The best prompt sets a persona, gives sanitised context, clear instructions and an output format."
+  }
+]

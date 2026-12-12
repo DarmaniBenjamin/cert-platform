@@ -6,7 +6,7 @@
     "difficulty": "Beginner",
     "domain": "1.0",
     "objectives": [
-      "1.5.b"
+      "1.5"
     ],
     "question": "Which 2.4 GHz channels do not overlap with each other?",
     "options": [
@@ -36,7 +36,7 @@
     "difficulty": "Beginner",
     "domain": "1.0",
     "objectives": [
-      "1.5.a"
+      "1.5"
     ],
     "question": "What is the identifier of a wireless network that users see in their list of networks?",
     "options": [
@@ -96,7 +96,7 @@
     "difficulty": "Intermediate",
     "domain": "1.0",
     "objectives": [
-      "1.5.a"
+      "1.5"
     ],
     "question": "Several APs share one SSID so clients can roam between them. What is this called?",
     "options": [
@@ -126,7 +126,7 @@
     "difficulty": "Intermediate",
     "domain": "1.0",
     "objectives": [
-      "1.5.c"
+      "1.5"
     ],
     "question": "Why does Wi-Fi use CSMA/CA instead of CSMA/CD?",
     "options": [
@@ -156,7 +156,7 @@
     "difficulty": "Intermediate",
     "domain": "1.0",
     "objectives": [
-      "1.5.b"
+      "1.5"
     ],
     "question": "Which statement comparing 2.4 GHz and 5 GHz is true?",
     "options": [
@@ -246,7 +246,7 @@
     "difficulty": "Intermediate",
     "domain": "1.0",
     "objectives": [
-      "1.5.c"
+      "1.5"
     ],
     "question": "Which encryption protocol does WPA2 use?",
     "options": [
@@ -276,7 +276,7 @@
     "difficulty": "Intermediate",
     "domain": "1.0",
     "objectives": [
-      "1.5.c"
+      "1.5"
     ],
     "question": "Why is wireless traffic encrypted even on an internal network?",
     "options": [

@@ -4,7 +4,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "How does a switch build its MAC address table?",
     "options": [
       {
@@ -31,7 +33,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A switch receives a frame whose destination MAC address is not in its MAC address table. What does it do?",
     "options": [
       {
@@ -58,7 +62,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A frame arrives on port Fa0/5 and the switch's table shows the destination MAC address is also on Fa0/5. What happens?",
     "options": [
       {
@@ -85,7 +91,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "How long does a dynamically learned MAC address stay in a Cisco switch's table by default if no frames are received from it?",
     "options": [
       {
@@ -112,7 +120,9 @@
     "lesson": "2.1",
     "topic": "Ethernet",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Which Ethernet frame field allows the receiver to detect that the frame was corrupted?",
     "options": [
       {
@@ -139,7 +149,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A switch receives a frame whose destination MAC address is in its MAC address table on port Fa0/5. What does it do?",
     "options": [
       {
@@ -166,7 +178,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A switch receives a frame on Fa0/3 whose destination MAC address is also learned on Fa0/3. What happens?",
     "options": [
       {
@@ -193,7 +207,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Which command displays the MAC address table on a Cisco switch?",
     "options": [
       {
@@ -220,7 +236,9 @@
     "lesson": "2.1",
     "topic": "Switching",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "What information does each entry in a switch's MAC address table contain?",
     "options": [
       {
@@ -247,7 +265,9 @@
     "lesson": "2.2",
     "topic": "TCP and UDP",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Which statement about UDP is correct?",
     "options": [
       {
@@ -274,7 +294,9 @@
     "lesson": "2.2",
     "topic": "TCP and UDP",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Which TCP mechanism ensures segments are reassembled in the correct order?",
     "options": [
       {
@@ -301,7 +323,9 @@
     "lesson": "2.2",
     "topic": "TCP and UDP",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A network engineer is choosing a transport protocol for a live video stream. Which is the better fit and why?",
     "options": [
       {
@@ -328,7 +352,9 @@
     "lesson": "2.2",
     "topic": "TCP and UDP",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Which pair of service and port is correct?",
     "options": [
       {
@@ -595,9 +621,9 @@
     "lesson": "2.6",
     "topic": "Cisco IOS",
     "difficulty": "Beginner",
-    "domain": "4.0",
+    "domain": "1.0",
     "objectives": [
-      "4.1"
+      "1.3"
     ],
     "question": "Which prompt indicates privileged EXEC mode?",
     "options": [
@@ -625,9 +651,9 @@
     "lesson": "2.6",
     "topic": "Cisco IOS",
     "difficulty": "Beginner",
-    "domain": "4.0",
+    "domain": "1.0",
     "objectives": [
-      "4.1"
+      "1.3"
     ],
     "question": "A console password is set but the router never prompts for it. What is missing?",
     "options": [
@@ -655,9 +681,9 @@
     "lesson": "2.6",
     "topic": "Cisco IOS",
     "difficulty": "Intermediate",
-    "domain": "4.0",
+    "domain": "1.0",
     "objectives": [
-      "4.1"
+      "1.3"
     ],
     "question": "After configuring a router, the administrator reloads it and every change is lost. What was not done?",
     "options": [
@@ -685,9 +711,9 @@
     "lesson": "2.6",
     "topic": "Cisco IOS",
     "difficulty": "Intermediate",
-    "domain": "4.0",
+    "domain": "1.0",
     "objectives": [
-      "4.1"
+      "1.3"
     ],
     "question": "Which commands give a Layer 2 switch a management address that can be reached from other networks?",
     "options": [

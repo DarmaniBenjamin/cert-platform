@@ -5,7 +5,9 @@
     "topic": "Routing table",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "In the routing table, what does the code C mean?",
     "options": [
       {
@@ -36,7 +38,9 @@
     "topic": "Routing table",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "What does the code L mean in an IPv4 routing table?",
     "options": [
       {
@@ -67,7 +71,9 @@
     "topic": "Routing table",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "In the entry O 10.1.1.0/24 [110/20] via 10.0.0.2, what is 20?",
     "options": [
       {
@@ -98,7 +104,9 @@
     "topic": "Routing table",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "What is the default administrative distance of OSPF?",
     "options": [
       {
@@ -129,7 +137,9 @@
     "topic": "Routing table",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "What does 'Gateway of last resort is 10.0.0.1 to network 0.0.0.0' mean?",
     "options": [
       {
@@ -160,7 +170,9 @@
     "topic": "Routing table",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "Which part of a route entry tells the router where to send the packet?",
     "options": [
       {
@@ -191,7 +203,9 @@
     "topic": "Routing table",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "In the route O 10.1.12.0/24 [110/2] via 10.1.1.2, what is the prefix?",
     "options": [
       {
@@ -222,7 +236,9 @@
     "topic": "Routing table",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "Why does a routing table list 10.0.0.0/8 and 10.1.1.0/24 as two separate routes?",
     "options": [
       {
@@ -253,7 +269,9 @@
     "topic": "Routing table",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "In the route D 172.16.5.0/24 [90/3072] via 10.0.0.2, what is 3072?",
     "options": [
       {
@@ -284,7 +302,9 @@
     "topic": "Routing table",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "A router learns two OSPF routes to the same prefix with costs 20 and 30. Which is installed?",
     "options": [
       {
@@ -315,7 +335,9 @@
     "topic": "Forwarding decisions",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "A router has routes to 10.0.0.0/8, 10.1.0.0/16 and 10.1.1.0/24. Which is used for 10.1.1.5?",
     "options": [
       {
@@ -346,7 +368,9 @@
     "topic": "Forwarding decisions",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "A router learns 172.16.0.0/16 from OSPF and the same prefix from EIGRP. Which is installed?",
     "options": [
       {
@@ -377,7 +401,9 @@
     "topic": "Forwarding decisions",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "Routes: S 10.1.0.0/16 [1/0] and O 10.1.5.0/24 [110/30]. Which is used for 10.1.5.9?",
     "options": [
       {
@@ -408,7 +434,9 @@
     "topic": "Forwarding decisions",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "When does a routing protocol's metric decide between routes?",
     "options": [
       {
@@ -439,7 +467,9 @@
     "topic": "Forwarding decisions",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.1"
+    ],
     "question": "What does a router do with a packet that matches no route and has no default route?",
     "options": [
       {
@@ -470,7 +500,9 @@
     "topic": "Static routes",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "Which command creates an IPv4 default route via 203.0.113.1?",
     "options": [
       {
@@ -501,7 +533,9 @@
     "topic": "Static routes",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "Which command is a network route to 192.168.20.0/24 via 10.0.0.2?",
     "options": [
       {
@@ -532,7 +566,9 @@
     "topic": "Static routes",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "Why is a static route with only an exit interface not recommended on Ethernet?",
     "options": [
       {
@@ -563,7 +599,9 @@
     "topic": "Static routes",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "R1 can ping R2's LAN but R2's PCs can't ping R1's LAN. Both static routes are configured on R1. What is the most likely problem?",
     "options": [
       {
@@ -594,7 +632,9 @@
     "topic": "Static routes",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "What makes a static route a floating static route?",
     "options": [
       {
@@ -625,7 +665,9 @@
     "topic": "Static routes",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "The primary route is learned by OSPF. Which AD would make a backup static route float correctly?",
     "options": [
       {
@@ -656,7 +698,9 @@
     "topic": "Static routes",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "What mask does a host route use?",
     "options": [
       {
@@ -687,7 +731,9 @@
     "topic": "Static routes",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "Which command is an IPv6 default route via 2001:db8:12::2?",
     "options": [
       {
@@ -718,7 +764,9 @@
     "topic": "Static routes",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "An IPv6 static route uses a link-local next hop. What else must it include?",
     "options": [
       {
@@ -749,7 +797,9 @@
     "topic": "Static routes",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "ip route 0.0.0.0 0.0.0.0 10.0.21.1 5 is configured as a backup. When is it used?",
     "options": [
       {
@@ -780,7 +830,9 @@
     "topic": "Static routing",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "A static route appears in show running-config but not in show ip route. What is the most likely cause?",
     "options": [
       {
@@ -811,7 +863,9 @@
     "topic": "Static routing",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "PC1's pings to PC3 time out. Traceroute from PC1 shows R1, R2 and R3 replying. What should you check first?",
     "options": [
       {
@@ -842,7 +896,9 @@
     "topic": "Static routing",
     "difficulty": "Advanced",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "A static route ip route 10.9.0.0 255.255.0.0 10.0.12.2 150 is meant to back up an OSPF route. What happens when the OSPF route is present?",
     "options": [
       {
@@ -873,7 +929,9 @@
     "topic": "Static routing",
     "difficulty": "Beginner",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "Which command shows the route a router would use to reach 192.168.3.10?",
     "options": [
       {
@@ -904,7 +962,9 @@
     "topic": "Static routing",
     "difficulty": "Intermediate",
     "domain": "3.0",
-    "objectives": [],
+    "objectives": [
+      "3.2"
+    ],
     "question": "Why is ip route 0.0.0.0 0.0.0.0 g0/1, with no next-hop address, a poor choice on an Ethernet link?",
     "options": [
       {

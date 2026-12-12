@@ -1,0 +1,77 @@
+[
+  {
+    "key": "ccna-v2-full-exam",
+    "title": "CCNA 200-301 v2.0 Full Practice Exam",
+    "description": "The full-length rehearsal for the v2.0 exam: 90 questions and 3 labs in 120 minutes, spread across the five v2.0 domains in the same proportions as the real exam. The labs are simulations with no hints. Every sitting draws a new set of questions and labs.",
+    "questionCount": 90,
+    "timeLimitMinutes": 120,
+    "passingScore": 82,
+    "domains": { "1.0": 25, "2.0": 25, "3.0": 20, "4.0": 20, "5.0": 10 },
+    "labs": ["exam-addressing", "exam-access-layer", "exam-etherchannel-stp", "exam-hard-campus", "exam-ospf", "exam-static-routing", "exam-hard-routing", "exam-ip-services", "exam-hard-edge"],
+    "labCount": 3
+  },
+  {
+    "key": "ccna-v2-quick-exam",
+    "title": "Quick Practice Exam",
+    "description": "25 questions and one lab in 35 minutes, across all five v2.0 domains. A short check of where you stand.",
+    "questionCount": 25,
+    "timeLimitMinutes": 35,
+    "passingScore": 80,
+    "domains": { "1.0": 25, "2.0": 25, "3.0": 20, "4.0": 20, "5.0": 10 },
+    "labs": ["exam-addressing", "exam-access-layer", "exam-ospf", "exam-static-routing", "exam-ip-services"],
+    "labCount": 1
+  },
+  {
+    "key": "ccna-v2-domain-1",
+    "title": "Domain 1: Network Infrastructure and Connectivity",
+    "description": "Cabling and interfaces, virtualization, IPv4 and IPv6 addressing, wireless principles, client connectivity and DHCP.",
+    "questionCount": 25,
+    "timeLimitMinutes": 35,
+    "passingScore": 80,
+    "domains": { "1.0": 1 },
+    "labs": ["exam-addressing"],
+    "labCount": 1
+  },
+  {
+    "key": "ccna-v2-domain-2",
+    "title": "Domain 2: Switching and Network Access",
+    "description": "VLANs, trunks, inter-VLAN routing, EtherChannel, edge ports, CDP and LLDP, Rapid PVST+ and troubleshooting.",
+    "questionCount": 22,
+    "timeLimitMinutes": 30,
+    "passingScore": 80,
+    "domains": { "2.0": 1 },
+    "labs": ["exam-access-layer", "exam-etherchannel-stp", "exam-hard-campus"],
+    "labCount": 1
+  },
+  {
+    "key": "ccna-v2-domain-3",
+    "title": "Domain 3: IP Routing",
+    "description": "Routing tables, IPv4 and IPv6 static routes, single-area OSPFv2 and OSPFv3, and HSRP and VRRP status.",
+    "questionCount": 22,
+    "timeLimitMinutes": 30,
+    "passingScore": 80,
+    "domains": { "3.0": 1 },
+    "labs": ["exam-ospf", "exam-static-routing", "exam-hard-routing"],
+    "labCount": 1
+  },
+  {
+    "key": "ccna-v2-domain-4",
+    "title": "Domain 4: Network Services and Security",
+    "description": "AAA, SCP and SFTP, NAT and PAT, DNS records, IPsec VPNs, ACLs and Layer 2 security.",
+    "questionCount": 22,
+    "timeLimitMinutes": 30,
+    "passingScore": 80,
+    "domains": { "4.0": 1 },
+    "labs": ["exam-ip-services", "exam-hard-edge"],
+    "labCount": 1
+  },
+  {
+    "key": "ccna-v2-domain-5",
+    "title": "Domain 5: AI, Network Operations and Management",
+    "description": "Management approaches, controllers, agentic and generative AI, prompting, SNMP, syslog and Ansible.",
+    "questionCount": 22,
+    "timeLimitMinutes": 25,
+    "passingScore": 80,
+    "domains": { "5.0": 1 }
+  }
+]

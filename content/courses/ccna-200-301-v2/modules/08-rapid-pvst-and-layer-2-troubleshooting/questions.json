@@ -5,7 +5,9 @@
     "topic": "Spanning tree",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5"
+    ],
     "question": "Which switch becomes the STP root bridge?",
     "options": [
       {
@@ -36,7 +38,9 @@
     "topic": "Spanning tree",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5"
+    ],
     "question": "Which command makes a switch the root for VLAN 10 by setting its priority to 24576 (or lower if needed)?",
     "options": [
       {
@@ -67,7 +71,9 @@
     "topic": "Spanning tree",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5"
+    ],
     "question": "A non-root switch has two paths to the root with root costs 8 and 23. Which port becomes its root port?",
     "options": [
       {
@@ -98,7 +104,9 @@
     "topic": "Spanning tree",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5"
+    ],
     "question": "Which three port states does RSTP use?",
     "options": [
       {
@@ -129,7 +137,9 @@
     "topic": "Spanning tree",
     "difficulty": "Advanced",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5"
+    ],
     "question": "A switch shows Bridge ID Priority 28682 (priority 28672 sys-id-ext 10). Which command most likely set this?",
     "options": [
       {
@@ -160,7 +170,9 @@
     "topic": "Spanning tree",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5"
+    ],
     "question": "What is the default STP cost of a 100 Mb/s port?",
     "options": [
       {
@@ -191,7 +203,9 @@
     "topic": "Spanning tree",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5"
+    ],
     "question": "Which statement about designated ports is true?",
     "options": [
       {
@@ -222,7 +236,9 @@
     "topic": "Spanning tree",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5.c"
+    ],
     "question": "What does PortFast do?",
     "options": [
       {
@@ -253,7 +269,9 @@
     "topic": "Spanning tree",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5.c"
+    ],
     "question": "A user connects a small switch to a port with BPDU guard enabled. What happens?",
     "options": [
       {
@@ -284,7 +302,9 @@
     "topic": "Spanning tree",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5.c"
+    ],
     "question": "Which feature should be enabled on a distribution switch's downlinks to stop an access-layer device from becoming root?",
     "options": [
       {
@@ -315,7 +335,9 @@
     "topic": "Spanning tree",
     "difficulty": "Advanced",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5.c"
+    ],
     "question": "How does a port recover from the root-inconsistent state?",
     "options": [
       {
@@ -346,7 +368,9 @@
     "topic": "Spanning tree",
     "difficulty": "Advanced",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5.c"
+    ],
     "question": "Which feature protects an alternate port from moving to forwarding when BPDUs stop arriving because of a unidirectional link?",
     "options": [
       {
@@ -377,7 +401,9 @@
     "topic": "Spanning tree",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.5.c"
+    ],
     "question": "What is the risk of enabling BPDU filter on an interface?",
     "options": [
       {
@@ -408,7 +434,9 @@
     "topic": "Troubleshooting",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.4"
+    ],
     "question": "A ping from R1 shows U.U.U. What does that mean?",
     "options": [
       {
@@ -439,7 +467,9 @@
     "topic": "Troubleshooting",
     "difficulty": "Advanced",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.4"
+    ],
     "question": "R1 can ping 10.5.5.5 normally, but ping 10.5.5.5 source g0/0 fails. G0/0 is R1's LAN interface. What does this show?",
     "options": [
       {
@@ -470,7 +500,9 @@
     "topic": "Troubleshooting",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.4"
+    ],
     "question": "How does traceroute discover each router on the path?",
     "options": [
       {
@@ -501,7 +533,9 @@
     "topic": "Troubleshooting",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.4"
+    ],
     "question": "Users can ping a web server but can't open its website. With the divide-and-conquer approach, where is the fault most likely?",
     "options": [
       {
@@ -532,7 +566,9 @@
     "topic": "Troubleshooting",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.4"
+    ],
     "question": "Which switch feature copies the traffic of one port to another port where a laptop runs Wireshark?",
     "options": [
       {
@@ -563,7 +599,9 @@
     "topic": "Troubleshooting",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.4"
+    ],
     "question": "Which command shows the messages a switch logged, such as interfaces going down or ports becoming err-disabled?",
     "options": [
       {

@@ -5,7 +5,9 @@
     "topic": "Device management",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Which two items must exist before a router can generate RSA keys for SSH?",
     "options": [
       {
@@ -36,7 +38,9 @@
     "topic": "Device management",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Which command allows only SSH on the VTY lines?",
     "options": [
       {
@@ -67,7 +71,9 @@
     "topic": "Device management",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "What does login local on the VTY lines do?",
     "options": [
       {
@@ -98,7 +104,9 @@
     "topic": "Device management",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Why is enable secret preferred over enable password?",
     "options": [
       {
@@ -129,7 +137,9 @@
     "topic": "Device management",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "An admin can ping the switch and SSH reaches it, but login fails with every account. The VTY lines show login and password cisco. What is wrong?",
     "options": [
       {
@@ -160,7 +170,9 @@
     "topic": "SSH",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Which step must be done before a router can generate its RSA keys for SSH?",
     "options": [
       {
@@ -191,7 +203,9 @@
     "topic": "SSH",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Why is a modulus of at least 768 bits needed for SSH version 2?",
     "options": [
       {
@@ -222,7 +236,9 @@
     "topic": "AAA",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Which part of AAA records which commands an administrator ran?",
     "options": [
       {
@@ -253,7 +269,9 @@
     "topic": "AAA",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Which statement about TACACS+ is correct?",
     "options": [
       {
@@ -284,7 +302,9 @@
     "topic": "AAA",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Which protocol is normally used to authenticate users joining Wi-Fi with 802.1X?",
     "options": [
       {
@@ -315,7 +335,9 @@
     "topic": "AAA",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Which AAA function records what a user did, such as the commands entered and the session length?",
     "options": [
       {
@@ -346,7 +368,9 @@
     "topic": "AAA",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.1"
+    ],
     "question": "Why is TACACS+ often preferred over RADIUS for administering network devices?",
     "options": [
       {
@@ -377,7 +401,9 @@
     "topic": "File management",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.2"
+    ],
     "question": "Why shouldn't TFTP be used to back up router configurations across a network?",
     "options": [
       {
@@ -408,7 +434,9 @@
     "topic": "File management",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.2"
+    ],
     "question": "Which pair of protocols copies files securely over SSH?",
     "options": [
       {
@@ -439,7 +467,9 @@
     "topic": "File management",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.2"
+    ],
     "question": "Which command lets an administrator use an SCP client on their laptop to copy a new IOS image to a router?",
     "options": [
       {
@@ -470,7 +500,9 @@
     "topic": "File management",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.2"
+    ],
     "question": "Where does a Cisco router store the configuration it loads when it boots?",
     "options": [
       {
@@ -501,7 +533,9 @@
     "topic": "File management",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.2"
+    ],
     "question": "After copying a new IOS image to bootflash, what should you do before setting it as the boot image?",
     "options": [
       {
@@ -532,7 +566,9 @@
     "topic": "DNS",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.4"
+    ],
     "question": "Which DNS record maps a name to an IPv6 address?",
     "options": [
       {
@@ -563,7 +599,9 @@
     "topic": "DNS",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.4"
+    ],
     "question": "Email sent to users at example.com isn't arriving, but the company website works. Which record should you check first?",
     "options": [
       {
@@ -594,7 +632,9 @@
     "topic": "DNS",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.4"
+    ],
     "question": "A PC can ping 203.0.113.10 but ping portal.example.com fails with \"could not find host\". What is the problem?",
     "options": [
       {
@@ -625,7 +665,9 @@
     "topic": "DNS",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.4"
+    ],
     "question": "www.example.com is a CNAME for web.example.com, and nslookup www.example.com returns no address. What is the likely fault?",
     "options": [
       {
@@ -656,7 +698,9 @@
     "topic": "DNS",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.4"
+    ],
     "question": "A server moved to a new IP address and its A record was changed, but some PCs still connect to the old address. What should you try on one of them?",
     "options": [
       {

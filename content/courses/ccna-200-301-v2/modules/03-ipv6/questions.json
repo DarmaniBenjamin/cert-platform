@@ -154,7 +154,9 @@
     "lesson": "3.2",
     "topic": "IPv6",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.4"
+    ],
     "question": "Which type of IPv6 address is similar to an RFC 1918 private IPv4 address?",
     "options": [
       {
@@ -181,7 +183,9 @@
     "lesson": "3.2",
     "topic": "IPv6",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.4"
+    ],
     "question": "Which multicast group does a Cisco router join only after ipv6 unicast-routing is configured?",
     "options": [
       {
@@ -208,7 +212,9 @@
     "lesson": "3.2",
     "topic": "IPv6",
     "difficulty": "Advanced",
-    "objectives": [],
+    "objectives": [
+      "1.4"
+    ],
     "question": "What is the solicited-node multicast address of 2001:DB8:ACAD:1::4A:BC12?",
     "options": [
       {
@@ -235,7 +241,9 @@
     "lesson": "3.2",
     "topic": "IPv6",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.4"
+    ],
     "question": "Which statement describes an IPv6 anycast address?",
     "options": [
       {
@@ -292,7 +300,9 @@
     "lesson": "3.2",
     "topic": "IPv6 address types",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.4"
+    ],
     "question": "What is an IPv6 anycast address?",
     "options": [
       {
@@ -319,7 +329,9 @@
     "lesson": "3.2",
     "topic": "IPv6 address types",
     "difficulty": "Advanced",
-    "objectives": [],
+    "objectives": [
+      "1.4"
+    ],
     "question": "How does a router know an IPv6 address configured on its interface is anycast?",
     "options": [
       {

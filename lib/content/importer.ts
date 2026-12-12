@@ -153,6 +153,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
           difficulty: true,
           kind: true,
           options: { select: { text: true, isCorrect: true, position: true, match: true, why: true } },
+          objectives: { select: { objectiveId: true } },
         },
       })
     ).map((question) => [question.id, question])
@@ -377,6 +378,15 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
         const links = linkObjectives(question.objectives);
         if (links.length) await db.questionObjective.createMany({ data: links.map((objectiveId) => ({ questionId: questionId!, objectiveId })) });
         await remember("question", question.id, questionId, fileHashQuestion);
+      } else if (action === "unchanged" && questionId) {
+        // Objectives aren't part of the content hash, so an unchanged question can still have new
+        // ones in the file: keep its links in step without counting it as an update.
+        const wanted = linkObjectives(question.objectives).sort();
+        const have = (currentQuestions.get(record!.recordId)?.objectives ?? []).map((link) => link.objectiveId).sort();
+        if (wanted.join() !== have.join()) {
+          await db.questionObjective.deleteMany({ where: { questionId } });
+          if (wanted.length) await db.questionObjective.createMany({ data: wanted.map((objectiveId) => ({ questionId: questionId!, objectiveId })) });
+        }
       }
     }
   }

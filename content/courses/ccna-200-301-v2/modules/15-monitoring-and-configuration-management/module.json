@@ -1,0 +1,5 @@
+{
+  "key": "m15",
+  "title": "Monitoring and Configuration Management",
+  "description": "NTP, syslog and SNMP, reading syslog messages by facility and severity, and using Ansible to run commands and push configuration across many devices."
+}

@@ -216,8 +216,7 @@
     "difficulty": "Intermediate",
     "domain": "1.0",
     "objectives": [
-      "1.6",
-      "1.5.b"
+      "1.6"
     ],
     "question": "A laptop is connected to the office SSID with a signal of -80 dBm and keeps dropping. What is the best fix?",
     "options": [
@@ -425,9 +424,9 @@
     "lesson": "5.3",
     "topic": "DNS",
     "difficulty": "Beginner",
-    "domain": "4.0",
+    "domain": "1.0",
     "objectives": [
-      "4.4"
+      "1.7"
     ],
     "question": "What does a DNS A record map?",
     "options": [
@@ -485,9 +484,9 @@
     "lesson": "5.3",
     "topic": "DHCP and DNS",
     "difficulty": "Beginner",
-    "domain": "4.0",
+    "domain": "1.0",
     "objectives": [
-      "4.4"
+      "1.7"
     ],
     "question": "What does DNS do?",
     "options": [

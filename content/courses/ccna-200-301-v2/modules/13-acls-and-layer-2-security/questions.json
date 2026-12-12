@@ -5,7 +5,9 @@
     "topic": "ACLs",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "What happens to a packet that matches no entry in an ACL?",
     "options": [
       {
@@ -36,7 +38,9 @@
     "topic": "ACLs",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "Which wildcard mask matches all hosts in 172.16.4.0/22?",
     "options": [
       {
@@ -67,7 +71,9 @@
     "topic": "ACLs",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "Where should an extended ACL usually be placed?",
     "options": [
       {
@@ -98,7 +104,9 @@
     "topic": "ACLs",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "ACL 110 has: 10 permit ip any any, 20 deny tcp any host 10.1.1.5 eq 23. What happens to Telnet traffic to 10.1.1.5?",
     "options": [
       {
@@ -129,7 +137,9 @@
     "topic": "ACLs",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "Where should a standard ACL normally be placed?",
     "options": [
       {
@@ -160,7 +170,9 @@
     "topic": "ACLs",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "Which wildcard mask matches only hosts 192.168.1.0 to 192.168.1.63?",
     "options": [
       {
@@ -191,7 +203,9 @@
     "topic": "Port security",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "What are the default settings when switchport port-security is enabled on its own?",
     "options": [
       {
@@ -222,7 +236,9 @@
     "topic": "Port security",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "Which violation mode drops traffic from unknown MAC addresses without sending a log message or increasing the violation counter?",
     "options": [
       {
@@ -253,7 +269,9 @@
     "topic": "Port security",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "A port is err-disabled by a port security violation. After fixing the cause, how do you bring it back?",
     "options": [
       {
@@ -284,7 +302,9 @@
     "topic": "Layer 2 security",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "What does dynamic ARP inspection use to decide whether an ARP message is valid?",
     "options": [
       {
@@ -315,7 +335,9 @@
     "topic": "DHCP snooping",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "With DHCP snooping enabled, which port should be trusted?",
     "options": [
       {
@@ -346,7 +368,9 @@
     "topic": "DAI",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "Dynamic ARP inspection drops an ARP reply on an untrusted port. What is the most likely reason?",
     "options": [
       {
@@ -377,7 +401,9 @@
     "topic": "ACL troubleshooting",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "A standard ACL with the single line deny host 192.168.1.66 is applied outbound on the server LAN interface. What effect does it have?",
     "options": [
       {
@@ -408,7 +434,9 @@
     "topic": "ACL troubleshooting",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "Which command shows each ACL line with how many packets it has matched?",
     "options": [
       {
@@ -439,7 +467,9 @@
     "topic": "ACL troubleshooting",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "An extended ACL is meant to stop users reaching a web server over HTTPS. It contains deny tcp any host 10.2.2.10 eq 80, then permit ip any any. Users can still open the site. Why?",
     "options": [
       {
@@ -470,7 +500,9 @@
     "topic": "ACL troubleshooting",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.6"
+    ],
     "question": "In ACL configuration mode for extended ACL 110, how do you replace line 10 without rebuilding the whole ACL?",
     "options": [
       {
@@ -501,7 +533,9 @@
     "topic": "Layer 2 security",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "Which kinds of traffic does storm control limit?",
     "options": [
       {
@@ -532,7 +566,9 @@
     "topic": "Layer 2 security",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "A port has storm-control broadcast level 20.00 10.00 and no storm-control action. What happens when broadcasts reach 30% of the link?",
     "options": [
       {
@@ -563,7 +599,9 @@
     "topic": "Layer 2 security",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "IPv6 hosts in a VLAN start using a user's home router as their default gateway. Which feature prevents this?",
     "options": [
       {
@@ -594,7 +632,9 @@
     "topic": "Layer 2 security",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.7"
+    ],
     "question": "Which RA Guard device role should be used on access ports that connect user PCs?",
     "options": [
       {

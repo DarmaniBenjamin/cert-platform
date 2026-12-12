@@ -4,7 +4,9 @@
     "lesson": "1.2",
     "topic": "Network devices",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A PC on 192.168.10.0/24 needs to reach a server on 192.168.20.0/24. Which device must forward the traffic between the two networks?",
     "options": [
       {
@@ -31,7 +33,9 @@
     "lesson": "1.2",
     "topic": "Network devices",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "How does a Layer 2 switch decide which port to send a frame out of?",
     "options": [
       {
@@ -58,7 +62,9 @@
     "lesson": "1.2",
     "topic": "Security devices",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A security team wants a device that can detect and immediately drop traffic matching known attack signatures. Which should they deploy?",
     "options": [
       {
@@ -85,7 +91,9 @@
     "lesson": "1.2",
     "topic": "Wireless devices",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A hotel has 150 lightweight access points. Which device centrally manages their configuration, radio channels and client roaming?",
     "options": [
       {
@@ -112,7 +120,9 @@
     "lesson": "1.2",
     "topic": "Network devices",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Which device forwards packets between different IP networks by looking at the destination IP address?",
     "options": [
       {
@@ -139,7 +149,9 @@
     "lesson": "1.2",
     "topic": "Network devices",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A router receives a packet for a network that is not in its routing table and it has no default route. What does it do?",
     "options": [
       {
@@ -166,7 +178,9 @@
     "lesson": "1.2",
     "topic": "Security devices",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "What can a next-generation firewall do that a traditional stateful firewall cannot?",
     "options": [
       {
@@ -193,7 +207,9 @@
     "lesson": "1.2",
     "topic": "Security devices",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "An IPS is placed inline and detects an exploit attempt in a packet. What can it do that an IDS cannot?",
     "options": [
       {
@@ -220,7 +236,9 @@
     "lesson": "1.2",
     "topic": "Wireless devices",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "What is the main job of a wireless access point?",
     "options": [
       {
@@ -247,7 +265,9 @@
     "lesson": "1.2",
     "topic": "Wireless devices",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "An office of 300 users needs 40 access points. Why is a wireless LAN controller usually added?",
     "options": [
       {
@@ -274,7 +294,9 @@
     "lesson": "1.2",
     "topic": "Network devices",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "What does a network controller such as Cisco Catalyst Center do?",
     "options": [
       {
@@ -301,7 +323,9 @@
     "lesson": "1.2",
     "topic": "Network devices",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Lightweight access points use which kind of device to receive their configuration and policies?",
     "options": [
       {
@@ -330,7 +354,7 @@
     "difficulty": "Beginner",
     "domain": "1.0",
     "objectives": [
-      "1.6"
+      "1.0"
     ],
     "question": "Which Windows command shows a PC's IPv4 address, subnet mask and default gateway?",
     "options": [
@@ -358,7 +382,9 @@
     "lesson": "1.3",
     "topic": "Hands-on tools",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "Which command on a Cisco switch shows which MAC address is connected to which port?",
     "options": [
       {
@@ -385,7 +411,9 @@
     "lesson": "1.4",
     "topic": "OSI model",
     "difficulty": "Beginner",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "At which OSI layer do TCP and UDP operate?",
     "options": [
       {
@@ -412,7 +440,9 @@
     "lesson": "1.4",
     "topic": "Encapsulation",
     "difficulty": "Intermediate",
-    "objectives": [],
+    "objectives": [
+      "1.0"
+    ],
     "question": "A packet travels from a PC across three routers to a web server. Which addresses in the traffic stay the same from end to end?",
     "options": [
       {

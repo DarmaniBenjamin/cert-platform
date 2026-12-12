@@ -1,0 +1,926 @@
+[
+  {
+    "id": "v2-m15-q01",
+    "lesson": "15.1",
+    "topic": "NTP",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which port does NTP use?",
+    "options": [
+      {
+        "text": "TCP 123",
+        "correct": false,
+        "why": "NTP runs over UDP, not TCP, on port 123."
+      },
+      {
+        "text": "UDP 123",
+        "correct": true
+      },
+      {
+        "text": "UDP 161",
+        "correct": false,
+        "why": "UDP 161 is SNMP, for queries to agents."
+      },
+      {
+        "text": "UDP 514",
+        "correct": false,
+        "why": "UDP 514 is syslog."
+      }
+    ],
+    "explanation": "NTP uses UDP 123."
+  },
+  {
+    "id": "v2-m15-q02",
+    "lesson": "15.1",
+    "topic": "NTP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "R3 syncs from R2, which syncs from R1 configured with ntp master 2. What stratum is R3?",
+    "options": [
+      {
+        "text": "2",
+        "correct": false,
+        "why": "Stratum 2 is R1 itself (ntp master 2). R3 is two steps further down."
+      },
+      {
+        "text": "3",
+        "correct": false,
+        "why": "Stratum 3 is R2, which syncs straight from R1. R3 is one more step down."
+      },
+      {
+        "text": "4",
+        "correct": true
+      },
+      {
+        "text": "5",
+        "correct": false,
+        "why": "Each client is exactly one stratum below its server, so R3 is 4, not 5."
+      }
+    ],
+    "explanation": "Each client is one stratum higher than its server: R1 2, R2 3, R3 4."
+  },
+  {
+    "id": "v2-m15-q03",
+    "lesson": "15.1",
+    "topic": "Syslog",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which syslog severity level is 'notifications'?",
+    "options": [
+      {
+        "text": "3",
+        "correct": false,
+        "why": "Level 3 is errors."
+      },
+      {
+        "text": "4",
+        "correct": false,
+        "why": "Level 4 is warnings."
+      },
+      {
+        "text": "5",
+        "correct": true
+      },
+      {
+        "text": "6",
+        "correct": false,
+        "why": "Level 6 is informational."
+      }
+    ],
+    "explanation": "0 emergencies, 1 alerts, 2 critical, 3 errors, 4 warnings, 5 notifications, 6 informational, 7 debugging."
+  },
+  {
+    "id": "v2-m15-q04",
+    "lesson": "15.1",
+    "topic": "Syslog",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "After logging trap errors, which messages reach the syslog server?",
+    "options": [
+      {
+        "text": "Levels 0–3",
+        "correct": true
+      },
+      {
+        "text": "Level 3 only",
+        "correct": false,
+        "why": "A syslog level means that level and everything more severe, not that level alone."
+      },
+      {
+        "text": "Levels 3–7",
+        "correct": false,
+        "why": "Levels 3–7 would include the less severe ones. Lower numbers are more severe, so errors means 0 to 3."
+      },
+      {
+        "text": "All levels",
+        "correct": false,
+        "why": "Sending every level would need logging trap debugging (level 7)."
+      }
+    ],
+    "explanation": "The configured level and everything more severe (lower) are sent."
+  },
+  {
+    "id": "v2-m15-q05",
+    "lesson": "15.1",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which SNMP message does an agent send to report an event without being asked?",
+    "options": [
+      {
+        "text": "Get",
+        "correct": false,
+        "why": "A Get is sent by the manager to read a value from the agent."
+      },
+      {
+        "text": "Set",
+        "correct": false,
+        "why": "A Set is sent by the manager to change a value on the agent."
+      },
+      {
+        "text": "Trap",
+        "correct": true
+      },
+      {
+        "text": "GetBulk",
+        "correct": false,
+        "why": "GetBulk is the manager asking for lots of values at once. The agent only answers it."
+      }
+    ],
+    "explanation": "Traps (and informs) are sent by the agent to the manager, on UDP 162."
+  },
+  {
+    "id": "v2-m15-q06",
+    "lesson": "15.1",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which SNMP version provides authentication and encryption?",
+    "options": [
+      {
+        "text": "v1",
+        "correct": false,
+        "why": "SNMPv1 sends its community string in clear text, with no real authentication or encryption."
+      },
+      {
+        "text": "v2c",
+        "correct": false,
+        "why": "SNMPv2c still uses clear-text community strings."
+      },
+      {
+        "text": "v3",
+        "correct": true
+      },
+      {
+        "text": "All versions",
+        "correct": false,
+        "why": "Only v3 adds authentication and encryption."
+      }
+    ],
+    "explanation": "SNMPv3 adds user-based authentication and encryption; v1 and v2c use clear-text community strings."
+  },
+  {
+    "id": "v2-m15-q07",
+    "lesson": "15.1",
+    "topic": "NTP",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which command makes a Cisco router act as an NTP server with stratum 3 when it has no external time source?",
+    "options": [
+      {
+        "text": "ntp server 3",
+        "correct": false,
+        "why": "ntp server tells the router to sync from another server. It doesn't make the router a source of time."
+      },
+      {
+        "text": "ntp master 3",
+        "correct": true
+      },
+      {
+        "text": "clock set 3",
+        "correct": false,
+        "why": "clock set sets the time by hand, but it doesn't make the router serve NTP or set a stratum."
+      },
+      {
+        "text": "ntp source 3",
+        "correct": false,
+        "why": "ntp source sets which interface's address NTP packets come from. It isn't a stratum setting."
+      }
+    ],
+    "explanation": "ntp master [stratum] makes the router an authoritative NTP server using its own clock."
+  },
+  {
+    "id": "v2-m15-q08",
+    "lesson": "15.1",
+    "topic": "NTP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which command shows whether a router's clock is synchronized with NTP?",
+    "options": [
+      {
+        "text": "show clock detail only",
+        "correct": false,
+        "why": "show clock detail shows the time and where it came from, but show ntp status is the command that clearly reports whether NTP is synchronized, with the stratum and reference."
+      },
+      {
+        "text": "show ntp status",
+        "correct": true
+      },
+      {
+        "text": "show ntp master",
+        "correct": false,
+        "why": "show ntp master isn't a valid IOS command."
+      },
+      {
+        "text": "show time",
+        "correct": false,
+        "why": "show time isn't an IOS command; it's show clock."
+      }
+    ],
+    "explanation": "show ntp status reports Clock is synchronized (or unsynchronized), the stratum and the reference clock. show ntp associations lists the servers."
+  },
+  {
+    "id": "v2-m15-q09",
+    "lesson": "15.1",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which SNMP version adds authentication and encryption?",
+    "options": [
+      {
+        "text": "SNMPv1",
+        "correct": false,
+        "why": "SNMPv1 has no authentication or encryption, just a clear-text community string."
+      },
+      {
+        "text": "SNMPv2c",
+        "correct": false,
+        "why": "SNMPv2c also uses clear-text community strings."
+      },
+      {
+        "text": "SNMPv3",
+        "correct": true
+      },
+      {
+        "text": "All versions",
+        "correct": false,
+        "why": "Only SNMPv3 adds authentication and encryption."
+      }
+    ],
+    "explanation": "SNMPv1 and v2c use clear-text community strings. SNMPv3 adds user-based authentication and encryption (authPriv)."
+  },
+  {
+    "id": "v2-m15-q10",
+    "lesson": "15.1",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "An SNMP agent sends an unsolicited message to the manager when an interface goes down. What is this message?",
+    "options": [
+      {
+        "text": "A Get",
+        "correct": false,
+        "why": "A Get is a request from the manager. The agent only answers it."
+      },
+      {
+        "text": "A Set",
+        "correct": false,
+        "why": "A Set is the manager changing something on the agent."
+      },
+      {
+        "text": "A Trap",
+        "correct": true
+      },
+      {
+        "text": "A Walk",
+        "correct": false,
+        "why": "A Walk is the manager stepping through many values with repeated Get requests."
+      }
+    ],
+    "explanation": "Traps (and informs, which are acknowledged) are messages the agent sends on its own when an event happens. Get and Set are requests from the manager."
+  },
+  {
+    "id": "v2-m15-q11",
+    "lesson": "15.1",
+    "topic": "Syslog",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which syslog severity level is the least severe?",
+    "options": [
+      {
+        "text": "0 Emergency",
+        "correct": false,
+        "why": "0 (emergency) is the most severe level, not the least."
+      },
+      {
+        "text": "4 Warning",
+        "correct": false,
+        "why": "4 (warning) is in the middle of the scale."
+      },
+      {
+        "text": "6 Informational",
+        "correct": false,
+        "why": "6 (informational) is less severe than most, but 7 (debugging) is less severe still."
+      },
+      {
+        "text": "7 Debugging",
+        "correct": true
+      }
+    ],
+    "explanation": "Severities run from 0 (emergency, the most severe) to 7 (debugging, the least)."
+  },
+  {
+    "id": "v2-m15-q12",
+    "lesson": "15.1",
+    "topic": "Syslog",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "A router has logging trap warnings configured. Which messages does it send to the syslog server?",
+    "options": [
+      {
+        "text": "Only level 4",
+        "correct": false,
+        "why": "A syslog level includes everything more severe as well, not just that one level."
+      },
+      {
+        "text": "Levels 4 through 7",
+        "correct": false,
+        "why": "Levels 5 to 7 are less severe than warnings, so they're left out. The more severe ones, 0 to 3, are included."
+      },
+      {
+        "text": "Levels 0 through 4",
+        "correct": true
+      },
+      {
+        "text": "Every level",
+        "correct": false,
+        "why": "Every level would need logging trap debugging."
+      }
+    ],
+    "explanation": "Setting a level sends that level and everything more severe: warnings (4), errors (3), critical (2), alerts (1) and emergencies (0)."
+  },
+  {
+    "id": "v2-m15-q13",
+    "lesson": "15.3",
+    "topic": "Ansible",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "How does Ansible normally connect to Cisco IOS devices?",
+    "options": [
+      {
+        "text": "With an agent installed on each device",
+        "correct": false,
+        "why": "Ansible is agentless. Nothing needs to be installed on the devices."
+      },
+      {
+        "text": "Over SSH, without an agent",
+        "correct": true
+      },
+      {
+        "text": "Through SNMP traps",
+        "correct": false,
+        "why": "SNMP traps are alerts sent by devices. Ansible doesn't use them to push changes."
+      },
+      {
+        "text": "Through a USB console",
+        "correct": false,
+        "why": "Ansible works over the network. It doesn't need a console cable."
+      }
+    ],
+    "explanation": "Ansible is agentless and pushes changes over SSH (or APIs)."
+  },
+  {
+    "id": "v2-m15-q14",
+    "lesson": "15.3",
+    "topic": "Ansible",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "Which language are Ansible playbooks written in?",
+    "options": [
+      {
+        "text": "HCL",
+        "correct": false,
+        "why": "HCL is HashiCorp's language for Terraform, not Ansible."
+      },
+      {
+        "text": "XML",
+        "correct": false,
+        "why": "Playbooks aren't written in XML."
+      },
+      {
+        "text": "YAML",
+        "correct": true
+      },
+      {
+        "text": "Python only",
+        "correct": false,
+        "why": "Ansible itself is written in Python, but playbooks are YAML."
+      }
+    ],
+    "explanation": "Playbooks are YAML. Ansible itself is written in Python; Terraform uses HCL."
+  },
+  {
+    "id": "v2-m15-q15",
+    "lesson": "15.3",
+    "topic": "Terraform",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "What does Terraform's state file do?",
+    "options": [
+      {
+        "text": "Stores device passwords",
+        "correct": false,
+        "why": "The state file isn't for storing passwords (although it can contain secrets, which is why it must be protected)."
+      },
+      {
+        "text": "Records what Terraform has built so it can compare with the desired configuration",
+        "correct": true
+      },
+      {
+        "text": "Contains the playbook tasks",
+        "correct": false,
+        "why": "Tasks belong to Ansible playbooks, not Terraform."
+      },
+      {
+        "text": "Logs every SSH session",
+        "correct": false,
+        "why": "Terraform doesn't log SSH sessions in the state file."
+      }
+    ],
+    "explanation": "The state file lets Terraform work out what to add, change or destroy."
+  },
+  {
+    "id": "v2-m15-q16",
+    "lesson": "15.3",
+    "topic": "Configuration management",
+    "difficulty": "Advanced",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "An Ansible task runs twice and the second run reports no changes. Which property does this show?",
+    "options": [
+      {
+        "text": "Statelessness",
+        "correct": false,
+        "why": "Statelessness is about a server not remembering past requests, as with REST. It isn't about repeat runs giving the same result."
+      },
+      {
+        "text": "Idempotence",
+        "correct": true
+      },
+      {
+        "text": "Redundancy",
+        "correct": false,
+        "why": "Redundancy means having backups or spare paths."
+      },
+      {
+        "text": "Convergence",
+        "correct": false,
+        "why": "Convergence is when routing protocols agree on the topology after a change."
+      }
+    ],
+    "explanation": "Idempotent automation gives the same result however many times it runs."
+  },
+  {
+    "id": "v2-m15-q17",
+    "lesson": "15.3",
+    "topic": "Configuration management",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "In which format are Ansible playbooks written?",
+    "options": [
+      {
+        "text": "JSON",
+        "correct": false,
+        "why": "Playbooks aren't written in JSON, although Ansible can produce JSON output."
+      },
+      {
+        "text": "YAML",
+        "correct": true
+      },
+      {
+        "text": "HCL",
+        "correct": false,
+        "why": "HCL is Terraform's language."
+      },
+      {
+        "text": "XML",
+        "correct": false,
+        "why": "Playbooks aren't XML."
+      }
+    ],
+    "explanation": "Ansible playbooks are YAML files listing tasks to run against groups of hosts from the inventory."
+  },
+  {
+    "id": "v2-m15-q18",
+    "lesson": "15.3",
+    "topic": "Configuration management",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "How does Ansible connect to network devices?",
+    "options": [
+      {
+        "text": "Through an agent installed on each device",
+        "correct": false,
+        "why": "Ansible is agentless. No agent is installed on devices."
+      },
+      {
+        "text": "Agentless, usually over SSH (or APIs)",
+        "correct": true
+      },
+      {
+        "text": "Through SNMP traps",
+        "correct": false,
+        "why": "SNMP traps are alerts sent from devices. Ansible doesn't use them to manage devices."
+      },
+      {
+        "text": "Through CDP",
+        "correct": false,
+        "why": "CDP discovers neighbouring Cisco devices. It can't be used to configure them."
+      }
+    ],
+    "explanation": "Ansible is agentless: it connects over SSH or device APIs, so nothing has to be installed on the routers and switches."
+  },
+  {
+    "id": "v2-m15-q19",
+    "lesson": "15.3",
+    "topic": "Configuration management",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "What does terraform plan do?",
+    "options": [
+      {
+        "text": "Applies changes immediately",
+        "correct": false,
+        "why": "terraform apply makes the changes. plan only shows them."
+      },
+      {
+        "text": "Shows what changes Terraform would make to reach the configuration, without making them",
+        "correct": true
+      },
+      {
+        "text": "Deletes the state file",
+        "correct": false,
+        "why": "plan doesn't delete the state file. It reads it to work out what would change."
+      },
+      {
+        "text": "Installs providers",
+        "correct": false,
+        "why": "Installing providers is terraform init."
+      }
+    ],
+    "explanation": "terraform plan compares the configuration with the state and shows the changes; terraform apply makes them."
+  },
+  {
+    "id": "v2-m15-q20",
+    "lesson": "15.2",
+    "topic": "Syslog",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "In %OSPF-5-ADJCHG, what does the 5 represent?",
+    "options": [
+      {
+        "text": "The severity level (notifications)",
+        "correct": true
+      },
+      {
+        "text": "The OSPF process ID",
+        "correct": false,
+        "why": "The process ID appears in the message text, not in the code."
+      },
+      {
+        "text": "The number of neighbours",
+        "correct": false,
+        "why": "The code doesn't count anything."
+      },
+      {
+        "text": "The facility",
+        "correct": false,
+        "why": "The facility is OSPF, before the first hyphen."
+      }
+    ],
+    "explanation": "Cisco messages are %FACILITY-SEVERITY-MNEMONIC; 5 is notifications."
+  },
+  {
+    "id": "v2-m15-q21",
+    "lesson": "15.2",
+    "topic": "Syslog",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "logging trap warnings is configured. Which messages are sent to the syslog server?",
+    "options": [
+      {
+        "text": "Levels 0 to 4",
+        "correct": true
+      },
+      {
+        "text": "Level 4 only",
+        "correct": false,
+        "why": "A logging level includes every more severe level too."
+      },
+      {
+        "text": "Levels 4 to 7",
+        "correct": false,
+        "why": "Higher numbers are less severe and are excluded."
+      },
+      {
+        "text": "All levels",
+        "correct": false,
+        "why": "Only levels at or below the configured number are sent."
+      }
+    ],
+    "explanation": "Warnings is level 4, so emergencies to warnings (0 to 4) are sent."
+  },
+  {
+    "id": "v2-m15-q22",
+    "lesson": "15.2",
+    "topic": "Syslog",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "A log message begins with *Dec 12 09:15:22. What does the asterisk tell you?",
+    "options": [
+      {
+        "text": "The device's clock isn't synchronised with NTP",
+        "correct": true
+      },
+      {
+        "text": "The message is critical",
+        "correct": false,
+        "why": "Severity is shown by the number in the message code."
+      },
+      {
+        "text": "The message was repeated",
+        "correct": false,
+        "why": "Repeats are reported differently."
+      },
+      {
+        "text": "The message came from another device",
+        "correct": false,
+        "why": "The asterisk is about the clock, not the source."
+      }
+    ],
+    "explanation": "IOS marks timestamps with * when the clock isn't authoritative, usually because NTP isn't synchronised."
+  },
+  {
+    "id": "v2-m15-q23",
+    "lesson": "15.2",
+    "topic": "Syslog",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which severity level is the most severe?",
+    "options": [
+      {
+        "text": "0, emergencies",
+        "correct": true
+      },
+      {
+        "text": "7, debugging",
+        "correct": false,
+        "why": "Debugging is the least severe level."
+      },
+      {
+        "text": "1, alerts",
+        "correct": false,
+        "why": "Alerts is one level less severe than emergencies."
+      },
+      {
+        "text": "3, errors",
+        "correct": false,
+        "why": "Errors is in the middle of the scale."
+      }
+    ],
+    "explanation": "Lower numbers are more severe; 0 means the system is unusable."
+  },
+  {
+    "id": "v2-m15-q24",
+    "lesson": "15.1",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which SNMP message does an agent send to the manager on its own when an event occurs, without waiting to be asked?",
+    "options": [
+      {
+        "text": "Trap",
+        "correct": true
+      },
+      {
+        "text": "Get",
+        "correct": false,
+        "why": "A Get is sent by the manager to ask for a value."
+      },
+      {
+        "text": "Set",
+        "correct": false,
+        "why": "A Set is sent by the manager to change a value."
+      },
+      {
+        "text": "GetNext",
+        "correct": false,
+        "why": "GetNext is a manager request to walk the MIB."
+      }
+    ],
+    "explanation": "Traps and informs are unsolicited messages from the agent; informs are acknowledged."
+  },
+  {
+    "id": "v2-m15-q25",
+    "lesson": "15.1",
+    "topic": "SNMP",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.4"
+    ],
+    "question": "Which SNMP version provides authentication and encryption?",
+    "options": [
+      {
+        "text": "SNMPv3",
+        "correct": true
+      },
+      {
+        "text": "SNMPv1",
+        "correct": false,
+        "why": "v1 uses a clear-text community string."
+      },
+      {
+        "text": "SNMPv2c",
+        "correct": false,
+        "why": "v2c also relies on a clear-text community string."
+      },
+      {
+        "text": "All versions",
+        "correct": false,
+        "why": "Only v3 adds user-based security with encryption."
+      }
+    ],
+    "explanation": "SNMPv3 supports authentication and privacy (encryption)."
+  },
+  {
+    "id": "v2-m15-q26",
+    "lesson": "15.3",
+    "topic": "Ansible",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "Which Ansible module runs show commands on Cisco IOS devices?",
+    "options": [
+      {
+        "text": "cisco.ios.ios_command",
+        "correct": true
+      },
+      {
+        "text": "cisco.ios.ios_vlans",
+        "correct": false,
+        "why": "That module manages VLAN configuration."
+      },
+      {
+        "text": "ansible.builtin.debug",
+        "correct": false,
+        "why": "debug prints variables; it doesn't talk to devices."
+      },
+      {
+        "text": "ansible.builtin.copy",
+        "correct": false,
+        "why": "copy transfers files to managed hosts."
+      }
+    ],
+    "explanation": "ios_command sends commands and returns their output, which register can save."
+  },
+  {
+    "id": "v2-m15-q27",
+    "lesson": "15.3",
+    "topic": "Ansible",
+    "difficulty": "Intermediate",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "A playbook's PLAY RECAP shows unreachable=1 for one switch. What is the most likely cause?",
+    "options": [
+      {
+        "text": "Ansible couldn't connect to it, for example a wrong address, SSH problem or bad credentials",
+        "correct": true
+      },
+      {
+        "text": "A task returned an error",
+        "correct": false,
+        "why": "That is counted as failed, not unreachable."
+      },
+      {
+        "text": "The task changed the switch's configuration",
+        "correct": false,
+        "why": "Changes are counted as changed."
+      },
+      {
+        "text": "The playbook has a YAML syntax error",
+        "correct": false,
+        "why": "A syntax error stops the playbook before it connects to anything."
+      }
+    ],
+    "explanation": "Unreachable means the connection itself failed."
+  },
+  {
+    "id": "v2-m15-q28",
+    "lesson": "15.3",
+    "topic": "Ansible",
+    "difficulty": "Beginner",
+    "domain": "5.0",
+    "objectives": [
+      "5.5"
+    ],
+    "question": "Which file tells Ansible which devices to manage and how to group them?",
+    "options": [
+      {
+        "text": "The inventory",
+        "correct": true
+      },
+      {
+        "text": "The playbook",
+        "correct": false,
+        "why": "The playbook lists the tasks; it refers to groups defined in the inventory."
+      },
+      {
+        "text": "The MIB",
+        "correct": false,
+        "why": "A MIB is SNMP's data model."
+      },
+      {
+        "text": "The startup-config",
+        "correct": false,
+        "why": "That's a device's own saved configuration."
+      }
+    ],
+    "explanation": "The inventory lists hosts, groups and connection settings."
+  }
+]

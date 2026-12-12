@@ -5,7 +5,9 @@
     "topic": "EtherChannel",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.1.c"
+    ],
     "question": "Which pair of modes forms an LACP EtherChannel?",
     "options": [
       {
@@ -36,7 +38,9 @@
     "topic": "EtherChannel",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.1.c"
+    ],
     "question": "Ports Fa0/1 and Fa0/2 are in channel-group 1 mode on. The other switch uses mode active. What happens?",
     "options": [
       {
@@ -67,7 +71,9 @@
     "topic": "EtherChannel",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.1.c"
+    ],
     "question": "In show etherchannel summary, a member port shows (s). What does it mean?",
     "options": [
       {
@@ -98,7 +104,9 @@
     "topic": "EtherChannel",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.1.c"
+    ],
     "question": "Why does an EtherChannel keep frames of one conversation in order?",
     "options": [
       {
@@ -129,7 +137,9 @@
     "topic": "EtherChannel",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.1.c"
+    ],
     "question": "What is the maximum number of active links in one EtherChannel?",
     "options": [
       {
@@ -160,7 +170,9 @@
     "topic": "EtherChannel",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.1.c"
+    ],
     "question": "After forming Port-channel 1, where should the trunk configuration be applied?",
     "options": [
       {
@@ -191,7 +203,9 @@
     "topic": "Discovery protocols",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.3"
+    ],
     "question": "Which statement about CDP is true?",
     "options": [
       {
@@ -222,7 +236,9 @@
     "topic": "Discovery protocols",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.3"
+    ],
     "question": "Which command enables LLDP globally on a Cisco switch?",
     "options": [
       {
@@ -253,7 +269,9 @@
     "topic": "Discovery protocols",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.3"
+    ],
     "question": "S1 shows this CDP line: R1  Gig 0/1  166  R  C2900  Gig 0/0. Which statement is correct?",
     "options": [
       {
@@ -284,7 +302,9 @@
     "topic": "Discovery protocols",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.3"
+    ],
     "question": "Which command disables CDP only on interface Fa0/10?",
     "options": [
       {
@@ -315,7 +335,9 @@
     "topic": "Discovery protocols",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.3"
+    ],
     "question": "What are LLDP's default timers?",
     "options": [
       {
@@ -346,7 +368,9 @@
     "topic": "Discovery protocols",
     "difficulty": "Advanced",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.3"
+    ],
     "question": "A Cisco switch must discover a third-party server connected to Gi0/5 but must not advertise itself on that port. Which configuration achieves this?",
     "options": [
       {
@@ -377,7 +401,9 @@
     "topic": "Edge ports",
     "difficulty": "Beginner",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.2"
+    ],
     "question": "What is the maximum power an 802.3af PoE switch port supplies?",
     "options": [
       {
@@ -408,7 +434,9 @@
     "topic": "Edge ports",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.2"
+    ],
     "question": "A PC plugs into an IP phone, which plugs into switch port Fa0/5. How should Fa0/5 be configured?",
     "options": [
       {
@@ -439,7 +467,9 @@
     "topic": "Edge ports",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.2"
+    ],
     "question": "A standalone (autonomous) AP broadcasts two SSIDs mapped to VLANs 10 and 40. How should its switch port be configured?",
     "options": [
       {
@@ -470,7 +500,9 @@
     "topic": "Edge ports",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.2"
+    ],
     "question": "A lightweight AP in FlexConnect mode switches the guest SSID locally onto VLAN 40 and the staff SSID onto VLAN 10. How should its switch port be configured?",
     "options": [
       {
@@ -501,7 +533,9 @@
     "topic": "Edge ports",
     "difficulty": "Advanced",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.2"
+    ],
     "question": "Which command lets a trunk to a hypervisor host skip spanning tree's listening and learning states?",
     "options": [
       {
@@ -532,7 +566,9 @@
     "topic": "Edge ports",
     "difficulty": "Intermediate",
     "domain": "2.0",
-    "objectives": [],
+    "objectives": [
+      "2.2"
+    ],
     "question": "New PoE cameras on a switch won't power up, though their ports come up. Earlier devices still work. What is the likely cause?",
     "options": [
       {

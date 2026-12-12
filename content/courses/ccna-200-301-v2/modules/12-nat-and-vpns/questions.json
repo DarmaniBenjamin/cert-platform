@@ -5,7 +5,9 @@
     "topic": "NAT",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "In NAT terms, what is the inside global address?",
     "options": [
       {
@@ -36,7 +38,9 @@
     "topic": "NAT",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Which keyword lets many inside hosts share one public address?",
     "options": [
       {
@@ -67,7 +71,9 @@
     "topic": "NAT",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Which NAT type lets internet users reach an inside web server?",
     "options": [
       {
@@ -98,7 +104,9 @@
     "topic": "NAT",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "PAT is configured but no translations appear. The ACL is access-list 1 permit 192.168.10.0 0.0.0.255 and the PCs are in 192.168.1.0/24. What is wrong?",
     "options": [
       {
@@ -129,7 +137,9 @@
     "topic": "NAT",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Which command shows the current NAT table?",
     "options": [
       {
@@ -160,7 +170,9 @@
     "topic": "NAT",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "In NAT terminology, what is the inside local address?",
     "options": [
       {
@@ -191,7 +203,9 @@
     "topic": "NAT",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Which command applies the NAT role to the interface facing the internet?",
     "options": [
       {
@@ -222,7 +236,9 @@
     "topic": "NAT",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "A dynamic NAT pool has 2 addresses (no overload). What happens to a third host trying to connect?",
     "options": [
       {
@@ -253,7 +269,9 @@
     "topic": "NAT",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Which command translates hosts matched by ACL 1 to pool PUBLIC with PAT?",
     "options": [
       {
@@ -284,7 +302,9 @@
     "topic": "NAT",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "A dynamic NAT pool has 5 public addresses and no overload keyword. What happens when a sixth inside host tries to reach the internet while five translations are in use?",
     "options": [
       {
@@ -315,7 +335,9 @@
     "topic": "NAT",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "What does the overload keyword change in ip nat inside source list 1 pool PUB overload?",
     "options": [
       {
@@ -346,7 +368,9 @@
     "topic": "VPNs",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.5"
+    ],
     "question": "Which IPsec protocol provides both encryption and authentication of the data?",
     "options": [
       {
@@ -377,7 +401,9 @@
     "topic": "VPNs",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.5"
+    ],
     "question": "Staff working from home connect to the office with Cisco Secure Client (AnyConnect). What kind of VPN is this?",
     "options": [
       {
@@ -408,7 +434,9 @@
     "topic": "VPNs",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.5"
+    ],
     "question": "Which VPN type lets a single remote worker connect securely to the company network using a client on the laptop?",
     "options": [
       {
@@ -439,7 +467,9 @@
     "topic": "VPNs",
     "difficulty": "Advanced",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.5"
+    ],
     "question": "Which IPsec protocol provides encryption of the payload?",
     "options": [
       {
@@ -470,7 +500,9 @@
     "topic": "NAT troubleshooting",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Users try to reach the internet through PAT, but show ip nat translations stays empty. Which is the most likely cause?",
     "options": [
       {
@@ -501,7 +533,9 @@
     "topic": "NAT troubleshooting",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Which command shows which interfaces are NAT inside and outside, and the hit count?",
     "options": [
       {
@@ -532,7 +566,9 @@
     "topic": "NAT troubleshooting",
     "difficulty": "Intermediate",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "NAT is configured with ip nat inside on the internet-facing interface and ip nat outside on the LAN interface. What happens?",
     "options": [
       {
@@ -563,7 +599,9 @@
     "topic": "NAT troubleshooting",
     "difficulty": "Beginner",
     "domain": "4.0",
-    "objectives": [],
+    "objectives": [
+      "4.3"
+    ],
     "question": "Which command clears all dynamic NAT translations after you fix the configuration?",
     "options": [
       {
