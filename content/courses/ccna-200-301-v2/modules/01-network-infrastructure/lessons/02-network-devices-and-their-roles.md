@@ -105,6 +105,8 @@ An **intrusion prevention system (IPS)** examines traffic for patterns that matc
 
 An **intrusion detection system (IDS)** looks for the same things but receives only a copy of the traffic, so it can alert administrators but cannot block the attack itself.
 
+![Layers of security from policies and the perimeter down to the data](media/ccna-defense-in-depth.svg)
+
 ? [l12-ips-inline] What allows an IPS, unlike an IDS, to block an attack?
 ( ) It stores a copy of every packet for later analysis
 (x) It sits inline in the traffic path

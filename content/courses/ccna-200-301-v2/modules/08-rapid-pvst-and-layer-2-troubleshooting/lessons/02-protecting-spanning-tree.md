@@ -195,6 +195,8 @@ Loop guard goes on **root and alternate ports**: the non-designated ports betwee
 - **Special cases only**: **BPDU filter**.
 - **The root itself**: set it deliberately with `root primary` and `root secondary`.
 
+![Root guard on distribution downlinks and PortFast with BPDU guard on access ports, stopping a rogue switch](media/ccna-stp-protection.svg)
+
 ## Lesson Summary
 
 ### What to remember

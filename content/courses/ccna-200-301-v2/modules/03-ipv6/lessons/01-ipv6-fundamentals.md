@@ -99,6 +99,8 @@ IPv6 has no dotted subnet masks. Every address is followed by a **prefix length*
 2001:DB8:ACAD:1::10/64
 ```
 
+![An IPv6 address as eight hextets with its /64 prefix and interface ID, and the two shortening rules](media/ccna-ipv6-structure.svg)
+
 The prefix length says how many bits, from the left, identify the network. In nearly every IPv6 LAN it is **/64**, which splits the address exactly in half:
 
 - The first 64 bits are the **prefix**: a global routing prefix assigned by the provider plus a subnet ID you choose.

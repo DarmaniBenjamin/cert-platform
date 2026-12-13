@@ -24,6 +24,8 @@ An **access control list (ACL)** is an ordered list of rules on a router. Each r
 
 So order matters, and every ACL needs at least one permit, or it blocks everything.
 
+![An ACL checked top to bottom, first match wins, ending with the implicit deny](media/ccna-acl-processing.svg)
+
 ? [l131-first] When a packet matches the second entry of an ACL, what happens to the entries after it?
 ( ) They are checked too, and the last match wins
 (x) They are ignored; the first match decides
@@ -47,6 +49,8 @@ Two shortcuts:
 
 - `host 192.168.20.100` = `192.168.20.100 0.0.0.0` (one exact address).
 - `any` = `0.0.0.0 255.255.255.255` (every address).
+
+![A wildcard mask in binary: zeros must match, ones are ignored](media/ccna-wildcard.svg)
 
 ? [l131-wild24] What wildcard mask matches a whole /24 subnet? = 0.0.0.255
 
@@ -127,6 +131,8 @@ Now only staff should reach the servers. A standard ACL that permits the staff s
 Guests may still reach the internet and their gateway, but must not ping staff PCs. That needs protocol and destination, so it's an extended ACL, applied **inbound** on the guest interface (near the source):
 
 [task 4]
+
+![Extended ACLs placed near the source and standard ACLs near the destination](media/ccna-acl-placement.svg)
 
 ### Checking your work
 

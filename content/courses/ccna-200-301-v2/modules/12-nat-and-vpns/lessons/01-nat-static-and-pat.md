@@ -30,6 +30,8 @@ NAT terms describe an address by **which side of the router** it belongs to (ins
 - **Outside global**: the outside host's real address. Example: 8.8.8.8.
 - **Outside local**: the outside host's address as seen from inside. Usually the same as outside global.
 
+![Inside local, inside global, outside global and outside local addresses around a NAT router](media/ccna-nat-terms.svg)
+
 ? [l121-il] What is the private address of an inside host called in NAT terms? = inside local
 
 ? [l121-ig] What is the public address that represents an inside host on the internet called?
@@ -155,6 +157,8 @@ R1(config)# ip nat inside source static 192.168.1.100 203.0.113.5
 Anyone on the internet can now reach the server at 203.0.113.5, and the server's own outgoing traffic always uses that address. Static and dynamic NAT can run at the same time.
 
 [task 4]
+
+![Static NAT mapping a public address to an inside web server](media/ccna-static-nat.svg)
 
 ? [l121-static] Which command permanently maps inside server 192.168.1.50 to public address 203.0.113.6?
 ( ) ip nat outside source static 203.0.113.6 192.168.1.50

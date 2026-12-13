@@ -79,6 +79,8 @@ On the way to a full adjacency, a neighbour moves through these states:
 
 `show ip ospf neighbor` shows the state, for example `FULL/DR` or `2WAY/DROTHER`.
 
+![OSPF neighbor states from Down to Full, and the settings that must match](media/ccna-ospf-states.svg)
+
 ? [l101-hello] What is the default OSPF hello interval on Ethernet, in seconds? = 10 | 10 seconds
 
 ? [l101-dead] What is the default OSPF dead interval on Ethernet, in seconds? = 40 | 40 seconds
@@ -124,6 +126,8 @@ So by default FastEthernet, Gigabit and 10 Gigabit all look the same to OSPF. Fi
 A route's metric is the sum of the outgoing interface costs along the path. You can see each interface's cost in the **Cost** column of `show ip ospf interface brief`.
 
 > Don't mix these up with **spanning tree** port costs, which use their own fixed table (short method: 100 for 10 Mb/s, 19 for FastEthernet, 4 for Gigabit, 2 for 10 Gigabit). OSPF cost always comes from reference bandwidth ÷ interface bandwidth.
+
+![OSPF area 0 with two other areas joined by ABRs, and how interface cost is calculated](media/ccna-ospf-areas.svg)
 
 ? [l101-area0] What is OSPF area 0 called? = backbone | the backbone | backbone area
 

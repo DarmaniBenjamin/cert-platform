@@ -19,6 +19,8 @@ A router or switch does three different kinds of work, called **planes**:
 
 Example: OSPF exchanging LSAs is the control plane. A packet being forwarded out of G0/1 because of the route OSPF learned is the data plane. You logging in with SSH to check it is the management plane.
 
+![The management, control and data planes of a network device](media/ccna-three-planes.svg)
+
 ? [l142-dataplane] Forwarding a frame out of a switch port based on the MAC table is which plane? = data plane | data | forwarding plane
 
 ? [l142-ospf] OSPF neighbours exchanging routing information is part of which plane?
@@ -63,6 +65,10 @@ A controller sits in the middle and has two kinds of interface:
 
 - **Northbound APIs** face **up**, towards applications, scripts and the engineers' tools. They're usually **REST APIs** using JSON. A script asks the controller "list every device" or "create this VLAN everywhere".
 - **Southbound APIs** face **down**, towards the network devices. The controller uses them to program the devices. Examples: **OpenFlow**, **NETCONF** and **RESTCONF**, the CLI over SSH, and **SNMP**.
+
+![A REST request and response, CRUD mapped to HTTP verbs, and response code classes](media/ccna-rest-api.svg)
+
+![A JSON document with keys, strings, numbers, booleans, an array and objects labelled](media/ccna-json.svg)
 
 ? [l142-north] A Python script asking a controller for a list of devices uses which kind of API? = northbound | northbound api
 

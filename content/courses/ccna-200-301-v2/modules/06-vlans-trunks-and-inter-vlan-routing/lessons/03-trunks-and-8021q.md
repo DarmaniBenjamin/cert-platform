@@ -69,6 +69,8 @@ One VLAN on every trunk is sent **untagged**: the **native VLAN**. Frames that a
 - The native VLAN must **match on both ends**. If one end uses VLAN 1 and the other VLAN 99, untagged frames jump from one VLAN to the other. CDP detects this and logs `%CDP-4-NATIVE_VLAN_MISMATCH`.
 - For security, set the native VLAN to an **unused VLAN** that no user port is in. This defeats the **VLAN hopping (double-tagging)** attack, in which an attacker in the native VLAN sends a frame with two tags so the second switch delivers it into another VLAN.
 
+![Tagged VLAN 10 frames and untagged native VLAN frames on an 802.1Q trunk](media/ccna-native-vlan.svg)
+
 ? [l63-native] Which VLAN's frames are sent without a tag on an 802.1Q trunk? = native | the native vlan | native vlan
 
 ? [l63-native-mismatch] What happens when two ends of a trunk use different native VLANs?

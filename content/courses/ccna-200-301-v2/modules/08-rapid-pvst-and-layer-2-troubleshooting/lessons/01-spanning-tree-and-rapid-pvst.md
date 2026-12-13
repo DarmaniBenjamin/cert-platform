@@ -25,6 +25,8 @@ Good networks have redundant links between switches, so one failed cable doesn't
 
 **STP (Spanning Tree Protocol, IEEE 802.1D)** prevents this. Switches exchange **BPDUs (Bridge Protocol Data Units)**, agree on a loop-free tree, and **block** just enough ports to break every loop. If an active link fails, a blocked port is unblocked.
 
+![A broadcast looping forever around three switches without spanning tree](media/ccna-stp-loop.svg)
+
 ? [l81-ttl] Why does a Layer 2 loop never stop by itself?
 ( ) Switches don't forward broadcasts
 (x) Ethernet frames have no TTL field
@@ -163,6 +165,8 @@ SW1(config)# spanning-tree mode rapid-pvst
 Configure it on all three switches.
 
 [task 4]
+
+![Classic STP port states and timers compared with RSTP's discarding, learning and forwarding](media/ccna-stp-states.svg)
 
 ? [l81-rstp-states] Which state does RSTP use in place of blocking and listening? = discarding
 

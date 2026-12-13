@@ -24,6 +24,8 @@ A Layer 3 switch has two kinds of Layer 3 interface:
 - **SVI (Switched Virtual Interface)**: a virtual interface for a VLAN, such as `interface vlan 10`. Its IP address is the **default gateway** for that VLAN.
 - **Routed port**: a physical port that no longer behaves as a switch port and works like a router interface, with `no switchport`. Used for links to routers or between Layer 3 switches.
 
+![A Layer 3 switch with SVIs for VLANs 10 and 20, trunks to access switches and a routed port to a router](media/ccna-l3-switch-svi.svg)
+
 ? [l65-svi] What is the virtual Layer 3 interface for a VLAN on a switch called? = svi | switched virtual interface | an svi
 
 ## Configuring SVIs

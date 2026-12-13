@@ -68,6 +68,8 @@ SW1(config-if)# power inline never
 SW1(config-if)# power inline auto max 15400
 ```
 
+![A PoE switch powering an IP phone, an access point and a camera over their network cables](media/ccna-poe.svg)
+
 ? [l72-poe-plus] What is the maximum power an 802.3at (PoE+) switch port supplies? = 30 W | 30 watts | 30w | 30
 
 ? [l72-budget] A new IP camera's port is up, but the camera won't power on. Other PoE devices on the switch work. What should you check first?
@@ -115,6 +117,10 @@ SW1(config-if)# switchport mode access
 SW1(config-if)# switchport access vlan 50
 SW1(config-if)# spanning-tree portfast
 ```
+
+![Autonomous APs compared with lightweight APs managed by a WLC over CAPWAP](media/ccna-wireless-architectures.svg)
+
+![A WLC on a LAG trunk, a local-mode AP on an access port with a CAPWAP tunnel, and a FlexConnect AP on a trunk](media/ccna-wlc-connections.svg)
 
 ? [l72-ap-local] A lightweight AP in local mode tunnels all client traffic to the WLC. How should its switch port be configured?
 (x) As an access port in the AP's management VLAN

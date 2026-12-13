@@ -30,6 +30,8 @@ FF00::/8     Multicast            starts with FF
 ::/128       Unspecified
 ```
 
+![Unicast, multicast and anycast delivery, and the IPv6 address type prefixes](media/ccna-ipv6-types.svg)
+
 ? [l32-ff] What type of IPv6 address begins with FF? = multicast | a multicast address
 
 ## Unicast Addresses

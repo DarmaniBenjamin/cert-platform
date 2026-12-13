@@ -853,5 +853,104 @@
       }
     ],
     "explanation": "Each VM has its own operating system and kernel, so one host can run Windows and Linux side by side, strongly isolated. Containers share the host's kernel, which makes them lighter but less isolated."
+  },
+  {
+    "id": "m01-q34",
+    "lesson": "1.5",
+    "topic": "Fiber connectors",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1"
+    ],
+    "question": "A network engineer is patching a fiber cable into a 10 Gbps SFP+ module on a Catalyst switch. Which connector will the cable almost certainly need?",
+    "options": [
+      {
+        "text": "LC",
+        "correct": true
+      },
+      {
+        "text": "ST",
+        "correct": false,
+        "why": "ST is a round twist-lock connector from older multimode networks; SFP modules don't use it."
+      },
+      {
+        "text": "SC",
+        "correct": false,
+        "why": "SC is the larger square connector, common on patch panels and older equipment, but too big for an SFP port."
+      },
+      {
+        "text": "RJ45",
+        "correct": false,
+        "why": "RJ45 is the copper twisted-pair connector, not a fiber connector."
+      }
+    ],
+    "explanation": "SFP and SFP+ transceivers use a duplex LC port: two small latched connectors, one fiber for transmit and one for receive."
+  },
+  {
+    "id": "m01-q35",
+    "lesson": "1.5",
+    "topic": "Fiber connectors",
+    "difficulty": "Intermediate",
+    "domain": "1.0",
+    "objectives": [
+      "1.1"
+    ],
+    "question": "A new fiber uplink between two switches stays down. Both ends have 1000BASE-LX transceivers and the cable is single-mode. What is a likely cause?",
+    "options": [
+      {
+        "text": "The two fibers are reversed, so transmit is connected to transmit",
+        "correct": true
+      },
+      {
+        "text": "The cable should be multimode for 1000BASE-LX",
+        "correct": false,
+        "why": "1000BASE-LX is designed for single-mode fiber, so single-mode is correct here."
+      },
+      {
+        "text": "Fiber links need a crossover cable with different pinouts at each end",
+        "correct": false,
+        "why": "Pinouts belong to copper RJ45 cables. On fiber the only concern is that each TX reaches the other end's RX."
+      },
+      {
+        "text": "The switches must be configured with switchport mode trunk first",
+        "correct": false,
+        "why": "Trunking is a Layer 2 setting; it doesn't stop the physical link from coming up."
+      }
+    ],
+    "explanation": "Each fiber link uses one strand per direction. If the pair is crossed the wrong way (TX to TX), neither end receives light and the link stays down. Dirty connectors and mismatched optics are the other usual suspects."
+  },
+  {
+    "id": "m01-q36",
+    "lesson": "1.5",
+    "topic": "Fiber cabling",
+    "difficulty": "Beginner",
+    "domain": "1.0",
+    "objectives": [
+      "1.1"
+    ],
+    "question": "Which part of a fiber optic cable carries the light?",
+    "options": [
+      {
+        "text": "The core",
+        "correct": true
+      },
+      {
+        "text": "The cladding",
+        "correct": false,
+        "why": "The cladding surrounds the core and reflects the light back into it, but the light travels in the core."
+      },
+      {
+        "text": "The strength fibers",
+        "correct": false,
+        "why": "The aramid strength fibers protect the cable from being stretched; they carry no signal."
+      },
+      {
+        "text": "The jacket",
+        "correct": false,
+        "why": "The jacket is the outer protective layer; its colour shows the fiber type."
+      }
+    ],
+    "explanation": "Light travels through the glass core. The cladding around it has a different refractive index that keeps the light inside the core."
   }
 ]

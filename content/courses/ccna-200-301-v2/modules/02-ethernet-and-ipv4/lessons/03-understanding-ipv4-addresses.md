@@ -72,6 +72,8 @@ Every IPv4 address has two parts:
 - The **network portion** (the leftmost bits) identifies which network the host is on. Every host on the same network has the same network portion.
 - The **host portion** (the remaining bits) identifies the individual host on that network.
 
+![An IPv4 address in decimal and binary, split into network and host portions](media/ccna-ipv4-structure.svg)
+
 How many bits belong to the network is set by the **subnet mask** or **prefix length**, which you will study in the next lesson. In `192.168.10.25/24`, the `/24` means the first 24 bits (the first three octets) are the network portion and the last 8 bits are the host portion.
 
 ### Three kinds of address in every network

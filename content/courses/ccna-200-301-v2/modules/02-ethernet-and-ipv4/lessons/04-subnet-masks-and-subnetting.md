@@ -64,6 +64,8 @@ Hosts are everything between the network and broadcast addresses.
 - The next network is .96, so the broadcast is `192.168.10.95`.
 - Usable hosts: `192.168.10.65` to `192.168.10.94`.
 
+![192.168.10.0/24 divided into eight /27 blocks of 32, with 192.168.10.77 in the .64 block](media/ccna-subnetting.svg)
+
 ### Example: 172.16.45.200/20
 
 - A /20 mask is `255.255.240.0`, so the interesting octet is the **3rd**.

@@ -47,6 +47,8 @@ S1(config-if)# ip dhcp snooping trust
 
 [task 2]
 
+![DHCP snooping trusting the uplink and dropping offers from a rogue server on an untrusted port](media/ccna-dhcp-snooping.svg)
+
 ? [l134-untrusted] What happens to a DHCP OFFER that arrives on an untrusted port?
 ( ) It is forwarded normally
 (x) It is dropped
@@ -87,6 +89,8 @@ A side effect: a host with a manually typed **static address** has no binding, s
 [task 4]
 
 [task 5]
+
+![An attacker sending fake ARP replies, stopped by Dynamic ARP Inspection](media/ccna-dai.svg)
 
 ? [l134-dai-table] What does dynamic ARP inspection compare ARP messages against?
 ( ) The MAC address table

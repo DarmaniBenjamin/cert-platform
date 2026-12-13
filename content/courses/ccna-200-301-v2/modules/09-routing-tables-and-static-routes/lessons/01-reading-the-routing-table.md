@@ -73,6 +73,8 @@ Connected routes have no brackets, because their AD is 0. Static routes show `[1
 
 The grey "parent" lines such as `10.0.0.0/8 is variably subnetted, 3 subnets, 2 masks` are headings grouping routes from the same classful network; they aren't routes themselves.
 
+![One OSPF route from show ip route labelled part by part, with the common route source codes](media/ccna-route-anatomy.svg)
+
 ? [l91-ad] In the route [110/2], which number is the administrative distance? = 110
 
 ? [l91-metric] In the route [110/2], what does the 2 represent?

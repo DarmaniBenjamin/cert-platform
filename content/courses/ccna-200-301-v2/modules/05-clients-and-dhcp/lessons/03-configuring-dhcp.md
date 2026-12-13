@@ -30,6 +30,8 @@ DHCP uses **UDP**: the server listens on port **67**, the client on port **68**.
 
 A client renews its lease halfway through (at 50 %) directly with the server. If a client gets no answer at all, Windows gives itself an **APIPA** address in 169.254.0.0/16.
 
+![DHCP Discover, Offer, Request and Acknowledge between a client and a DHCP server](media/ccna-dhcp-dora.svg)
+
 ? [l91-dora] What does the D at the start of DORA stand for? = discover
 
 ? [l91-ports] Which UDP port does a DHCP server listen on? = 67
@@ -39,6 +41,47 @@ A client renews its lease halfway through (at 50 %) directly with the server. If
 ( ) Broadcasts are faster than unicasts
 ( ) DHCP servers only listen for broadcasts on port 68
 ( ) Routers forward broadcasts to all subnets
+
+### Following the exchange
+
+```walkthrough PC1 gets an address with DHCP
+devices: PC1 | SW1 | R1
+---
+at: PC1
+title: PC1 starts with no address
+IP: 0.0.0.0 > 255.255.255.255
+text: A new host has no IP address, gateway or DNS server. It can only broadcast.
+---
+at: PC1 > R1
+title: Discover: is there a DHCP server?
+Ethernet: PC1 MAC > FFFF.FFFF.FFFF
+IP: 0.0.0.0 > 255.255.255.255
+UDP: 68 > 67
+DHCP: Discover
+text: The broadcast floods through SW1 to every device in the VLAN, including R1, which runs the DHCP server.
+---
+at: R1 > PC1
+title: Offer: here's an address you can use
+Ethernet: R1 MAC > PC1 MAC
+IP: 192.168.10.1 > 192.168.10.11
+UDP: 67 > 68
+DHCP: Offer 192.168.10.11, mask /24, gateway .1, DNS 8.8.8.8, lease 1 day
+text: R1 picks a free address from its pool and offers it with the other settings.
+---
+at: PC1 > R1
+title: Request: I'll take 192.168.10.11
+Ethernet: PC1 MAC > FFFF.FFFF.FFFF
+IP: 0.0.0.0 > 255.255.255.255
+DHCP: Request 192.168.10.11
+text: Still a broadcast, so any other DHCP server that made an offer knows it wasn't chosen.
+---
+at: R1 > PC1
+title: Acknowledge: it's yours
+Ethernet: R1 MAC > PC1 MAC
+IP: 192.168.10.1 > 192.168.10.11
+DHCP: Ack, lease 1 day
+text: PC1 configures 192.168.10.11 with its gateway and DNS server. Halfway through the lease it asks R1 directly to renew.
+```
 
 ## A Router as DHCP Server
 
@@ -95,6 +138,8 @@ The command goes on the interface **facing the clients**. R2 puts its own interf
 Renew the PCs' leases and check `ipconfig /all` on PC1: the DHCP Server is 10.0.0.1, on another subnet.
 
 [task 3]
+
+![A router relaying a DHCP Discover from its LAN to a DHCP server on another network with ip helper-address](media/ccna-dhcp-relay.svg)
 
 ? [l91-helper] On which interface is ip helper-address configured?
 ( ) The interface facing the DHCP server

@@ -26,6 +26,8 @@ R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.21.2 5
 
 The second route has AD **5**, so the first (AD 1) wins. To back up a route learned from OSPF (AD 110), the floating static needs an AD **above 110**, such as 115 or 200.
 
+![A primary static route over fiber and a floating backup over LTE with administrative distance 200](media/ccna-floating-static.svg)
+
 ### When does it take over?
 
 A static route is removed only when its **next hop becomes unreachable** or its **exit interface goes down**. On a point-to-point Ethernet link, shutting the interface or losing the cable removes the route. But if the failure is further away, beyond the next hop, the primary route stays and traffic is lost. Dynamic routing or IP SLA tracking handle those cases.

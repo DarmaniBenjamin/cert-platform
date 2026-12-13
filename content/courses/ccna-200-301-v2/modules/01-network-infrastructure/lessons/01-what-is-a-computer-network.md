@@ -100,6 +100,8 @@ Networks are often described by the area they cover.
 
 A useful way to think about it: your office LAN connects your devices to each other, a WAN connects your sites to each other, and the internet connects you to everyone else.
 
+![Two office LANs joined by a WAN link and by the internet](media/ccna-lan-wan.svg)
+
 ? [l11-lan-scope] Which type of network connects devices within a single building or campus? = LAN | local area network | a LAN
 
 ? [l11-wan-example] A company connects its head office to a branch office in another country. What kind of network link is this?
@@ -107,6 +109,40 @@ A useful way to think about it: your office LAN connects your devices to each ot
 (x) WAN
 ( ) Peer-to-peer
 ( ) Wireless access point
+
+### Shapes of a network
+
+The way devices are wired together is the network's **topology**. You'll see these names in diagrams and exam questions:
+
+- **Star**: every device connects to one central switch. Almost every modern LAN is built this way.
+- **Full mesh**: every device links to every other one. Very reliable, but the number of links grows fast.
+- **Partial mesh**: only the important devices get extra links. A common compromise for routers and WAN sites.
+- **Bus** and **ring**: older shared-cable designs you'll mostly meet in theory today.
+- **Hybrid**: a mix, such as several stars joined by a mesh core.
+
+![Star, full mesh and partial mesh topologies](media/ccna-topology-star-mesh.svg)
+
+![Bus, ring and hybrid topologies](media/ccna-topology-bus-ring-hybrid.svg)
+
+WAN sites are joined in similar shapes. In **hub and spoke**, every branch connects to head office and branch-to-branch traffic goes through it. **Point-to-point** joins exactly two sites.
+
+![WAN topologies: point-to-point, hub-and-spoke, full mesh and partial mesh](media/ccna-wan-topologies.svg)
+
+A **SOHO** (small office/home office) network is the smallest case: one box often does the routing, switching, Wi-Fi and firewall work together.
+
+![A SOHO network: modem, all-in-one wireless router and wired and Wi-Fi devices](media/ccna-soho.svg)
+
+Bigger networks are planned in layers. A campus uses **access**, **distribution** and **core** layers (a **three-tier** design), or folds core and distribution together in a **two-tier (collapsed core)** design. A data center uses **spine-leaf**, where every leaf switch connects to every spine switch, so any two servers are always the same number of hops apart.
+
+![Three-tier and two-tier (collapsed core) campus designs](media/ccna-three-tier-two-tier.svg)
+
+![A spine-leaf data center: every leaf connects to every spine](media/ccna-spine-leaf.svg)
+
+? [l11-hub-spoke] A company's branches all connect only to head office, and traffic between branches passes through head office. Which WAN design is this?
+( ) Full mesh
+(x) Hub and spoke
+( ) Point-to-point
+( ) Ring
 
 ### Why networks matter so much
 
@@ -135,6 +171,7 @@ That is why network engineers care about more than just "is it connected?". They
 - **Hosts** (end devices) are where communication starts and ends. A **client** requests a service and a **server** provides it.
 - **Protocols** are the agreed rules for communication, and **addresses** (MAC and IP) identify where data should go.
 - A **LAN** covers a limited area, a **WAN** connects distant sites, and the **internet** connects networks worldwide.
+- Know the topology shapes (star, mesh, hub and spoke, SOHO) and the layered designs (three-tier, two-tier, spine-leaf).
 - Good networks are reliable, secure, scalable and manageable.
 
 In the next lesson you will meet the network devices that make all of this work: routers, switches, firewalls, access points and controllers.

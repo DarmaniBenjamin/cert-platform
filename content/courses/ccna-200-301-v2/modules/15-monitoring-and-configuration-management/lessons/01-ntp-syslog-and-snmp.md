@@ -23,6 +23,8 @@ When something breaks at 02:14, you compare logs from several devices to find th
 
 NTP servers are arranged in levels called **strata**. An authoritative clock (an atomic clock or GPS receiver) is stratum 0; a server directly attached to it is stratum 1; a device that syncs from a stratum 1 server becomes stratum 2, and so on. **Lower is more trusted**, and 16 means unsynchronized. Each client is one stratum higher than the server it syncs from.
 
+![NTP stratum levels from an atomic clock down to switches and routers](media/ccna-ntp-stratum.svg)
+
 ### Configuring NTP
 
 A router with no external time source can act as the master for the network:
@@ -74,6 +76,8 @@ Every IOS log message has a **severity** from 0 to 7. A message like `%LINK-3-UP
 
 Setting a level sends that level **and everything more serious** (lower numbers). `logging trap warnings` sends levels 0 to 4.
 
+![The eight syslog severity levels from 0 Emergency to 7 Debugging, with a memory aid](media/ccna-syslog-levels.svg)
+
 ### Where logs go
 
 - **Console**: on by default, shown to whoever is on the console port.
@@ -112,6 +116,8 @@ Without `service timestamps`, messages carry only an uptime counter, which makes
 - **Get**: the manager asks the agent for a value (polling, on **UDP 161**).
 - **Set**: the manager changes a value.
 - **Trap**: the agent sends an unrequested alert to the manager (on **UDP 162**). An **inform** is a trap that must be acknowledged.
+
+![An SNMP manager polling agents with Get and Set and receiving traps](media/ccna-snmp.svg)
 
 ### Versions
 

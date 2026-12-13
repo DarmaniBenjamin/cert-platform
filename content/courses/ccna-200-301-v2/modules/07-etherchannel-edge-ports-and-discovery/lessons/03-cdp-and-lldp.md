@@ -26,6 +26,8 @@ Two protocols do this job:
 - **CDP (Cisco Discovery Protocol)**: Cisco proprietary, **enabled by default** on Cisco routers, switches, phones and access points.
 - **LLDP (Link Layer Discovery Protocol, IEEE 802.1AB)**: the open standard, supported by every vendor, **disabled by default** on most Cisco devices.
 
+![CDP and LLDP hellos between directly connected devices, and what a switch learns about its neighbor](media/ccna-cdp-lldp.svg)
+
 ? [l73-direct] A switch is connected to R1, which is connected to R2. Will CDP on the switch show R2? = no
 
 ? [l73-lldp-standard] Which IEEE standard defines LLDP? = 802.1ab | ieee 802.1ab

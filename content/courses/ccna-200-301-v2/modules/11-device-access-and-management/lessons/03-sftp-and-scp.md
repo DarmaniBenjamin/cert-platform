@@ -42,6 +42,8 @@ Network teams copy configurations off devices for **backups** and change records
 | **SCP** | SSH | TCP 22 | Yes | Yes |
 | **SFTP** | SSH | TCP 22 | Yes | Yes |
 
+![A router copying an IOS image to a server with TFTP or FTP](media/ccna-tftp-ftp.svg)
+
 ? [l113-port] Which port do SCP and SFTP use? = 22 | tcp 22 | tcp port 22
 
 ## Copying Files with SCP

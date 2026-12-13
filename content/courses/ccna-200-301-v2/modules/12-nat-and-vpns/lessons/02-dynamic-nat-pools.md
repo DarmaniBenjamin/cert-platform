@@ -35,6 +35,8 @@ In this lesson's lab, three PCs share an ISP subnet where only 203.0.113.3 and .
 
 [task 2]
 
+![Dynamic NAT handing out addresses from a pool until it runs out](media/ccna-nat-pool.svg)
+
 ### When the pool runs out
 
 With two addresses in the pool, the first two hosts to send traffic get one each. The third host gets **no translation**, and its packets are dropped until an address is freed. `show ip nat statistics` counts these as **misses**. Ping from PC1, PC2 and then PC3 to see it.

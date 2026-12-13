@@ -45,6 +45,8 @@ Port numbers are 16 bits long, so they range from 0 to 65535:
 
 The connection is now open. When the conversation ends, each side closes its direction with a **FIN** and an **ACK**, which takes four segments in total.
 
+![TCP three-way handshake and acknowledged data compared with UDP datagrams sent without a handshake](media/ccna-tcp-udp.svg)
+
 ### How TCP makes delivery reliable
 
 - **Sequence numbers** label every byte sent, so the receiver can put segments back in the correct order.

@@ -19,6 +19,8 @@ objectives: 4.1
 
 An easy way to keep them straight: authentication is the ID card at the door, authorization is which rooms the card opens, accounting is the visitor log.
 
+![The three authentication factors: something you know, have and are](media/ccna-mfa.svg)
+
 ? [l112-authz] Which A of AAA decides which commands a signed-in user may run? = authorization
 
 ? [l112-acct] A log showing that user kezia ran "reload" at 14:02 comes from which part of AAA?
@@ -51,6 +53,8 @@ Devices talk to the AAA server with one of two protocols:
 - **TACACS+** (Terminal Access Controller Access-Control System Plus): developed by Cisco. Uses **TCP port 49**. It **encrypts the whole packet body**. It separates authentication, authorization and accounting, so it can authorise **each command** an administrator types. It's the usual choice for **device administration**: engineers logging in to routers and switches.
 
 > Note: A handy memory trick: TACACS+ is for **T**yping commands on devices; RADIUS is for users **R**eaching the network.
+
+![An admin authenticated through a router by an AAA server, and RADIUS compared with TACACS+](media/ccna-aaa.svg)
 
 ? [l112-tacacs-port] Which protocol and port does TACACS+ use? = tcp 49 | tcp port 49
 

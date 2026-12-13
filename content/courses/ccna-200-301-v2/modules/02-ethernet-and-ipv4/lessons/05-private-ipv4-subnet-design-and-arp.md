@@ -27,6 +27,8 @@ Anyone can use these addresses inside their own network, and thousands of organi
 
 > Note: The 172.16.0.0/12 range is the one people get wrong. It covers 172.16 through **172.31**, so 172.20.1.1 is private, but 172.32.1.1 is public.
 
+![Private RFC 1918 addresses inside a network, translated to a public address at the edge router](media/ccna-private-public.svg)
+
 ? [l25-private-172] Which of these addresses is private?
 ( ) 172.32.10.1
 (x) 172.20.10.1
@@ -93,6 +95,59 @@ To send a packet on an Ethernet LAN, a host must put it in a frame with a **dest
 - If the address isn't there, it sends an **ARP request** as a **broadcast** to `FFFF.FFFF.FFFF`: "Who has 192.168.30.12? Tell 192.168.30.11."
 - Every host on the LAN receives the request, but only the owner of that IP address answers with a **unicast ARP reply** containing its MAC address.
 - The sender stores the answer in its cache and sends the frame.
+
+```walkthrough PC1 finds PC2's MAC address
+devices: PC1 | S1 | PC2
+---
+at: PC1
+title: PC1 checks its ARP cache first
+IP: 192.168.30.11 > 192.168.30.12
+text: PC1 wants to ping PC2. The mask says PC2 is on the same network, so PC1 can deliver directly, but it has no MAC address for 192.168.30.12 yet.
+---
+at: PC1 > S1
+title: PC1 broadcasts an ARP request
+Ethernet: PC1 MAC > FFFF.FFFF.FFFF
+ARP: Request. Who has 192.168.30.12? Tell 192.168.30.11
+text: The destination MAC is the broadcast address, because PC1 doesn't know who to ask.
+---
+at: S1 > PC2
+title: S1 floods it out of every other port
+Ethernet: PC1 MAC > FFFF.FFFF.FFFF
+ARP: Request. Who has 192.168.30.12? Tell 192.168.30.11
+text: A switch sends a broadcast everywhere in the VLAN. Every host gets it, and every host except the owner of 192.168.30.12 ignores it. S1 also learns which port PC1 is on.
+---
+at: PC2
+title: PC2 recognises its own address
+Ethernet: PC1 MAC > FFFF.FFFF.FFFF
+ARP: Request. Who has 192.168.30.12? Tell 192.168.30.11
+text: PC2 saves PC1's IP and MAC address in its own cache straight away, since it will need them to answer.
+---
+at: PC2 > S1
+title: PC2 answers with a unicast ARP reply
+Ethernet: PC2 MAC > PC1 MAC
+ARP: Reply. 192.168.30.12 is at PC2 MAC
+text: The reply goes only to PC1, not to everyone.
+---
+at: S1 > PC1
+title: S1 delivers the reply to PC1's port
+Ethernet: PC2 MAC > PC1 MAC
+ARP: Reply. 192.168.30.12 is at PC2 MAC
+text: S1 already learned where PC1 is from the request, so it doesn't need to flood.
+---
+at: PC1 > S1
+title: PC1 caches the answer and sends the ping
+Ethernet: PC1 MAC > PC2 MAC
+IP: 192.168.30.11 > 192.168.30.12
+ICMP: Echo request
+text: Now the frame has a real destination MAC. The next pings skip ARP entirely until the cache entry ages out.
+---
+at: S1 > PC2
+title: Delivered
+Ethernet: PC1 MAC > PC2 MAC
+IP: 192.168.30.11 > 192.168.30.12
+ICMP: Echo request
+text: This is why the first ping to a new neighbour can be a little slower, or even time out, while every ping after it is quick.
+```
 
 Try it in the lab. Select **PC1** and look at its ARP cache, which starts empty:
 

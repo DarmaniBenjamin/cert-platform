@@ -53,6 +53,8 @@ IOS has a hierarchy of **modes**, and the prompt always shows where you are:
 - **Interface configuration** `Router(config-if)#`: settings for one interface, entered with `interface <name>`.
 - **Line configuration** `Router(config-line)#`: settings for the console or remote access lines, entered with `line console 0` or `line vty 0 4`.
 
+![Cisco IOS command modes from user EXEC to interface configuration, with the commands that move between them](media/ccna-ios-modes.svg)
+
 `exit` goes back one level, and `end` (or **Ctrl+Z**) jumps straight back to privileged EXEC.
 
 ```cli

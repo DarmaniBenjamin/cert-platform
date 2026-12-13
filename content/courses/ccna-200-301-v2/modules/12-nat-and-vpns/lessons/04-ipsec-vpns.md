@@ -74,6 +74,8 @@ A **remote access VPN** connects **one user's device** to the company network, f
 
 The gateway usually checks the user with AAA (often RADIUS and MFA) and can push a policy such as **split tunnelling**: only company traffic goes through the tunnel, internet browsing goes straight out.
 
+![A remote worker connecting to the office through an encrypted VPN tunnel](media/ccna-remote-vpn.svg)
+
 ? [l124-s2s] In a site-to-site VPN, what do the PCs behind the gateways need to run?
 (x) Nothing; the gateways handle the VPN
 ( ) A VPN client such as AnyConnect
