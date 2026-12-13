@@ -18,13 +18,25 @@ Three shapes appear again and again in network design:
 - **Full mesh**: every device connects directly to every other device. Very resilient, but the number of links grows quickly and becomes expensive.
 - **Partial mesh**: important devices have several connections, others have fewer. A practical compromise used in many WANs and core networks.
 
-Most networks combine these shapes. An office floor is a star around its access switch, while the switches in the core may be meshed for redundancy.
+![Star, full mesh and partial mesh topologies](media/ccna-topology-star-mesh.svg)
+
+A full mesh of **n** devices needs **n(n−1)/2** links: 5 devices need 10, but 10 devices already need 45. That's why full meshes are kept small, usually between a few core routers or switches.
+
+### Older shapes, and how they combine
+
+You may also meet two older shapes. In a **bus**, every device taps into one shared cable with a terminator at each end, so a single break stops the whole network. In a **ring**, each device connects to two neighbours and data travels around the loop. Both have been replaced by switched star networks, but the names still appear in exams and older documentation.
+
+Most networks combine these shapes into a **hybrid**. An office floor is a star around its access switch, while the switches in the core may be meshed for redundancy.
+
+![Bus, ring and hybrid topologies](media/ccna-topology-bus-ring-hybrid.svg)
 
 ? [l15-full-mesh] What is the main drawback of a full mesh topology?
 ( ) A single link failure disconnects every device
 (x) The number of links grows quickly, making it expensive
 ( ) Devices cannot communicate directly
 ( ) It cannot use switches
+
+? [l15-mesh-links] How many links does a full mesh of 6 devices need? = 15 | fifteen
 
 ## Campus Architectures
 
