@@ -74,10 +74,10 @@ The cable plugs in with a fiber **connector**. Four types are worth recognising:
 
 | Connector | Looks like | Where you'll see it |
 |---|---|---|
-| **LC** | Small, with a latch clip; usually a duplex pair | SFP and SFP+ transceivers: the most common today |
-| **SC** | Square, push-pull | Patch panels, older equipment, fiber to the home |
-| **ST** | Round, twist-lock bayonet | Older multimode networks |
-| **MPO/MTP** | One wide connector holding 12 or 24 fibers | 40 and 100 Gbps links in data centers |
+| **LC** (Lucent Connector) | Small, with a latch clip; usually a duplex pair | SFP and SFP+ transceivers: the most common today |
+| **SC** (Subscriber Connector, also called Square or Standard Connector) | Square, push-pull | Patch panels, older equipment, fiber to the home |
+| **ST** (Straight Tip) | Round, twist-lock bayonet | Older multimode networks |
+| **MPO/MTP** (Multi-fiber Push-On; MTP is a brand of MPO) | One wide connector holding 12 or 24 fibers | 40 and 100 Gbps links in data centers |
 
 ![LC, SC, ST and MPO connectors, and an SFP with a duplex LC cable crossing transmit to receive](media/ccna-fiber-connectors.svg)
 
@@ -149,6 +149,6 @@ Each switch port is therefore its own collision domain. Links between routers, s
 - Standards: 100BASE-TX, 1000BASE-T, 10GBASE-T over copper; the **T** means twisted pair.
 - **Multimode fiber**: wider core, cheaper optics, shorter distances. **Single-mode fiber**: narrow core, lasers, long distances up to tens of kilometers.
 - Fiber connects through transceivers such as **SFP/SFP+**; know 1000BASE-SX/LX and 10GBASE-SR/LR.
-- Recognise the connectors: **LC** (small, latch, used on SFPs), **SC** (square), **ST** (round, bayonet), **MPO** (many fibers). A fiber link needs TX connected to RX.
+- Recognise the connectors: **LC** (Lucent Connector: small, latch, used on SFPs), **SC** (Subscriber Connector: square), **ST** (Straight Tip: round, bayonet), **MPO** (Multi-fiber Push-On: many fibers). A fiber link needs TX connected to RX.
 - **Shared media** (hubs) means half duplex, collisions and CSMA/CD. **Point-to-point** switched links run full duplex with no collisions.
 - Both ends of a link must match **speed and duplex**.
