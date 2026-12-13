@@ -27,6 +27,8 @@ Anyone can use these addresses inside their own network, and thousands of organi
 
 > Note: The 172.16.0.0/12 range is the one people get wrong. It covers 172.16 through **172.31**, so 172.20.1.1 is private, but 172.32.1.1 is public.
 
+![Private RFC 1918 addresses inside a network, translated to a public address at the edge router](media/ccna-private-public.svg)
+
 ? [l25-private-172] Which of these addresses is private?
 ( ) 172.32.10.1
 (x) 172.20.10.1

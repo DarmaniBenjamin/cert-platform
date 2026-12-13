@@ -85,6 +85,8 @@ S1# show mac address-table
 
 A switch learns by reading the **source MAC address** of every frame it receives. If a frame from `0060.2f81.4ab1` arrives on port Fa0/1, the switch now knows that this address lives on Fa0/1, and records it as a **DYNAMIC** entry.
 
+![A switch learning source MAC addresses, flooding an unknown destination and forwarding a known one](media/ccna-mac-learning.svg)
+
 Make some traffic: select **PC1** and ping PC2.
 
 ```cli

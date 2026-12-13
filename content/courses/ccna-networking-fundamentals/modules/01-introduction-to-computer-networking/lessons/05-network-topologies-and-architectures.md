@@ -102,6 +102,8 @@ A **WAN** connects sites that are far apart. Organizations usually lease WAN con
 
 Sites can be connected in a **hub-and-spoke** layout, where branches connect to a central head office, or in a full or partial mesh, where branches can also reach each other directly.
 
+![WAN topologies: point-to-point, hub-and-spoke, full mesh and partial mesh](media/ccna-wan-topologies.svg)
+
 ### Background: serial leased lines (T1, E1, T3, E3)
 
 The current CCNA exam does not list these by name, so you will not be tested on the numbers. They are here because you will still meet them on the job, in older branch offices, on phone systems and in older study material, and because they explain why routers have **serial** interfaces at all.
@@ -157,6 +159,8 @@ Why you rarely buy one now: fibre and Ethernet WAN services (Metro Ethernet, bus
 A **SOHO** network serves a home or a handful of users. Instead of separate devices, it typically uses one **all-in-one wireless router** that combines a router, a small switch, a firewall, a wireless access point and often a DHCP server. The internet provider's modem connects it to the internet.
 
 SOHO equipment is simple and inexpensive, but it lacks the redundancy, scale and management features of business designs.
+
+![A SOHO network: modem, all-in-one wireless router and wired and Wi-Fi devices](media/ccna-soho.svg)
 
 ? [l15-soho-device] What device typically provides routing, switching, Wi-Fi and firewall functions in a SOHO network?
 ( ) A spine switch

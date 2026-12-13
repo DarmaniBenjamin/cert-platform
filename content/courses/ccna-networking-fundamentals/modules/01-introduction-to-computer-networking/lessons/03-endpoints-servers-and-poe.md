@@ -72,6 +72,8 @@ Two terms describe the two ends of a PoE connection:
 
 The switch does not simply push power down every cable. It first checks that a PoE-capable device is connected, then works out how much power it needs, so ordinary laptops plugged into the same ports are never harmed.
 
+![A PoE switch powering an IP phone, an access point and a camera over their network cables](media/ccna-poe.svg)
+
 ### PoE standards
 
 The PoE standards differ in how much power each port can supply. These are the values to know for the exam:

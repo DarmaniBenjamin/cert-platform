@@ -100,6 +100,8 @@ Networks are often described by the area they cover.
 
 A useful way to think about it: your office LAN connects your devices to each other, a WAN connects your sites to each other, and the internet connects you to everyone else.
 
+![Two office LANs joined by a WAN link and by the internet](media/ccna-lan-wan.svg)
+
 ? [l11-lan-scope] Which type of network connects devices within a single building or campus? = LAN | local area network | a LAN
 
 ? [l11-wan-example] A company connects its head office to a branch office in another country. What kind of network link is this?
