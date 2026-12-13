@@ -1,7 +1,7 @@
 ---
 key: 4.1
 title: Wireless Principles
-description: How Wi-Fi uses radio frequency, the 2.4, 5 and 6 GHz bands, non-overlapping channels, SSIDs and BSSIDs, and why wireless traffic must be encrypted.
+description: How Wi-Fi uses radio frequency, the 2.4, 5 and 6 GHz bands, non-overlapping channels, SSIDs and BSSIDs, 802.11 frame types and format, and why wireless traffic must be encrypted.
 lab: none
 labTasks: all
 objectives: 1.5, 1.5.a, 1.5.b, 1.5.d
@@ -87,6 +87,62 @@ The area an AP covers is its **BSA (basic service area)** or cell. An AP connect
 (x) ESS
 ( ) IBSS
 ( ) DS
+
+## Wi-Fi Frames (802.11)
+
+### Three types of frame
+
+Wi-Fi sends three types of frame, and the **Type** and **Subtype** bits at the start of every frame say which one it is:
+
+| Type | Purpose | Examples (subtypes) |
+|---|---|---|
+| Management | Find, join and leave a network | Beacon, probe request and response, authentication, association request and response, reassociation, disassociation, deauthentication |
+| Control | Help deliver frames on the shared radio | RTS, CTS, ACK |
+| Data | Carry user traffic | Data, QoS data |
+
+Because radio is half duplex and collisions can't be detected, every unicast data frame is **acknowledged** with an ACK; if no ACK comes back, the sender retransmits and sets the **Retry** bit.
+
+### Joining a network
+
+A client joins a BSS with management frames, in this order:
+
+1. **Probe**: the client sends a probe request (or listens for beacons) and the AP answers with a probe response listing its SSID and capabilities.
+2. **Authentication**: an open-system exchange (802.11 authentication, not a password check).
+3. **Association**: the client sends an association request and the AP replies with an association response and an association ID.
+
+With WPA2 or WPA3, the real security comes next: 802.1X/EAP or the passphrase exchange, then the four-way handshake that creates the encryption keys.
+
+### The frame format
+
+![The 802.11 frame: the MAC header fields, and the 11 sub-fields of Frame Control](media/ccna-80211-frame.svg)
+
+| Field | Size | What it does |
+|---|---|---|
+| Frame Control (FC) | 2 bytes | Protocol version, **Type** and **Subtype** (management, control or data, and which one), plus the To DS, From DS, More Fragments, Retry, Power Management, More Data, Protected and Order flags |
+| Duration/ID | 2 bytes | How long the medium will be busy, so other stations wait (or a power-save association ID) |
+| Address 1 to 4 | 6 bytes each | Receiver, transmitter, and source or destination; Address 4 is used only between two APs (a wireless bridge) |
+| Sequence Control | 2 bytes | Sequence and fragment numbers, to put fragments in order and spot duplicates |
+| Frame body | 0 to 2312 bytes | The payload, encrypted when Protected is set |
+| FCS | 4 bytes | Frame check sequence: a CRC to detect corrupted frames, as in Ethernet |
+
+The **To DS** and **From DS** bits say which way a data frame is going relative to the wired network (the distribution system). A frame from a client to the AP has **To DS = 1**: Address 1 is the AP's **BSSID**, Address 2 the client, Address 3 the final destination. A frame from the AP to a client has **From DS = 1**: Address 1 is the client, Address 2 the BSSID, Address 3 the original source.
+
+? [wl-fc-type] Which field of an 802.11 frame shows whether it is a management, control or data frame?
+(x) Frame Control
+( ) Duration/ID
+( ) Sequence Control
+( ) FCS
+
+? [wl-ack-type] An ACK frame belongs to which 802.11 frame type?
+( ) Management
+(x) Control
+( ) Data
+
+? [wl-join-order] In what order does a client join an AP?
+( ) Association, probe, authentication
+(x) Probe, authentication, association
+( ) Authentication, association, probe
+( ) Probe, association, authentication
 
 ## Encryption
 

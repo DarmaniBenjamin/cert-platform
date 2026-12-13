@@ -47,6 +47,12 @@ To check a match quickly, work out the address range each route covers (a subnet
 
 [drill same-subnet 5]
 
+### Practice: read the routing table
+
+Exam questions show a `show ip route` output with overlapping routes from different protocols. Ignore the [AD/metric] values: they only break ties between routes for the **same** prefix. Find every route that contains the destination and pick the longest prefix. Watch for destinations just past the end of the most specific route.
+
+[drill longest-match 5]
+
 ## Rule 2: Administrative Distance
 
 ### When two sources offer the same prefix

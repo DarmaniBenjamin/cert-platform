@@ -79,6 +79,11 @@ export function LessonDrill({ kinds, goal }: { kinds: string[]; goal: number }) 
             {question.prompt}
           </p>
           {question.diagram && <DomainDiagram diagram={question.diagram} />}
+          {question.exhibit && (
+            <pre style={MONO} className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-[#0b1110] px-4 py-3 text-xs leading-6 text-emerald-50 sm:whitespace-pre">
+              {question.exhibit}
+            </pre>
+          )}
           {question.fields.map((field, index) => (
             <div key={field.label}>
               <label style={field.mono ? MONO : undefined} className={field.mono ? "text-sm font-semibold" : "text-xs font-medium text-muted"} htmlFor={`drill-${field.label}`}>

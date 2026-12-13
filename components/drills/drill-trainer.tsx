@@ -173,6 +173,11 @@ export function DrillTrainer() {
               {question.prompt}
             </p>
             {question.diagram && <DomainDiagram diagram={question.diagram} className="mt-4" />}
+            {question.exhibit && (
+              <pre style={MONO} className="mt-4 overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-[#0b1110] px-4 py-3 text-xs leading-6 text-emerald-50 sm:whitespace-pre sm:text-[0.8125rem]">
+                {question.exhibit}
+              </pre>
+            )}
 
             <form
               className="mt-6 space-y-4"

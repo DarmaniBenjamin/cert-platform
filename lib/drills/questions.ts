@@ -18,6 +18,8 @@ export interface Question {
   prompt: string;
   /** A topology to read the answer from (collision and broadcast domain questions). */
   diagram?: DomainDiagram;
+  /** Command output to read the answer from, shown as a terminal exhibit. */
+  exhibit?: string;
   fields: Field[];
   explanation: string[];
 }
@@ -397,6 +399,72 @@ function typeQ(): Question {
   };
 }
 
+/**
+ * Read a routing table with overlapping routes from different protocols and pick the next hop
+ * for a destination: the longest matching prefix wins, whatever the administrative distance.
+ * Destinations often sit just outside the most specific route, the classic trap.
+ */
+function longestMatch(): Question {
+  const first = pick([10, 172, 192]);
+  const base = first === 10 ? `10.${rand(1, 250)}.0.0` : first === 172 ? `172.${rand(16, 31)}.0.0` : `192.168.${rand(0, 15) * 16}.0`;
+  const baseInt = toInt(base);
+  const prefixes = (first === 192 ? pick([[20, 24, 26, 28], [21, 24, 27, 29], [22, 25, 28, 30]]) : pick([[16, 20, 24, 28], [16, 22, 24, 27], [12, 16, 24, 26], [16, 19, 23, 28]])).filter(
+    (p) => p >= (first === 192 ? 20 : first === 172 ? 16 : 8)
+  );
+  const protocols = [
+    { code: "S", ad: 1, metric: () => 0, timer: false },
+    { code: "D", ad: 90, metric: () => rand(28000, 3000000), timer: true },
+    { code: "R", ad: 120, metric: () => rand(1, 15), timer: true },
+    { code: "O", ad: 110, metric: () => rand(2, 200), timer: true },
+  ].sort(() => Math.random() - 0.5);
+  const transit = `192.168.${rand(100, 250)}.`;
+  const routes = prefixes.map((prefix, index) => {
+    const proto = protocols[index % protocols.length];
+    const network = (baseInt & maskOf(prefix)) >>> 0;
+    const hop = `${transit}${index + 1 + rand(0, 1) * 4}`;
+    const iface = `Serial0/${index + 1}`;
+    const timer = `00:${String(rand(0, 59)).padStart(2, "0")}:${String(rand(0, 59)).padStart(2, "0")}`;
+    return { prefix, network, hop, line: `${proto.code} ${toIp(network)}/${prefix} [${proto.ad}/${proto.metric()}] via ${hop}${proto.timer ? `, ${timer}, ${iface}` : ""}`, code: proto.code };
+  });
+  // Pick the route that should win (often not the most specific), then a destination inside it
+  // but outside every longer route.
+  const sorted = [...routes].sort((a, b) => b.prefix - a.prefix);
+  const winnerIndex = Math.random() < 0.3 ? 0 : rand(1, sorted.length - 1);
+  const winner = sorted[winnerIndex];
+  const longer = sorted.slice(0, winnerIndex);
+  let destination = 0;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const size = 2 ** (32 - winner.prefix);
+    // Prefer addresses just past the end of a longer route, where the trap is.
+    const near = longer.length && Math.random() < 0.7 ? longer[rand(0, longer.length - 1)] : null;
+    const candidate = near ? (near.network + 2 ** (32 - near.prefix) + rand(0, 20)) >>> 0 : (winner.network + rand(1, size - 2)) >>> 0;
+    const inWinner = ((candidate & maskOf(winner.prefix)) >>> 0) === winner.network;
+    const inLonger = longer.some((route) => ((candidate & maskOf(route.prefix)) >>> 0) === route.network);
+    const host = (candidate & 255) !== 0 && (candidate & 255) !== 255;
+    if (inWinner && !inLonger && host) {
+      destination = candidate;
+      break;
+    }
+  }
+  if (!destination) return longestMatch();
+  const range = (route: (typeof routes)[number]) => `${toIp(route.network)} to ${toIp((route.network + 2 ** (32 - route.prefix) - 1) >>> 0)}`;
+  const hops = [...new Set(routes.map((route) => route.hop))];
+  return {
+    topic: "subnetting",
+    title: "Longest prefix match",
+    prompt: `You run show ip route on RouterA and see this partial output. RouterA receives a packet for ${toIp(destination)}. Which next hop does it use?`,
+    exhibit: routes.map((route) => route.line).join("\n"),
+    fields: [{ label: "Next-hop address", kind: "choice", answer: winner.hop, choices: hops.sort() }],
+    explanation: [
+      ...sorted.map((route) => {
+        const matches = ((destination & maskOf(route.prefix)) >>> 0) === route.network;
+        return `${toIp(route.network)}/${route.prefix} covers ${range(route)}: ${matches ? "matches" : "does not match"} ${toIp(destination)}.`;
+      }),
+      `The longest matching prefix is /${winner.prefix}, so the packet goes via ${winner.hop}. Administrative distance only matters between routes for the same prefix, so the [AD/metric] values don't change the answer.`,
+    ],
+  };
+}
+
 const ADDRESS_TYPES = ["Subnet address", "Host address", "Broadcast address"];
 
 /**
@@ -464,7 +532,7 @@ function domainsQuestion(withVlans: boolean): Question {
 }
 
 const GENERATORS = {
-  subnetting: [subnetFacts, subnetFacts, maskConversion, hostsNeeded, sameSubnet, borrowBits, nthSubnet, summaryRoute, vlsm, addressType],
+  subnetting: [subnetFacts, subnetFacts, maskConversion, hostsNeeded, sameSubnet, borrowBits, nthSubnet, summaryRoute, vlsm, addressType, longestMatch],
   ipv6: [slaac, slaac, linkLocal, compressQ, expandQ, typeQ],
   domains: [() => domainsQuestion(true)],
 };
@@ -514,6 +582,7 @@ export const DRILL_KINDS = {
   expand: expandQ,
   "ipv6-type": typeQ,
   "address-type": addressType,
+  "longest-match": longestMatch,
   /** Routers, switches and hubs only (before VLANs are taught). */
   "domains-basic": () => domainsQuestion(false),
   domains: () => domainsQuestion(true),
@@ -523,7 +592,7 @@ export type DrillKind = keyof typeof DRILL_KINDS;
 
 /** Groups usable in "[drill ...]" as shorthand for several kinds. */
 const DRILL_GROUPS: Record<string, DrillKind[]> = {
-  subnetting: ["subnet-facts", "subnet-facts", "mask", "hosts-needed", "same-subnet", "borrow-bits", "nth-subnet", "summary", "vlsm", "address-type"],
+  subnetting: ["subnet-facts", "subnet-facts", "mask", "hosts-needed", "same-subnet", "borrow-bits", "nth-subnet", "summary", "vlsm", "address-type", "longest-match"],
   ipv6: ["eui64", "eui64", "link-local", "compress", "expand", "ipv6-type"],
 };
 
