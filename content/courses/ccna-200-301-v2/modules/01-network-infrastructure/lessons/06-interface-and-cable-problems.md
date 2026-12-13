@@ -131,7 +131,7 @@ S2(config-if)# no speed
 - **Input errors**: the total of runts, giants, CRC and other receive errors.
 - **Output errors**: errors while sending.
 - **Collisions**: two devices sent at once. Normal in small numbers on a **half-duplex** link, impossible on full duplex.
-- **Late collisions**: a collision after the first 64 bytes were sent. On a modern network this almost always means a **duplex mismatch** (or a cable longer than 100 m).
+- **Late collisions**: a collision after the first 64 bytes were sent. On a modern network this almost always means a **duplex mismatch** (or a cable longer than 100 m / 328 feet).
 
 ### Spotting a duplex mismatch
 
@@ -185,7 +185,7 @@ S1(config-if)# no duplex
 
 ### Copper
 
-- Twisted-pair Ethernet has a maximum length of **100 metres**. Longer runs cause CRC errors and late collisions.
+- Twisted-pair Ethernet has a maximum length of **100 metres (328 feet)**. Longer runs cause CRC errors and late collisions.
 - Damaged cable, a bad crimp or a cable run next to motors or fluorescent lights (**EMI**) causes CRC errors.
 - Old devices needed a **crossover** cable between like devices (switch to switch) and a **straight-through** cable between unlike devices (PC to switch). Nearly all current ports support **Auto-MDIX**, which detects and corrects the wiring automatically.
 
@@ -194,7 +194,7 @@ S1(config-if)# no duplex
 - **Single-mode** and **multimode** fiber and optics must match: plugging multimode cable into a single-mode SFP doesn't work reliably.
 - Both ends must use the same wavelength and standard (for example 1000BASE-LX on both).
 - Dirty or scratched connectors cause errors and link flaps. Clean them before blaming the optic.
-- Every fiber standard has a **distance limit**: about 550 m for 1000BASE-SX on multimode, 10 km for 1000BASE-LX or 10GBASE-LR on single-mode. Past it, the signal arrives too weak.
+- Every fiber standard has a **distance limit**: about 550 m (1,800 feet) for 1000BASE-SX on multimode, 10 km (6.2 miles) for 1000BASE-LX or 10GBASE-LR on single-mode. Past it, the signal arrives too weak.
 
 ### Signal levels on fiber
 
@@ -214,7 +214,7 @@ Gi1/1/2     35.0         3.30     6.0      -5.3     -21.8
 
 Power is measured in **dBm**: 0 dBm is 1 milliwatt, and every 3 dB less halves it, so **more negative means weaker**. A 1000BASE-SX receiver typically needs better than about **-17 dBm**. Gi1/1/1 receives -6.3 dBm, which is healthy. Gi1/1/2 receives -21.8 dBm, far too little light: look for a dirty or damaged connector, a tight bend in the cable, a bad patch panel joint, or a run longer than the standard allows.
 
-The opposite problem exists too: a long-reach optic (such as 10GBASE-ER, made for 40 km) on a short patch cable can **overload** the receiver. The fix is an **attenuator** or the right optic for the distance.
+The opposite problem exists too: a long-reach optic (such as 10GBASE-ER, made for 40 km / 25 miles) on a short patch cable can **overload** the receiver. The fix is an **attenuator** or the right optic for the distance.
 
 ? [l16-rx-low] A fiber port shows an Rx power of -22 dBm and keeps flapping. What is the most likely cause?
 ( ) A duplex mismatch
@@ -269,6 +269,6 @@ With all three faults fixed, every user should work. From PC1, ping R1, PC2 and 
 - Two different hard-coded speeds keep the link **down**.
 - A **duplex mismatch** keeps the link up but slow: **late collisions** on the half side, **runts and CRC** errors on the full side.
 - **CRC** errors point to damaged frames: cabling, EMI, length or duplex.
-- Copper runs max **100 m**; fiber types and optics must match; **Auto-MDIX** fixes crossover wiring.
+- Copper runs max **100 m (328 feet)**; fiber types and optics must match; **Auto-MDIX** fixes crossover wiring.
 - `show interfaces transceiver` shows fiber **light levels** in dBm: too low (more negative) means dirt, damage or too much distance.
 - **Straight-through** for unlike devices, **crossover** for like devices, **rollover** for console. Gigabit needs **all four pairs**.

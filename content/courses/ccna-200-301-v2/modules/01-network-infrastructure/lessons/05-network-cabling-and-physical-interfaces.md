@@ -14,11 +14,11 @@ Most connections to end devices use **unshielded twisted pair (UTP)** copper cab
 
 Cables are graded in **categories**. The ones you will see most often are:
 
-- **Cat 5e**: supports 1 Gbps up to 100 meters. Still common in older buildings.
-- **Cat 6**: supports 1 Gbps up to 100 meters, and 10 Gbps over shorter runs (up to about 55 meters).
-- **Cat 6a**: supports 10 Gbps up to the full 100 meters. A common choice for new installations, especially to access points.
+- **Cat 5e**: supports 1 Gbps up to 100 meters (328 feet). Still common in older buildings.
+- **Cat 6**: supports 1 Gbps up to 100 meters (328 feet), and 10 Gbps over shorter runs (up to about 55 meters / 180 feet).
+- **Cat 6a**: supports 10 Gbps up to the full 100 meters (328 feet). A common choice for new installations, especially to access points.
 
-The key number for copper Ethernet is **100 meters**: that is the maximum length of a twisted-pair Ethernet link between two devices, such as a switch and a PC.
+The key number for copper Ethernet is **100 meters (328 feet)**: that is the maximum length of a twisted-pair Ethernet link between two devices, such as a switch and a PC.
 
 ### Copper Ethernet standards
 
@@ -34,7 +34,7 @@ Older equipment needed different cables for different connections. A **straight-
 
 ![RJ45 wiring for straight-through and crossover cables, and single-mode and multimode fiber](media/ccna-cabling.svg)
 
-? [l16-copper-distance] What is the maximum length, in meters, of a twisted-pair Ethernet link? = 100 | 100 m | 100 meters | 100m
+? [l16-copper-distance] What is the maximum length of a twisted-pair Ethernet link (in meters or feet)? = 100 meters | 100 | 100 m | 100m | 100 metres | 328 feet | 328 ft | 328
 
 ? [l16-auto-mdix] What does Auto-MDIX do?
 ( ) Increases a copper link's speed to 10 Gbps
@@ -60,7 +60,7 @@ Switches usually connect fiber through a pluggable **transceiver**, most often a
 - **1000BASE-SX**: 1 Gbps over multimode fiber, short distances.
 - **1000BASE-LX**: 1 Gbps over single-mode fiber, longer distances.
 - **10GBASE-SR**: 10 Gbps over multimode fiber, short reach.
-- **10GBASE-LR**: 10 Gbps over single-mode fiber, long reach (up to 10 km).
+- **10GBASE-LR**: 10 Gbps over single-mode fiber, long reach (up to 10 km / 6.2 miles).
 
 You can see the media type of each port with `show interfaces status`:
 
@@ -77,7 +77,7 @@ Gi1/1/1   Uplink-to-Core     connected    trunk        full   1000 1000BaseSX SF
 
 Ports `Gi1/0/1` and `Gi1/0/2` are copper (10/100/1000BaseTX). Port `Gi1/1/1` is a fiber uplink using a 1000BASE-SX SFP, so it is running over multimode fiber.
 
-? [l16-smf-distance] A company needs to connect two buildings 8 km apart at 10 Gbps. Which cabling fits best?
+? [l16-smf-distance] A company needs to connect two buildings 8 km (5 miles) apart at 10 Gbps. Which cabling fits best?
 ( ) Cat 6a UTP
 ( ) Multimode fiber
 (x) Single-mode fiber
@@ -115,7 +115,7 @@ Each switch port is therefore its own collision domain. Links between routers, s
 
 ### What to remember
 
-- **UTP copper** with RJ-45: Cat 5e and Cat 6 for 1 Gbps, Cat 6a for 10 Gbps at full length. Maximum twisted-pair link length is **100 meters**.
+- **UTP copper** with RJ-45: Cat 5e and Cat 6 for 1 Gbps, Cat 6a for 10 Gbps at full length. Maximum twisted-pair link length is **100 meters (328 feet)**.
 - Standards: 100BASE-TX, 1000BASE-T, 10GBASE-T over copper; the **T** means twisted pair.
 - **Multimode fiber**: wider core, cheaper optics, shorter distances. **Single-mode fiber**: narrow core, lasers, long distances up to tens of kilometers.
 - Fiber connects through transceivers such as **SFP/SFP+**; know 1000BASE-SX/LX and 10GBASE-SR/LR.

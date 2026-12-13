@@ -348,9 +348,9 @@
         "why": "All fibre carries light, not electricity. Copper cables (like UTP) are the ones that carry electrical signals."
       },
       {
-        "text": "Single-mode fiber is limited to 100 meters",
+        "text": "Single-mode fiber is limited to 100 meters (328 feet)",
         "correct": false,
-        "why": "100 metres is the limit for copper twisted-pair Ethernet. Single-mode fibre reaches tens of kilometres."
+        "why": "100 metres (328 feet) is the limit for copper twisted-pair Ethernet. Single-mode fibre reaches tens of kilometres."
       },
       {
         "text": "Single-mode has a narrower core, uses lasers and reaches longer distances",

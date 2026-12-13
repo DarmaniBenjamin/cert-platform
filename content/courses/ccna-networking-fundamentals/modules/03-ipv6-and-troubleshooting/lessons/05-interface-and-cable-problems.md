@@ -114,7 +114,7 @@ S1 G0/2 and S2 G0/1 are **notconnect**, though the cable is fine. Look at the Sp
 - **Input errors**: the total of runts, giants, CRC and other receive errors.
 - **Output errors**: errors while sending.
 - **Collisions**: two devices sent at once. Normal in small numbers on a **half-duplex** link, impossible on full duplex.
-- **Late collisions**: a collision after the first 64 bytes were sent. On a modern network this almost always means a **duplex mismatch** (or a cable longer than 100 m).
+- **Late collisions**: a collision after the first 64 bytes were sent. On a modern network this almost always means a **duplex mismatch** (or a cable longer than 100 m / 328 feet).
 
 ### Spotting a duplex mismatch
 
@@ -156,7 +156,7 @@ S1 G0/1 was hard-coded to `speed 100` and `duplex full`, so R1 fell back to half
 
 ### Copper
 
-- Twisted-pair Ethernet has a maximum length of **100 metres**. Longer runs cause CRC errors and late collisions.
+- Twisted-pair Ethernet has a maximum length of **100 metres (328 feet)**. Longer runs cause CRC errors and late collisions.
 - Damaged cable, a bad crimp or a cable run next to motors or fluorescent lights (**EMI**) causes CRC errors.
 - Old devices needed a **crossover** cable between like devices (switch to switch) and a **straight-through** cable between unlike devices (PC to switch). Nearly all current ports support **Auto-MDIX**, which detects and corrects the wiring automatically.
 
@@ -189,4 +189,4 @@ With all three faults fixed, every user should work. From PC1, ping R1, PC2 and 
 - Two different hard-coded speeds keep the link **down**.
 - A **duplex mismatch** keeps the link up but slow: **late collisions** on the half side, **runts and CRC** errors on the full side.
 - **CRC** errors point to damaged frames: cabling, EMI, length or duplex.
-- Copper runs max **100 m**; fiber types and optics must match; **Auto-MDIX** fixes crossover wiring.
+- Copper runs max **100 m (328 feet)**; fiber types and optics must match; **Auto-MDIX** fixes crossover wiring.
