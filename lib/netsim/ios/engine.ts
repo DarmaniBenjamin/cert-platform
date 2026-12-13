@@ -91,7 +91,11 @@ function askUsername(dev: Device, attempts: number) {
         handle: (password) => {
           const user = dev.ios!.cfg.users.find((item) => item.name === name);
           const valid = user && (user.secret ?? user.password) === password;
-          if (valid) return [];
+          // A privilege 15 account logs straight in to privileged EXEC (R1#).
+          if (valid) {
+            if (user.privilege === 15) dev.ios!.session.mode = "priv";
+            return [];
+          }
           if (attempts + 1 >= 3) return ["% Login invalid", ...loggedOut(dev)];
           askUsername(dev, attempts + 1);
           return ["% Login invalid", ""];

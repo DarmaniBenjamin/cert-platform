@@ -99,8 +99,9 @@ R1(config-line)# login local
 R1(config-line)# transport input ssh
 ```
 
+- `privilege 15` gives kezia full access: she logs in straight to privileged EXEC (`R1#`). Without it, a local account gets level 1 (`R1>`) and still has to use `enable`. Lesson 6.4 covers privilege levels.
 - `login local` makes the line ask for a username and password from the local database.
-- `algorithm-type scrypt` stores the password with the strongest hash IOS offers (type 9).
+- `algorithm-type scrypt` stores the password with the strongest hash IOS offers (type 9). `algorithm-type sha256` gives type 8, and a plain `secret` gives MD5 (type 5). `enable algorithm-type scrypt secret ...` does the same for the enable secret.
 - `transport input ssh` refuses Telnet, which sends passwords in clear text.
 
 To slow down password guessing, IOS can block logins after repeated failures:

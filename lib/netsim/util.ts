@@ -68,6 +68,27 @@ export function type7(password: string, seed = 8) {
 }
 
 // Deterministic MD5-crypt style string for "secret 5" display (display only).
+/**
+ * A stored secret as show running-config prints it: type 5 (MD5), 8 (SHA-256) or 9 (scrypt).
+ * Like type5, it only has to look like the real thing; it is never checked against anything.
+ */
+export function hashSecret(password: string, type: SecretType = 5) {
+  if (type === 5) return type5(password);
+  const chars = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let hash = 2166136261 ^ type;
+  let output = "";
+  for (let round = 0; round < 57; round++) {
+    for (const char of password + round) {
+      hash ^= char.charCodeAt(0);
+      hash = Math.imul(hash, 16777619);
+    }
+    output += chars[(hash >>> 0) % 64];
+  }
+  return `$${type}$${output.slice(0, 14)}$${output.slice(14, 57)}`;
+}
+
+export type SecretType = 5 | 8 | 9;
+
 export function type5(password: string) {
   const chars = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
   let hash = 2166136261;

@@ -1498,6 +1498,9 @@ const showNode: Node = k("show", "Show running system information", {
       ],
     }),
     k("startup-config", "Contents of startup configuration", { priv: true, run: (c) => c.out.push(...showStartup(c.dev)) }),
+    k("privilege", "Show current privilege level", {
+      run: (c) => c.out.push(`Current privilege level is ${c.s.mode === "user" ? 1 : 15}`),
+    }),
     k("users", "Display information about terminal lines", { run: (c) => c.out.push(...showUsers(c.s.vty ? { user: c.s.vtyUser, from: c.s.vtyFrom } : undefined)) }),
     k("version", "System hardware and software status", { run: (c) => c.out.push(...showVersion(c.t, c.dev, c.now)) }),
     k("vlan", "VTP VLAN status", {
@@ -1827,15 +1830,37 @@ function rsaGenerate(c: Ctx, bits?: number) {
   askBits();
 }
 
-function setUser(c: Ctx, kind: "secret" | "password", privilege?: number) {
+function setUser(c: Ctx, kind: "secret" | "password", privilege?: number, type?: 5 | 8 | 9) {
   const name = c.args[0];
   const value = c.args[c.args.length - 1];
   c.cfg.users = c.cfg.users.filter((user) => user.name !== name);
-  c.cfg.users.push({ name, privilege, ...(kind === "secret" ? { secret: value } : { password: value }) });
+  c.cfg.users.push({ name, privilege, ...(kind === "secret" ? { secret: value, ...(type && type !== 5 ? { type } : {}) } : { password: value }) });
+}
+
+/** algorithm-type md5 | sha256 | scrypt: how the secret that follows is hashed (types 5, 8, 9). */
+const ALGORITHMS: [string, string, 5 | 8 | 9][] = [
+  ["md5", "Encode the password using the MD5 algorithm", 5],
+  ["scrypt", "Encode the password using the SCRYPT hashing algorithm", 9],
+  ["sha256", "Encode the password using the PBKDF2 hashing algorithm", 8],
+];
+
+function userAlgorithmNode(privilege?: (c: Ctx) => number | undefined): Node {
+  return k("algorithm-type", "Algorithm to use for hashing the plaintext 'secret' for the user", {
+    children: ALGORITHMS.map(([name, help, type]) =>
+      k(name, help, {
+        children: [
+          k("secret", "Specify the secret for the user", {
+            children: [p(LINE, "The UNENCRYPTED (cleartext) user secret", { run: (c) => setUser(c, "secret", privilege?.(c), type) })],
+          }),
+        ],
+      })
+    ),
+  });
 }
 
 function userSecretNodes(privilege?: (c: Ctx) => number | undefined): Node[] {
   return [
+    userAlgorithmNode(privilege),
     k("password", "Specify the password for the user", {
       children: [p(LINE, "The UNENCRYPTED (cleartext) user password", { run: (c) => setUser(c, "password", privilege?.(c)) })],
     }),
@@ -2396,13 +2421,28 @@ const globalRoots: Node[] = [
         runNo: (c) => { c.cfg.enablePassword = undefined; },
         children: [p(LINE, "The UNENCRYPTED (cleartext) 'enable' password", { run: (c) => { c.cfg.enablePassword = c.args[0]; } })],
       }),
+      k("algorithm-type", "Algorithm to use for hashing the plaintext 'enable' secret", {
+        children: ALGORITHMS.map(([name, help, type]) =>
+          k(name, help, {
+            children: [
+              k("secret", "Assign the privileged level secret", {
+                children: [
+                  p(LINE, "The UNENCRYPTED (cleartext) 'enable' secret", {
+                    run: (c) => { c.cfg.enableSecret = c.args[0]; c.cfg.enableSecretType = type === 5 ? undefined : type; },
+                  }),
+                ],
+              }),
+            ],
+          })
+        ),
+      }),
       k("secret", "Assign the privileged level secret", {
-        runNo: (c) => { c.cfg.enableSecret = undefined; },
+        runNo: (c) => { c.cfg.enableSecret = undefined; c.cfg.enableSecretType = undefined; },
         children: [
           k("0", "Specifies an UNENCRYPTED password will follow", {
-            children: [p(WORD, "The UNENCRYPTED (cleartext) 'enable' secret", { run: (c) => { c.cfg.enableSecret = c.args[0]; } })],
+            children: [p(WORD, "The UNENCRYPTED (cleartext) 'enable' secret", { run: (c) => { c.cfg.enableSecret = c.args[0]; c.cfg.enableSecretType = undefined; } })],
           }),
-          p(LINE, "The UNENCRYPTED (cleartext) 'enable' secret", { run: (c) => { c.cfg.enableSecret = c.args[0]; } }),
+          p(LINE, "The UNENCRYPTED (cleartext) 'enable' secret", { run: (c) => { c.cfg.enableSecret = c.args[0]; c.cfg.enableSecretType = undefined; } }),
         ],
       }),
     ],

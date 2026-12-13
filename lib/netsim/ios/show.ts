@@ -28,7 +28,7 @@ import {
   iosClock,
   ipToInt,
   maskToPrefix,
-  type5,
+  hashSecret,
   type7,
   uptimeText,
 } from "../util";
@@ -71,7 +71,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     "!"
   );
 
-  if (cfg.enableSecret) out.push(`enable secret 5 ${type5(cfg.enableSecret)}`);
+  if (cfg.enableSecret) out.push(`enable secret ${cfg.enableSecretType ?? 5} ${hashSecret(cfg.enableSecret, cfg.enableSecretType)}`);
   if (cfg.enablePassword) out.push(`enable password ${enc(cfg, cfg.enablePassword)}`);
   if (cfg.enableSecret || cfg.enablePassword) out.push("!");
 
@@ -99,7 +99,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
 
   for (const user of cfg.users) {
     const privilege = user.privilege !== undefined ? ` privilege ${user.privilege}` : "";
-    if (user.secret) out.push(`username ${user.name}${privilege} secret 5 ${type5(user.secret)}`);
+    if (user.secret) out.push(`username ${user.name}${privilege} secret ${user.type ?? 5} ${hashSecret(user.secret, user.type)}`);
     else out.push(`username ${user.name}${privilege} password ${cfg.servicePasswordEncryption ? `7 ${type7(user.password ?? "")}` : `0 ${user.password ?? ""}`}`);
   }
   if (cfg.users.length) out.push("!");

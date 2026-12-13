@@ -339,12 +339,15 @@ export interface BgpConfig {
 export interface IosConfig {
   hostname: string;
   enableSecret?: string;
+  /** enable algorithm-type: 8 (sha256) or 9 (scrypt); unset is type 5 (MD5). */
+  enableSecretType?: 5 | 8 | 9;
   enablePassword?: string;
   servicePasswordEncryption: boolean;
   domainLookup: boolean;
   domainName?: string;
   bannerMotd?: string;
-  users: { name: string; privilege?: number; secret?: string; password?: string }[];
+  /** type: how the secret is stored (5 = MD5, the default; 8 = SHA-256; 9 = scrypt). */
+  users: { name: string; privilege?: number; secret?: string; type?: 5 | 8 | 9; password?: string }[];
   ifaces: Iface[];
   con: LineConfig;
   vty: LineConfig;

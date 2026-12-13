@@ -94,11 +94,13 @@ export function remoteComplete(t: Topology, pc: Device, input: string) {
 }
 
 function open(pc: Device, target: Device, address: string, proto: "ssh" | "telnet", user?: string) {
+  // A privilege 15 account lands straight in privileged EXEC (R1#), as on a real router.
+  const privilege = user ? target.ios!.cfg.users.find((item) => item.name === user)?.privilege : undefined;
   sessions.set(pc, {
     device: target.id,
     address,
     proto,
-    session: { mode: "user", ifSel: [], lineSel: "con", vlanSel: 1, ospfSel: 1, history: [], vty: true, vtyUser: user, vtyFrom: pc.pc!.ip },
+    session: { mode: privilege === 15 ? "priv" : "user", ifSel: [], lineSel: "con", vlanSel: 1, ospfSel: 1, history: [], vty: true, vtyUser: user, vtyFrom: pc.pc!.ip },
     pending: null,
   });
   const banner = target.ios!.cfg.bannerMotd;

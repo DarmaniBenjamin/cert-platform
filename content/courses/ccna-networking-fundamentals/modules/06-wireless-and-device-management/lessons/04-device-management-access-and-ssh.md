@@ -87,6 +87,41 @@ With personal accounts, logs show **who** did what, and you can remove one perso
 
 ? [l64-login-local] Which line command makes a VTY line ask for a username and password from local accounts? = login local
 
+### Privilege levels
+
+Every login on a Cisco device has a **privilege level** from 0 to 15. The level decides which commands that person can run:
+
+| Level | Prompt | What it allows |
+|---|---|---|
+| 0 | `R1>` | Almost nothing: `logout`, `enable`, `disable`, `help` and `exit`. Rarely used. |
+| 1 | `R1>` | **User EXEC**, the default. Basic `show` commands, `ping` and `traceroute`, but no configuration. |
+| 2 to 14 | | Custom levels. You build them yourself by moving chosen commands to a level with `privilege exec level`. |
+| 15 | `R1#` | **Privileged EXEC**: every command, including `configure terminal`. This is where `enable` takes you. |
+
+A local account gets level 1 unless you give it another. Adding `privilege 15` lets that admin land straight at `R1#` after logging in, with no `enable` step:
+
+```cli
+R1(config)# username kezia privilege 15 secret Str0ng-Passphrase
+R1(config)# username helpdesk secret View-0nly-Pass
+```
+
+Here kezia logs in at `R1#`. helpdesk logs in at `R1>` and still needs the enable secret to go any further. To check which level you're at, use `show privilege`:
+
+```cli
+R1# show privilege
+Current privilege level is 15
+```
+
+Give privilege 15 only to people who should be able to change the configuration. Staff who only need to look can stay at level 1.
+
+? [l64-priv15] An account is created with username kezia privilege 15 secret Str0ng-Passphrase. Where does kezia land after logging in over SSH?
+( ) User EXEC mode (R1>)
+(x) Privileged EXEC mode (R1#)
+( ) Global configuration mode (R1(config)#)
+( ) Interface configuration mode
+
+? [l64-priv-default] What privilege level does a local account get when no privilege is given? = 1 | level 1 | privilege 1
+
 ## Configuring SSH
 
 ### Prerequisites
@@ -181,5 +216,6 @@ The asterisk marks your own session, on **vty 0**, from 192.168.1.10. Note that 
 - **TACACS+** (TCP 49, whole packet encrypted, command authorization) for admins; **RADIUS** (UDP 1812/1813) for network access.
 - `enable secret`, line `password` + `login`, `exec-timeout`, `service password-encryption` (weak type 7).
 - `username NAME secret PASSWORD` + `login local` gives personal accounts.
+- Privilege levels run 0 to 15: **1** = user EXEC (`R1>`, the default), **15** = privileged EXEC (`R1#`). `username NAME privilege 15 ...` logs that admin straight in at `R1#`; check with `show privilege`.
 - SSH: **hostname**, **ip domain-name**, **crypto key generate rsa** (≥1024 bits), `ip ssh version 2`, VTY `login local` + `transport input ssh`.
 - Verify with `show ip ssh` and `show users`.
