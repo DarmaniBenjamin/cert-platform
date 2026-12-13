@@ -7,8 +7,8 @@ import { getStudent } from "@/lib/student-auth";
 export const instant = false;
 
 export const metadata = {
-  title: "Subnetting and IPv6 drills",
-  description: "Unlimited subnetting and IPv6 EUI-64 practice questions with instant feedback, for beginners through the CCNA.",
+  title: "Subnetting, IPv6 and domain drills",
+  description: "Unlimited subnetting, IPv6 EUI-64 and collision and broadcast domain practice questions with instant feedback, for beginners through the CCNA.",
 };
 
 export default async function DrillsPage() {
@@ -20,7 +20,7 @@ export default async function DrillsPage() {
         <Link href="/dashboard/labs" className="text-xs text-muted transition hover:text-primary">
           ← Labs
         </Link>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Subnetting &amp; IPv6 drills</h1>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Subnetting, IPv6 &amp; domain drills</h1>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-muted">
           The exam expects these to be instant. Answer random questions until you can get {20} in a row without a
           mistake.

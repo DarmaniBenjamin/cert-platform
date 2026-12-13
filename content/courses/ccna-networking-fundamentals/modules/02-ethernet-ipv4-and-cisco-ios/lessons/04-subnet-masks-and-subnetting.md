@@ -118,6 +118,10 @@ Now practise on random addresses until finding a subnet feels routine:
 
 [drill subnet-facts 6]
 
+The exam also asks the same skill the other way round: given an address and its prefix, is it the **subnet** address, a **host** address or the **broadcast** address? Work out the subnet it belongs to, then check whether it is the first address, the last, or neither. Watch for addresses ending in .0 or .255: with a prefix shorter than /24 they are often ordinary hosts.
+
+[drill address-type 4]
+
 ## Lesson Summary
 
 ### What to remember

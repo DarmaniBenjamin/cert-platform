@@ -1,3 +1,5 @@
+import { domainQuestionData, type DomainDiagram } from "./domains";
+
 export type FieldKind = "ipv4" | "int" | "prefix" | "ipv6" | "ipv6exact" | "hex" | "choice";
 
 export interface Field {
@@ -6,12 +8,16 @@ export interface Field {
   answer: string;
   choices?: string[];
   placeholder?: string;
+  /** Show the label as a prominent monospace value (the thing being classified, such as an address). */
+  mono?: boolean;
 }
 
 export interface Question {
-  topic: "subnetting" | "ipv6";
+  topic: "subnetting" | "ipv6" | "domains";
   title: string;
   prompt: string;
+  /** A topology to read the answer from (collision and broadcast domain questions). */
+  diagram?: DomainDiagram;
   fields: Field[];
   explanation: string[];
 }
@@ -391,9 +397,76 @@ function typeQ(): Question {
   };
 }
 
+const ADDRESS_TYPES = ["Subnet address", "Host address", "Broadcast address"];
+
+/**
+ * Sort addresses (with prefixes) into subnet, host and broadcast addresses, as in the exam's
+ * drag-and-drop questions. Hosts include the classic traps: .255 and .0 addresses that are
+ * ordinary hosts because the prefix is shorter than /24.
+ */
+function addressType(): Question {
+  const items: { text: string; type: string; why: string }[] = [];
+  const seen = new Set<string>();
+  const want = [0, 1, 2, rand(0, 2), rand(0, 2), 1].sort(() => Math.random() - 0.5);
+  for (const type of want) {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const prefix = pick([rand(19, 23), rand(24, 30), rand(21, 27)]);
+      const base = toInt(randomHost(prefix));
+      const mask = maskOf(prefix);
+      const network = (base & mask) >>> 0;
+      const broadcast = (network | (~mask >>> 0)) >>> 0;
+      let value: number;
+      if (type === 0) value = network;
+      else if (type === 2) value = broadcast;
+      else {
+        // Half the hosts are the tricky kind: ending in .0 or .255 inside a bigger subnet.
+        const tricks = prefix < 24 ? [network + 255, network + 256].filter((v) => v > network && v < broadcast) : [];
+        value = tricks.length && Math.random() < 0.5 ? pick(tricks) : network + rand(1, Math.max(1, broadcast - network - 1));
+        if (value <= network || value >= broadcast) continue;
+      }
+      const text = `${toIp(value >>> 0)}/${prefix}`;
+      if (seen.has(text)) continue;
+      seen.add(text);
+      const { octet, block } = interesting(prefix);
+      items.push({
+        text,
+        type: ADDRESS_TYPES[type],
+        why: `${text}: block size ${block} in octet ${octet}, so the subnet is ${toIp(network)} to ${toIp(broadcast)}. ${
+          type === 0 ? "It is the first address: the subnet address." : type === 2 ? "It is the last address: the broadcast address." : "It is neither the first nor the last: a host address."
+        }`,
+      });
+      break;
+    }
+  }
+  return {
+    topic: "subnetting",
+    title: "Subnet, host or broadcast?",
+    prompt: "Place each address into the right category: subnet address, host address or broadcast address.",
+    fields: items.map((item) => ({ label: item.text, kind: "choice", answer: item.type, choices: ADDRESS_TYPES, mono: true })),
+    explanation: items.map((item) => item.why),
+  };
+}
+
+/** Count the collision and broadcast domains in a generated topology. */
+function domainsQuestion(withVlans: boolean): Question {
+  const { diagram, answer } = domainQuestionData(withVlans);
+  return {
+    topic: "domains",
+    title: "Count the domains",
+    prompt: "How many collision domains and how many broadcast domains are in this network?",
+    diagram,
+    fields: [
+      { label: "Collision domains", kind: "int", answer: String(answer.collision) },
+      { label: "Broadcast domains", kind: "int", answer: String(answer.broadcast) },
+    ],
+    explanation: answer.explanation,
+  };
+}
+
 const GENERATORS = {
-  subnetting: [subnetFacts, subnetFacts, maskConversion, hostsNeeded, sameSubnet, borrowBits, nthSubnet, summaryRoute, vlsm],
+  subnetting: [subnetFacts, subnetFacts, maskConversion, hostsNeeded, sameSubnet, borrowBits, nthSubnet, summaryRoute, vlsm, addressType],
   ipv6: [slaac, slaac, linkLocal, compressQ, expandQ, typeQ],
+  domains: [() => domainsQuestion(true)],
 };
 
 /** Decimal to binary (8 bits) or binary to decimal for one octet. */
@@ -440,13 +513,17 @@ export const DRILL_KINDS = {
   compress: compressQ,
   expand: expandQ,
   "ipv6-type": typeQ,
+  "address-type": addressType,
+  /** Routers, switches and hubs only (before VLANs are taught). */
+  "domains-basic": () => domainsQuestion(false),
+  domains: () => domainsQuestion(true),
 } as const;
 
 export type DrillKind = keyof typeof DRILL_KINDS;
 
 /** Groups usable in "[drill ...]" as shorthand for several kinds. */
 const DRILL_GROUPS: Record<string, DrillKind[]> = {
-  subnetting: ["subnet-facts", "subnet-facts", "mask", "hosts-needed", "same-subnet", "borrow-bits", "nth-subnet", "summary", "vlsm"],
+  subnetting: ["subnet-facts", "subnet-facts", "mask", "hosts-needed", "same-subnet", "borrow-bits", "nth-subnet", "summary", "vlsm", "address-type"],
   ipv6: ["eui64", "eui64", "link-local", "compress", "expand", "ipv6-type"],
 };
 
@@ -458,10 +535,10 @@ export function drillQuestion(names: string[]): Question {
   return DRILL_KINDS[pick(pool.length ? pool : (["subnet-facts"] as DrillKind[]))]();
 }
 
-export type DrillMode = "subnetting" | "ipv6" | "mixed";
+export type DrillMode = "subnetting" | "ipv6" | "domains" | "mixed";
 
 export function nextQuestion(mode: DrillMode): Question {
-  const pool = mode === "mixed" ? [...GENERATORS.subnetting, ...GENERATORS.ipv6] : GENERATORS[mode];
+  const pool = mode === "mixed" ? [...GENERATORS.subnetting, ...GENERATORS.ipv6, ...GENERATORS.domains] : GENERATORS[mode];
   return pick(pool)();
 }
 

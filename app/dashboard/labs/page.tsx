@@ -58,7 +58,7 @@ export default async function StudentLabsPage() {
               DRILLS
             </p>
             <p className="mt-1 text-base font-semibold">
-              Subnetting &amp; IPv6 EUI-64 drills
+              Subnetting, IPv6 &amp; domain drills
             </p>
             <p className="mt-1 text-sm text-muted">
               Unlimited exam-style questions with instant marking and worked answers.

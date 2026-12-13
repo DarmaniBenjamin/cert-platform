@@ -37,6 +37,10 @@ A **VLAN (Virtual LAN)** is a group of switch ports that form their own broadcas
 (x) A router or Layer 3 switch
 ( ) An access point
 
+Now VLANs join the count: each VLAN in use is its own broadcast domain, a trunk carries all of them, and a router-on-a-stick subinterface sits inside its VLAN's domain rather than adding a new one. Collision domains don't change: still one per switch port.
+
+[drill domains 5]
+
 ## Types of VLANs
 
 ### The default VLAN

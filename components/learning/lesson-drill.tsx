@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { drillQuestion, isCorrect, type Question } from "@/lib/drills/questions";
+import { DomainDiagram } from "@/components/drills/domain-diagram";
 import { playSound } from "@/components/ui/sounds";
 
 const MONO = {
@@ -77,9 +78,10 @@ export function LessonDrill({ kinds, goal }: { kinds: string[]; goal: number }) 
           <p style={MONO} className="text-sm leading-6">
             {question.prompt}
           </p>
+          {question.diagram && <DomainDiagram diagram={question.diagram} />}
           {question.fields.map((field, index) => (
             <div key={field.label}>
-              <label className="text-xs font-medium text-muted" htmlFor={`drill-${field.label}`}>
+              <label style={field.mono ? MONO : undefined} className={field.mono ? "text-sm font-semibold" : "text-xs font-medium text-muted"} htmlFor={`drill-${field.label}`}>
                 {field.label}
               </label>
               {field.kind === "choice" ? (

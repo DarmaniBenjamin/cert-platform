@@ -181,6 +181,17 @@ Two terms describe how far traffic spreads:
 (x) A router
 ( ) A repeater
 
+### Counting them in a diagram
+
+Exam questions often show a topology and ask how many of each there are. Count them separately:
+
+- **Collision domains:** count the links. Every link on a **switch or router port** is one. All the links on a **hub** (and on hubs cabled to it) are just **one** between them, because a hub repeats every frame out of every port.
+- **Broadcast domains:** count the LANs that routers separate. Every **router interface** starts a new one, including a link between two routers. Switches and hubs never split a broadcast domain (switches only do with VLANs, coming in a later module).
+
+Practise until it's quick. Each question is a new network, and the working is shown after you answer.
+
+[drill domains-basic 5]
+
 ## Lesson Summary
 
 ### What to remember

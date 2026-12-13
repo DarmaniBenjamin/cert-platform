@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { isCorrect, nextQuestion, type DrillMode, type Question } from "@/lib/drills/questions";
+import { DomainDiagram } from "@/components/drills/domain-diagram";
 
 const MONO = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
@@ -12,6 +13,7 @@ const MASTERY = 20;
 const MODES: { id: DrillMode; label: string; blurb: string }[] = [
   { id: "subnetting", label: "IPv4 subnetting", blurb: "Subnet facts, masks, wildcards, sizing, Nth subnet, summaries and VLSM" },
   { id: "ipv6", label: "IPv6 & EUI-64", blurb: "SLAAC, link-local, compress, expand, address types" },
+  { id: "domains", label: "Collision & broadcast domains", blurb: "Count the domains in hubs, switches, routers and VLANs" },
   { id: "mixed", label: "Mixed exam mode", blurb: "Everything, shuffled like the real exam" },
 ];
 
@@ -99,7 +101,7 @@ export function DrillTrainer() {
   const average = times.length ? Math.round(times.reduce((sum, value) => sum + value, 0) / times.length) : null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[16.6667rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[16.6667rem_minmax(0,1fr)]">
       <aside className="space-y-4">
         {MODES.map((item) => (
           <button
@@ -146,7 +148,7 @@ export function DrillTrainer() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[0.625rem] font-semibold tracking-widest text-emerald-500">
-                {question.topic === "ipv6" ? "IPV6" : "IPV4 SUBNETTING"} · {question.title.toUpperCase()}
+                {question.topic === "ipv6" ? "IPV6" : question.topic === "domains" ? "DOMAINS" : "IPV4 SUBNETTING"} · {question.title.toUpperCase()}
               </span>
               <div className="flex gap-4 text-xs text-muted">
                 <span>
@@ -170,6 +172,7 @@ export function DrillTrainer() {
             <p style={MONO} className="mt-6 text-base leading-7 sm:text-lg">
               {question.prompt}
             </p>
+            {question.diagram && <DomainDiagram diagram={question.diagram} className="mt-4" />}
 
             <form
               className="mt-6 space-y-4"
@@ -181,7 +184,9 @@ export function DrillTrainer() {
             >
               {question.fields.map((field, index) => (
                 <div key={field.label}>
-                  <label className="text-xs font-semibold text-muted">{field.label}</label>
+                  <label style={field.mono ? MONO : undefined} className={field.mono ? "text-base font-semibold" : "text-xs font-semibold text-muted"}>
+                    {field.label}
+                  </label>
                   {field.kind === "choice" ? (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {field.choices!.map((choice) => (
