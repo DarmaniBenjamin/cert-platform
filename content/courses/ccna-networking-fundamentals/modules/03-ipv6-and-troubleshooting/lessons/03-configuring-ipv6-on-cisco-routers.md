@@ -53,6 +53,8 @@ Configure G0/0 on R1 now.
 
 Instead of choosing the interface ID yourself, you can let the router build it from the interface's **MAC address**. Give only the /64 prefix and the `eui-64` keyword:
 
+![Modified EUI-64 in six steps: split the MAC, insert FFFE, flip the seventh bit, add the prefix](media/ccna-eui64.svg)
+
 ```cli
 R1(config-if)# ipv6 address 2001:db8:acad:2::/64 eui-64
 ```
@@ -134,6 +136,8 @@ IPv6 hosts and routers talk to each other with **NDP (Neighbor Discovery Protoco
 NS and NA are also used for **DAD (Duplicate Address Detection)**: before using a new address, a host sends an NS for it from the unspecified address `::`. If anyone answers, the address is already taken.
 
 You can see the results of NDP, the IPv6 equivalent of the ARP table, with `show ipv6 neighbors`.
+
+![SLAAC: router solicitation, router advertisement, the host building its address, and duplicate address detection](media/ccna-slaac.svg)
 
 ? [l33-ns] Which NDP message replaces the ARP request?
 ( ) Router Solicitation

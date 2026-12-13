@@ -95,6 +95,8 @@ When there is a choice, the standard (RFC 5952) says compress the **longest** ru
 
 IPv6 has no dotted subnet masks. Every address is followed by a **prefix length** written as a slash, just like CIDR in IPv4:
 
+![An IPv6 address as eight hextets with its /64 prefix and interface ID, and the two shortening rules](media/ccna-ipv6-structure.svg)
+
 ```text
 2001:DB8:ACAD:1::10/64
 ```

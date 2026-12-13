@@ -20,6 +20,8 @@ Whatever the operating system, a host needs four things to communicate beyond it
 
 When a user says "the network is down", checking these four settings is usually the first step. The CCNA expects you to know the commands that show them on Windows, macOS and Linux, and to recognise what the output tells you.
 
+![A host's IPv4 address, mask, default gateway and DNS server, and what each one is for](media/ccna-host-settings.svg)
+
 ### Clues in the output
 
 - An IPv4 address in **169.254.0.0/16** is an **APIPA** (Automatic Private IP Addressing) address. The host was set to use DHCP but **no DHCP server answered**. It can only talk to other APIPA hosts on the same LAN.

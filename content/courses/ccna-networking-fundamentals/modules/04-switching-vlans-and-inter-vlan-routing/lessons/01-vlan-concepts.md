@@ -29,6 +29,8 @@ A **VLAN (Virtual LAN)** is a group of switch ports that form their own broadcas
 
 > Note: Because traffic between VLANs must pass through a router or Layer 3 switch, that device becomes a natural place to apply security policy, such as the access control lists in Module 10.
 
+![A switch without VLANs floods a broadcast to every PC; with VLANs 10 and 20 it stays inside one VLAN](media/ccna-vlan-concept.svg)
+
 ? [l41-broadcast] How many broadcast domains does a switch have if its ports are in VLANs 1, 10 and 20? = 3 | three
 
 ? [l41-inter-vlan] What device is needed for a PC in VLAN 10 to communicate with a PC in VLAN 20?
@@ -65,6 +67,8 @@ Many desks have a single network jack. The PC plugs into the back of the **IP ph
 - The phone's traffic is **tagged** with the **voice VLAN**. The switch tells the phone which VLAN to use with CDP or LLDP.
 
 The port is still an **access port**, not a trunk, even though it carries two VLANs. You will configure this in the next lesson with `switchport voice vlan`.
+
+![An IP phone tagging voice traffic in VLAN 150 while the PC behind it sends untagged data in VLAN 10](media/ccna-voice-vlan.svg)
 
 ? [l41-default] Which VLAN is the default VLAN on a Cisco switch? = 1 | vlan 1
 

@@ -79,6 +79,8 @@ So configuring one end as `speed 100` and `duplex full` while the other end stay
 
 If **both** ends have a speed configured and the speeds **differ**, the link can't come up at all: both ports show **down/down** (notconnect).
 
+![A duplex mismatch between a hard-coded full-duplex switch port and a half-duplex NIC, with its symptoms](media/ccna-duplex-mismatch.svg)
+
 ? [l35-auto-duplex] One end is set to speed 100, duplex full. The other is on auto. Which duplex does the auto end choose? = half | half duplex
 
 ? [l35-speed-mismatch] Two connected switch ports are hard-coded to different speeds. What happens?

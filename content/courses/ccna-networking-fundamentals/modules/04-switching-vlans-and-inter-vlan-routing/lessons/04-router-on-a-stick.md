@@ -129,6 +129,47 @@ When PC1 (VLAN 10) pings PC2 (VLAN 20):
 - R1 receives it on G0/0.10, routes it to 192.168.20.0/24 and sends it out of G0/0.20, tagged with VLAN 20.
 - S1 removes the tag and delivers it to PC2 on Fa0/2.
 
+```walkthrough PC1 pings PC2 through router-on-a-stick
+devices: PC1 | S1 | R1 | PC2
+---
+at: PC1
+title: PC2 is on another network
+IP: 192.168.10.10 > 192.168.20.10
+text: PC1 compares PC2's address with its own mask. They're on different subnets, so the packet goes to the default gateway, 192.168.10.1 (R1's G0/0.10).
+---
+at: PC1 > S1
+title: An untagged frame to the gateway's MAC
+Ethernet: PC1 MAC > R1 MAC
+IP: 192.168.10.10 > 192.168.20.10
+text: PC1 addresses the frame to R1's MAC (learned with ARP). Fa0/1 is an access port in VLAN 10, so the frame carries no tag.
+---
+at: S1 > R1
+title: S1 tags it with VLAN 10 on the trunk
+802.1Q tag: VLAN 10
+Ethernet: PC1 MAC > R1 MAC
+IP: 192.168.10.10 > 192.168.20.10
+text: The destination MAC is out the trunk, so S1 adds an 802.1Q tag saying which VLAN the frame came from.
+---
+at: R1
+title: R1 routes it from G0/0.10 to G0/0.20
+802.1Q tag: VLAN 10
+IP: 192.168.10.10 > 192.168.20.10
+text: The tag tells R1 the frame belongs to subinterface G0/0.10. R1 strips the Ethernet header, finds 192.168.20.0/24 connected on G0/0.20, and lowers the TTL by one.
+---
+at: R1 > S1
+title: Back down the same cable, tagged VLAN 20
+802.1Q tag: VLAN 20
+Ethernet: R1 MAC > PC2 MAC
+IP: 192.168.10.10 > 192.168.20.10
+text: R1 builds a new frame: its own MAC as the source, PC2's MAC as the destination, and the VLAN 20 tag of G0/0.20. The IP addresses never change.
+---
+at: S1 > PC2
+title: S1 removes the tag and delivers it
+Ethernet: R1 MAC > PC2 MAC
+IP: 192.168.10.10 > 192.168.20.10
+text: Fa0/2 is an access port in VLAN 20, so S1 takes the tag off. PC2's reply makes the same trip in reverse.
+```
+
 The packet crosses the same cable **twice**, once in each direction. That is the weakness of router-on-a-stick: all inter-VLAN traffic shares one router link, which can become a bottleneck.
 
 ? [l44-bottleneck] What is the main drawback of router-on-a-stick?
