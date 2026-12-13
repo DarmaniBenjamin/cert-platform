@@ -19,6 +19,8 @@ A router or switch does three different kinds of work, called **planes**:
 
 Example: OSPF exchanging LSAs is the control plane. A packet being forwarded out of G0/1 because of the route OSPF learned is the data plane. You logging in with SSH to check it is the management plane.
 
+![The management, control and data planes of a network device](media/ccna-three-planes.svg)
+
 ? [l112-dataplane] Forwarding a frame out of a switch port based on the MAC table is which plane? = data plane | data | forwarding plane
 
 ? [l112-ospf] OSPF neighbours exchanging routing information is part of which plane?

@@ -34,6 +34,8 @@ Doing that by hand has real problems:
 - **Better visibility**: tools collect data from every device continuously, so problems show up sooner.
 - **Faster recovery and audits**: a device's configuration can be rebuilt from the template, and you can prove every device matches the policy.
 
+![Configuring devices one at a time by hand compared with pushing the same change from a script](media/ccna-manual-vs-auto.svg)
+
 ? [l111-benefit] Which is a main benefit of network automation?
 ( ) It removes the need for routing protocols
 (x) Changes are applied consistently to many devices

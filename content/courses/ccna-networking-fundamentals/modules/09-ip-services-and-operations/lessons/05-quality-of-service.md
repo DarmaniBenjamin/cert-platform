@@ -50,6 +50,8 @@ Common DSCP values:
 
 **AF** (Assured Forwarding) classes are written AFxy: x is the class (1 to 4, higher is better) and y is the drop probability (1 to 3, higher is dropped first).
 
+![QoS marking at the trust boundary and queuing by marking, with a priority queue for voice](media/ccna-qos.svg)
+
 ? [l95-ef] Which DSCP value is used for voice traffic? = 46 | ef
 
 ? [l95-dscp] Where is the DSCP marking carried?
@@ -82,6 +84,8 @@ Both tools limit traffic to a configured rate, but handle the excess differently
 
 - **Policing**: drops (or re-marks) traffic above the rate. No added delay, but causes TCP retransmissions. Used by service providers on the way **in** to their network.
 - **Shaping**: **buffers** excess traffic and sends it later, smoothing the rate. Adds delay, so it isn't good for voice. Used by customers on the way **out** so they don't exceed what the provider allows.
+
+![Policing dropping traffic above the rate compared with shaping buffering it](media/ccna-police-shape.svg)
 
 ? [l95-shape] Which tool delays excess traffic in a buffer instead of dropping it?
 ( ) Policing

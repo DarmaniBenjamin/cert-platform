@@ -52,6 +52,8 @@ Devices talk to the AAA server with one of two protocols:
 
 > Note: A handy memory trick: TACACS+ is for **T**yping commands on devices; RADIUS is for users **R**eaching the network.
 
+![An admin authenticated through a router by an AAA server, and RADIUS compared with TACACS+](media/ccna-aaa.svg)
+
 ? [l103-tacacs-port] Which protocol and port does TACACS+ use? = tcp 49 | tcp port 49
 
 ? [l103-radius-enc] How much of a RADIUS request is encrypted?

@@ -31,6 +31,8 @@ Two ideas come up again and again:
 - **Agentless push**: a central server connects out to each device (usually over **SSH** or an API) and pushes changes. Nothing extra is installed on the devices, which suits network gear well.
 - **Agent-based pull**: each managed system runs an **agent** that regularly asks a central server for its configuration. Older tools for servers, such as **Puppet** and **Chef**, work this way.
 
+![Agentless Ansible pushing over SSH compared with agents pulling their configuration](media/ccna-ansible.svg)
+
 ## Ansible
 
 ### Agentless, YAML playbooks

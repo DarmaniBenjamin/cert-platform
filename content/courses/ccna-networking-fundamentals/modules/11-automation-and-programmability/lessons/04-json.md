@@ -63,6 +63,8 @@ An **array** is a list. The items are separated by commas and keep their order:
 
 Objects and arrays can be **nested** inside each other as deep as needed. That's how JSON describes real devices.
 
+![A JSON document with keys, strings, numbers, booleans, an array and objects labelled](media/ccna-json.svg)
+
 ? [l114-bool] Which of these is a valid JSON boolean value?
 ( ) "true"
 (x) true

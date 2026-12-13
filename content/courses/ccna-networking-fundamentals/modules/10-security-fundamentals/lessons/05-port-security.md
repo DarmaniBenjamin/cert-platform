@@ -57,6 +57,8 @@ When a device that isn't allowed sends a frame, the port reacts according to its
 - **Restrict**: drops the frames from unknown addresses, keeps the port up for the allowed device, sends a syslog message and counts the violation.
 - **Protect**: drops the unknown frames silently. No log, no counter.
 
+![Port security allowing the learned PC and catching an unknown laptop, with the three violation modes](media/ccna-port-security.svg)
+
 ? [l105-default] What is the default port security violation mode? = shutdown
 
 ? [l105-restrict] Which violation mode drops bad frames and logs them, but keeps the port up?

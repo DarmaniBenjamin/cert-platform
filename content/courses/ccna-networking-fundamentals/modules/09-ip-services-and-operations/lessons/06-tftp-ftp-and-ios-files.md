@@ -28,6 +28,8 @@ Network devices need to send and receive files: configuration backups, new IOS i
 
 For secure transfers use **SCP** or **SFTP**, which run over SSH.
 
+![A router copying an IOS image to a server with TFTP or FTP](media/ccna-tftp-ftp.svg)
+
 ? [l96-tftp-port] Which port and transport does TFTP use? = udp 69 | 69
 
 ? [l96-ftp-ports] FTP uses two TCP connections. Which port carries the control connection? = 21

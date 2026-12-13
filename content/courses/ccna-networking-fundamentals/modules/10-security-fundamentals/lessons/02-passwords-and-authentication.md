@@ -41,6 +41,8 @@ Passwords are still the most common way to prove who you are, and the most commo
 
 Two passwords are still one factor. A password plus a code from your phone is two. Even if the password is phished, the attacker doesn't have the phone.
 
+![The three authentication factors: something you know, have and are](media/ccna-mfa.svg)
+
 ? [l102-mfa] Which combination is true multifactor authentication?
 ( ) A password and a security question
 ( ) Two different passwords

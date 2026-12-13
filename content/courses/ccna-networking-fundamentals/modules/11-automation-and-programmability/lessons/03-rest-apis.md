@@ -45,6 +45,8 @@ Controllers such as Catalyst Center, cloud dashboards such as Meraki, and modern
 - **Headers**: extra information, such as `Content-Type: application/json`, `Accept: application/json` and authentication.
 - **Body (payload)**: the data you send when creating or changing something, usually **JSON**.
 
+![A REST request and response, CRUD mapped to HTTP verbs, and response code classes](media/ccna-rest-api.svg)
+
 ## CRUD and HTTP Verbs
 
 ### Four things you can do to data
