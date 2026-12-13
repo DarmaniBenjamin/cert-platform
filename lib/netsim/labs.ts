@@ -131,6 +131,11 @@ export interface LabTask {
   detail: string;
   /** Exact commands in order, as [prompt, command] so students see which mode each runs in. */
   hint?: [string, string][];
+  /**
+   * A script for the task (automation labs). Shown on the remote lab page with {{host}},
+   * {{password}}, {{ssh:<device id>}} and {{https:<device id>}} filled in for the student's lab.
+   */
+  script?: { language: "python" | "terminal"; code: string };
   check: Check;
 }
 

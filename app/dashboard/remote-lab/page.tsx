@@ -27,7 +27,7 @@ export default async function RemoteLabPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <section className="border-b border-border bg-surface px-6 py-10">
         <span className="rounded-full border border-sky-500/20 bg-sky-500/5 px-3 py-1.5 text-[0.625rem] font-semibold tracking-widest text-sky-600 dark:text-sky-300">REMOTE LAB</span>
         <h1 className="mt-5 text-4xl font-semibold tracking-tight">Use your own computer</h1>

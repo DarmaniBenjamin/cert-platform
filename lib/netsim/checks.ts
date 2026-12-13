@@ -59,6 +59,15 @@ export const ifaceUp = (id: string, name: string): Check => (t) => {
   return !!item && ifState(t, dev(t, id), item).protocol === "up";
 };
 
+/** The interface's description is exactly `text`. */
+export const ifaceDescription = (id: string, name: string, text: string): Check => (t) => (ifc(t, id, name)?.description ?? "").trim() === text;
+
+/** The interface is not administratively shut down (it may still be down if nothing is plugged in). */
+export const ifaceEnabled = (id: string, name: string): Check => (t) => {
+  const item = ifc(t, id, name);
+  return !!item && !item.shutdown;
+};
+
 export const ifaceIp = (id: string, name: string, ip: string, mask: string): Check => (t) => {
   const item = ifc(t, id, name);
   return item?.ip === ip && item?.mask === mask;

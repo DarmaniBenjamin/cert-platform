@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { RemoteLabBrief, findRemoteSpec } from "@/components/student/remote-lab-brief";
 
 /**
  * Remote labs: start a lab on the server, then reach its devices from your own computer over
@@ -155,13 +156,22 @@ export function RemoteLab({ options }: { options: Option[] }) {
             {busy ? "Starting…" : "Start remote lab"}
           </button>
         </section>
+        {choice && (
+          <section className="spot p-5 sm:p-6">
+            <h2 className="text-xl">{options.find((option) => option.id === choice)?.title}</h2>
+            <p className="mt-1 text-sm text-muted">What you&apos;ll do in this lab. The full steps, commands and scripts appear once it&apos;s running.</p>
+            <div className="mt-4">
+              <RemoteLabBrief labId={choice} compact />
+            </div>
+          </section>
+        )}
       </div>
     );
   }
 
   const first = state.devices[0];
   const host = state.host;
-  const done = state.tasks.filter((task) => task.done).length;
+  const spec = findRemoteSpec(state.labId);
   return (
     <div className="space-y-6">
       {error && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">{error}</p>}
@@ -184,9 +194,21 @@ export function RemoteLab({ options }: { options: Option[] }) {
         </button>
       </section>
 
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        {spec ? (
+          <div className="min-w-0 lg:sticky lg:top-24 lg:order-1">
+            <section className="spot p-5 sm:p-6 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+              <h3 className="text-lg font-semibold">Lab instructions</h3>
+              <div className="mt-3">
+                <RemoteLabBrief labId={state.labId} done={state.tasks.map((task) => task.done)} login={state} />
+              </div>
+            </section>
+          </div>
+        ) : null}
+        <div className="min-w-0 space-y-6 lg:order-2">
       <section className="spot p-5 sm:p-6">
         <h3 className="font-semibold">Your login</h3>
-        <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+        <dl className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
           {[
             ["Server", host],
             ["Username", state.username],
@@ -202,12 +224,12 @@ export function RemoteLab({ options }: { options: Option[] }) {
           ))}
         </dl>
 
-        <ul className="mt-5 divide-y divide-border/60 rounded-xl border border-border sm:hidden">
+        <ul className="mt-5 divide-y divide-border/60 rounded-xl border border-border">
           {state.devices.map((device) => (
             <li key={device.device} className="px-3 py-2.5 text-sm">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-semibold">{device.name}</span>
-                <span style={MONO} className="text-xs text-muted">{device.address}</span>
+                <span style={MONO} className="text-xs text-muted">{device.address || "no IP yet"}</span>
               </div>
               <div style={MONO} className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
                 <span>SSH {device.sshPort}</span>
@@ -217,30 +239,6 @@ export function RemoteLab({ options }: { options: Option[] }) {
             </li>
           ))}
         </ul>
-        <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border sm:block">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="bg-foreground/[0.04] text-xs text-foreground/70">
-              <tr>
-                <th className="px-3 py-2">Device</th>
-                <th className="px-3 py-2">Address in the lab</th>
-                <th className="px-3 py-2">SSH port</th>
-                <th className="px-3 py-2">RESTCONF (HTTPS) port</th>
-                {state.vpn && <th className="px-3 py-2">Over the VPN</th>}
-              </tr>
-            </thead>
-            <tbody style={MONO}>
-              {state.devices.map((device) => (
-                <tr key={device.device} className="border-t border-border/60">
-                  <td className="px-3 py-2 font-semibold">{device.name}</td>
-                  <td className="px-3 py-2">{device.address || "-"}</td>
-                  <td className="px-3 py-2">{device.sshPort}</td>
-                  <td className="px-3 py-2">{device.httpsPort}</td>
-                  {state.vpn && <td className="px-3 py-2">{device.vpnAddress}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </section>
 
       <section className="spot p-5 sm:p-6">
@@ -265,7 +263,7 @@ export function RemoteLab({ options }: { options: Option[] }) {
               <p>Open a terminal (Windows: PowerShell or Terminal; Mac and Linux: Terminal) and connect to {first.name}. Type the password above when asked.</p>
               <Code label="Terminal" text={`ssh -p ${first.sshPort} ${state.username}@${host}`} />
               <p className="text-muted">
-                In PuTTY: Host Name <b style={MONO}>{host}</b>, Port <b style={MONO}>{first.sshPort}</b>, connection type SSH. Each device has its own port (see the table).
+                In PuTTY: Host Name <b style={MONO}>{host}</b>, Port <b style={MONO}>{first.sshPort}</b>, connection type SSH. Each device has its own port (see the list above).
               </p>
             </>
           )}
@@ -317,21 +315,8 @@ export function RemoteLab({ options }: { options: Option[] }) {
         </div>
       </section>
 
-      {state.tasks.length > 0 && (
-        <section className="spot p-5 sm:p-6">
-          <h3 className="font-semibold">
-            Lab tasks <span className="text-sm font-normal text-muted">{done} of {state.tasks.length} done</span>
-          </h3>
-          <ul className="mt-3 space-y-1.5">
-            {state.tasks.map((task) => (
-              <li key={task.title} className="flex items-center gap-2 text-sm">
-                <span className={`grid size-5 place-items-center rounded-full text-[0.625rem] ${task.done ? "bg-emerald-500 text-white" : "border-2 border-foreground/20"}`}>{task.done ? "✓" : ""}</span>
-                <span className={task.done ? "text-muted line-through" : ""}>{task.title}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        </div>
+      </div>
     </div>
   );
 }
