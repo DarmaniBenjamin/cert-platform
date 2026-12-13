@@ -1,5 +1,5 @@
 import type { Device, Iface, IosConfig, LineConfig, Topology } from "../types";
-import { MODELS, routesPackets } from "../catalog";
+import { MODELS, routesPackets, supportsIsl, trunkEncap } from "../catalog";
 import { entryConfig } from "../acl";
 import { natConfigLines } from "../nat";
 import { ipv6IfaceConfig, ipv6RouteConfig } from "../ipv6";
@@ -142,6 +142,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
 
     if (ifc.switchport) {
       const sp = ifc.switchport;
+      if (sp.encap && dev.ios?.modelId === "3560") out.push(` switchport trunk encapsulation ${sp.encap}`);
       if (sp.accessVlan !== 1) out.push(` switchport access vlan ${sp.accessVlan}`);
       if (sp.nativeVlan !== 1) out.push(` switchport trunk native vlan ${sp.nativeVlan}`);
       if (sp.allowed !== "all") out.push(` switchport trunk allowed vlan ${sp.allowed}`);
@@ -430,7 +431,10 @@ export function showInterfacesTrunk(t: Topology, dev: Device) {
   for (const ifc of trunks) {
     const sp = ifc.switchport!;
     const mode = sp.mode === "trunk" ? "on" : sp.mode === "dynamic desirable" ? "desirable" : "auto";
-    const encap = sp.mode === "trunk" ? "802.1q" : "n-802.1q";
+    const oper = sp.encapOper === "isl" ? "isl" : "802.1q";
+    // "n-" marks an encapsulation that was negotiated rather than set.
+    const negotiated = supportsIsl(dev) ? !sp.encap : sp.mode !== "trunk";
+    const encap = `${negotiated ? "n-" : ""}${oper}`;
     out.push(`${shortName(ifc.name).padEnd(12)}${mode.padEnd(13)}${encap.padEnd(15)}${"trunking".padEnd(14)}${sp.nativeVlan}`);
   }
   out.push("", "Port        Vlans allowed on trunk");
@@ -440,7 +444,8 @@ export function showInterfacesTrunk(t: Topology, dev: Device) {
   }
   out.push("", "Port        Vlans allowed and active in management domain");
   for (const ifc of trunks) {
-    out.push(`${shortName(ifc.name).padEnd(12)}${compressVlans(existing.filter((id) => trunkAllows(ifc, id)))}`);
+    const allowed = allowedVlans(ifc.switchport!.allowed);
+    out.push(`${shortName(ifc.name).padEnd(12)}${compressVlans(existing.filter((id) => allowed === "all" || allowed.includes(id)))}`);
   }
   out.push("", "Port        Vlans in spanning tree forwarding state and not pruned");
   for (const ifc of trunks) {
@@ -826,8 +831,8 @@ export function showSwitchport(t: Topology, dev: Device, only?: string) {
       "Switchport: Enabled",
       `Administrative Mode: ${admin}`,
       `Operational Mode: ${oper}`,
-      "Administrative Trunking Encapsulation: dot1q",
-      ...(trunk ? ["Operational Trunking Encapsulation: dot1q"] : []),
+      `Administrative Trunking Encapsulation: ${trunkEncap(dev, sp)}`,
+      ...(trunk ? [`Operational Trunking Encapsulation: ${sp.encapOper ?? "dot1q"}`] : []),
       `Negotiation of Trunking: ${sp.nonegotiate || sp.mode === "access" ? "Off" : "On"}`,
       `Access Mode VLAN: ${sp.accessVlan} (${vlanName(sp.accessVlan)})`,
       `Trunking Native Mode VLAN: ${sp.nativeVlan} (${vlanName(sp.nativeVlan)})`,

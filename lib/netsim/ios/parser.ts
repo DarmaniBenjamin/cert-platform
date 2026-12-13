@@ -47,7 +47,7 @@ export interface Node {
   run?: Handler;
   runNo?: Handler;
   /** Capability required: router, switch, routing (router or L3 switch), l3switch, l2switch. */
-  only?: "router" | "switch" | "routing" | "l3switch" | "l2switch";
+  only?: "router" | "switch" | "routing" | "l3switch" | "l2switch" | "isl";
   priv?: boolean;
   avail?: (dev: Device, s: IosSession) => boolean;
   /** Capability required for the "no" form of this command. */

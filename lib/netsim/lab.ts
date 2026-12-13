@@ -14,6 +14,7 @@ const SERIALS: Record<ModelId, string> = {
   "2911": "FTX1524",
   "4331": "FLM2141",
   "2960": "FOC1033",
+  "3560": "FDO1129",
   "3650": "FDO2031",
 };
 

@@ -2,7 +2,7 @@ export type DeviceKind = "router" | "switch" | "pc";
 
 export type DeviceFamily = "router" | "l2switch" | "l3switch";
 
-export type ModelId = "2911" | "4331" | "2960" | "3650";
+export type ModelId = "2911" | "4331" | "2960" | "3560" | "3650";
 
 export type IosMode =
   | "user"
@@ -30,6 +30,15 @@ export interface Switchport {
   allowed: string; // "all" or a VLAN list such as "10,20,30-40"
   nonegotiate: boolean;
   portfast: boolean;
+  /**
+   * switchport trunk encapsulation, on switches that also support ISL (Catalyst 3560). Unset
+   * means the model's default: "negotiate" there, 802.1Q on dot1q-only switches.
+   */
+  encap?: "negotiate" | "isl" | "dot1q";
+  /** Trunk encapsulation in use, worked out from both ends of the link (recomputed by the lab). */
+  encapOper?: "isl" | "dot1q";
+  /** The two ends of the link insist on different encapsulations, so no trunk forms. */
+  encapMismatch?: boolean;
   /** Result of DTP negotiation for dynamic ports (recomputed by the lab). */
   dtpTrunk?: boolean;
   security?: PortSecurity;

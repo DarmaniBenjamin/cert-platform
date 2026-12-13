@@ -88,6 +88,12 @@ export const trunk = (id: string, name: string): Check => (t) => {
   return !!item && isTrunk(item);
 };
 
+/** A trunk the port was forced into (switchport mode trunk), passing traffic with this encapsulation. */
+export const staticTrunkWith = (id: string, name: string, encap: "dot1q" | "isl"): Check => (t) => {
+  const sp = ifc(t, id, name)?.switchport;
+  return !!sp && sp.mode === "trunk" && sp.encapOper === encap && !sp.encapMismatch;
+};
+
 export const routedPort = (id: string, name: string): Check => (t) => {
   const item = ifc(t, id, name);
   return !!item && item.kind === "ethernet" && !item.switchport;

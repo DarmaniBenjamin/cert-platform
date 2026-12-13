@@ -341,8 +341,96 @@ export const MODELS: Record<ModelId, ModelInfo> = {
     ],
   },
 
-  "3650": {
-    id: "3650",
+  "3560": {
+    id: "3560",
+    kind: "switch",
+    family: "l3switch",
+    pid: "WS-C3560-24PS",
+    label: "Catalyst 3560 · IOS 15.0 (Layer 3, ISL and 802.1Q)",
+    platform: "WS-C3560-24PS",
+    iosVersion: "15.0",
+    ifaceTypes: [FAST, GIG, LOOP, PO, VLAN],
+    config: (seed) => {
+      const base = `0019.e8${hex(seed)}`;
+      const ports: Iface[] = [];
+      for (let index = 1; index <= 24; index++) ports.push(ethernet(`FastEthernet0/${index}`, `${base}.3a${hex(index)}`, "Fast Ethernet", 100000, true));
+      for (let index = 1; index <= 2; index++) ports.push(ethernet(`GigabitEthernet0/${index}`, `${base}.3a${hex(index + 24)}`, "Gigabit Ethernet", 1000000, true));
+      ports.push(svi(`${base}.3a00`));
+      return baseConfig("Switch", ports, DEFAULT_VLANS, false);
+    },
+    version: (dev, uptime) => {
+      const ios = dev.ios!;
+      const base = ios.cfg.ifaces.find((ifc) => ifc.kind === "svi")?.mac ?? "0019.e8a1.3a00";
+      const baseMac = base.replace(/\./g, "").match(/.{2}/g)!.join(":").toUpperCase();
+      return [
+        "Cisco IOS Software, C3560 Software (C3560-IPSERVICESK9-M), Version 15.0(2)SE11, RELEASE SOFTWARE (fc3)",
+        "Technical Support: http://www.cisco.com/techsupport",
+        "Copyright (c) 1986-2017 by Cisco Systems, Inc.",
+        "Compiled Sat 19-Aug-17 09:34 by prod_rel_team",
+        "",
+        "ROM: Bootstrap program is C3560 boot loader",
+        "BOOTLDR: C3560 Boot Loader (C3560-HBOOT-M) Version 12.2(44)SE5, RELEASE SOFTWARE (fc1)",
+        "",
+        `${ios.cfg.hostname} uptime is ${uptime}`,
+        "System returned to ROM by power-on",
+        'System image file is "flash:/c3560-ipservicesk9-mz.150-2.SE11.bin"',
+        "",
+        `cisco ${ios.model} (PowerPC405) processor (revision G0) with 122880K/8184K bytes of memory.`,
+        `Processor board ID ${ios.serial}`,
+        "Last reset from power-on",
+        "1 Virtual Ethernet interface",
+        "24 FastEthernet interfaces",
+        "2 Gigabit Ethernet interfaces",
+        "The password-recovery mechanism is enabled.",
+        "",
+        "512K bytes of flash-simulated non-volatile configuration memory.",
+        `Base ethernet MAC Address       : ${baseMac}`,
+        "Motherboard assembly number     : 73-9897-06",
+        "Power supply part number        : 341-0029-05",
+        "Motherboard serial number       : CAT11290F3K",
+        "Power supply serial number      : DCA1124H0RC",
+        "Model revision number           : G0",
+        "Motherboard revision number     : A0",
+        `Model number                    : ${ios.model}`,
+        `System serial number            : ${ios.serial}`,
+        "Top Assembly Part Number        : 800-26160-02",
+        "Top Assembly Revision Number    : C0",
+        "Version ID                      : V03",
+        "CLEI Code Number                : CNMV100CRE",
+        "Hardware Board Revision Number  : 0x01",
+        "",
+        "",
+        "Switch Ports Model              SW Version            SW Image",
+        "------ ----- -----              ----------            ----------",
+        `*    1 26    ${ios.model.padEnd(19)}15.0(2)SE11           C3560-IPSERVICESK9-M`,
+        "",
+        "Configuration register is 0xF",
+        "",
+      ];
+    },
+    boot: (dev) => [
+      "C3560 Boot Loader (C3560-HBOOT-M) Version 12.2(44)SE5, RELEASE SOFTWARE (fc1)",
+      "Cisco WS-C3560-24PS (PowerPC405) processor (revision G0) with 122880K/8184K bytes of memory.",
+      `Base ethernet MAC Address: ${(dev.ios!.cfg.ifaces.find((ifc) => ifc.kind === "svi")?.mac ?? "").toUpperCase()}`,
+      "Xmodem file system is available.",
+      "Initializing Flash...",
+      "...done Initializing Flash.",
+      "",
+      'Loading "flash:/c3560-ipservicesk9-mz.150-2.SE11.bin"...',
+      "########################################################################## [OK]",
+      "",
+      "Cisco IOS Software, C3560 Software (C3560-IPSERVICESK9-M), Version 15.0(2)SE11, RELEASE SOFTWARE (fc3)",
+      "Technical Support: http://www.cisco.com/techsupport",
+      "Copyright (c) 1986-2017 by Cisco Systems, Inc.",
+      "",
+      `cisco ${dev.ios!.model} (PowerPC405) processor (revision G0) with 122880K/8184K bytes of memory.`,
+      "24 FastEthernet interfaces",
+      "2 Gigabit Ethernet interfaces",
+      "",
+    ],
+  },
+
+  "3650": {    id: "3650",
     kind: "switch",
     family: "l3switch",
     pid: "WS-C3650-24PS",
@@ -420,6 +508,16 @@ export const MODELS: Record<ModelId, ModelInfo> = {
   },
 };
 
+/** True for switches that support ISL as well as 802.1Q, so trunk encapsulation must be chosen. */
+export function supportsIsl(dev: Device) {
+  return dev.ios?.modelId === "3560";
+}
+
+/** The trunk encapsulation a port is set to: what `switchport trunk encapsulation` says, or the model's default. */
+export function trunkEncap(dev: Device, sp: Switchport): "negotiate" | "isl" | "dot1q" {
+  return supportsIsl(dev) ? sp.encap ?? "negotiate" : "dot1q";
+}
+
 export function modelOf(dev: Device) {
   return MODELS[dev.ios!.modelId];
 }
@@ -428,7 +526,7 @@ export function modelOf(dev: Device) {
 export function capabilities(dev: Device): string[] {
   const family = dev.ios?.family;
   if (family === "router") return ["router", "routing"];
-  if (family === "l3switch") return ["switch", "l3switch", "routing"];
+  if (family === "l3switch") return dev.ios!.modelId === "3560" ? ["switch", "l3switch", "routing", "isl"] : ["switch", "l3switch", "routing"];
   if (family === "l2switch") return ["switch", "l2switch"];
   return [];
 }

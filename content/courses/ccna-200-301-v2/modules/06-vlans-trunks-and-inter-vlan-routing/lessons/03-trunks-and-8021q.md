@@ -36,11 +36,31 @@ Sales has staff on S1 and S2, and so does Engineering. You could run one cable b
 
 The receiving switch reads the VLAN ID, removes the tag, and forwards the frame only to ports in that VLAN. Because the frame changed, the FCS is recalculated. End devices never see tags: they are added and removed by switches.
 
-> Note: Cisco's older proprietary trunking protocol, **ISL**, is obsolete. Current Catalyst switches only support 802.1Q, which is why `switchport trunk encapsulation dot1q` isn't needed (or even accepted) on a 2960.
-
 ? [l63-tag-size] How many bytes does an 802.1Q tag add to a frame? = 4 | four | 4 bytes
 
 ? [l63-vid-bits] How many bits long is the VLAN ID field in the 802.1Q tag? = 12 | 12 bits
+
+### ISL and choosing the encapsulation
+
+Cisco's older trunking protocol, **ISL** (Inter-Switch Link), is obsolete, but some switches still support it alongside 802.1Q, such as the Catalyst **3560** and **3750**. Their trunk encapsulation defaults to **negotiate**, and IOS won't let you force a port to trunk until you pick one:
+
+```cli
+SW1(config)# interface gigabitethernet0/1
+SW1(config-if)# switchport mode trunk
+Command rejected: An interface whose trunk encapsulation is "Auto" can not be configured to "trunk" mode.
+SW1(config-if)# switchport trunk encapsulation dot1q
+SW1(config-if)# switchport mode trunk
+```
+
+Always choose `dot1q`. Switches that only support 802.1Q, such as the **2960** and **3650**, need no encapsulation command; a 2960 doesn't even accept it.
+
+In `show interfaces trunk`, the **Encapsulation** column shows `802.1q` or `isl` when it was set, and `n-802.1q` or `n-isl` when it was **negotiated** (two ports both left on negotiate pick ISL). If one end is set to ISL and the other to 802.1Q, both ends can still say **trunking**, but no VLAN gets through. Practise all of this in the **Trunk encapsulation on a Catalyst 3560** lab.
+
+? [l63-encap-auto] On a Catalyst 3560, switchport mode trunk is rejected because the encapsulation is "Auto". What must you configure first?
+( ) switchport nonegotiate
+(x) switchport trunk encapsulation dot1q
+( ) switchport mode dynamic desirable
+( ) encapsulation dot1Q 1
 
 ### The native VLAN
 

@@ -1,6 +1,6 @@
 import type { Device, Iface, LinkEnd, Topology } from "./types";
 import { traceHop, traceResult, traceStart, traceStop } from "./trace";
-import { routesPackets } from "./catalog";
+import { routesPackets, trunkEncap } from "./catalog";
 import { aclPermits } from "./acl";
 import { ownsGlobal, translateDestination, translateSource } from "./nat";
 import { admitMac } from "./portsec";
@@ -115,6 +115,8 @@ export function allowedVlans(list: string): number[] | "all" {
 }
 
 export function trunkAllows(ifc: Iface, vlan: number) {
+  // ISL at one end and 802.1Q at the other: the trunk comes up but no VLAN gets through.
+  if (ifc.switchport?.encapMismatch) return false;
   const allowed = allowedVlans(ifc.switchport?.allowed ?? "all");
   return allowed === "all" || allowed.includes(vlan);
 }
@@ -147,6 +149,41 @@ export function recomputeDtp(t: Topology) {
         rsp.mode === "trunk" ||
         rsp.mode === "dynamic desirable" ||
         (desirable && rsp.mode === "dynamic auto");
+    }
+  }
+  recomputeEncapsulation(t);
+}
+
+/**
+ * Trunk encapsulation for each switch port, from both ends of its link: a port set to negotiate
+ * takes whatever the other end insists on (ISL when both negotiate, as DTP prefers it); a router
+ * subinterface only speaks 802.1Q. Two ends set to different encapsulations are a mismatch.
+ */
+function recomputeEncapsulation(t: Topology) {
+  for (const dev of Object.values(t.devices)) {
+    for (const port of dev.ios?.cfg.ifaces ?? []) {
+      const sp = port.switchport;
+      if (!sp || port.kind !== "ethernet") continue;
+      const own = trunkEncap(dev, sp);
+      const peer = peerOf(t, dev.id, port.name);
+      const peerDev = peer ? t.devices[peer.device] : undefined;
+      const remote = peerDev?.ios ? findIface(peerDev, peer!.iface) : undefined;
+      const other = remote?.switchport ? trunkEncap(peerDev!, remote.switchport) : remote ? "dot1q" : null;
+      sp.encapMismatch = false;
+      if (other === null) sp.encapOper = own === "isl" ? "isl" : "dot1q";
+      else if (own === "negotiate") sp.encapOper = other === "negotiate" ? "isl" : other;
+      else {
+        sp.encapOper = own;
+        sp.encapMismatch = other !== "negotiate" && other !== own;
+      }
+    }
+    // A port-channel uses its member ports' encapsulation.
+    for (const po of dev.ios?.cfg.ifaces ?? []) {
+      if (po.kind !== "portchannel" || !po.switchport) continue;
+      const group = Number(po.name.replace("Port-channel", ""));
+      const ports = dev.ios!.cfg.ifaces.filter((item) => item.channel?.group === group && item.switchport);
+      po.switchport.encapOper = ports[0]?.switchport!.encapOper ?? (trunkEncap(dev, po.switchport) === "isl" ? "isl" : "dot1q");
+      po.switchport.encapMismatch = ports.some((item) => item.switchport!.encapMismatch);
     }
   }
 }

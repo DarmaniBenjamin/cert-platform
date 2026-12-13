@@ -28,7 +28,7 @@ import {
 } from "../util";
 import type { Ctx, Node, Param } from "./parser";
 import { parseIfaceName } from "./parser";
-import { defaultSwitchport } from "../catalog";
+import { defaultSwitchport, supportsIsl, trunkEncap } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
 import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
 import { members, poName, showEtherchannelLoadBalance, showEtherchannelSummary, showInconsistentPorts, showMstRegion, showSpanningTree, showSpanningTreeMst, showSpanningTreeRoot } from "../l2proto";
@@ -104,7 +104,9 @@ function selected(c: Ctx): Iface[] {
 
 const isRoutedL3 = selIs((ifc) => !ifc.switchport && ifc.kind !== "loopback");
 
-const SP_COPY = ["mode", "accessVlan", "nativeVlan", "allowed", "nonegotiate"] as const;
+const SP_COPY = ["mode", "accessVlan", "nativeVlan", "allowed", "nonegotiate", "encap"] as const;
+
+const AUTO_TRUNK_REJECTED = 'Command rejected: An interface whose trunk encapsulation is "Auto" can not be configured to "trunk" mode.';
 
 /* ---------- prefix lists ---------- */
 
@@ -2828,6 +2830,11 @@ function setIpv6LinkLocal(c: Ctx) {
 }
 
 function setSwitchportMode(c: Ctx, mode: "access" | "trunk" | "dynamic auto" | "dynamic desirable") {
+  // Switches that also do ISL must be told which encapsulation to use before a port can be forced to trunk.
+  if (mode === "trunk" && selected(c).some((ifc) => trunkEncap(c.dev, ifc.switchport!) === "negotiate")) {
+    c.out.push(AUTO_TRUNK_REJECTED);
+    return;
+  }
   for (const ifc of selected(c)) {
     const sp = ifc.switchport!;
     const wasTrunk = isTrunk(ifc);
@@ -2840,6 +2847,18 @@ function setSwitchportMode(c: Ctx, mode: "access" | "trunk" | "dynamic auto" | "
       ]);
     }
   }
+}
+
+/** switchport trunk encapsulation dot1q | isl | negotiate (only 802.1Q on switches without ISL). */
+function setTrunkEncap(c: Ctx, encap: "negotiate" | "isl" | "dot1q") {
+  if (!supportsIsl(c.dev)) return;
+  if (encap === "negotiate" && selected(c).some((ifc) => ifc.switchport!.mode === "trunk")) {
+    c.out.push(AUTO_TRUNK_REJECTED);
+    return;
+  }
+  changeState(c, () => {
+    for (const ifc of selected(c)) ifc.switchport!.encap = encap === "negotiate" ? undefined : encap;
+  });
 }
 
 function setAccessVlan(c: Ctx) {
@@ -3382,7 +3401,12 @@ const ifaceRoots: Node[] = [
         children: [
           k("encapsulation", "Set trunking encapsulation when interface is in trunking mode", {
             only: "l3switch",
-            children: [k("dot1q", "Interface uses only 802.1q trunking encapsulation when trunking", { run: () => undefined })],
+            runNo: (c) => setTrunkEncap(c, "negotiate"),
+            children: [
+              k("dot1q", "Interface uses only 802.1q trunking encapsulation when trunking", { run: (c) => setTrunkEncap(c, c.neg ? "negotiate" : "dot1q") }),
+              k("isl", "Interface uses only ISL trunking encapsulation when trunking", { only: "isl", run: (c) => setTrunkEncap(c, c.neg ? "negotiate" : "isl") }),
+              k("negotiate", "Device will negotiate trunking encapsulation with peer on interface", { only: "isl", run: (c) => setTrunkEncap(c, "negotiate") }),
+            ],
           }),
           k("allowed", "Set allowed VLAN characteristics when interface is in trunking mode", {
             children: [

@@ -1,5 +1,5 @@
 import type { LabDeviceSpec, LabSpec } from "./labs";
-import { all, ifaceIp, ospf6Full, ospf6Passive, ospf6Rid, ospf6Route, pcGatewayIs, pcIpIs, ran, reaches, reaches6 } from "./checks";
+import { all, ifaceIp, staticTrunkWith, ospf6Full, ospf6Passive, ospf6Rid, ospf6Route, pcGatewayIs, pcIpIs, ran, reaches, reaches6 } from "./checks";
 
 /**
  * Labs written for the CCNA 200-301 v2.0 course. v2.0 asks candidates to troubleshoot far more
@@ -184,6 +184,111 @@ export const V2_LABS: LabSpec[] = [
       ["pc3", "FastEthernet0", "r3", "GigabitEthernet0/0"],
     ],
     start: "r2",
+  },
+  {
+    id: "trunk-encapsulation",
+    title: "Trunk encapsulation on a Catalyst 3560",
+    level: "CCNA",
+    topic: "Switching",
+    difficulty: "Medium",
+    minutes: 25,
+    summary: "Switches that still support ISL won't trunk until you choose an encapsulation. Build an 802.1Q trunk between two 3560s and fix an ISL link that passes nothing.",
+    scenario:
+      "SW1 and SW2 are Catalyst 3560s, which support both ISL and 802.1Q; SW3 is a 2960, which only does 802.1Q. VLAN 10 (192.168.10.0/24) has PC1 on SW1 and PC2 on SW2; VLAN 20 (192.168.20.0/24) has PC3 on SW2 and PC4 on SW3. The SW1–SW2 link (Gi0/1 on both) isn't trunking yet, and the SW1–SW3 link (SW1 Gi0/2 to SW3 Gi0/1) shows as a trunk but carries nothing.",
+    flagWord: "dot1q_chosen",
+    tasks: [
+      {
+        title: "Read the trunk status",
+        detail: "Run show interfaces trunk on SW1 and SW3 and compare the Encapsulation column at each end of the SW1–SW3 link. Then run show interfaces gigabitethernet0/1 switchport on SW1: what is the Administrative Trunking Encapsulation?",
+        hint: [
+          ["SW1#", "show interfaces trunk"],
+          ["SW3#", "show interfaces trunk"],
+          ["SW1#", "show interfaces gigabitethernet0/1 switchport"],
+        ],
+        check: all(ran("sw1", /^show interfaces trunk/), ran("sw3", /^show interfaces trunk/)),
+      },
+      {
+        title: "Trunk SW1 to SW2 with 802.1Q",
+        detail: "Make Gi0/1 on SW1 and on SW2 a static trunk (switchport mode trunk). On a 3560 the command is rejected while the encapsulation is still negotiate (\"Auto\"), so choose 802.1Q first.",
+        hint: [
+          ["SW1(config)#", "interface gigabitethernet0/1"],
+          ["SW1(config-if)#", "switchport mode trunk"],
+          ["", "— rejected: the encapsulation is still \"Auto\" —"],
+          ["SW1(config-if)#", "switchport trunk encapsulation dot1q"],
+          ["SW1(config-if)#", "switchport mode trunk"],
+          ["", "— then the same on SW2 Gi0/1 —"],
+        ],
+        check: all(staticTrunkWith("sw1", "GigabitEthernet0/1", "dot1q"), staticTrunkWith("sw2", "GigabitEthernet0/1", "dot1q")),
+      },
+      {
+        title: "Fix the SW1–SW3 trunk",
+        detail: "SW1 Gi0/2 was set to ISL, but SW3 is a 2960 and only speaks 802.1Q: both ends say trunking, yet no VLAN gets through. Change SW1's end to 802.1Q.",
+        hint: [
+          ["SW1(config)#", "interface gigabitethernet0/2"],
+          ["SW1(config-if)#", "switchport trunk encapsulation dot1q"],
+          ["SW1(config-if)#", "do show interfaces trunk"],
+        ],
+        check: staticTrunkWith("sw1", "GigabitEthernet0/2", "dot1q"),
+      },
+      {
+        title: "Prove it end to end",
+        detail: "PC1 must reach PC2 in VLAN 10, and PC3 must reach PC4 in VLAN 20 (across all three switches).",
+        check: all(reaches("pc1", "192.168.10.12"), reaches("pc3", "192.168.20.14")),
+      },
+    ],
+    devices: [
+      pc("pc1", "PC1", "192.168.10.11", "192.168.10.1"),
+      pc("pc2", "PC2", "192.168.10.12", "192.168.10.1"),
+      pc("pc3", "PC3", "192.168.20.13", "192.168.20.1"),
+      pc("pc4", "PC4", "192.168.20.14", "192.168.20.1"),
+      {
+        id: "sw1",
+        label: "SW1",
+        model: "3560",
+        preset: [
+          "hostname SW1",
+          "vlan 10",
+          "vlan 20",
+          "interface fastethernet0/1",
+          "switchport mode access",
+          "switchport access vlan 10",
+          "interface gigabitethernet0/2",
+          "switchport trunk encapsulation isl",
+          "switchport mode trunk",
+        ],
+      },
+      {
+        id: "sw2",
+        label: "SW2",
+        model: "3560",
+        preset: [
+          "hostname SW2",
+          "vlan 10",
+          "vlan 20",
+          "interface fastethernet0/1",
+          "switchport mode access",
+          "switchport access vlan 10",
+          "interface fastethernet0/2",
+          "switchport mode access",
+          "switchport access vlan 20",
+        ],
+      },
+      {
+        id: "sw3",
+        label: "SW3",
+        model: "2960",
+        preset: ["hostname SW3", "vlan 10", "vlan 20", "interface fastethernet0/1", "switchport mode access", "switchport access vlan 20", "interface gigabitethernet0/1", "switchport mode trunk"],
+      },
+    ],
+    links: [
+      ["sw1", "GigabitEthernet0/1", "sw2", "GigabitEthernet0/1"],
+      ["sw1", "GigabitEthernet0/2", "sw3", "GigabitEthernet0/1"],
+      ["pc1", "FastEthernet0", "sw1", "FastEthernet0/1"],
+      ["pc2", "FastEthernet0", "sw2", "FastEthernet0/1"],
+      ["pc3", "FastEthernet0", "sw2", "FastEthernet0/2"],
+      ["pc4", "FastEthernet0", "sw3", "FastEthernet0/1"],
+    ],
+    start: "sw1",
   },
 ];
 
