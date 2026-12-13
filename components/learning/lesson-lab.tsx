@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
 import type { LabSpec } from "@/lib/netsim/labs";
 import { LabConsole } from "@/components/labs/lab-console";
+import { LiveMap } from "@/components/labs/live-map";
 import { LabCompleteCard, useLabFlag, useTaskSounds } from "@/components/labs/lab-flag-panel";
 import { labStateKey, useStored, writeStored } from "@/components/learning/lesson-store";
 
@@ -254,6 +255,7 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
             <LabCompleteCard flag={flag} />
           ) : null
         }
+        corner={<LiveMap lab={lab} />}
       />
     </div>
   );

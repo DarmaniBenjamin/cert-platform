@@ -43,6 +43,7 @@ export function LabConsole({
   onStart,
   onReset,
   overlay = null,
+  corner = null,
 }: {
   lab: Lab;
   onChange: () => void;
@@ -51,6 +52,8 @@ export function LabConsole({
   onReset: () => void;
   /** A card shown in the middle of the blurred terminal after starting (the "lab complete" card). */
   overlay?: ReactNode;
+  /** Floats in the top-right corner of the terminal while the lab runs (the live topology). */
+  corner?: ReactNode;
 }) {
   const [active, setActive] = useState(lab.startDevice);
   const [input, setInput] = useState("");
@@ -365,6 +368,7 @@ export function LabConsole({
           </div>
         </div>
 
+        {started && !overlay && corner}
         {started && overlay && <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-[#0b1110]/60 p-6">{overlay}</div>}
 
         {!started && (

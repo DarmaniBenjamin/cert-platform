@@ -9,6 +9,7 @@ import { LabCompleteCard, LabFlagPanel, ProofNote, useLabFlag } from "@/componen
 import { LabDoneOverlay } from "@/components/labs/lab-done-overlay";
 import { SoundToggle } from "@/components/ui/sounds";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
+import { LiveMap } from "@/components/labs/live-map";
 import { GlossaryText } from "@/components/ui/glossary-term";
 import { restoreLab, saveStatusText, useLabLiveSave, type SavedLabWork } from "@/components/labs/lab-save";
 
@@ -211,6 +212,7 @@ export function LabWorkspace({ labId, owner, serverSaved }: { labId: string; own
           onStart={start}
           onReset={reset}
           overlay={flag.showCard ? <LabCompleteCard flag={flag} /> : null}
+          corner={<LiveMap lab={lab} />}
         />
         {started && (
           <p role="status" className="flex items-center gap-2 px-1 text-xs text-muted">
