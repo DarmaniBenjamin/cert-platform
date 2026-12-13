@@ -56,6 +56,8 @@ export function useLessonLab(opts: {
   onFlagAccepted?: () => void;
   /** Show the lesson's flag box: switch to the lesson and open its last section. */
   onShowFlagBox?: () => void;
+  /** Lesson questions not yet answered correctly; "finish lab" waits until this is 0. */
+  unanswered?: number;
 }) {
   const { lessonId, spec, required, mode, serverSaved } = opts;
   // A lesson that needs every task of the lab is finished with the lab's flag, in place of the
@@ -75,7 +77,12 @@ export function useLessonLab(opts: {
     recordStandalone: false,
     onAccepted: flagInLesson ? opts.onFlagAccepted : undefined,
     onShowFlagBox: flagInLesson ? opts.onShowFlagBox : undefined,
+    // In a lesson the flag comes from the "finish lab" command, once the questions are answered too.
+    manual: flagInLesson,
   });
+  const unanswered = opts.unanswered ?? 0;
+  // The device the student typed "finish lab" on, where the flag (or the server's answer) is printed.
+  const finishedOn = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<Lab | null>(null);
 
@@ -216,16 +223,52 @@ export function useLessonLab(opts: {
     if (mode === "student") scheduleSync(fresh);
   }
 
+  // "finish lab" asked the server: print what it said on the device the command was typed on.
+  const reveal = flag.reveal;
+  useEffect(() => {
+    const device = finishedOn.current;
+    if (!lab || !device || (reveal.state !== "revealed" && reveal.state !== "failed")) return;
+    finishedOn.current = null;
+    lab.print(device, reveal.state === "revealed" ? flagLines(reveal.flag) : [`% ${reveal.message}`, ""]);
+  }, [reveal, lab]);
+
+  /** The "finish lab" command: every task and every lesson question first, then the flag. */
+  function finish(device: string): string[] {
+    const now = active.progress();
+    const done = now.filter(Boolean).length;
+    if (done < now.length) {
+      return [`% The lab isn't finished yet: ${done} of ${now.length} tasks done.`, `% Complete the remaining tasks, then type "finish lab" again.`, ""];
+    }
+    if (unanswered > 0) {
+      return [
+        `% All ${now.length} lab tasks are done.`,
+        `% ${unanswered} lesson question${unanswered === 1 ? "" : "s"} still need${unanswered === 1 ? "s" : ""} an answer. Answer ${unanswered === 1 ? "it" : "them"} in the lesson,`,
+        `% then type "finish lab" again to get your flag.`,
+        "",
+      ];
+    }
+    if (reveal.state === "revealed") return flagLines(reveal.flag);
+    finishedOn.current = device;
+    flag.requestNow(active);
+    return ["All tasks and questions are done. Checking your network with the server...", ""];
+  }
+
   // Lesson lab completion as recorded by the server (earlier visit) or confirmed now.
   const verified = opts.serverCompleted || serverCheck === "ok";
 
-  return { lab: active, started, progress, saved, flag, flagInLesson, consoleKey, serverCheck, verified, start, onChange, reset, mode };
+  return { lab: active, started, progress, saved, flag, flagInLesson, consoleKey, serverCheck, verified, start, onChange, reset, mode, finish, unanswered };
 }
 
 export type LessonLabState = ReturnType<typeof useLessonLab>;
 
+function flagLines(value: string) {
+  return ["", "Lab complete. Your flag:", "", `    ${value}`, "", "Paste it in the flag box at the end of the lesson to finish.", ""];
+}
+
 export function LessonLabPanel({ state }: { state: LessonLabState }) {
-  const { lab, started, progress, saved, flag, flagInLesson, consoleKey, start, onChange, reset, mode } = state;
+  const { lab, started, progress, saved, flag, flagInLesson, consoleKey, start, onChange, reset, mode, finish, unanswered } = state;
+  // Every task passes but the flag hasn't been asked for yet: say how to finish.
+  const readyToFinish = flagInLesson && started && progress.every(Boolean) && flag.reveal.state !== "revealed" && flag.flagResult !== "correct";
   // With the flag box in the lesson, the task chimes are played here, where the lab always is.
   useTaskSounds(progress.filter(Boolean).length, progress.length, flagInLesson);
   return (
@@ -239,6 +282,20 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
         <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-700 dark:text-emerald-300">
           Welcome back — your saved configuration from{" "}
           {new Date(saved.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} will be restored when you start the lab.
+        </p>
+      )}
+      {readyToFinish && (
+        <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs leading-5 text-emerald-800 dark:text-emerald-200">
+          {unanswered > 0 ? (
+            <>
+              All lab tasks done. Answer the lesson&apos;s remaining {unanswered === 1 ? "question" : `${unanswered} questions`}, then type{" "}
+              <code className="rounded bg-emerald-500/15 px-1 font-semibold">finish lab</code> in the terminal to get your flag.
+            </>
+          ) : (
+            <>
+              All lab tasks and questions done. Type <code className="rounded bg-emerald-500/15 px-1 font-semibold">finish lab</code> in the terminal to get your flag.
+            </>
+          )}
         </p>
       )}
       <LabConsole
@@ -256,6 +313,7 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
           ) : null
         }
         corner={<LiveMap lab={lab} />}
+        onFinish={flagInLesson ? finish : undefined}
       />
     </div>
   );

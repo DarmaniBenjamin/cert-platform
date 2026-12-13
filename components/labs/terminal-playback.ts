@@ -1,3 +1,5 @@
+import type { Echo } from "@/lib/netsim/lab";
+
 /**
  * Makes the lab terminal behave like a real console: the simulator answers a
  * command instantly, and this turns that answer into frames shown over time,
@@ -8,7 +10,14 @@
  * Anything else appears at once, as it does on a real device.
  */
 
-export type Frame = { delay: number; lines: string[] };
+/**
+ * echo: this frame prints one ping echo result, and echoMs is how long that echo itself took
+ * (without the short pause before a ping starts). The live topology uses these to move its
+ * packet dot in step with the terminal.
+ */
+export type Frame = { delay: number; lines: string[]; echo?: "ok" | "fail"; echoMs?: number };
+
+
 
 /** Real-device timings, in milliseconds. */
 export const TIMING = {
@@ -30,14 +39,18 @@ const IOS_PING_RESULT = /^[!.UQM&?]+$/;
 const SYSLOG = /^%[A-Z0-9_]+-\d-[A-Z0-9_]+:/;
 
 /** Frames for one command's output. The first frame has no delay; an empty list means "show it all now". */
-export function buildFrames(command: string, output: string[]): Frame[] {
+export function buildFrames(command: string, output: string[], options: { reply?: number } = {}): Frame[] {
+  // How long one answered echo takes. The console makes it longer on bigger topologies so the
+  // packet can be seen crossing the drawing; the terminal and the drawing then finish together.
+  const iosReply = Math.max(options.reply ?? TIMING.iosReply, TIMING.iosReply);
+  const pcReply = Math.max(options.reply ?? TIMING.pcReply, TIMING.pcReply);
   const cmd = command.trim().toLowerCase();
   const frames: Frame[] = [];
   const shown: string[] = [];
   let pending = 0;
 
-  const push = (delay: number) => {
-    frames.push({ delay: pending + delay, lines: [...shown] });
+  const push = (delay: number, echo?: "ok" | "fail") => {
+    frames.push({ delay: pending + delay, lines: [...shown], ...(echo ? { echo, echoMs: delay } : {}) });
     pending = 0;
   };
 
@@ -55,7 +68,8 @@ export function buildFrames(command: string, output: string[]): Frame[] {
       for (let char = 1; char <= line.length; char++) {
         if (char === 1) shown.push(line.slice(0, 1));
         else shown[shown.length - 1] = line.slice(0, char);
-        push(line[char - 1] === "!" ? TIMING.iosReply : TIMING.iosTimeout);
+        const answered = line[char - 1] === "!";
+        push(answered ? iosReply : TIMING.iosTimeout, answered ? "ok" : "fail");
       }
       continue;
     }
@@ -64,7 +78,8 @@ export function buildFrames(command: string, output: string[]): Frame[] {
     if (/^Reply from /.test(line) || /^Request timed out\.$/.test(line) || /^Destination host unreachable\.$/.test(line)) {
       animated = true;
       shown.push(line);
-      push(/^Reply from .*time[<=]/.test(line) ? TIMING.pcReply : TIMING.pcTimeout);
+      const answered = /^Reply from .*time[<=]/.test(line);
+      push(answered ? pcReply : TIMING.pcTimeout, answered ? "ok" : "fail");
       continue;
     }
 
@@ -115,4 +130,21 @@ export function buildFrames(command: string, output: string[]): Frame[] {
   }
 
   return animated ? frames : [];
+}
+
+/** The echoes in a set of frames, in milliseconds from when the first frame is shown. */
+export function echoSchedule(frames: Frame[]): Echo[] {
+  const echoes: Echo[] = [];
+  let at = 0;
+  for (const frame of frames) {
+    at += frame.delay;
+    if (frame.echo) echoes.push({ start: at - (frame.echoMs ?? 0), end: at, ok: frame.echo === "ok" });
+  }
+  return echoes;
+}
+
+/** How long one answered echo takes on the terminal for a path crossing this many devices. */
+export function replyTime(devices: number) {
+  const legs = Math.max(devices - 1, 1) * 2; // there and back
+  return Math.min(Math.max(legs * 140, 500), 1200);
 }

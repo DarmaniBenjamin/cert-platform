@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Lab } from "@/lib/netsim/lab";
+import type { Echo, Lab } from "@/lib/netsim/lab";
 import { cableStates, type CableState } from "@/lib/netsim/trace";
 
 /**
@@ -24,52 +24,107 @@ const CABLE: Record<CableState, { stroke: string; dash?: string; opacity: number
 };
 
 const STEP_MS = 420;
+/** A dropped echo's packet still moves at this pace before it waits for the timeout. */
+const OUT_STEP_MS = 260;
+
+/** Where the packet is along a list of points, from 0 (first point) to 1 (last), easing in and out of each device. */
+function along(route: { x: number; y: number }[], progress: number) {
+  if (route.length < 2) return route[0];
+  const position = Math.min(Math.max(progress, 0), 1) * (route.length - 1);
+  const index = Math.min(Math.floor(position), route.length - 2);
+  const t = position - index;
+  const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const a = route[index];
+  const b = route[index + 1];
+  return { x: a.x + (b.x - a.x) * eased, y: a.y + (b.y - a.y) * eased };
+}
 
 /**
- * The dot that carries a ping across the drawing. It moves with requestAnimationFrame (one
- * small element, so it stays cheap), goes there and back on a reply, and stops with a red
- * cross where the packet was dropped. Visitors who ask for less motion see the path drawn
- * at once instead.
+ * The dot that carries a ping across the drawing. When the console sends the echo timings it
+ * follows the terminal exactly: one packet per echo, each answered packet getting back just
+ * as its ! (or "Reply from") is printed, and each lost one waiting at the far end until its
+ * "." (or "Request timed out.") appears. Without timings (a ping that isn't animated) one
+ * packet goes there and back on its own. It moves with requestAnimationFrame (one small
+ * element, so it stays cheap), and visitors who ask for less motion see only the result.
  */
-function PingDot({ points, ok }: { points: { x: number; y: number }[]; ok: boolean }) {
+function PingDot({ points, ok, echoes, stoppedAt }: { points: { x: number; y: number }[]; ok: boolean; echoes?: Echo[]; stoppedAt?: number }) {
   const dot = useRef<SVGGElement>(null);
+  const miss = useRef<SVGGElement>(null);
+  const counter = useRef<SVGTextElement>(null);
   const [phase, setPhase] = useState<"moving" | "done">("moving");
-  const route = ok ? [...points, ...points.slice(0, -1).reverse()] : points;
+  const there = points;
+  const roundTrip = [...points, ...points.slice(0, -1).reverse()];
+  const finish = echoes?.length ? Math.min(echoes[echoes.length - 1].end, stoppedAt ?? Infinity) : 0;
+  const end = points[points.length - 1];
 
   useEffect(() => {
     const node = dot.current;
     if (!node) return;
-    if (route.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const end = route[route.length - 1];
-      node.setAttribute("transform", `translate(${end.x} ${end.y})`);
-      const timer = window.setTimeout(() => setPhase("done"), 0);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // No timings: one packet on its own clock.
+    if (!echoes?.length) {
+      const route = ok ? roundTrip : there;
+      if (route.length < 2 || reduced) {
+        const timer = window.setTimeout(() => setPhase("done"), 0);
+        return () => window.clearTimeout(timer);
+      }
+      const total = (route.length - 1) * STEP_MS;
+      let start = 0;
+      let frame = 0;
+      const step = (now: number) => {
+        if (!start) start = now;
+        const progress = (now - start) / total;
+        const at = along(route, progress);
+        node.setAttribute("transform", `translate(${at.x} ${at.y})`);
+        if (progress < 1) frame = requestAnimationFrame(step);
+        else setPhase("done");
+      };
+      frame = requestAnimationFrame(step);
+      return () => cancelAnimationFrame(frame);
+    }
+    // With timings: stay in step with the terminal.
+    if (reduced || there.length < 2) {
+      const timer = window.setTimeout(() => setPhase("done"), Math.max(finish - performance.now(), 0));
       return () => window.clearTimeout(timer);
     }
-    const total = (route.length - 1) * STEP_MS;
-    let start = 0;
     let frame = 0;
     const step = (now: number) => {
-      if (!start) start = now;
-      const progress = Math.min((now - start) / total, 1);
-      const position = progress * (route.length - 1);
-      const index = Math.min(Math.floor(position), route.length - 2);
-      const along = position - index;
-      // Ease in and out of each device, like a packet being handled at every hop.
-      const eased = along < 0.5 ? 2 * along * along : 1 - Math.pow(-2 * along + 2, 2) / 2;
-      const a = route[index];
-      const b = route[index + 1];
-      node.setAttribute("transform", `translate(${a.x + (b.x - a.x) * eased} ${a.y + (b.y - a.y) * eased})`);
-      if (progress < 1) frame = requestAnimationFrame(step);
-      else setPhase("done");
+      if (now >= finish) {
+        setPhase("done");
+        return;
+      }
+      // The echo being sent now; between echoes the packet waits at the sender.
+      const index = echoes.findIndex((echo) => now < echo.end);
+      const echo = echoes[index];
+      let at = there[0];
+      let missing = false;
+      if (echo && now >= echo.start) {
+        const span = Math.max(echo.end - echo.start, 1);
+        if (echo.ok) {
+          at = along(roundTrip, (now - echo.start) / span);
+        } else {
+          // A lost packet travels out at normal speed, then the sender waits for the timeout.
+          const out = Math.min((there.length - 1) * OUT_STEP_MS, span * 0.6);
+          const progress = (now - echo.start) / out;
+          at = along(there, progress);
+          missing = progress >= 1;
+        }
+      }
+      node.setAttribute("transform", `translate(${at.x} ${at.y})`);
+      node.style.opacity = missing ? String(0.35 + 0.35 * Math.sin(now / 120)) : "1";
+      miss.current?.setAttribute("opacity", missing ? "1" : "0");
+      if (counter.current) counter.current.textContent = echo ? `echo ${index + 1} of ${echoes.length}` : "";
+      frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-    // The route is fixed for each ping (the component is keyed by it).
+    // The route and timings are fixed for each ping (the component is keyed by it); only a stop changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [finish]);
 
   const colour = ok ? "#10b981" : "#ef4444";
-  const end = route[route.length - 1];
+  // The final mark: where the last packet ended up.
+  const answered = echoes?.length ? echoes.filter((echo) => echo.end <= finish).some((echo) => echo.ok) || (!stoppedAt && ok) : ok;
   return (
     <g aria-hidden pointerEvents="none">
       <polyline
@@ -83,19 +138,28 @@ function PingDot({ points, ok }: { points: { x: number; y: number }[]; ok: boole
         style={{ transition: "opacity 1.2s ease 0.6s" }}
       />
       {phase !== "done" && (
-        <g ref={dot} transform={`translate(${route[0].x} ${route[0].y})`}>
-          <circle r="11" fill={colour} opacity="0.25" />
-          <circle r="6" fill={colour} stroke="#fff" strokeWidth="2" />
-        </g>
+        <>
+          <g ref={miss} opacity="0" transform={`translate(${end.x} ${end.y - 30})`}>
+            <circle r="11" fill="#f59e0b" />
+            <text textAnchor="middle" y="4.5" fontSize="13" fontWeight="700" fill="#fff">?</text>
+          </g>
+          <g ref={dot} transform={`translate(${points[0].x} ${points[0].y})`}>
+            <circle r="11" fill={colour} opacity="0.25" />
+            <circle r="6" fill={colour} stroke="#fff" strokeWidth="2" />
+          </g>
+          {!!echoes?.length && (
+            <text ref={counter} x="14" y="26" fontSize="20" fontWeight="700" fill={colour} />
+          )}
+        </>
       )}
-      {phase === "done" && !ok && (
+      {phase === "done" && !answered && (
         <g transform={`translate(${end.x} ${end.y - 30})`} className="ping-cross">
           <circle r="11" fill="#ef4444" />
           <path d="M-4.5 -4.5 L4.5 4.5 M4.5 -4.5 L-4.5 4.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
         </g>
       )}
-      {phase === "done" && ok && (
-        <g transform={`translate(${points[points.length - 1].x} ${points[points.length - 1].y - 30})`} className="ping-cross">
+      {phase === "done" && answered && (
+        <g transform={`translate(${end.x} ${end.y - 30})`} className="ping-cross">
           <circle r="11" fill="#10b981" />
           <path d="M-5 0.5 L-1.5 4 L5 -3.5" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </g>
@@ -332,7 +396,7 @@ export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab
             )}
           </g>
         ))}
-        {ping && ping.path.length > 0 && <PingDot key={ping.seq} ok={ping.ok} points={ping.path.map((id) => nodes.get(id)).filter((node) => !!node).map((node) => ({ x: node!.x, y: node!.y }))} />}
+        {ping && ping.path.length > 0 && <PingDot key={ping.seq} ok={ping.ok} echoes={ping.echoes} stoppedAt={ping.stoppedAt} points={ping.path.map((id) => nodes.get(id)).filter((node) => !!node).map((node) => ({ x: node!.x, y: node!.y }))} />}
       </svg>
       {live && (
         <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 pb-1 pt-2 text-[0.6875rem] text-muted">

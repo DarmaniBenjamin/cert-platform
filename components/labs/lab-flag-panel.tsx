@@ -30,8 +30,13 @@ type FlagResult = "idle" | "checking" | "correct" | "wrong" | "error";
  * progress, exactly as before. Lessons pass false so a lesson's copy of a lab
  * never changes the student's standalone LabProgress.
  */
-export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean; onAccepted?: () => void; onShowFlagBox?: () => void } = {}) {
-  const { recordStandalone = true, onAccepted, onShowFlagBox } = options;
+export function useLabFlag(
+  spec: LabSpec,
+  options: { recordStandalone?: boolean; onAccepted?: () => void; onShowFlagBox?: () => void; manual?: boolean } = {}
+) {
+  // manual: the flag is only asked for with requestNow (a lesson's "finish lab" command),
+  // never by itself as soon as the tasks pass.
+  const { recordStandalone = true, onAccepted, onShowFlagBox, manual = false } = options;
   const [reveal, setReveal] = useState<Reveal>({ state: "locked" });
   const [flagInput, setFlagInput] = useState("");
   const [flagResult, setFlagResult] = useState<FlagResult>("idle");
@@ -39,6 +44,7 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
 
   /** Call after every console change: asks for the flag once every task passes. */
   function maybeRequest(lab: Lab) {
+    if (manual) return;
     if (reveal.state !== "revealed" && reveal.state !== "checking" && lab.progress().every(Boolean)) {
       void requestFlag(lab);
     }
@@ -59,6 +65,12 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
     } catch {
       setReveal({ state: "failed", message: "Network error while verifying the lab." });
     }
+  }
+
+  /** Ask for the flag now (the "finish lab" command); the server still re-grades the network. */
+  function requestNow(lab: Lab) {
+    if (reveal.state === "revealed" || reveal.state === "checking") return;
+    void requestFlag(lab);
   }
 
   async function submitFlag() {
@@ -136,6 +148,7 @@ export function useLabFlag(spec: LabSpec, options: { recordStandalone?: boolean;
     setFlagResult,
     copied,
     maybeRequest,
+    requestNow,
     submitFlag,
     copyFlag,
     reset,

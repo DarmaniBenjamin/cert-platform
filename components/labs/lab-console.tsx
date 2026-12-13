@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Lab } from "@/lib/netsim/lab";
-import { buildFrames, type Frame } from "@/components/labs/terminal-playback";
+import { buildFrames, echoSchedule, replyTime, type Frame } from "@/components/labs/terminal-playback";
 import { MODELS } from "@/lib/netsim/catalog";
 import { GlossaryText } from "@/components/ui/glossary-term";
 
@@ -32,6 +32,9 @@ const KEYS = [
 ] as const;
 type KeyId = (typeof KEYS)[number]["id"];
 
+/** "finish lab" (also "end lab"): ends a lesson's lab and asks for the flag. */
+export const FINISH = /^\s*(finish|end)[\s-]*lab\s*$/i;
+
 const TERMINAL_FONT = {
   fontFamily: 'var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
@@ -44,6 +47,7 @@ export function LabConsole({
   onReset,
   overlay = null,
   corner = null,
+  onFinish,
 }: {
   lab: Lab;
   onChange: () => void;
@@ -54,6 +58,11 @@ export function LabConsole({
   overlay?: ReactNode;
   /** Floats in the top-right corner of the terminal while the lab runs (the live topology). */
   corner?: ReactNode;
+  /**
+   * Lessons: the "finish lab" command, which ends the lab and hands out the flag once every
+   * task and every lesson question is done. Returns the lines to print under the command.
+   */
+  onFinish?: (device: string) => string[];
 }) {
   const [active, setActive] = useState(lab.startDevice);
   const [input, setInput] = useState("");
@@ -90,8 +99,14 @@ export function LabConsole({
   /** Ctrl+C or Ctrl+Shift+6 (the IOS escape sequence): stop waiting and show the rest now. */
   function abort() {
     if (!playback) return false;
-    setPlayback(null);
+    stopPlayback();
     return true;
+  }
+
+  /** Show the rest of the output now; the packet on the live topology stops with it. */
+  function stopPlayback() {
+    setPlayback(null);
+    lab.stopPing();
   }
 
   useEffect(() => {
@@ -119,7 +134,7 @@ export function LabConsole({
   }, [touch, typing]);
 
   function switchDevice(id: string) {
-    setPlayback(null);
+    stopPlayback();
     setActive(id);
     setInput("");
     setHistoryIndex(-1);
@@ -128,14 +143,30 @@ export function LabConsole({
 
   function run() {
     if (playing) return; // like a real console, a new command waits until the output is done
+    // The lesson's own command, answered by the lesson rather than the simulated device.
+    if (onFinish && !secret && FINISH.test(input)) {
+      const command = input;
+      lab.print(current, onFinish(current), command);
+      setHistories((previous) => ({ ...previous, [current]: [...(previous[current] ?? []), command] }));
+      setInput("");
+      setHistoryIndex(-1);
+      onChange();
+      return;
+    }
     const before = device.screen.length;
     const command = input;
+    const pingBefore = lab.lastPing?.seq ?? 0;
     lab.submit(current, input);
     const after = lab.device(current).screen;
+    const ping = lab.lastPing && lab.lastPing.seq !== pingBefore ? lab.lastPing : null;
     // Only when the command added to the screen (not after "clear" or a reload that replaced it).
     if (!secret && after.length > before) {
-      const frames = buildFrames(command, after.slice(before));
-      if (frames.length > 1) setPlayback({ device: current, base: before, frames, step: 0 });
+      // A ping's echoes take as long as the packet needs to cross the live topology and back.
+      const frames = buildFrames(command, after.slice(before), ping ? { reply: replyTime(ping.path.length) } : {});
+      if (frames.length > 1) {
+        setPlayback({ device: current, base: before, frames, step: 0 });
+        if (ping) lab.timePing(echoSchedule(frames));
+      }
     }
     if (input.trim() && !secret) {
       setHistories((previous) => ({ ...previous, [current]: [...(previous[current] ?? []), input] }));
@@ -417,7 +448,7 @@ export function LabConsole({
           <button
             type="button"
             onClick={() => {
-              setPlayback(null);
+              stopPlayback();
               lab.clearScreen(current);
               onChange();
               inputRef.current?.focus();
@@ -429,7 +460,7 @@ export function LabConsole({
           <button
             type="button"
             onClick={() => {
-              setPlayback(null);
+              stopPlayback();
               setHistories({});
               setInput("");
               onReset();

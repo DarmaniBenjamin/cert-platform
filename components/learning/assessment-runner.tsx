@@ -141,7 +141,8 @@ export function AssessmentRunner({
   return (
     <div className="mx-auto max-w-4xl">
       <div className="flex flex-wrap items-center gap-5">
-        <Link href={`/courses/${slug}/learn`} className="text-sm text-muted hover:text-primary">
+        {/* After a pass, "back" leads on to the next module rather than the lesson before the quiz. */}
+        <Link href={result?.passed && result.next?.href ? result.next.href : `/courses/${slug}/learn`} className="text-sm text-muted hover:text-primary">
           ← Back to learning
         </Link>
         <Link

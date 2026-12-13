@@ -13,6 +13,8 @@ export type Celebration = {
   progress: { done: number; total: number };
   next: { title: string; moduleNumber: number; moduleTitle: string; locked: boolean } | null;
   quizHref: string | null;
+  /** The module quiz has already been passed: moving on comes first, the quiz is only offered again. */
+  quizPassed?: boolean;
   completedLessons: number;
   totalLessons: number;
 };
@@ -62,11 +64,14 @@ export function CompletionOverlay({
   const eyebrow = kind === "course" ? "COURSE FINISHED" : kind === "module" ? `MODULE ${String(celebration.moduleNumber).padStart(2, "0")} COMPLETE` : "LESSON COMPLETE";
   const title =
     kind === "course" ? "You reached the end of the course!" : kind === "module" ? "Module complete!" : "Nice work!";
+  // A quiz already passed isn't asked for again; it's only offered as a retake.
+  const quizHref = celebration.quizPassed ? null : celebration.quizHref;
+  const retakeHref = celebration.quizPassed ? celebration.quizHref : null;
   const text =
     kind === "course"
-      ? `You've worked through every lesson. ${celebration.completedLessons} of ${celebration.totalLessons} lessons are marked complete.${celebration.quizHref ? " Finish with the module quiz." : ""}`
+      ? `You've worked through every lesson. ${celebration.completedLessons} of ${celebration.totalLessons} lessons are marked complete.${quizHref ? " Finish with the module quiz." : ""}`
       : kind === "module"
-        ? `You finished "${celebration.moduleTitle}". ${celebration.quizHref ? "Check what you've learned with the module quiz, or move straight on." : "Time to move on to the next topic."}`
+        ? `You finished "${celebration.moduleTitle}". ${quizHref ? "Check what you've learned with the module quiz, or move straight on." : retakeHref ? "You've already passed its quiz, so on to the next topic." : "Time to move on to the next topic."}`
         : `You finished "${celebration.lessonTitle}".`;
 
   return (
@@ -113,9 +118,9 @@ export function CompletionOverlay({
         )}
 
         <div className="relative mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          {kind === "module" && celebration.quizHref && !previewMode ? (
+          {kind === "module" && quizHref && !previewMode ? (
             <>
-              <Link ref={first} href={celebration.quizHref} className={primary}>
+              <Link ref={first} href={quizHref} className={primary}>
                 Take the module quiz
               </Link>
               <button type="button" onClick={onNext} className={secondary}>
@@ -127,10 +132,10 @@ export function CompletionOverlay({
               <button ref={first} type="button" onClick={onClose} className={primary}>
                 Close
               </button>
-            ) : celebration.quizHref ? (
+            ) : quizHref ? (
               /* The last module's quiz is still ahead: it comes before anything else. */
               <>
-                <Link ref={first} href={celebration.quizHref} className={primary}>
+                <Link ref={first} href={quizHref} className={primary}>
                   Take the module quiz
                 </Link>
                 <Link href={coursesHref} className={secondary}>
@@ -148,9 +153,16 @@ export function CompletionOverlay({
               </>
             )
           ) : (
-            <button ref={first} type="button" onClick={onNext} className={primary}>
-              {kind === "module" ? "Start the next module →" : "Next lesson →"}
-            </button>
+            <>
+              <button ref={first} type="button" onClick={onNext} className={primary}>
+                {kind === "module" ? "Start the next module →" : "Next lesson →"}
+              </button>
+              {kind === "module" && retakeHref && !previewMode && (
+                <Link href={retakeHref} className={secondary}>
+                  Retake the quiz
+                </Link>
+              )}
+            </>
           )}
         </div>
 

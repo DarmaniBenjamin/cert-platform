@@ -10,6 +10,9 @@ import { remoteComplete, remoteHelp, remoteOf, remotePrompt, remoteSecret } from
 import { clone } from "./util";
 import { collectPings, expandPath, ownerName } from "./trace";
 
+/** One ping echo on the live topology, in performance.now() time: sent at start, answered (or timed out) at end. */
+export type Echo = { start: number; end: number; ok: boolean };
+
 const SERIALS: Record<ModelId, string> = {
   "2911": "FTX1524",
   "4331": "FLM2141",
@@ -123,7 +126,7 @@ export class Lab implements Topology {
   }
 
   /** The last ping a student ran, for the live diagram: the devices it crossed and how it ended. */
-  lastPing: { path: string[]; ok: boolean; seq: number } | null = null;
+  lastPing: { path: string[]; ok: boolean; seq: number; echoes?: Echo[]; stoppedAt?: number } | null = null;
   /** Goes up after every command, so the diagram knows to redraw. */
   version = 0;
   private listeners = new Set<() => void>();
@@ -155,6 +158,30 @@ export class Lab implements Topology {
     for (const listener of this.listeners) listener();
   }
 
+  /**
+   * From the console (times in ms from now): when each echo of the last ping is printed, so the diagram moves its
+   * packet in step with the terminal instead of on its own clock.
+   */
+  timePing(echoes: Echo[]) {
+    if (!this.lastPing || !echoes.length) return;
+    // The console gives times from now; keep them as clock times.
+    const now = performance.now();
+    this.lastPing = { ...this.lastPing, echoes: echoes.map((echo) => ({ ...echo, start: now + echo.start, end: now + echo.end })) };
+    this.version++;
+    for (const listener of this.listeners) listener();
+  }
+
+  /** From the console: the output was cut short (Ctrl+C, or switching device), so stop the packet too. */
+  stopPing() {
+    const ping = this.lastPing;
+    if (!ping?.echoes || ping.stoppedAt) return;
+    const now = performance.now();
+    if (ping.echoes[ping.echoes.length - 1].end <= now) return;
+    this.lastPing = { ...ping, stoppedAt: now };
+    this.version++;
+    for (const listener of this.listeners) listener();
+  }
+
   /** IOS "?" help. Returns false for devices without context help. */
   help(id: string, input: string) {
     const dev = this.devices[id];
@@ -174,6 +201,18 @@ export class Lab implements Topology {
     const dev = this.devices[id];
     if (dev.ios) iosCtrlZ(dev);
     converge(this);
+  }
+
+  /**
+   * Prints lines on a device's screen that come from the lesson rather than the device (the
+   * "finish lab" command). With a command, it's echoed after the prompt first, as if typed.
+   */
+  print(id: string, lines: string[], command?: string) {
+    const screen = this.devices[id].screen;
+    if (command !== undefined) screen.push(`${this.prompt(id)}${command}`);
+    screen.push(...lines);
+    this.version++;
+    for (const listener of this.listeners) listener();
   }
 
   clearScreen(id: string) {

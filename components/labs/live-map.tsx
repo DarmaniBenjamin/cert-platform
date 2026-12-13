@@ -6,18 +6,22 @@ import { TopologyDiagram } from "@/components/labs/topology-diagram";
 
 /**
  * The live topology, floating in the corner of the lab console so pings can be watched while
- * typing. It can be hidden to a small button; when hidden, it pops up by itself for a few
- * seconds whenever a ping runs.
+ * typing. It can be hidden to a small button; when hidden, it pops up by itself while a ping
+ * runs and for a few seconds after.
  */
 
 const PREF = "passpath:live-map";
-const POP_SECONDS = 7;
+/** How long the map stays up after a ping finishes on the terminal. */
+const POP_SECONDS = 4;
 
 export function LiveMap({ lab }: { lab: Lab }) {
   useSyncExternalStore(lab.subscribe, () => lab.version, () => lab.version);
   const [pinned, setPinned] = useState(true);
   const [popUntil, setPopUntil] = useState(0);
   const seq = lab.lastPing?.seq ?? 0;
+  // When the ping's last echo is printed (the console sends this just after the ping runs).
+  const echoes = lab.lastPing?.echoes;
+  const lastEcho = echoes?.length ? Math.min(echoes[echoes.length - 1].end, lab.lastPing?.stoppedAt ?? Infinity) : 0;
 
   useEffect(() => {
     // Remembered choice; on small screens the map starts hidden so it doesn't cover the terminal.
@@ -32,12 +36,14 @@ export function LiveMap({ lab }: { lab: Lab }) {
 
   useEffect(() => {
     if (!seq) return;
-    const until = Date.now() + POP_SECONDS * 1000;
+    // Stay up while the ping runs on the terminal, then a few seconds more.
+    const wait = Math.max(lastEcho - performance.now(), 0) + POP_SECONDS * 1000;
+    const until = Date.now() + wait;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPopUntil(until);
-    const timer = setTimeout(() => setPopUntil((current) => (current === until ? 0 : current)), POP_SECONDS * 1000);
+    const timer = setTimeout(() => setPopUntil((current) => (current === until ? 0 : current)), wait);
     return () => clearTimeout(timer);
-  }, [seq]);
+  }, [seq, lastEcho]);
 
   const choose = (value: boolean) => {
     setPinned(value);

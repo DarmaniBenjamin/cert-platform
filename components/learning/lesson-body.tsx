@@ -310,6 +310,8 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
   };
   const [flagRequest, setFlagRequest] = useState(0);
   const progressRef = useRef<LessonProgress>({ done: 0, total: 0 });
+  // Questions still to answer: the lab's "finish lab" command waits for them.
+  const unanswered = questionIdsOf(lesson.sections ?? []).filter((id) => !props.answers.correct.includes(id)).length;
   const labState = useLessonLab({
     lessonId: lesson.id,
     spec,
@@ -322,6 +324,7 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
       setPane("lesson");
       setFlagRequest((value) => value + 1);
     },
+    unanswered,
   });
   const last = spec.tasks.length - 1;
   const view: LessonLabView = {

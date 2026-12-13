@@ -175,8 +175,10 @@ export function LessonWorkspace({
     const wasCompleted = isCompleted;
     markComplete();
     const kind: Celebration["kind"] = !nextLocation ? "course" : nextLocation.moduleIndex !== selectedModule ? "module" : "lesson";
-    // Revisiting a finished lesson: just move on, unless a module or the course ends here.
-    if (wasCompleted && kind === "lesson") return goToNextLesson();
+    const quizPassed = !!currentModule.quiz?.status?.passed;
+    // Revisiting a finished lesson: just move on, unless a module or the course ends here
+    // (a module whose quiz is already passed counts as moving on too).
+    if (wasCompleted && (kind === "lesson" || (kind === "module" && quizPassed))) return goToNextLesson();
     if (!wasCompleted) playSound("complete");
     const nextLesson = nextLocation ? modules[nextLocation.moduleIndex].lessons[nextLocation.lessonIndex] : null;
     const completedCount = completedLessons.includes(currentLesson.id) ? completedLessons.length : completedLessons.length + 1;
@@ -196,6 +198,7 @@ export function LessonWorkspace({
             }
           : null,
       quizHref: currentModule.quiz ? `/courses/${courseSlug}/assessments/${currentModule.quiz.id}` : null,
+      quizPassed,
       completedLessons: completedCount,
       totalLessons,
     });
