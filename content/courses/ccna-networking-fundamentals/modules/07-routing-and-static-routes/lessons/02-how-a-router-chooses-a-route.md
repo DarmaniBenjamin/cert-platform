@@ -123,6 +123,8 @@ When building the table, before any packet arrives, it chose each prefix's entry
 - the **lowest administrative distance** among sources offering that prefix;
 - the **lowest metric** within that source, with ties load-balanced.
 
+![Route selection in order: longest prefix match, then administrative distance, then metric](media/ccna-route-decision.svg)
+
 ## Lesson Summary
 
 ### What to remember

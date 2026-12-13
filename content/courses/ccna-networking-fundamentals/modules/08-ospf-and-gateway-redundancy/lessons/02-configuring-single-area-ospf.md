@@ -91,6 +91,8 @@ R1(config-router)# no passive-interface g0/1
 
 [task 3]
 
+![OSPF passive interfaces on the LANs, hellos on the router link, and R2 sharing its default route](media/ccna-ospf-passive.svg)
+
 ? [l82-passive] Is the subnet of a passive OSPF interface still advertised to neighbours? = yes
 
 ## Sharing a Default Route

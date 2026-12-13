@@ -65,6 +65,8 @@ Then add a static route on each router to the other's LAN.
 
 [task 4]
 
+![Two routers with a static route configured on each, so the ping and its reply can both be routed](media/ccna-static-routes.svg)
+
 ? [l73-syntax] Write the command on R2 that reaches 192.168.1.0/24 through 10.0.0.1. = ip route 192.168.1.0 255.255.255.0 10.0.0.1
 
 ? [l73-return] R1 has a route to 192.168.2.0/24 but PC1 still can't ping PC2. The ping reaches R2. What is most likely missing?
@@ -81,6 +83,47 @@ S     192.168.2.0/24 [1/0] via 10.0.0.2
 ```
 
 `[1/0]` is AD 1, metric 0. Then test with `ping` and `traceroute` from the routers and `tracert` from a PC to see each hop.
+
+### Following the packet
+
+```walkthrough PC1 pings PC2 across two routers
+devices: PC1 | R1 | R2 | PC2
+---
+at: PC1
+title: The destination is on another network
+IP: 192.168.1.10 > 192.168.2.10 (TTL 128)
+text: PC2 isn't on PC1's subnet, so PC1 sends the packet to its default gateway, R1 (192.168.1.1).
+---
+at: PC1 > R1
+title: The frame is addressed to the gateway
+Ethernet: PC1 MAC > R1 G0/0 MAC
+IP: 192.168.1.10 > 192.168.2.10 (TTL 128)
+text: The destination IP is PC2, but the destination MAC is R1's, because R1 is the next hop.
+---
+at: R1
+title: R1 looks up 192.168.2.10
+Route: S 192.168.2.0/24 via 10.0.0.2, out G0/1
+IP: 192.168.1.10 > 192.168.2.10 (TTL 127)
+text: R1 removes the Ethernet frame, matches the static route, and lowers the TTL by one.
+---
+at: R1 > R2
+title: A new frame for the next link
+Ethernet: R1 G0/1 MAC > R2 G0/1 MAC
+IP: 192.168.1.10 > 192.168.2.10 (TTL 127)
+text: Each hop gets a new Ethernet header. The IP addresses inside never change.
+---
+at: R2
+title: R2 finds PC2's network connected
+Route: C 192.168.2.0/24, G0/0
+IP: 192.168.1.10 > 192.168.2.10 (TTL 126)
+text: 192.168.2.0/24 is directly connected, so R2 delivers to PC2 itself, using ARP to learn PC2's MAC if needed.
+---
+at: R2 > PC2
+title: Delivered
+Ethernet: R2 G0/0 MAC > PC2 MAC
+IP: 192.168.1.10 > 192.168.2.10 (TTL 126)
+text: PC2's reply goes back the same way, which only works because R2 has its own static route to 192.168.1.0/24.
+```
 
 ## Default Routes
 
@@ -99,6 +142,8 @@ Default routes are perfect for a stub router: a branch with one link to head off
 Replace one of your specific routes with a default route and check that PC1 still reaches PC2.
 
 [task 5]
+
+![An edge router with a default route pointing at the ISP](media/ccna-default-route.svg)
 
 ? [l73-default-cmd] Which command creates a default route via 203.0.113.1? = ip route 0.0.0.0 0.0.0.0 203.0.113.1
 

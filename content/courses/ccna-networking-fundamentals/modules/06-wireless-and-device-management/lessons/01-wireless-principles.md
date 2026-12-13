@@ -31,6 +31,8 @@ Radio waves weaken with distance and are changed by everything they meet:
 
 Signal strength is measured in **dBm**. Values are negative: **-30 dBm** is excellent, **-67 dBm** is a common minimum for voice and video, and **-90 dBm** is barely usable. The **SNR** (signal-to-noise ratio) is how far the signal is above the background noise.
 
+![How radio signals behave: absorption, reflection, refraction, scattering and interference](media/ccna-rf-behaviour.svg)
+
 ? [l61-half] Is a Wi-Fi channel half duplex or full duplex? = half | half duplex
 
 ? [l61-csma] Which access method do 802.11 devices use?
@@ -50,6 +52,8 @@ Signal strength is measured in **dBm**. Values are negative: **-30 dBm** is exce
 ### 2.4 GHz
 
 The **2.4 GHz** band travels further and goes through walls better, but it is crowded and has only enough room for **three non-overlapping 20 MHz channels: 1, 6 and 11** (in North America). Neighbouring access points should use different channels from this set. Two APs on channels 1 and 3 interfere with each other more than two APs both on channel 1, because overlapping channels can't even coordinate their turns.
+
+![Overlapping 2.4 GHz channels, with 1, 6 and 11 highlighted as the non-overlapping set](media/ccna-24ghz-channels.svg)
 
 ### 5 GHz and 6 GHz
 
@@ -79,6 +83,8 @@ The **6 GHz** band (Wi-Fi 6E and 7) adds up to 59 more 20 MHz channels and is us
 The AP announces each SSID in **beacon** frames, about ten times a second. Hiding the SSID (not putting it in beacons) is **not** a security feature: the name is still visible in clients' probe requests.
 
 The area an AP covers is its **BSA (basic service area)** or cell. An AP connects its wireless clients to the wired **distribution system (DS)**, normally an Ethernet switch.
+
+![A BSS with one AP, and an ESS of two APs on the same SSID that a client roams between](media/ccna-service-sets.svg)
 
 ? [l61-bssid] What uniquely identifies one AP radio's basic service set? = bssid | the bssid
 

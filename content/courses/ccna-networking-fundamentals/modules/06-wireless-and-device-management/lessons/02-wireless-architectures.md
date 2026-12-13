@@ -97,6 +97,8 @@ A hardware WLC has several kinds of ports:
 
 The WLC also has logical **interfaces**: the **management interface** (how APs and admins reach it), **dynamic interfaces** (one per client VLAN, mapped to WLANs), the **virtual interface** (used for DHCP relay and web authentication), and the **service-port interface**.
 
+![A WLC on a LAG trunk, a local-mode AP on an access port with a CAPWAP tunnel, and a FlexConnect AP on a trunk](media/ccna-wlc-connections.svg)
+
 ? [l62-lap-port] Which switch port mode should connect a lightweight AP in local mode? = access | access port | access mode
 
 ? [l62-lag] Which EtherChannel mode must the switch use for a LAG to a Cisco WLC?

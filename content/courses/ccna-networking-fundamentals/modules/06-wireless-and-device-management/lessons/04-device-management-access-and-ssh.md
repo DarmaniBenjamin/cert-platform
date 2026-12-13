@@ -25,6 +25,8 @@ labObjectives:
 
 Remote methods are **in-band**: they use the same network the device is forwarding. If the network breaks, you may lose access, which is why larger networks keep a separate management network or console servers.
 
+![Managing a router by console, by SSH over the production network, and over a separate management network](media/ccna-mgmt-access.svg)
+
 ### Central authentication: AAA
 
 Instead of creating accounts on every device, large networks use **AAA** (authentication, authorization and accounting) with a central server:

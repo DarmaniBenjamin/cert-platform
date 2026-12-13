@@ -47,6 +47,8 @@ Each WPA version has two modes:
 
 Common EAP methods include **PEAP** (username and password inside a TLS tunnel), **EAP-TLS** (certificates on both client and server, the most secure), and **EAP-FAST** (Cisco).
 
+![WPA Personal with one shared passphrase compared with WPA Enterprise using a supplicant, authenticator and RADIUS server](media/ccna-wpa-modes.svg)
+
 ? [l63-enterprise] In WPA2-Enterprise, which server checks the user's credentials? = radius | a radius server
 
 ? [l63-8021x-roles] In 802.1X, what is the role of the wireless client?
