@@ -518,7 +518,7 @@
     "objectives": [
       "1.5"
     ],
-    "question": "Which field in an 802.11 MAC frame is used to indicate whether the frame is a management frame?",
+    "question": "A wireless capture shows a beacon. Where in the 802.11 header does the receiver learn that this is a management frame and not a data frame?",
     "options": [
       {
         "text": "Frame Control (FC)",
