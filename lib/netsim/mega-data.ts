@@ -10975,6 +10975,730 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-hardening-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW1"
+   ],
+   [
+    "SW1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW2"
+   ],
+   [
+    "SW2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW2(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name USERS"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name MGMT"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 998"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name NATIVE"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 999"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name PARKED"
+   ],
+   [
+    "SW2(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name USERS"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name MGMT"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "vlan 998"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name NATIVE"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "vlan 999"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name PARKED"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport nonegotiate"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk allowed vlan 10,99"
+   ],
+   [
+    "SW1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport nonegotiate"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk allowed vlan 10,99"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk native vlan 998"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport nonegotiate"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport trunk allowed vlan 10,99"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport trunk native vlan 998"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 192.168.10.1 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.99"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 99"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 192.168.99.1 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "exit"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 192.168.10.1 192.168.10.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp pool USERS"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 192.168.10.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 192.168.10.1"
+   ],
+   [
+    "SW1(config)#",
+    "interface vlan 99"
+   ],
+   [
+    "SW1(config-if)#",
+    "ip address 192.168.99.2 255.255.255.0"
+   ],
+   [
+    "SW1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SW1(config-if)#",
+    "exit"
+   ],
+   [
+    "SW1(config)#",
+    "ip default-gateway 192.168.99.1"
+   ],
+   [
+    "SW1(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "SW2(config)#",
+    "interface vlan 99"
+   ],
+   [
+    "SW2(config-if)#",
+    "ip address 192.168.99.3 255.255.255.0"
+   ],
+   [
+    "SW2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SW2(config-if)#",
+    "exit"
+   ],
+   [
+    "SW2(config)#",
+    "ip default-gateway 192.168.99.1"
+   ],
+   [
+    "SW2(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.99.3"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW1(config-if)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "SW1(config-if)#",
+    "no cdp enable"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security maximum 1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security mac-address sticky"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security violation restrict"
+   ],
+   [
+    "SW1(config-if)#",
+    "interface range fa0/2 - 24"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport access vlan 999"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "shutdown"
+   ],
+   [
+    "SW2(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW2(config-if)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "SW2(config-if)#",
+    "no cdp enable"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport port-security"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport port-security maximum 1"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport port-security mac-address sticky"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport port-security violation restrict"
+   ],
+   [
+    "SW2(config-if)#",
+    "interface range fa0/2 - 24"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport access vlan 999"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "shutdown"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1"
+   ],
+   [
+    "R1(config)#",
+    "username helpdesk privilege 1 secret Help-Desk-1"
+   ],
+   [
+    "R1(config)#",
+    "service password-encryption"
+   ],
+   [
+    "SW1(config)#",
+    "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1"
+   ],
+   [
+    "SW1(config)#",
+    "username helpdesk privilege 1 secret Help-Desk-1"
+   ],
+   [
+    "SW1(config)#",
+    "service password-encryption"
+   ],
+   [
+    "SW2(config)#",
+    "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1"
+   ],
+   [
+    "SW2(config)#",
+    "username helpdesk privilege 1 secret Help-Desk-1"
+   ],
+   [
+    "SW2(config)#",
+    "service password-encryption"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "line con 0"
+   ],
+   [
+    "R1(config-line)#",
+    "password Console-1"
+   ],
+   [
+    "R1(config-line)#",
+    "login"
+   ],
+   [
+    "R1(config-line)#",
+    "exec-timeout 5 0"
+   ],
+   [
+    "R1(config-line)#",
+    "logging synchronous"
+   ],
+   [
+    "SW1(config)#",
+    "line con 0"
+   ],
+   [
+    "SW1(config-line)#",
+    "password Console-1"
+   ],
+   [
+    "SW1(config-line)#",
+    "login"
+   ],
+   [
+    "SW1(config-line)#",
+    "exec-timeout 5 0"
+   ],
+   [
+    "SW1(config-line)#",
+    "logging synchronous"
+   ],
+   [
+    "SW2(config)#",
+    "line con 0"
+   ],
+   [
+    "SW2(config-line)#",
+    "password Console-1"
+   ],
+   [
+    "SW2(config-line)#",
+    "login"
+   ],
+   [
+    "SW2(config-line)#",
+    "exec-timeout 5 0"
+   ],
+   [
+    "SW2(config-line)#",
+    "logging synchronous"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ip domain-name branch.lab"
+   ],
+   [
+    "R1(config)#",
+    "crypto key generate rsa modulus 2048"
+   ],
+   [
+    "R1(config)#",
+    "ip ssh version 2"
+   ],
+   [
+    "R1(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "R1(config-line)#",
+    "login local"
+   ],
+   [
+    "R1(config-line)#",
+    "transport input ssh"
+   ],
+   [
+    "R1(config-line)#",
+    "exec-timeout 10 0"
+   ],
+   [
+    "R1(config-line)#",
+    "exit"
+   ],
+   [
+    "R1(config)#",
+    "banner motd #Authorised access only. Activity is logged.#"
+   ],
+   [
+    "SW1(config)#",
+    "ip domain-name branch.lab"
+   ],
+   [
+    "SW1(config)#",
+    "crypto key generate rsa modulus 2048"
+   ],
+   [
+    "SW1(config)#",
+    "ip ssh version 2"
+   ],
+   [
+    "SW1(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "SW1(config-line)#",
+    "login local"
+   ],
+   [
+    "SW1(config-line)#",
+    "transport input ssh"
+   ],
+   [
+    "SW1(config-line)#",
+    "exec-timeout 10 0"
+   ],
+   [
+    "SW1(config-line)#",
+    "exit"
+   ],
+   [
+    "SW1(config)#",
+    "banner motd #Authorised access only. Activity is logged.#"
+   ],
+   [
+    "SW2(config)#",
+    "ip domain-name branch.lab"
+   ],
+   [
+    "SW2(config)#",
+    "crypto key generate rsa modulus 2048"
+   ],
+   [
+    "SW2(config)#",
+    "ip ssh version 2"
+   ],
+   [
+    "SW2(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "SW2(config-line)#",
+    "login local"
+   ],
+   [
+    "SW2(config-line)#",
+    "transport input ssh"
+   ],
+   [
+    "SW2(config-line)#",
+    "exec-timeout 10 0"
+   ],
+   [
+    "SW2(config-line)#",
+    "exit"
+   ],
+   [
+    "SW2(config)#",
+    "banner motd #Authorised access only. Activity is logged.#"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 192.168.99.3"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.10.1"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW2#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-hardening-fix": [
+  [
+   [
+    "R1#",
+    "show running-config"
+   ],
+   [
+    "SW1#",
+    "show interfaces trunk"
+   ],
+   [
+    "SW2#",
+    "show interfaces trunk"
+   ],
+   [
+    "SW2#",
+    "show users"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "R1(config-line)#",
+    "transport input ssh"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "service password-encryption"
+   ]
+  ],
+  [
+   [
+    "SW2(config)#",
+    "line con 0"
+   ],
+   [
+    "SW2(config-line)#",
+    "exec-timeout 5 0"
+   ]
+  ],
+  [
+   [
+    "",
+    "— re-entering the account replaces it, so give the secret again —"
+   ],
+   [
+    "R1(config)#",
+    "username helpdesk privilege 1 secret Help-Desk-1"
+   ]
+  ],
+  [
+   [
+    "SW2(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport nonegotiate"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "interface g0/2"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk native vlan 998"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 192.168.10.1"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.99.1"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW2#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -13506,6 +14230,198 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "switchport mode trunk",
    "interface fa0/2",
    "no switchport voice vlan"
+  ]
+ },
+ "mega-hardening-fix": {
+  "r1": [
+   "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 192.168.10.1 255.255.255.0",
+   "interface g0/1.99",
+   "encapsulation dot1q 99",
+   "ip address 192.168.99.1 255.255.255.0",
+   "exit",
+   "ip dhcp excluded-address 192.168.10.1 192.168.10.20",
+   "ip dhcp pool USERS",
+   "network 192.168.10.0 255.255.255.0",
+   "default-router 192.168.10.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1",
+   "username helpdesk privilege 15 secret Help-Desk-1",
+   "service password-encryption",
+   "end",
+   "configure terminal",
+   "line con 0",
+   "password Console-1",
+   "login",
+   "exec-timeout 5 0",
+   "logging synchronous",
+   "end",
+   "configure terminal",
+   "ip domain-name branch.lab",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 15",
+   "login local",
+   "transport input ssh",
+   "exec-timeout 10 0",
+   "exit",
+   "banner motd #Authorised access only. Activity is logged.#",
+   "line vty 0 15",
+   "transport input ssh telnet"
+  ],
+  "sw1": [
+   "hostname SW1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name USERS",
+   "vlan 99",
+   "name MGMT",
+   "vlan 998",
+   "name NATIVE",
+   "vlan 999",
+   "name PARKED",
+   "interface g0/1",
+   "switchport mode trunk",
+   "switchport nonegotiate",
+   "switchport trunk allowed vlan 10,99",
+   "interface g0/2",
+   "switchport mode trunk",
+   "switchport nonegotiate",
+   "switchport trunk allowed vlan 10,99",
+   "switchport trunk native vlan 998",
+   "end",
+   "configure terminal",
+   "interface vlan 99",
+   "ip address 192.168.99.2 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip default-gateway 192.168.99.1",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "end",
+   "configure terminal",
+   "interface fa0/1",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "no cdp enable",
+   "switchport port-security",
+   "switchport port-security maximum 1",
+   "switchport port-security mac-address sticky",
+   "switchport port-security violation restrict",
+   "interface range fa0/2 - 24",
+   "switchport mode access",
+   "switchport access vlan 999",
+   "shutdown",
+   "end",
+   "configure terminal",
+   "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1",
+   "username helpdesk privilege 1 secret Help-Desk-1",
+   "end",
+   "configure terminal",
+   "line con 0",
+   "password Console-1",
+   "login",
+   "exec-timeout 5 0",
+   "logging synchronous",
+   "end",
+   "configure terminal",
+   "ip domain-name branch.lab",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 15",
+   "login local",
+   "transport input ssh",
+   "exec-timeout 10 0",
+   "exit",
+   "banner motd #Authorised access only. Activity is logged.#",
+   "interface g0/2",
+   "no switchport trunk native vlan 998"
+  ],
+  "sw2": [
+   "hostname SW2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name USERS",
+   "vlan 99",
+   "name MGMT",
+   "vlan 998",
+   "name NATIVE",
+   "vlan 999",
+   "name PARKED",
+   "interface g0/1",
+   "switchport mode trunk",
+   "switchport nonegotiate",
+   "switchport trunk allowed vlan 10,99",
+   "switchport trunk native vlan 998",
+   "end",
+   "configure terminal",
+   "interface vlan 99",
+   "ip address 192.168.99.3 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip default-gateway 192.168.99.1",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "end",
+   "configure terminal",
+   "interface fa0/1",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "no cdp enable",
+   "switchport port-security",
+   "switchport port-security maximum 1",
+   "switchport port-security mac-address sticky",
+   "switchport port-security violation restrict",
+   "interface range fa0/2 - 24",
+   "switchport mode access",
+   "switchport access vlan 999",
+   "shutdown",
+   "end",
+   "configure terminal",
+   "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1",
+   "username helpdesk privilege 1 secret Help-Desk-1",
+   "service password-encryption",
+   "end",
+   "configure terminal",
+   "line con 0",
+   "password Console-1",
+   "login",
+   "exec-timeout 5 0",
+   "logging synchronous",
+   "end",
+   "configure terminal",
+   "ip domain-name branch.lab",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 15",
+   "login local",
+   "transport input ssh",
+   "exec-timeout 10 0",
+   "exit",
+   "banner motd #Authorised access only. Activity is logged.#",
+   "line con 0",
+   "exec-timeout 0 0",
+   "interface g0/1",
+   "no switchport nonegotiate"
   ]
  }
 };

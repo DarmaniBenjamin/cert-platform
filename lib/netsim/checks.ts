@@ -633,3 +633,21 @@ export const privilegedUser = (id: string, name: string): Check => (t) => !!dev(
 
 /** A WLAN that doesn't broadcast its SSID (clients must already know the name). */
 export const wlanHidden = (id: string, profile: string): Check => (t) => wlanOf(t, id, profile)?.broadcast === false;
+
+/** banner motd is set. */
+export const bannerSet = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.bannerMotd?.trim();
+
+/** exec-timeout on the console or VTY lines (minutes, seconds). */
+export const execTimeoutIs = (id: string, line: "con" | "vty", minutes: number, seconds = 0): Check => (t) => {
+  const value = dev(t, id)?.ios?.cfg[line].execTimeout;
+  return !!value && value[0] === minutes && value[1] === seconds;
+};
+
+/** A local user with exactly this privilege level (1 when none is set). */
+export const userPrivilegeIs = (id: string, name: string, level: number): Check => (t) => {
+  const user = dev(t, id)?.ios?.cfg.users.find((item) => item.name === name);
+  return !!user && (user.privilege ?? 1) === level;
+};
+
+/** logging synchronous on a line. */
+export const loggingSync = (id: string, line: "con" | "vty"): Check => (t) => !!dev(t, id)?.ios?.cfg[line].loggingSync;

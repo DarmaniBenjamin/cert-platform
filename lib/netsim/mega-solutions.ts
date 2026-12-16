@@ -196,6 +196,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "cpe", find: "default-router 192.168.10.1", with: ["default-router 192.168.10.254"] },
     ],
   },
+  "mega-hardening-fix": {
+    from: "mega-hardening-build",
+    faults: [
+      { device: "r1", add: ["line vty 0 15", "transport input ssh telnet"] },
+      { device: "sw1", find: "service password-encryption", with: [] },
+      { device: "sw2", add: ["line con 0", "exec-timeout 0 0"] },
+      { device: "r1", find: "username helpdesk privilege 1 secret Help-Desk-1", with: ["username helpdesk privilege 15 secret Help-Desk-1"] },
+      { device: "sw2", add: ["interface g0/1", "no switchport nonegotiate"] },
+      { device: "sw1", add: ["interface g0/2", "no switchport trunk native vlan 998"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1129,5 +1140,39 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     on("sw", "interface fa0/2", "switchport voice vlan 20"),
     [...on("cpe", "interface g0/1.30", "no ip access-group CAMERA-ACCESS in", "ip access-group CAMERA-ACCESS out"), ...on("desk1", "ping 192.168.30.10")],
     [...on("desk1", "ping 8.8.8.8", "ping 192.168.30.10"), ...on("desk2", "ping 8.8.8.8"), ...on("cpe", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+
+  "mega-hardening-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw1", "hostname SW1", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw2", "hostname SW2", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("sw1", "vlan 10", "name USERS", "vlan 99", "name MGMT", "vlan 998", "name NATIVE", "vlan 999", "name PARKED"), ...on("sw2", "vlan 10", "name USERS", "vlan 99", "name MGMT", "vlan 998", "name NATIVE", "vlan 999", "name PARKED"),
+      ...on("sw1", "interface g0/1", "switchport mode trunk", "switchport nonegotiate", "switchport trunk allowed vlan 10,99", "interface g0/2", "switchport mode trunk", "switchport nonegotiate", "switchport trunk allowed vlan 10,99", "switchport trunk native vlan 998"),
+      ...on("sw2", "interface g0/1", "switchport mode trunk", "switchport nonegotiate", "switchport trunk allowed vlan 10,99", "switchport trunk native vlan 998"),
+    ],
+    [
+      ...on("r1", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 192.168.10.1 255.255.255.0", "interface g0/1.99", "encapsulation dot1q 99", "ip address 192.168.99.1 255.255.255.0", "exit", "ip dhcp excluded-address 192.168.10.1 192.168.10.20", "ip dhcp pool USERS", "network 192.168.10.0 255.255.255.0", "default-router 192.168.10.1"),
+      ...on("sw1", "interface vlan 99", "ip address 192.168.99.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.99.1", "interface fa0/1", "switchport mode access", "switchport access vlan 10"),
+      ...on("sw2", "interface vlan 99", "ip address 192.168.99.3 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.99.1", "interface fa0/1", "switchport mode access", "switchport access vlan 10"),
+      ...on("user1", "ipconfig /renew"),
+      ...on("user2", "ipconfig /renew", "ping 192.168.99.3"),
+    ],
+    [
+      ...on("sw1", "interface fa0/1", "spanning-tree portfast", "spanning-tree bpduguard enable", "no cdp enable", "switchport port-security", "switchport port-security maximum 1", "switchport port-security mac-address sticky", "switchport port-security violation restrict", "interface range fa0/2 - 24", "switchport mode access", "switchport access vlan 999", "shutdown"),
+      ...on("sw2", "interface fa0/1", "spanning-tree portfast", "spanning-tree bpduguard enable", "no cdp enable", "switchport port-security", "switchport port-security maximum 1", "switchport port-security mac-address sticky", "switchport port-security violation restrict", "interface range fa0/2 - 24", "switchport mode access", "switchport access vlan 999", "shutdown"),
+    ],
+    [...on("r1", "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1", "username helpdesk privilege 1 secret Help-Desk-1", "service password-encryption"), ...on("sw1", "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1", "username helpdesk privilege 1 secret Help-Desk-1", "service password-encryption"), ...on("sw2", "username netadmin privilege 15 algorithm-type scrypt secret Net-Admin-1", "username helpdesk privilege 1 secret Help-Desk-1", "service password-encryption")],
+    [...on("r1", "line con 0", "password Console-1", "login", "exec-timeout 5 0", "logging synchronous"), ...on("sw1", "line con 0", "password Console-1", "login", "exec-timeout 5 0", "logging synchronous"), ...on("sw2", "line con 0", "password Console-1", "login", "exec-timeout 5 0", "logging synchronous")],
+    [...on("r1", "ip domain-name branch.lab", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 15", "login local", "transport input ssh", "exec-timeout 10 0", "exit", "banner motd #Authorised access only. Activity is logged.#"), ...on("sw1", "ip domain-name branch.lab", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 15", "login local", "transport input ssh", "exec-timeout 10 0", "exit", "banner motd #Authorised access only. Activity is logged.#"), ...on("sw2", "ip domain-name branch.lab", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 15", "login local", "transport input ssh", "exec-timeout 10 0", "exit", "banner motd #Authorised access only. Activity is logged.#")],
+    [...on("user1", "ping 192.168.99.3"), ...on("user2", "ping 192.168.10.1"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("sw2", "copy running-config startup-config")],
+  ],
+  "mega-hardening-fix": [
+    [...on("r1", "show running-config"), ...on("sw1", "show interfaces trunk"), ...on("sw2", "show interfaces trunk", "show users")],
+    on("r1", "line vty 0 15", "transport input ssh"),
+    on("sw1", "service password-encryption"),
+    on("sw2", "line con 0", "exec-timeout 5 0"),
+    ["re-entering the account replaces it, so give the secret again", ...on("r1", "username helpdesk privilege 1 secret Help-Desk-1")],
+    on("sw2", "interface g0/1", "switchport nonegotiate"),
+    on("sw1", "interface g0/2", "switchport trunk native vlan 998"),
+    [...on("user2", "ping 192.168.10.1", "ping 192.168.99.1"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("sw2", "copy running-config startup-config")],
   ],
 };

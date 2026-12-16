@@ -3525,6 +3525,10 @@ const lineRoots: Node[] = [
         children: (["all", "none", "ssh", "telnet"] as const).map((value) =>
           k(value, value === "all" ? "All protocols" : value === "none" ? "No protocols" : `TCP/IP ${value === "ssh" ? "SSH" : "Telnet"} protocol`, {
             run: (c) => { currentLine(c).transportInput = value; },
+            // "transport input ssh telnet" (either order) allows both; IOS shows it as "telnet ssh".
+            children: value === "ssh" || value === "telnet"
+              ? [k(value === "ssh" ? "telnet" : "ssh", `TCP/IP ${value === "ssh" ? "Telnet" : "SSH"} protocol`, { run: (c) => { currentLine(c).transportInput = "telnet ssh"; } })]
+              : undefined,
           })
         ),
       }),
