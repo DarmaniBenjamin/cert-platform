@@ -2889,6 +2889,476 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-dmz-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname EDGE"
+   ],
+   [
+    "EDGE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname LAN-SW"
+   ],
+   [
+    "LAN-SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "LAN-SW(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DMZ-SW"
+   ],
+   [
+    "DMZ-SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DMZ-SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 192.168.1.1 255.255.255.0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 172.20.0.1 255.255.255.0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.0.1"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip dhcp excluded-address 192.168.1.1 192.168.1.20"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp pool STAFF"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "network 192.168.1.0 255.255.255.0"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "default-router 192.168.1.1"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip nat inside source static 172.20.0.10 198.51.100.2"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source static 172.20.0.20 198.51.100.3"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "ISP#",
+    "ping 198.51.100.2"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip nat pool STAFF-POOL 198.51.100.4 198.51.100.6 netmask 255.255.255.248"
+   ],
+   [
+    "EDGE(config)#",
+    "access-list 1 permit 192.168.1.0 0.0.0.255"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source list 1 pool STAFF-POOL overload"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "",
+    "— inbound on the outside interface, ACLs see the packet before NAT: use the public addresses —"
+   ],
+   [
+    "EDGE(config)#",
+    "ip access-list extended OUTSIDE-IN"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit tcp any host 198.51.100.2 eq www"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit tcp any host 198.51.100.2 eq 443"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit icmp any host 198.51.100.2 echo"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit tcp any host 198.51.100.3 eq smtp"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit icmp any 198.51.100.0 0.0.0.7 echo-reply"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "deny ip any any"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip access-group OUTSIDE-IN in"
+   ],
+   [
+    "ISP#",
+    "ping 198.51.100.3"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip access-list extended DMZ-IN"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "deny ip 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit ip any any"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "interface g0/2"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip access-group DMZ-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.0.10"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.1.1"
+   ]
+  ],
+  [
+   [
+    "LAN-SW(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "LAN-SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "LAN-SW(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "LAN-SW(config-if)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "LAN-SW(config-if)#",
+    "interface range fa0/2 - 24"
+   ],
+   [
+    "LAN-SW(config-if-range)#",
+    "shutdown"
+   ],
+   [
+    "DMZ-SW(config)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "DMZ-SW(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "DMZ-SW(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "DMZ-SW(config-if-range)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "DMZ-SW(config-if-range)#",
+    "interface range fa0/3 - 24"
+   ],
+   [
+    "DMZ-SW(config-if-range)#",
+    "shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.0.10"
+   ],
+   [
+    "ISP#",
+    "ping 198.51.100.2"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "LAN-SW#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DMZ-SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-dmz-fix": [
+  [
+   [
+    "EDGE#",
+    "show ip nat translations"
+   ],
+   [
+    "EDGE#",
+    "show ip nat statistics"
+   ],
+   [
+    "EDGE#",
+    "show access-lists"
+   ],
+   [
+    "EDGE#",
+    "show ip interface g0/0"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the two static mappings are swapped —"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip nat inside source static 172.20.0.10 198.51.100.3"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip nat inside source static 172.20.0.20 198.51.100.2"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source static 172.20.0.10 198.51.100.2"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source static 172.20.0.20 198.51.100.3"
+   ]
+  ],
+  [
+   [
+    "",
+    "— it's applied outbound —"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no ip access-group OUTSIDE-IN out"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip access-group OUTSIDE-IN in"
+   ],
+   [
+    "ISP#",
+    "ping 198.51.100.2"
+   ],
+   [
+    "ISP#",
+    "ping 198.51.100.3"
+   ]
+  ],
+  [
+   [
+    "",
+    "— access list 1 matches 192.168.10.0, and OUTSIDE-IN has no echo-reply line —"
+   ],
+   [
+    "EDGE(config)#",
+    "no access-list 1"
+   ],
+   [
+    "EDGE(config)#",
+    "access-list 1 permit 192.168.1.0 0.0.0.255"
+   ],
+   [
+    "EDGE(config)#",
+    "ip access-list extended OUTSIDE-IN"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "45 permit icmp any 198.51.100.0 0.0.0.7 echo-reply"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the deny comes before the echo-reply permit —"
+   ],
+   [
+    "EDGE(config)#",
+    "ip access-list extended DMZ-IN"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "no 20"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "5 permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply"
+   ],
+   [
+    "EDGE#",
+    "show access-lists DMZ-IN"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.0.10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.0.10"
+   ],
+   [
+    "ISP#",
+    "ping 198.51.100.2"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -3394,6 +3864,76 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "no ip domain-lookup",
    "interface fa0/2",
    "switchport access vlan 20"
+  ]
+ },
+ "mega-dmz-fix": {
+  "edge": [
+   "hostname EDGE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 192.168.1.1 255.255.255.0",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 172.20.0.1 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "ip dhcp excluded-address 192.168.1.1 192.168.1.20",
+   "ip dhcp pool STAFF",
+   "network 192.168.1.0 255.255.255.0",
+   "default-router 192.168.1.1",
+   "dns-server 8.8.8.8",
+   "ip nat inside source static 172.20.0.10 198.51.100.3",
+   "ip nat inside source static 172.20.0.20 198.51.100.2",
+   "interface g0/0",
+   "ip nat outside",
+   "interface g0/1",
+   "ip nat inside",
+   "interface g0/2",
+   "ip nat inside",
+   "ip nat pool STAFF-POOL 198.51.100.4 198.51.100.6 netmask 255.255.255.248",
+   "access-list 1 permit 192.168.10.0 0.0.0.255",
+   "ip nat inside source list 1 pool STAFF-POOL overload",
+   "ip access-list extended OUTSIDE-IN",
+   "permit tcp any host 198.51.100.2 eq www",
+   "permit tcp any host 198.51.100.2 eq 443",
+   "permit icmp any host 198.51.100.2 echo",
+   "permit tcp any host 198.51.100.3 eq smtp",
+   "deny ip any any",
+   "interface g0/0",
+   "ip access-group OUTSIDE-IN out",
+   "ip access-list extended DMZ-IN",
+   "deny ip 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255",
+   "permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply",
+   "permit ip any any",
+   "interface g0/2",
+   "ip access-group DMZ-IN in"
+  ],
+  "lansw": [
+   "hostname LAN-SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface fa0/1",
+   "switchport mode access",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface range fa0/2 - 24",
+   "shutdown"
+  ],
+  "dmzsw": [
+   "hostname DMZ-SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface range fa0/3 - 24",
+   "shutdown"
   ]
  }
 };

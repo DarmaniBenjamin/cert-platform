@@ -582,7 +582,9 @@ export function forward(
   target: string,
   depth = 0,
   origin?: string,
-  ingressName?: string
+  ingressName?: string,
+  /** A ping's request travels as an ICMP echo, its answer as an echo-reply (ACLs can tell them apart). */
+  icmp: "echo" | "echo-reply" = "echo"
 ): ForwardResult {
   traceHop(dev.id);
   let dst = target;
@@ -625,7 +627,7 @@ export function forward(
     return { ok: false, reason: depth === 0 ? "firsthop" : "drop", hops: [], arpMiss: false, srcIp: eg.ifc.ip };
   }
 
-  const packet = { src, dst, proto: "icmp" as const };
+  const packet = { src, dst, proto: "icmp" as const, icmp };
 
   // Outbound ACLs filter only transit traffic, never packets the router itself originates.
   if (depth > 0 && dev.ios && !aclPermits(dev.ios.cfg, findIface(dev, eg.ifc.name)?.aclOut, packet)) {
@@ -651,7 +653,7 @@ export function forward(
     return { ok: false, reason: "drop", hops: [eg.nextHop], arpMiss, srcIp: eg.ifc.ip };
   }
 
-  const rest = forward(t, owner.dev, dst, depth + 1, src, owner.ifc.name);
+  const rest = forward(t, owner.dev, dst, depth + 1, src, owner.ifc.name, icmp);
   return {
     ok: rest.ok,
     reason: rest.ok ? undefined : rest.reason === "acl" ? "acl" : "drop",
@@ -680,7 +682,7 @@ export function ping(t: Topology, dev: Device, dst: string, source?: string): Fo
   }
 
   // The reply leaves the host that actually received the echo (after any NAT).
-  const back = forward(t, out.delivered.dev, out.finalSrc, 0, out.delivered.ip);
+  const back = forward(t, out.delivered.dev, out.finalSrc, 0, out.delivered.ip, undefined, "echo-reply");
   traceResult(hops, back.ok, back.ok ? undefined : back.blockedBy);
   if (back.ok) return out;
   return { ...out, ok: false, reason: back.reason === "acl" ? "acl" : "drop", blockedBy: back.blockedBy };

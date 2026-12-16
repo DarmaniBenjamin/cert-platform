@@ -61,6 +61,18 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "core", find: "logging host 10.1.10.10", with: ["logging host 10.1.10.100"] },
     ],
   },
+  "mega-dmz-fix": {
+    from: "mega-dmz-build",
+    faults: [
+      { device: "edge", find: "ip nat inside source static 172.20.0.10 198.51.100.2", with: ["ip nat inside source static 172.20.0.10 198.51.100.3"] },
+      { device: "edge", find: "ip nat inside source static 172.20.0.20 198.51.100.3", with: ["ip nat inside source static 172.20.0.20 198.51.100.2"] },
+      { device: "edge", find: "ip access-group OUTSIDE-IN in", with: ["ip access-group OUTSIDE-IN out"] },
+      { device: "edge", find: "access-list 1 permit 192.168.1.0 0.0.0.255", with: ["access-list 1 permit 192.168.10.0 0.0.0.255"] },
+      { device: "edge", find: "permit icmp any 198.51.100.0 0.0.0.7 echo-reply", with: [] },
+      { device: "edge", after: "ip access-list extended DMZ-IN", find: "permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply", with: [] },
+      { device: "edge", find: "permit ip any any", after: "ip access-list extended DMZ-IN", with: ["permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply", "permit ip any any"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -431,5 +443,57 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ],
     [...on("branch", "no ntp server 10.0.0.9", "ntp server 10.0.0.1"), ...on("core", "no logging host 10.1.10.100", "logging host 10.1.10.10")],
     [...on("brpc1", "ping 8.8.8.8"), ...on("brpc2", "ping 8.8.8.8"), ...on("hqpc", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("core", "copy running-config startup-config"), ...on("branch", "copy running-config startup-config"), ...on("brsw", "copy running-config startup-config")],
+  ],
+
+  "mega-dmz-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("edge", "hostname EDGE", "enable secret PassPath1", "no ip domain-lookup"), ...on("lansw", "hostname LAN-SW", "enable secret PassPath1", "no ip domain-lookup"), ...on("dmzsw", "hostname DMZ-SW", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("edge", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 192.168.1.1 255.255.255.0", "no shutdown", "interface g0/2", "ip address 172.20.0.1 255.255.255.0", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 203.0.113.1"),
+      ...on("web", "ping 172.20.0.1"),
+    ],
+    [...on("edge", "ip dhcp excluded-address 192.168.1.1 192.168.1.20", "ip dhcp pool STAFF", "network 192.168.1.0 255.255.255.0", "default-router 192.168.1.1", "dns-server 8.8.8.8"), ...on("staff", "ipconfig /renew")],
+    [
+      ...on("edge", "ip nat inside source static 172.20.0.10 198.51.100.2", "ip nat inside source static 172.20.0.20 198.51.100.3", "interface g0/0", "ip nat outside", "interface g0/1", "ip nat inside", "interface g0/2", "ip nat inside"),
+      ...on("isp", "ping 198.51.100.2"),
+    ],
+    [...on("edge", "ip nat pool STAFF-POOL 198.51.100.4 198.51.100.6 netmask 255.255.255.248", "access-list 1 permit 192.168.1.0 0.0.0.255", "ip nat inside source list 1 pool STAFF-POOL overload"), ...on("staff", "ping 8.8.8.8")],
+    [
+      "inbound on the outside interface, ACLs see the packet before NAT: use the public addresses",
+      ...on(
+        "edge",
+        "ip access-list extended OUTSIDE-IN",
+        "permit tcp any host 198.51.100.2 eq www",
+        "permit tcp any host 198.51.100.2 eq 443",
+        "permit icmp any host 198.51.100.2 echo",
+        "permit tcp any host 198.51.100.3 eq smtp",
+        "permit icmp any 198.51.100.0 0.0.0.7 echo-reply",
+        "deny ip any any",
+        "interface g0/0",
+        "ip access-group OUTSIDE-IN in"
+      ),
+      ...on("isp", "ping 198.51.100.3"),
+    ],
+    [
+      ...on("edge", "ip access-list extended DMZ-IN", "permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply", "deny ip 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255", "permit ip any any", "interface g0/2", "ip access-group DMZ-IN in"),
+      ...on("staff", "ping 172.20.0.10"),
+      ...on("web", "ping 192.168.1.1"),
+    ],
+    [
+      ...on("lansw", "interface fa0/1", "switchport mode access", "spanning-tree portfast", "spanning-tree bpduguard enable", "interface range fa0/2 - 24", "shutdown"),
+      ...on("dmzsw", "interface range fa0/1 - 2", "switchport mode access", "spanning-tree portfast", "spanning-tree bpduguard enable", "interface range fa0/3 - 24", "shutdown"),
+    ],
+    [...on("staff", "ping 8.8.8.8", "ping 172.20.0.10"), ...on("isp", "ping 198.51.100.2"), ...on("edge", "copy running-config startup-config"), ...on("lansw", "copy running-config startup-config"), ...on("dmzsw", "copy running-config startup-config")],
+  ],
+  "mega-dmz-fix": [
+    on("edge", "show ip nat translations", "show ip nat statistics", "show access-lists", "show ip interface g0/0"),
+    ["the two static mappings are swapped", ...on("edge", "no ip nat inside source static 172.20.0.10 198.51.100.3", "no ip nat inside source static 172.20.0.20 198.51.100.2", "ip nat inside source static 172.20.0.10 198.51.100.2", "ip nat inside source static 172.20.0.20 198.51.100.3")],
+    ["it's applied outbound", ...on("edge", "interface g0/0", "no ip access-group OUTSIDE-IN out", "ip access-group OUTSIDE-IN in"), ...on("isp", "ping 198.51.100.2", "ping 198.51.100.3")],
+    [
+      "access list 1 matches 192.168.10.0, and OUTSIDE-IN has no echo-reply line",
+      ...on("edge", "no access-list 1", "access-list 1 permit 192.168.1.0 0.0.0.255", "ip access-list extended OUTSIDE-IN", "45 permit icmp any 198.51.100.0 0.0.0.7 echo-reply"),
+      ...on("staff", "ping 8.8.8.8"),
+    ],
+    ["the deny comes before the echo-reply permit", ...on("edge", "ip access-list extended DMZ-IN", "no 20", "5 permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply"), ...on("edge", "show access-lists DMZ-IN"), ...on("staff", "ping 172.20.0.10")],
+    [...on("staff", "ping 8.8.8.8", "ping 172.20.0.10"), ...on("isp", "ping 198.51.100.2"), ...on("edge", "copy running-config startup-config")],
   ],
 };

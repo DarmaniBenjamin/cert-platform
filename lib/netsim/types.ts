@@ -216,6 +216,8 @@ export interface AclEntry {
   src?: AclAddress;
   dst?: AclAddress;
   port?: { op: "eq" | "neq" | "gt" | "lt"; value: number };
+  /** icmp entries: match only this ICMP message type. */
+  icmpType?: "echo" | "echo-reply" | "unreachable";
   hits: number;
 }
 

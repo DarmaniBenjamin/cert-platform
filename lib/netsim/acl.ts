@@ -72,8 +72,14 @@ export function parseEntry(kind: "standard" | "extended", action: "permit" | "de
     port = { op: op as "eq", value };
     next += 2;
   }
+  let icmpType: AclEntry["icmpType"];
+  const type = tokens[next]?.toLowerCase();
+  if (proto === "icmp" && (type === "echo" || type === "echo-reply" || type === "unreachable")) {
+    icmpType = type;
+    next += 1;
+  }
   if (tokens[next] && tokens[next].toLowerCase() !== "log") return { ok: false, at: next };
-  return { ok: true, entry: { action, proto: proto as "ip", src: src.addr, dst: dst.addr, port } };
+  return { ok: true, entry: { action, proto: proto as "ip", src: src.addr, dst: dst.addr, port, ...(icmpType ? { icmpType } : {}) } };
 }
 
 export function findAcl(cfg: IosConfig, name: string) {
@@ -98,6 +104,8 @@ export interface Packet {
   dst: string;
   proto: "icmp" | "tcp" | "udp";
   port?: number;
+  /** For ICMP: a ping's request is an echo, its answer an echo-reply. */
+  icmp?: "echo" | "echo-reply";
 }
 
 /** First match wins; a missing ACL permits everything; an existing ACL ends with an implicit deny. */
@@ -112,6 +120,7 @@ export function aclPermits(cfg: IosConfig, name: string | undefined, packet: Pac
     if (acl.kind === "extended") {
       if (entry.proto !== "ip" && entry.proto !== packet.proto) continue;
       if (!inRange(entry.dst!, packet.dst)) continue;
+      if (entry.icmpType && (packet.proto !== "icmp" || (packet.icmp ?? "echo") !== entry.icmpType)) continue;
       if (entry.port) {
         if (packet.port === undefined) continue;
         const { op, value } = entry.port;
@@ -144,7 +153,7 @@ export function entryConfig(acl: Acl, entry: AclEntry) {
     const text = src.any ? "any" : src.wild === "0.0.0.0" ? src.addr : `${src.addr} ${src.wild}`;
     return `${entry.action} ${text}`;
   }
-  return `${entry.action} ${entry.proto} ${addressText(entry.src!, false)} ${addressText(entry.dst!, false)}${portText(entry.port)}`;
+  return `${entry.action} ${entry.proto} ${addressText(entry.src!, false)} ${addressText(entry.dst!, false)}${portText(entry.port)}${entry.icmpType ? ` ${entry.icmpType}` : ""}`;
 }
 
 export function showAccessLists(cfg: IosConfig, name?: string) {

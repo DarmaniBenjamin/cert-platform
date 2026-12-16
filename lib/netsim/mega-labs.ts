@@ -5,6 +5,7 @@ import { DERIVED, MASK24, MASK30, SECRET, blank, derived, dhcpPc, isp, pc, type 
 import { HOTEL } from "./mega/hotel";
 import { SCHOOL } from "./mega/school";
 import { LOGISTICS } from "./mega/logistics";
+import { DMZ } from "./mega/dmz";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -203,7 +204,7 @@ const DRAFTS: Draft[] = [
   },
 ];
 
-DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS);
+DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS, ...DMZ);
 
 /** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
 export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(
