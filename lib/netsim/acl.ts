@@ -7,11 +7,15 @@ export const PORT_NAMES: Record<string, number> = {
   telnet: 23,
   smtp: 25,
   domain: 53,
+  bootps: 67,
+  bootpc: 68,
+  tftp: 69,
   www: 80,
   pop3: 110,
   ntp: 123,
   snmp: 161,
   https: 443,
+  syslog: 514,
 };
 
 const PORT_LABEL = Object.fromEntries(Object.entries(PORT_NAMES).map(([name, value]) => [value, name]));

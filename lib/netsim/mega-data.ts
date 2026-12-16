@@ -13983,6 +13983,806 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-library-wifi-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Switch(config)#",
+    "hostname CORE"
+   ],
+   [
+    "CORE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "CORE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ACC"
+   ],
+   [
+    "ACC(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ACC(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "WLC(config)#",
+    "hostname WLC"
+   ],
+   [
+    "WLC(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "WLC(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "vlan 10"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name PATRONS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name KIOSKS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "ACC(config)#",
+    "vlan 10"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "name PATRONS"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "name KIOSKS"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "WLC(config)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name PATRONS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name KIOSKS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "interface g1/0/1"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface g1/0/10"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface g1/0/5"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport access vlan 50"
+   ],
+   [
+    "CORE(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "ACC(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "ACC(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ACC(config-if)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "ACC(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "ACC(config-if-range)#",
+    "switchport access vlan 99"
+   ],
+   [
+    "ACC(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "interface tw0/0/0"
+   ],
+   [
+    "WLC(config-if)#",
+    "switchport mode trunk"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip routing"
+   ],
+   [
+    "CORE(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.60.10.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.60.20.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 30"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.60.30.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 50"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.60.50.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.60.99.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "exit"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.60.10.1 10.60.10.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.60.20.1 10.60.20.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.60.30.1 10.60.30.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.60.99.1 10.60.99.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp pool STAFF"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.60.10.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.60.10.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool PATRONS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.60.20.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.60.20.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool KIOSKS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.60.30.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.60.30.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool APS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.60.99.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.60.99.1"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.99.1"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "interface vlan 99"
+   ],
+   [
+    "WLC(config-if)#",
+    "ip address 10.60.99.5 255.255.255.0"
+   ],
+   [
+    "WLC(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-if)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.60.99.1"
+   ],
+   [
+    "WLC(config)#",
+    "wireless management interface vlan 99"
+   ],
+   [
+    "WLC(config)#",
+    "username admin privilege 15 secret Library-Admin-1"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy STAFF-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wireless profile policy PATRONS-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wireless profile policy KIOSKS-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 30"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wlan STAFF 1 STAFF"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa wpa3"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm sae"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security pmf optional"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Shelf-Mark-26"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "wlan PATRONS 2 PATRONS"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "wlan KIOSKS 3 KIOSKS"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Kiosk-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no broadcast-ssid"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless tag policy LIBRARY-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan STAFF policy STAFF-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan PATRONS policy PATRONS-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan KIOSKS policy KIOSKS-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag LIBRARY-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "ap 0060.2f83.4ab3"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag LIBRARY-TAG"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip access-list extended PATRONS-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit udp any any eq bootps"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit ip any host 10.60.50.10"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "deny ip any any"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "exit"
+   ],
+   [
+    "CORE(config)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip access-group PATRONS-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.10.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ACC#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-library-wifi-fix": [
+  [
+   [
+    "WLC#",
+    "show wlan summary"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "WLC#",
+    "show wireless profile policy summary"
+   ],
+   [
+    "CORE#",
+    "show access-lists"
+   ]
+  ],
+  [
+   [
+    "ACC(config)#",
+    "interface fa0/2"
+   ],
+   [
+    "ACC(config-if)#",
+    "switchport access vlan 99"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan STAFF"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security pmf optional"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan KIOSKS"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa3"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm sae"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security pmf"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy PATRONS-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the last line permits everything instead of denying it —"
+   ],
+   [
+    "CORE(config)#",
+    "ip access-list extended PATRONS-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "no permit ip any any"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "deny ip any any"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.10.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.60.50.10"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ACC#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -17185,6 +17985,194 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "end",
    "configure terminal",
    "configure terminal"
+  ]
+ },
+ "mega-library-wifi-fix": {
+  "core": [
+   "hostname CORE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name PATRONS",
+   "vlan 30",
+   "name KIOSKS",
+   "vlan 50",
+   "name SERVERS",
+   "vlan 99",
+   "name WIRELESS",
+   "interface g1/0/1",
+   "switchport mode trunk",
+   "interface g1/0/10",
+   "switchport mode trunk",
+   "interface g1/0/5",
+   "switchport mode access",
+   "switchport access vlan 50",
+   "spanning-tree portfast",
+   "end",
+   "configure terminal",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.60.10.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 10.60.20.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 30",
+   "ip address 10.60.30.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 50",
+   "ip address 10.60.50.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 99",
+   "ip address 10.60.99.1 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip dhcp excluded-address 10.60.10.1 10.60.10.20",
+   "ip dhcp excluded-address 10.60.20.1 10.60.20.20",
+   "ip dhcp excluded-address 10.60.30.1 10.60.30.20",
+   "ip dhcp excluded-address 10.60.99.1 10.60.99.20",
+   "ip dhcp pool STAFF",
+   "network 10.60.10.0 255.255.255.0",
+   "default-router 10.60.10.1",
+   "ip dhcp pool PATRONS",
+   "network 10.60.20.0 255.255.255.0",
+   "default-router 10.60.20.1",
+   "ip dhcp pool KIOSKS",
+   "network 10.60.30.0 255.255.255.0",
+   "default-router 10.60.30.1",
+   "ip dhcp pool APS",
+   "network 10.60.99.0 255.255.255.0",
+   "default-router 10.60.99.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "ip access-list extended PATRONS-IN",
+   "permit udp any any eq bootps",
+   "permit ip any host 10.60.50.10",
+   "permit ip any any",
+   "exit",
+   "interface vlan 20",
+   "ip access-group PATRONS-IN in"
+  ],
+  "acc": [
+   "hostname ACC",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name PATRONS",
+   "vlan 30",
+   "name KIOSKS",
+   "vlan 50",
+   "name SERVERS",
+   "vlan 99",
+   "name WIRELESS",
+   "interface g0/1",
+   "switchport mode trunk",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 99",
+   "spanning-tree portfast",
+   "interface fa0/2",
+   "switchport access vlan 1"
+  ],
+  "wlc": [
+   "hostname WLC",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name PATRONS",
+   "vlan 30",
+   "name KIOSKS",
+   "vlan 50",
+   "name SERVERS",
+   "vlan 99",
+   "name WIRELESS",
+   "interface tw0/0/0",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface vlan 99",
+   "ip address 10.60.99.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.60.99.1",
+   "wireless management interface vlan 99",
+   "username admin privilege 15 secret Library-Admin-1",
+   "end",
+   "configure terminal",
+   "wireless profile policy STAFF-POL",
+   "vlan 10",
+   "no shutdown",
+   "wireless profile policy PATRONS-POL",
+   "vlan 20",
+   "no shutdown",
+   "wireless profile policy KIOSKS-POL",
+   "vlan 30",
+   "no shutdown",
+   "wlan STAFF 1 STAFF",
+   "no security wpa akm dot1x",
+   "security wpa wpa3",
+   "security wpa akm psk",
+   "security wpa akm sae",
+   "security pmf optional",
+   "security wpa psk set-key ascii 0 Shelf-Mark-26",
+   "no shutdown",
+   "wlan PATRONS 2 PATRONS",
+   "no security wpa akm dot1x",
+   "no security wpa wpa2",
+   "no security wpa",
+   "no shutdown",
+   "wlan KIOSKS 3 KIOSKS",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Kiosk-2026",
+   "no broadcast-ssid",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "wireless tag policy LIBRARY-TAG",
+   "wlan STAFF policy STAFF-POL",
+   "wlan PATRONS policy PATRONS-POL",
+   "wlan KIOSKS policy KIOSKS-POL",
+   "exit",
+   "ap 0060.2f82.4ab2",
+   "policy-tag LIBRARY-TAG",
+   "ap 0060.2f83.4ab3",
+   "policy-tag LIBRARY-TAG",
+   "wlan STAFF",
+   "shutdown",
+   "no security wpa wpa2",
+   "no security wpa akm psk",
+   "security pmf mandatory",
+   "no shutdown",
+   "wlan KIOSKS",
+   "shutdown",
+   "no security wpa wpa2",
+   "security wpa wpa3",
+   "no security wpa akm psk",
+   "security wpa akm sae",
+   "security pmf mandatory",
+   "no shutdown",
+   "wireless profile policy PATRONS-POL",
+   "shutdown"
   ]
  }
 };

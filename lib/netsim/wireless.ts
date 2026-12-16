@@ -136,7 +136,8 @@ function securityMismatch(wlan: WlanConfig, profile: WifiProfile): string | null
     if (!wlan.psk || wlan.psk !== profile.key) return "Authentication failed: the network security key isn't correct";
     return null;
   }
-  if (!wlan.wpa3 || !wlan.akmSae || wlan.pmf !== "mandatory") return "The network's security doesn't match the saved profile (WPA3-Personal)";
+  // SAE needs PMF: mandatory for WPA3 only, optional in WPA2/WPA3 transition mode (WPA3 clients then use it).
+  if (!wlan.wpa3 || !wlan.akmSae || wlan.pmf === "disabled") return "The network's security doesn't match the saved profile (WPA3-Personal)";
   if (!wlan.psk || wlan.psk !== profile.key) return "Authentication failed: the network security key isn't correct";
   return null;
 }

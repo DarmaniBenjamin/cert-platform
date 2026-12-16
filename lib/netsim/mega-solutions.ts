@@ -256,6 +256,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "as", find: "lldp run", with: [] },
     ],
   },
+  "mega-library-wifi-fix": {
+    from: "mega-library-wifi-build",
+    faults: [
+      { device: "acc", add: ["interface fa0/2", "switchport access vlan 1"] },
+      { device: "wlc", add: ["wlan STAFF", "shutdown", "no security wpa wpa2", "no security wpa akm psk", "security pmf mandatory", "no shutdown"] },
+      { device: "wlc", add: ["wlan KIOSKS", "shutdown", "no security wpa wpa2", "security wpa wpa3", "no security wpa akm psk", "security wpa akm sae", "security pmf mandatory", "no shutdown"] },
+      { device: "wlc", add: ["wireless profile policy PATRONS-POL", "shutdown"] },
+      { device: "core", find: "deny ip any any", with: ["permit ip any any"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1384,5 +1394,44 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     [...on("dsw", "interface vlan 20", "no ip helper-address 10.0.0.5", "ip helper-address 10.0.0.1"), ...on("lobby", "ipconfig /renew"), ...on("pc1", "ipconfig /renew"), ...on("pc2", "ipconfig /renew")],
     on("as", "lldp run"),
     [...on("pc1", "ping 8.8.8.8", "ping 192.168.20.1"), ...on("lobby", "ping 8.8.8.8"), ...on("r1", "copy running-config startup-config"), ...on("dsw", "copy running-config startup-config"), ...on("as", "copy running-config startup-config")],
+  ],
+
+  "mega-library-wifi-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("core", "hostname CORE", "enable secret PassPath1", "no ip domain-lookup"), ...on("acc", "hostname ACC", "enable secret PassPath1", "no ip domain-lookup"), ...on("wlc", "hostname WLC", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("core", "vlan 10", "name STAFF", "vlan 20", "name PATRONS", "vlan 30", "name KIOSKS", "vlan 50", "name SERVERS", "vlan 99", "name WIRELESS"), ...on("acc", "vlan 10", "name STAFF", "vlan 20", "name PATRONS", "vlan 30", "name KIOSKS", "vlan 50", "name SERVERS", "vlan 99", "name WIRELESS"), ...on("wlc", "vlan 10", "name STAFF", "vlan 20", "name PATRONS", "vlan 30", "name KIOSKS", "vlan 50", "name SERVERS", "vlan 99", "name WIRELESS"),
+      ...on("core", "interface g1/0/1", "switchport mode trunk", "interface g1/0/10", "switchport mode trunk", "interface g1/0/5", "switchport mode access", "switchport access vlan 50", "spanning-tree portfast"),
+      ...on("acc", "interface g0/1", "switchport mode trunk", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 99", "spanning-tree portfast"),
+      ...on("wlc", "interface tw0/0/0", "switchport mode trunk"),
+    ],
+    [
+      ...on("core", "ip routing", "interface vlan 10", "ip address 10.60.10.1 255.255.255.0", "no shutdown", "interface vlan 20", "ip address 10.60.20.1 255.255.255.0", "no shutdown", "interface vlan 30", "ip address 10.60.30.1 255.255.255.0", "no shutdown", "interface vlan 50", "ip address 10.60.50.1 255.255.255.0", "no shutdown", "interface vlan 99", "ip address 10.60.99.1 255.255.255.0", "no shutdown", "exit"),
+      ...on("core", "ip dhcp excluded-address 10.60.10.1 10.60.10.20", "ip dhcp excluded-address 10.60.20.1 10.60.20.20", "ip dhcp excluded-address 10.60.30.1 10.60.30.20", "ip dhcp excluded-address 10.60.99.1 10.60.99.20", "ip dhcp pool STAFF", "network 10.60.10.0 255.255.255.0", "default-router 10.60.10.1", "ip dhcp pool PATRONS", "network 10.60.20.0 255.255.255.0", "default-router 10.60.20.1", "ip dhcp pool KIOSKS", "network 10.60.30.0 255.255.255.0", "default-router 10.60.30.1", "ip dhcp pool APS", "network 10.60.99.0 255.255.255.0", "default-router 10.60.99.1"),
+      ...on("catalog", "ping 10.60.99.1"),
+    ],
+    [...on("wlc", "interface vlan 99", "ip address 10.60.99.5 255.255.255.0", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 10.60.99.1", "wireless management interface vlan 99", "username admin privilege 15 secret Library-Admin-1"), ...on("wlc", "show ap summary")],
+    [
+      ...on("wlc", "wireless profile policy STAFF-POL", "vlan 10", "no shutdown", "wireless profile policy PATRONS-POL", "vlan 20", "no shutdown", "wireless profile policy KIOSKS-POL", "vlan 30", "no shutdown"),
+      ...on("wlc", "wlan STAFF 1 STAFF", "no security wpa akm dot1x", "security wpa wpa3", "security wpa akm psk", "security wpa akm sae", "security pmf optional", "security wpa psk set-key ascii 0 Shelf-Mark-26", "no shutdown"),
+      ...on("wlc", "wlan PATRONS 2 PATRONS", "no security wpa akm dot1x", "no security wpa wpa2", "no security wpa", "no shutdown"),
+      ...on("wlc", "wlan KIOSKS 3 KIOSKS", "no security wpa akm dot1x", "security wpa akm psk", "security wpa psk set-key ascii 0 Kiosk-2026", "no broadcast-ssid", "no shutdown"),
+      ...on("wlc", "show wlan summary"),
+    ],
+    [
+      ...on("wlc", "wireless tag policy LIBRARY-TAG", "wlan STAFF policy STAFF-POL", "wlan PATRONS policy PATRONS-POL", "wlan KIOSKS policy KIOSKS-POL", "exit"),
+      ...on("wlc", "ap {mac:ap1}", "policy-tag LIBRARY-TAG", "ap {mac:ap2}", "policy-tag LIBRARY-TAG"),
+    ],
+    [...on("newlap", "netsh wlan show interfaces"), ...on("oldlap", "netsh wlan show interfaces", "ipconfig"), ...on("wlc", "show wireless client summary")],
+    [...on("core", "ip access-list extended PATRONS-IN", "permit udp any any eq bootps", "permit ip any host 10.60.50.10", "deny ip any any", "exit", "interface vlan 20", "ip access-group PATRONS-IN in"), ...on("patron", "ping 10.60.50.10", "ping 10.60.10.1")],
+    [...on("newlap", "ping 10.60.50.10"), ...on("oldlap", "ping 10.60.50.10"), ...on("patron", "ping 10.60.50.10"), ...on("kiosk", "ping 10.60.50.10"), ...on("core", "copy running-config startup-config"), ...on("acc", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+  "mega-library-wifi-fix": [
+    [...on("wlc", "show wlan summary", "show ap summary", "show wireless profile policy summary"), ...on("core", "show access-lists")],
+    [...on("acc", "interface fa0/2", "switchport access vlan 99"), ...on("wlc", "show ap summary")],
+    on("wlc", "wlan STAFF", "shutdown", "security wpa wpa2", "security wpa akm psk", "security pmf optional", "no shutdown"),
+    on("wlc", "wlan KIOSKS", "shutdown", "no security wpa wpa3", "security wpa wpa2", "no security wpa akm sae", "security wpa akm psk", "no security pmf", "no shutdown"),
+    on("wlc", "wireless profile policy PATRONS-POL", "no shutdown"),
+    ["the last line permits everything instead of denying it", ...on("core", "ip access-list extended PATRONS-IN", "no permit ip any any", "deny ip any any"), ...on("patron", "ping 10.60.10.1")],
+    [...on("newlap", "ping 10.60.50.10"), ...on("oldlap", "ping 10.60.50.10"), ...on("patron", "ping 10.60.50.10"), ...on("kiosk", "ping 10.60.50.10"), ...on("core", "copy running-config startup-config"), ...on("acc", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
   ],
 };

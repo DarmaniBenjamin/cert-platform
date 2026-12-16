@@ -586,7 +586,7 @@ export const wlanUp = (id: string, profile: string, ssid: string, wlanId?: numbe
 };
 
 /** A WLAN's Layer 2 security, with the key when there is one. */
-export const wlanSecurity = (id: string, profile: string, mode: "open" | "wpa2-psk" | "wpa3-sae" | "wpa2-ent", key?: string): Check => (t) => {
+export const wlanSecurity = (id: string, profile: string, mode: "open" | "wpa2-psk" | "wpa3-sae" | "wpa3-transition" | "wpa2-ent", key?: string): Check => (t) => {
   const wlan = wlanOf(t, id, profile);
   if (!wlan) return false;
   const open = !wlan.wpa || (!wlan.wpa2 && !wlan.wpa3);
@@ -598,6 +598,8 @@ export const wlanSecurity = (id: string, profile: string, mode: "open" | "wpa2-p
       return !open && wlan.wpa2 && !wlan.wpa3 && wlan.akmPsk && !wlan.akmDot1x && keyOk;
     case "wpa3-sae":
       return !open && wlan.wpa3 && !wlan.wpa2 && wlan.akmSae && !wlan.akmDot1x && wlan.pmf === "mandatory" && keyOk;
+    case "wpa3-transition":
+      return !open && wlan.wpa2 && wlan.wpa3 && wlan.akmPsk && wlan.akmSae && !wlan.akmDot1x && wlan.pmf === "optional" && keyOk;
     case "wpa2-ent":
       return !open && wlan.wpa2 && wlan.akmDot1x;
   }
