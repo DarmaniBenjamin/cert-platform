@@ -20,7 +20,7 @@ const ADMIN_DOWN: IfState = { status: "administratively down", protocol: "down" 
 
 export function findIface(dev: Device, name: string): Iface | undefined {
   const lower = name.toLowerCase();
-  return dev.ios?.cfg.ifaces.find((ifc) => ifc.name.toLowerCase() === lower);
+  return dev.ios?.cfg.ifaces.find((ifc) => ifc.name.toLowerCase() === lower) ?? dev.wifiPorts?.find((ifc) => ifc.name.toLowerCase() === lower);
 }
 
 export function peerOf(t: Topology, deviceId: string, iface: string): LinkEnd | null {
@@ -713,6 +713,8 @@ export interface Lease {
   gateway: string;
   dns: string;
   server: string;
+  /** DHCP option 43 (wireless controller addresses), for lightweight APs. */
+  option43?: string[];
 }
 
 function allocate(t: Topology, server: Device, pool: NonNullable<Device["ios"]>["cfg"]["dhcpPools"][number], mac: string): Lease | null {
@@ -723,6 +725,7 @@ function allocate(t: Topology, server: Device, pool: NonNullable<Device["ios"]>[
     gateway: pool.gateway ?? "",
     dns: pool.dns ?? "",
     server: l3Ifaces(t, server)[0]?.ip ?? "",
+    ...(pool.option43?.length ? { option43: [...pool.option43] } : {}),
   });
 
   const existing = bindings.find((item) => item.mac === mac && item.pool === pool.name);

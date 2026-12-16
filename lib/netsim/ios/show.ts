@@ -1,3 +1,4 @@
+import { wirelessConfigLines } from "./wlc";
 import type { Device, Iface, IosConfig, LineConfig, Topology } from "../types";
 import { MODELS, routesPackets, supportsIsl, trunkEncap } from "../catalog";
 import { entryConfig } from "../acl";
@@ -84,10 +85,11 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     if (pool.network) out.push(` network ${pool.network} ${pool.mask}`);
     if (pool.gateway) out.push(` default-router ${pool.gateway}`);
     if (pool.dns) out.push(` dns-server ${pool.dns}`);
+    if (pool.option43?.length) out.push(` option 43 hex f1${(pool.option43.length * 4).toString(16).padStart(2, "0")}${pool.option43.map((ip) => ip.split(".").map((part) => Number(part).toString(16).padStart(2, "0")).join("")).join("")}`.replace(/(f1[0-9a-f]{2})([0-9a-f]+)/, (_, head: string, body: string) => `${head.slice(0, 4)}.${(body.match(/.{1,4}/g) ?? []).join(".")}`));
     if (pool.domain) out.push(` domain-name ${pool.domain}`);
     out.push("!");
   }
-  if (ios.family === "l3switch" && cfg.ipRouting) out.push("ip routing", "!");
+  if (ios.family === "l3switch" && cfg.ipRouting && ios.modelId !== "9800") out.push("ip routing", "!");
   if (cfg.snooping) {
     if (cfg.snooping.vlans.length) out.push(`ip dhcp snooping vlan ${cfg.snooping.vlans.join(",")}`);
     if (!cfg.snooping.option82) out.push("no ip dhcp snooping information option");
@@ -246,6 +248,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   out.push(...prefixListConfig(cfg));
   out.push(...routeMapConfig(cfg));
   out.push(...servicesConfigLines(cfg));
+  out.push(...wirelessConfigLines(dev));
   if (router) out.push("ip flow-export version 9", "!");
 
   if (cfg.bannerMotd !== undefined) {

@@ -125,7 +125,16 @@ import { V2_LABS } from "./v2-labs";
 
 export type LabDeviceSpec =
   | { id: string; label: string; model: ModelId; preset?: string[] }
-  | { id: string; label: string; model: "pc"; ip: string; mask: string; gateway: string; dhcp?: boolean };
+  | { id: string; label: string; model: "pc"; ip: string; mask: string; gateway: string; dhcp?: boolean }
+  /** A lightweight access point: gets its address by DHCP and joins a 9800 controller. */
+  | { id: string; label: string; model: "ap" }
+  /** A Wi-Fi laptop or phone in the cell of AP `near`, with one saved network. */
+  | { id: string; label: string; model: "laptop" | "phone"; near: string; wifi: import("./wireless").WifiProfile };
+
+/** True for the devices that aren't IOS routers or switches (PCs, APs, Wi-Fi clients). */
+export function isHost(device: LabDeviceSpec) {
+  return device.model === "pc" || device.model === "ap" || device.model === "laptop" || device.model === "phone";
+}
 
 export interface LabTask {
   title: string;

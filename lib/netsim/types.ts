@@ -2,7 +2,7 @@ export type DeviceKind = "router" | "switch" | "pc";
 
 export type DeviceFamily = "router" | "l2switch" | "l3switch";
 
-export type ModelId = "2911" | "4331" | "2960" | "3560" | "3650";
+export type ModelId = "2911" | "4331" | "2960" | "3560" | "3650" | "9800";
 
 export type IosMode =
   | "user"
@@ -19,7 +19,11 @@ export type IosMode =
   | "config-mst"
   | "config-rtr6"
   | "config-bgp"
-  | "config-route-map";
+  | "config-route-map"
+  | "config-wlan"
+  | "config-wireless-policy"
+  | "config-policy-tag"
+  | "config-ap-tag";
 
 export type SwitchportMode = "access" | "trunk" | "dynamic auto" | "dynamic desirable";
 
@@ -231,6 +235,8 @@ export interface Acl {
 
 export interface DhcpPool {
   name: string;
+  /** option 43: the wireless controllers' management addresses handed to lightweight APs. */
+  option43?: string[];
   network?: string;
   mask?: string;
   gateway?: string;
@@ -389,6 +395,8 @@ export interface IosConfig {
   snooping?: { enabled: boolean; vlans: number[]; dai: number[]; option82: boolean };
   /** NTP, syslog and SNMP. */
   services?: import("./services").ServicesConfig;
+  /** Catalyst 9800 wireless controller configuration. */
+  wireless?: import("./wireless").WirelessConfig;
 }
 
 export interface Pending {
@@ -411,6 +419,11 @@ export interface IosSession {
   ospf6Sel?: number;
   /** route-map NAME SEQ being configured. */
   rmSel?: { name: string; seq: number };
+  /** WLC: the WLAN profile, policy profile, policy tag or AP (MAC) being configured. */
+  wlanSel?: string;
+  wpolSel?: string;
+  wtagSel?: string;
+  apSel?: string;
   history: string[];
   /** A remote (SSH/Telnet) session: enable needs a configured enable secret. */
   vty?: boolean;
@@ -440,6 +453,15 @@ export interface PcConfig {
   ifaceName: string;
   dhcp?: boolean;
   dhcpServer?: string;
+  /** A lightweight access point, or a Wi-Fi client (laptop or phone). */
+  role?: "ap" | "wifi";
+  /** Wi-Fi clients: the saved network they join, and the AP whose cell they sit in. */
+  wifi?: import("./wireless").WifiProfile;
+  near?: string;
+  /** DHCP option 43 from the last lease (lightweight APs use it to find their controller). */
+  option43?: string[];
+  /** Wi-Fi clients: switched off with netsh wlan disconnect until connect. */
+  wifiOff?: boolean;
 }
 
 export interface MacEntry {
@@ -472,6 +494,10 @@ export interface Device {
   ospf6Routes?: OspfRoute[];
   /** BGP sessions and the BGP table, computed by the control plane. */
   bgp?: BgpState;
+  /** WLC: one port per associated Wi-Fi client (Capwap1...), recomputed with the radio state. */
+  wifiPorts?: Iface[];
+  /** Wireless state: an AP's join status, a client's association, a WLC's APs and clients. */
+  wireless?: import("./wireless").WirelessState;
   /** Packets policy-routed by each route-map entry ("NAME seq"). */
   pbrHits?: Record<string, number>;
   screen: string[];
@@ -499,6 +525,8 @@ export interface LinkEnd {
 export interface Link {
   a: LinkEnd;
   b: LinkEnd;
+  /** A Wi-Fi association (client to controller), rebuilt whenever the network changes. */
+  wireless?: boolean;
 }
 
 export interface Topology {

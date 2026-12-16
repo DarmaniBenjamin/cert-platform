@@ -16,6 +16,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { Lab } from "../lib/netsim/lab";
+import { isHost } from "../lib/netsim/labs";
 import { DERIVED_DEVICES, MEGA_LABS } from "../lib/netsim/mega-labs";
 import { SECRET } from "../lib/netsim/mega/kit";
 import { format6, pcIpv6 } from "../lib/netsim/ipv6";
@@ -31,7 +32,7 @@ type Hint = [string, string][];
 function configOf(buildId: string): Record<string, string[]> {
   const spec = MEGA_LABS.find((lab) => lab.id === buildId)!;
   const out: Record<string, string[]> = {};
-  for (const device of spec.devices) if (device.model !== "pc") out[device.id] = [...(device.preset ?? [])];
+  for (const device of spec.devices) if ("preset" in device || !isHost(device)) out[device.id] = [...(("preset" in device && device.preset) || [])];
   for (const task of MEGA_SOLUTIONS[buildId] ?? []) {
     // Each task starts again from global config (as the build solution did).
     for (const lines of Object.values(out)) if (lines.length && lines[lines.length - 1] !== "end") lines.push("end", "configure terminal");
@@ -62,6 +63,16 @@ function configOf(buildId: string): Record<string, string[]> {
 function brokenNetwork(fixId: string, problems: string[]): Record<string, string[]> {
   const { from, faults } = MEGA_FAULTS[fixId];
   const config = configOf(from);
+  // {mac:ap} stands for a device's MAC address (APs are tagged by MAC on the controller).
+  const spec = MEGA_LABS.find((lab) => lab.id === fixId)!;
+  const probe = new Lab(spec, 0);
+  const macs = (line: string) => line.replace(/\{mac:([a-z0-9]+)\}/g, (_, target: string) => probe.device(target).pc!.mac);
+  for (const lines of Object.values(config)) lines.forEach((line, index) => (lines[index] = macs(line)));
+  for (const fault of faults) {
+    fault.add = fault.add?.map(macs);
+    fault.with = fault.with?.map(macs);
+    if (fault.find) fault.find = macs(fault.find);
+  }
   for (const fault of faults) {
     const lines = config[fault.device];
     if (!lines) {
@@ -72,7 +83,7 @@ function brokenNetwork(fixId: string, problems: string[]): Record<string, string
     if (fault.find === undefined) continue;
     // With `after`, the line must sit in that section: the closest section header above it
     // (interface, router, pool, ACL, line...) must be `after`.
-    const SECTION = /^(interface|router|ip dhcp pool|ip access-list|line|vlan|spanning-tree mst configuration|route-map|ipv6 router)\b/;
+    const SECTION = /^(interface|router|ip dhcp pool|ip access-list|line|vlan|spanning-tree mst configuration|route-map|ipv6 router|wlan|wireless profile|wireless tag|ap)\b/;
     const at = lines.findIndex((line, index) => {
       if (line !== fault.find) return false;
       if (fault.after === undefined) return true;
@@ -100,9 +111,10 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
     const config = brokenNetwork(labId, problems);
     presets[labId] = {};
     for (const device of spec.devices) {
-      if (device.model === "pc" || !config[device.id]) continue;
-      if (!DERIVED_DEVICES[labId]?.includes(device.id)) continue;
-      device.preset = config[device.id];
+      if (isHost(device) || !("model" in device) || !config[device.id]) continue;
+      if (!DERIVED_DEVICES[labId]?.includes(device.id) || isHost(device)) continue;
+      if (!("preset" in device) && isHost(device)) continue;
+      (device as { preset?: string[] }).preset = config[device.id];
       presets[labId][device.id] = config[device.id];
     }
   }
@@ -111,7 +123,8 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
   // Presets must apply cleanly too.
   for (const device of spec.devices) {
     const dev = lab.device(device.id);
-    if (dev.ios && device.model !== "pc" && device.preset?.length && /^(Router|Switch)$/.test(dev.ios.cfg.hostname)) problems.push(`${device.id}: preset didn't apply`);
+    const named = "preset" in device ? [...(device.preset ?? [])].reverse().find((line) => /^hostname \S+$/.test(line))?.slice(9) : undefined;
+    if (dev.ios && named && dev.ios.cfg.hostname !== named) problems.push(`${device.id}: preset didn't apply`);
   }
   // Factory-fresh devices start in the setup dialog: answer no, like the student would.
   for (const id of lab.order) {
@@ -146,10 +159,12 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
       }
       const [id, raw] = step;
       // {ipv6:pc} stands for a PC's SLAAC address, known only once the network is up.
-      const line = raw.replace(/\{ipv6:([a-z0-9]+)\}/g, (_, target: string) => {
-        const address = pcIpv6(lab, lab.device(target)).address;
-        return address ? format6(address.value) : "::";
-      });
+      const line = raw
+        .replace(/\{ipv6:([a-z0-9]+)\}/g, (_, target: string) => {
+          const address = pcIpv6(lab, lab.device(target)).address;
+          return address ? format6(address.value) : "::";
+        })
+        .replace(/\{mac:([a-z0-9]+)\}/g, (_, target: string) => lab.device(target).pc!.mac);
       const dev = lab.device(id);
       if (!dev) {
         problems.push(`unknown device ${id}`);

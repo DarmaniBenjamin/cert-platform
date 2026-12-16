@@ -1,4 +1,5 @@
 import type { Device, DeviceFamily, Iface, IosConfig, LineConfig, ModelId, Switchport } from "./types";
+import { defaultWireless } from "./wireless";
 
 /* ---------- interface builders ---------- */
 
@@ -88,6 +89,7 @@ const FAST = { name: "FastEthernet", help: "FastEthernet IEEE 802.3" };
 const LOOP = { name: "Loopback", help: "Loopback interface" };
 const VLAN = { name: "Vlan", help: "Catalyst Vlans" };
 const PO = { name: "Port-channel", help: "Ethernet Channel of interfaces" };
+const TWOGIG = { name: "TwoGigabitEthernet", help: "Two GigabitEthernet " };
 
 const XE_BOOT = (image: string) => [
   "Initializing Hardware ...",
@@ -506,6 +508,60 @@ export const MODELS: Record<ModelId, ModelInfo> = {
       "",
     ],
   },
+  "9800": {
+    id: "9800",
+    kind: "switch",
+    family: "l3switch",
+    pid: "C9800-L-C-K9",
+    label: "Catalyst 9800-L wireless controller · IOS XE 17.9",
+    platform: "C9800-L-C-K9",
+    iosVersion: "17.9",
+    ifaceTypes: [TWOGIG, GIG, VLAN, PO],
+    config: (seed) => {
+      const base = `00a2.ee${hex(seed)}`;
+      const ports: Iface[] = [];
+      for (let index = 0; index <= 3; index++) ports.push(ethernet(`TwoGigabitEthernet0/0/${index}`, `${base}.6c${hex(index + 1)}`, "2.5GE", 2500000, true));
+      const service = ethernet("GigabitEthernet0", `${base}.6c00`, "RP management port", 1000000, false);
+      ports.push(service, svi(`${base}.6cff`));
+      const cfg = baseConfig("WLC", ports, DEFAULT_VLANS, true);
+      cfg.wireless = defaultWireless();
+      return cfg;
+    },
+    version: (dev, uptime) => {
+      const ios = dev.ios!;
+      return [
+        "Cisco IOS XE Software, Version 17.09.04a",
+        "Cisco IOS Software [Cupertino], C9800 Software (C9800_IOSXE-K9), Version 17.9.4a, RELEASE SOFTWARE (fc3)",
+        "Technical Support: http://www.cisco.com/techsupport",
+        "Copyright (c) 1986-2023 by Cisco Systems, Inc.",
+        "",
+        `${ios.cfg.hostname} uptime is ${uptime}`,
+        'System image file is "bootflash:packages.conf"',
+        "Last reload reason: Power Failure",
+        "",
+        `cisco ${ios.model} (KATAR) processor (revision KATAR) with 3367156K/6147K bytes of memory.`,
+        `Processor board ID ${ios.serial}`,
+        "4 2.5 Gigabit Ethernet interfaces",
+        "1 Gigabit Ethernet interface",
+        "32768K bytes of non-volatile configuration memory.",
+        "16777216K bytes of physical memory.",
+        "",
+        "AIR License Level: AIR DNA Advantage",
+        "",
+        "Configuration register is 0x2102",
+        "",
+      ];
+    },
+    boot: () => [
+      ...XE_BOOT("bootflash:packages.conf"),
+      "Cisco IOS XE Software, Version 17.09.04a",
+      "Cisco IOS Software [Cupertino], C9800 Software (C9800_IOSXE-K9), Version 17.9.4a, RELEASE SOFTWARE (fc3)",
+      "",
+      "cisco C9800-L-C-K9 (KATAR) processor with 3367156K/6147K bytes of memory.",
+      "4 2.5 Gigabit Ethernet interfaces",
+      "",
+    ],
+  },
 };
 
 /** True for switches that support ISL as well as 802.1Q, so trunk encapsulation must be chosen. */
@@ -526,6 +582,7 @@ export function modelOf(dev: Device) {
 export function capabilities(dev: Device): string[] {
   const family = dev.ios?.family;
   if (family === "router") return ["router", "routing"];
+  if (dev.ios!.modelId === "9800") return ["switch", "l3switch", "routing", "wlc"];
   if (family === "l3switch") return dev.ios!.modelId === "3560" ? ["switch", "l3switch", "routing", "isl"] : ["switch", "l3switch", "routing"];
   if (family === "l2switch") return ["switch", "l2switch"];
   return [];

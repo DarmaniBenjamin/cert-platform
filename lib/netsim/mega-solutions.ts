@@ -126,6 +126,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "edge", find: "transport input ssh", with: ["transport input telnet"] },
     ],
   },
+  "mega-cafe-wifi-fix": {
+    from: "mega-cafe-wifi-build",
+    faults: [
+      { device: "wlc", find: "username admin privilege 15 secret Cafe-Admin-1", with: ["username admin secret Cafe-Admin-1"] },
+      { device: "wlc", add: ["wlan STAFF", "shutdown", "security wpa psk set-key ascii 0 Staff-Wifi-2025", "exit"] },
+      { device: "wlc", add: ["ap {mac:appatio}", "no policy-tag", "exit"] },
+      { device: "wlc", after: "wireless profile policy GUEST-POLICY", find: "vlan 20", with: ["vlan 21"] },
+      { device: "sw1", add: ["interface g0/2", "switchport trunk allowed vlan 10,99"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -773,5 +783,53 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["the community is misspelled", ...on("sw1", "no snmp-server community PP-MONTOR", "snmp-server community PP-MONITOR ro")],
     on("edge", "line vty 0 15", "transport input ssh"),
     [...on("user1", "ping 8.8.8.8"), ...on("user2", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("srv", "copy running-config startup-config")],
+  ],
+
+  "mega-cafe-wifi-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw1", "hostname SW1", "enable secret PassPath1", "no ip domain-lookup"), ...on("wlc", "hostname WLC", "enable secret PassPath1", "no ip domain-lookup")],
+    on("sw1", "vlan 10", "name STAFF", "vlan 20", "name GUEST", "vlan 99", "name WIRELESS", "interface range g0/1 - 2", "switchport mode trunk", "switchport trunk allowed vlan 10,20,99", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 99", "spanning-tree portfast"),
+    [
+      ...on("r1", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "ip nat outside", "no shutdown", "interface g0/1", "no shutdown"),
+      ...on("r1", "interface g0/1.10", "encapsulation dot1q 10", "ip address 10.20.10.1 255.255.255.0", "ip nat inside", "interface g0/1.20", "encapsulation dot1q 20", "ip address 10.20.20.1 255.255.255.0", "ip nat inside", "interface g0/1.99", "encapsulation dot1q 99", "ip address 10.20.99.1 255.255.255.0", "ip nat inside", "exit"),
+      ...on("r1", "ip dhcp excluded-address 10.20.10.1 10.20.10.20", "ip dhcp excluded-address 10.20.20.1 10.20.20.20", "ip dhcp excluded-address 10.20.99.1 10.20.99.20"),
+      ...on("r1", "ip dhcp pool STAFF", "network 10.20.10.0 255.255.255.0", "default-router 10.20.10.1", "dns-server 8.8.8.8", "ip dhcp pool GUEST", "network 10.20.20.0 255.255.255.0", "default-router 10.20.20.1", "dns-server 8.8.8.8", "ip dhcp pool APS", "network 10.20.99.0 255.255.255.0", "default-router 10.20.99.1", "dns-server 8.8.8.8", "exit"),
+      ...on("r1", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "access-list 1 permit 10.20.0.0 0.0.255.255", "ip nat inside source list 1 interface g0/0 overload"),
+      ...on("r1", "ping 8.8.8.8"),
+    ],
+    [
+      ...on("wlc", "vlan 10", "name STAFF", "vlan 20", "name GUEST", "vlan 99", "name WIRELESS", "interface tw0/0/0", "switchport mode trunk", "switchport trunk allowed vlan 10,20,99", "interface vlan 99", "ip address 10.20.99.5 255.255.255.0", "no shutdown", "exit"),
+      ...on("wlc", "ip route 0.0.0.0 0.0.0.0 10.20.99.1", "wireless management interface vlan 99", "username admin privilege 15 secret Cafe-Admin-1"),
+      ...on("wlc", "ping 10.20.99.1"),
+    ],
+    on("wlc", "show ap summary"),
+    on("wlc", "wireless profile policy STAFF-POLICY", "vlan 10", "no shutdown", "wireless profile policy GUEST-POLICY", "vlan 20", "no shutdown"),
+    [
+      "a new WLAN starts disabled with WPA2 and 802.1X: change its security first, then enable it",
+      ...on("wlc", "wlan STAFF 1 STAFF", "no security wpa akm dot1x", "no security wpa wpa2", "security wpa wpa3", "security wpa akm sae", "security pmf mandatory", "security wpa psk set-key ascii 0 Staff-Wifi-2026", "no shutdown"),
+      ...on("wlc", "wlan GUEST 2 GUEST", "no security wpa akm dot1x", "security wpa akm psk", "security wpa psk set-key ascii 0 Welcome2026", "no shutdown"),
+      ...on("wlc", "show wlan summary"),
+    ],
+    [
+      ...on("wlc", "wireless tag policy CAFE-TAG", "wlan STAFF policy STAFF-POLICY", "wlan GUEST policy GUEST-POLICY", "exit"),
+      "use each AP's Ethernet MAC from show ap summary",
+      ...on("wlc", "ap {mac:apbar}", "policy-tag CAFE-TAG", "ap {mac:appatio}", "policy-tag CAFE-TAG"),
+      ...on("wlc", "show ap tag summary"),
+    ],
+    [...on("laptop", "netsh wlan show interfaces", "ipconfig"), ...on("phone", "ipconfig"), ...on("wlc", "show wireless client summary")],
+    [...on("r1", "ip access-list extended GUEST-IN", "permit udp any any eq 67", "deny ip any 10.20.0.0 0.0.255.255", "permit ip any any", "interface g0/1.20", "ip access-group GUEST-IN in"), ...on("phone", "ping 10.20.10.1")],
+    [...on("laptop", "ping 8.8.8.8"), ...on("phone", "ping 8.8.8.8"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+  "mega-cafe-wifi-fix": [
+    [...on("wlc", "show ap summary", "show wlan summary", "show ap tag summary", "show wireless client summary"), ...on("laptop", "netsh wlan show interfaces")],
+    ["the account has no privilege 15", ...on("wlc", "username admin privilege 15 secret Cafe-Admin-1")],
+    ["the WLAN is shut down", ...on("wlc", "wlan STAFF", "no shutdown"), ...on("laptop", "netsh wlan show interfaces")],
+    ["the key on the WLAN is 2025, not 2026", ...on("wlc", "wlan STAFF", "shutdown", "security wpa psk set-key ascii 0 Staff-Wifi-2026", "no shutdown"), ...on("laptop", "netsh wlan show interfaces", "ipconfig")],
+    [
+      "AP-PATIO has no tag (so it uses default-policy-tag: VLAN 1), GUEST-POLICY uses VLAN 21, and SW1's trunk to WLC doesn't carry VLAN 20",
+      ...on("wlc", "ap {mac:appatio}", "policy-tag CAFE-TAG", "wireless profile policy GUEST-POLICY", "vlan 20"),
+      ...on("sw1", "interface g0/2", "switchport trunk allowed vlan add 20"),
+      ...on("phone", "ipconfig /renew"),
+    ],
+    [...on("laptop", "ping 8.8.8.8"), ...on("phone", "ping 8.8.8.8"), ...on("sw1", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
   ],
 };

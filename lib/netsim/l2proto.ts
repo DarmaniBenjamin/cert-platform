@@ -92,7 +92,7 @@ export function logicalPort(dev: Device, port: Iface): Iface {
 export function forwardingPorts(dev: Device) {
   const out: { logical: Iface; phys: Iface }[] = [];
   const usedGroups = new Set<number>();
-  for (const port of dev.ios!.cfg.ifaces) {
+  for (const port of [...dev.ios!.cfg.ifaces, ...(dev.wifiPorts ?? [])]) {
     if (port.kind !== "ethernet" || !port.switchport) continue;
     if (port.channel && port.chFlag === "P") {
       if (usedGroups.has(port.channel.group)) continue;

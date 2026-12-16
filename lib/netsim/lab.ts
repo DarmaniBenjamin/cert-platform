@@ -6,6 +6,7 @@ import { proofDone, proofsOf, sandbox } from "./checks";
 import { shortName } from "./net";
 import { converge } from "./converge";
 import { PC_PROMPT, pcSubmit } from "./pc";
+import { apPrompt } from "./ap";
 import { remoteComplete, remoteHelp, remoteOf, remotePrompt, remoteSecret } from "./remote";
 import { clone } from "./util";
 import { collectPings, expandPath, ownerName } from "./trace";
@@ -19,6 +20,7 @@ const SERIALS: Record<ModelId, string> = {
   "2960": "FOC1033",
   "3560": "FDO1129",
   "3650": "FDO2031",
+  "9800": "FCL2436",
 };
 
 function iosDevice(id: string, label: string, model: ModelId, seed: number, now: number): Device {
@@ -72,11 +74,21 @@ export class Lab implements Topology {
 
   constructor(spec: LabSpec = LABS[0], now = typeof performance === "undefined" ? 0 : performance.now()) {
     this.spec = spec;
-    const devices = spec.devices.map((item, index) =>
-      item.model === "pc"
-        ? pcDevice(item.id, item.label, item.ip, item.mask, item.gateway, index + 1, now, item.dhcp)
-        : iosDevice(item.id, item.label, item.model, index + 1, now)
-    );
+    const devices = spec.devices.map((item, index) => {
+      if (item.model === "pc") return pcDevice(item.id, item.label, item.ip, item.mask, item.gateway, index + 1, now, item.dhcp);
+      if (item.model === "ap") {
+        const ap = pcDevice(item.id, item.label, "", "", "", index + 1, now, true);
+        Object.assign(ap.pc!, { role: "ap", ifaceName: "GigabitEthernet0" });
+        ap.screen = [];
+        return ap;
+      }
+      if (item.model === "laptop" || item.model === "phone") {
+        const client = pcDevice(item.id, item.label, "", "", "", index + 1, now, true);
+        Object.assign(client.pc!, { role: "wifi", ifaceName: "Wireless0", near: item.near, wifi: { ...item.wifi } });
+        return client;
+      }
+      return iosDevice(item.id, item.label, item.model, index + 1, now);
+    });
     this.devices = Object.fromEntries(devices.map((dev) => [dev.id, dev]));
     this.order = devices.map((dev) => dev.id);
     this.links = spec.links.map(([deviceA, ifaceA, deviceB, ifaceB]) => ({
@@ -89,7 +101,7 @@ export class Lab implements Topology {
 
     // Devices the student does not configure (an ISP, a server) start preconfigured and saved.
     for (const item of spec.devices) {
-      if (item.model === "pc" || !item.preset?.length) continue;
+      if (!("preset" in item) || !item.preset?.length) continue;
       for (const line of ["no", "", "enable", "configure terminal", ...item.preset, "end"]) this.submit(item.id, line);
       const dev = this.devices[item.id];
       dev.ios!.startup = clone(dev.ios!.cfg);
@@ -127,6 +139,7 @@ export class Lab implements Topology {
     const dev = this.devices[id];
     if (dev.kind !== "pc") return iosPrompt(dev);
     if (dev.pending) return dev.pending.prompt;
+    if (dev.pc?.role === "ap") return apPrompt(dev);
     return remoteOf(dev) ? remotePrompt(this, dev) : PC_PROMPT;
   }
 
@@ -190,6 +203,39 @@ export class Lab implements Topology {
     this.lastPing = { ...ping, stoppedAt: now };
     this.version++;
     for (const listener of this.listeners) listener();
+  }
+
+  /**
+   * The WLC web GUI: runs configuration commands on a device behind the scenes, as the real
+   * GUI does, without touching its console (screen, mode and history stay as they were).
+   * Returns the error lines IOS printed, if any.
+   */
+  applyConfig(id: string, lines: string[]): string[] {
+    const dev = this.devices[id];
+    const ios = dev.ios;
+    if (!ios) return ["Not a configurable device"];
+    const screen = dev.screen;
+    const session = clone(ios.session);
+    const pending = dev.pending;
+    const ran = dev.ran;
+    dev.screen = [];
+    dev.pending = null;
+    ios.session.mode = "config";
+    ios.session.ifSel = [];
+    const errors: string[] = [];
+    for (const line of lines) {
+      const start = dev.screen.length;
+      iosSubmit(this, dev, line, typeof performance === "undefined" ? 0 : performance.now());
+      for (const row of dev.screen.slice(start)) if (/^%(?!\w+-\d-)/.test(row)) errors.push(row);
+    }
+    dev.screen = screen;
+    dev.pending = pending;
+    ios.session = session;
+    dev.ran = ran;
+    converge(this);
+    this.version++;
+    for (const listener of this.listeners) listener();
+    return errors;
   }
 
   /** IOS "?" help. Returns false for devices without context help. */

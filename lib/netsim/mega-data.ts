@@ -6461,6 +6461,672 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-cafe-wifi-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW1"
+   ],
+   [
+    "SW1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "WLC(config)#",
+    "hostname WLC"
+   ],
+   [
+    "WLC(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "WLC(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name GUEST"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport trunk allowed vlan 10,20,99"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport access vlan 99"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "spanning-tree portfast"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "R1(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 10.20.10.1 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 10.20.20.1 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.99"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 99"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 10.20.99.1 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "R1(config-subif)#",
+    "exit"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 10.20.10.1 10.20.10.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 10.20.20.1 10.20.20.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 10.20.99.1 10.20.99.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp pool STAFF"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 10.20.10.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 10.20.10.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "ip dhcp pool GUEST"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 10.20.20.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 10.20.20.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "ip dhcp pool APS"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 10.20.99.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 10.20.99.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "exit"
+   ],
+   [
+    "R1(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "R1(config)#",
+    "access-list 1 permit 10.20.0.0 0.0.255.255"
+   ],
+   [
+    "R1(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "R1#",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name GUEST"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "interface tw0/0/0"
+   ],
+   [
+    "WLC(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "WLC(config-if)#",
+    "switchport trunk allowed vlan 10,20,99"
+   ],
+   [
+    "WLC(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "WLC(config-if)#",
+    "ip address 10.20.99.5 255.255.255.0"
+   ],
+   [
+    "WLC(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-if)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.20.99.1"
+   ],
+   [
+    "WLC(config)#",
+    "wireless management interface vlan 99"
+   ],
+   [
+    "WLC(config)#",
+    "username admin privilege 15 secret Cafe-Admin-1"
+   ],
+   [
+    "WLC#",
+    "ping 10.20.99.1"
+   ]
+  ],
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy STAFF-POLICY"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wireless profile policy GUEST-POLICY"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "",
+    "— a new WLAN starts disabled with WPA2 and 802.1X: change its security first, then enable it —"
+   ],
+   [
+    "WLC(config)#",
+    "wlan STAFF 1 STAFF"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa wpa3"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm sae"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security pmf mandatory"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Staff-Wifi-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "wlan GUEST 2 GUEST"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Welcome2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless tag policy CAFE-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan STAFF policy STAFF-POLICY"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan GUEST policy GUEST-POLICY"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "exit"
+   ],
+   [
+    "",
+    "— use each AP's Ethernet MAC from show ap summary —"
+   ],
+   [
+    "WLC(config)#",
+    "ap 0060.2f81.4ab1"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag CAFE-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag CAFE-TAG"
+   ],
+   [
+    "WLC#",
+    "show ap tag summary"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ip access-list extended GUEST-IN"
+   ],
+   [
+    "R1(config-ext-nacl)#",
+    "permit udp any any eq 67"
+   ],
+   [
+    "R1(config-ext-nacl)#",
+    "deny ip any 10.20.0.0 0.0.255.255"
+   ],
+   [
+    "R1(config-ext-nacl)#",
+    "permit ip any any"
+   ],
+   [
+    "R1(config-ext-nacl)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip access-group GUEST-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 10.20.10.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-cafe-wifi-fix": [
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ],
+   [
+    "WLC#",
+    "show ap tag summary"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the account has no privilege 15 —"
+   ],
+   [
+    "WLC(config)#",
+    "username admin privilege 15 secret Cafe-Admin-1"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the WLAN is shut down —"
+   ],
+   [
+    "WLC(config)#",
+    "wlan STAFF"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the key on the WLAN is 2025, not 2026 —"
+   ],
+   [
+    "WLC(config)#",
+    "wlan STAFF"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Staff-Wifi-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "",
+    "— AP-PATIO has no tag (so it uses default-policy-tag: VLAN 1), GUEST-POLICY uses VLAN 21, and SW1's trunk to WLC doesn't carry VLAN 20 —"
+   ],
+   [
+    "WLC(config)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag CAFE-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "wireless profile policy GUEST-POLICY"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 20"
+   ],
+   [
+    "SW1(config)#",
+    "interface g0/2"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk allowed vlan add 20"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -7976,6 +8642,160 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "line vty 0 15",
    "login local",
    "transport input ssh"
+  ]
+ },
+ "mega-cafe-wifi-fix": {
+  "r1": [
+   "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "ip nat outside",
+   "no shutdown",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 10.20.10.1 255.255.255.0",
+   "ip nat inside",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 10.20.20.1 255.255.255.0",
+   "ip nat inside",
+   "interface g0/1.99",
+   "encapsulation dot1q 99",
+   "ip address 10.20.99.1 255.255.255.0",
+   "ip nat inside",
+   "exit",
+   "ip dhcp excluded-address 10.20.10.1 10.20.10.20",
+   "ip dhcp excluded-address 10.20.20.1 10.20.20.20",
+   "ip dhcp excluded-address 10.20.99.1 10.20.99.20",
+   "ip dhcp pool STAFF",
+   "network 10.20.10.0 255.255.255.0",
+   "default-router 10.20.10.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool GUEST",
+   "network 10.20.20.0 255.255.255.0",
+   "default-router 10.20.20.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool APS",
+   "network 10.20.99.0 255.255.255.0",
+   "default-router 10.20.99.1",
+   "dns-server 8.8.8.8",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "access-list 1 permit 10.20.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "ip access-list extended GUEST-IN",
+   "permit udp any any eq 67",
+   "deny ip any 10.20.0.0 0.0.255.255",
+   "permit ip any any",
+   "interface g0/1.20",
+   "ip access-group GUEST-IN in"
+  ],
+  "sw1": [
+   "hostname SW1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name GUEST",
+   "vlan 99",
+   "name WIRELESS",
+   "interface range g0/1 - 2",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,99",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 99",
+   "spanning-tree portfast",
+   "interface g0/2",
+   "switchport trunk allowed vlan 10,99"
+  ],
+  "wlc": [
+   "hostname WLC",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name GUEST",
+   "vlan 99",
+   "name WIRELESS",
+   "interface tw0/0/0",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,99",
+   "interface vlan 99",
+   "ip address 10.20.99.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.20.99.1",
+   "wireless management interface vlan 99",
+   "username admin secret Cafe-Admin-1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "wireless profile policy STAFF-POLICY",
+   "vlan 10",
+   "no shutdown",
+   "wireless profile policy GUEST-POLICY",
+   "vlan 21",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "wlan STAFF 1 STAFF",
+   "no security wpa akm dot1x",
+   "no security wpa wpa2",
+   "security wpa wpa3",
+   "security wpa akm sae",
+   "security pmf mandatory",
+   "security wpa psk set-key ascii 0 Staff-Wifi-2026",
+   "no shutdown",
+   "wlan GUEST 2 GUEST",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Welcome2026",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "wireless tag policy CAFE-TAG",
+   "wlan STAFF policy STAFF-POLICY",
+   "wlan GUEST policy GUEST-POLICY",
+   "exit",
+   "ap 0060.2f81.4ab1",
+   "policy-tag CAFE-TAG",
+   "ap 0060.2f82.4ab2",
+   "policy-tag CAFE-TAG",
+   "wlan STAFF",
+   "shutdown",
+   "security wpa psk set-key ascii 0 Staff-Wifi-2025",
+   "exit",
+   "ap 0060.2f82.4ab2",
+   "no policy-tag",
+   "exit"
   ]
  }
 };

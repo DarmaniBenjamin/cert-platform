@@ -567,3 +567,66 @@ export const pathVia = (id: string, ip: string, hop: string): Check =>
 
 export const aclEntry = (id: string, name: string, action: "permit" | "deny", src: string, wild: string): Check => (t) =>
   !!dev(t, id)?.ios?.cfg.acls.some((acl) => acl.name === name && acl.entries.some((entry) => entry.action === action && entry.src?.addr === src && entry.src.wild === wild));
+
+/* ---------- wireless (Catalyst 9800) ---------- */
+
+const wlanOf = (t: Topology, id: string, profile: string) => dev(t, id)?.ios?.cfg.wireless?.wlans.find((wlan) => wlan.profile === profile);
+
+/** An AP that has joined a controller. */
+export const apJoined = (id: string): Check => (t) => dev(t, id)?.wireless?.kind === "ap" && !!(dev(t, id)!.wireless as { joined: boolean }).joined;
+
+/** The controller's wireless management interface. */
+export const wlcMgmtIs = (id: string, name: string): Check => (t) => dev(t, id)?.ios?.cfg.wireless?.mgmt?.toLowerCase() === name.toLowerCase();
+
+/** A WLAN that exists with this SSID and ID, and is enabled. */
+export const wlanUp = (id: string, profile: string, ssid: string, wlanId?: number): Check => (t) => {
+  const wlan = wlanOf(t, id, profile);
+  return !!wlan && wlan.ssid === ssid && !wlan.shutdown && (wlanId === undefined || wlan.id === wlanId);
+};
+
+/** A WLAN's Layer 2 security, with the key when there is one. */
+export const wlanSecurity = (id: string, profile: string, mode: "open" | "wpa2-psk" | "wpa3-sae" | "wpa2-ent", key?: string): Check => (t) => {
+  const wlan = wlanOf(t, id, profile);
+  if (!wlan) return false;
+  const open = !wlan.wpa || (!wlan.wpa2 && !wlan.wpa3);
+  const keyOk = key === undefined || wlan.psk === key;
+  switch (mode) {
+    case "open":
+      return open;
+    case "wpa2-psk":
+      return !open && wlan.wpa2 && !wlan.wpa3 && wlan.akmPsk && !wlan.akmDot1x && keyOk;
+    case "wpa3-sae":
+      return !open && wlan.wpa3 && !wlan.wpa2 && wlan.akmSae && !wlan.akmDot1x && wlan.pmf === "mandatory" && keyOk;
+    case "wpa2-ent":
+      return !open && wlan.wpa2 && wlan.akmDot1x;
+  }
+};
+
+/** A policy profile that's enabled and puts clients in this VLAN (by ID or name). */
+export const policyVlanIs = (id: string, policy: string, vlanValue: string): Check => (t) => {
+  const item = dev(t, id)?.ios?.cfg.wireless?.policies.find((entry) => entry.name === policy);
+  return !!item && !item.shutdown && item.vlan.toLowerCase() === vlanValue.toLowerCase();
+};
+
+/** A policy tag that maps this WLAN to this policy profile. */
+export const tagMaps = (id: string, tag: string, wlan: string, policy: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.wireless?.tags.find((entry) => entry.name === tag)?.maps.some((map) => map.wlan === wlan && map.policy === policy);
+
+/** The AP (by device ID) has this policy tag on the controller. */
+export const apTagIs = (wlcId: string, apId: string, tag: string): Check => (t) => {
+  const mac = dev(t, apId)?.pc?.mac;
+  return !!mac && dev(t, wlcId)?.ios?.cfg.wireless?.apTags[mac] === tag;
+};
+
+/** A Wi-Fi client associated (to this SSID, if given). */
+export const wifiAssociated = (id: string, ssid?: string): Check => (t) => {
+  const state = dev(t, id)?.wireless;
+  return state?.kind === "client" && state.associated && (ssid === undefined || state.ssid === ssid);
+};
+
+/** A DHCP pool (by network) that hands out this controller address in option 43. */
+export const option43Has = (id: string, network: string, ip: string): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.dhcpPools.some((pool) => pool.network === network && pool.option43?.includes(ip));
+
+/** A local account with privilege 15 (what the 9800 web GUI needs). */
+export const privilegedUser = (id: string, name: string): Check => (t) => !!dev(t, id)?.ios?.cfg.users.some((user) => user.name === name && user.privilege === 15 && !!(user.secret ?? user.password));

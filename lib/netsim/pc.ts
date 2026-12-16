@@ -3,6 +3,7 @@ import { dhcpLease, findIface, peerOf, physUp, ping } from "./net";
 import { isIp, maskToPrefix, noteProof } from "./util";
 import { format6, kindOf6, linkLocalFor, parse6, pcIpv6, ping6 } from "./ipv6";
 import { pcSsh, pcTelnet, remoteOf, remoteSubmit } from "./remote";
+import { apSubmit } from "./ap";
 
 export const PC_PROMPT = "C:\\>";
 
@@ -13,6 +14,10 @@ function dashedMac(mac: string) {
 function linkLocal(mac: string) {
   return `${format6(linkLocalFor(mac))}%12`;
 }
+
+/** "Ethernet" for wired PCs, "Wi-Fi" for laptops and phones. */
+const adapter = (dev: Device) => (dev.pc!.role === "wifi" ? "Wi-Fi" : "Ethernet");
+const adapterTitle = (dev: Device) => (dev.pc!.role === "wifi" ? "Wireless LAN adapter Wi-Fi:" : "Ethernet adapter Ethernet:");
 
 function mediaConnected(t: Topology, dev: Device) {
   const peer = peerOf(t, dev.id, dev.pc!.ifaceName);
@@ -38,7 +43,7 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
     );
   }
 
-  out.push("Ethernet adapter Ethernet:", "");
+  out.push(adapterTitle(dev), "");
 
   if (!mediaConnected(t, dev)) {
     out.push(
@@ -47,7 +52,7 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
     );
     if (all) {
       out.push(
-        "   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-V",
+        `   Description . . . . . . . . . . . : ${pc.role === "wifi" ? "Intel(R) Wi-Fi 6 AX201 160MHz" : "Intel(R) Ethernet Connection I219-V"}`,
         `   Physical Address. . . . . . . . . : ${dashedMac(pc.mac)}`,
         "   DHCP Enabled. . . . . . . . . . . : No",
         "   Autoconfiguration Enabled . . . . : Yes"
@@ -59,7 +64,7 @@ function ipconfig(t: Topology, dev: Device, all: boolean) {
   out.push("   Connection-specific DNS Suffix  . : ");
   if (all) {
     out.push(
-      "   Description . . . . . . . . . . . : Intel(R) Ethernet Connection I219-V",
+      `   Description . . . . . . . . . . . : ${pc.role === "wifi" ? "Intel(R) Wi-Fi 6 AX201 160MHz" : "Intel(R) Ethernet Connection I219-V"}`,
       `   Physical Address. . . . . . . . . : ${dashedMac(pc.mac)}`,
       `   DHCP Enabled. . . . . . . . . . . : ${pc.dhcp ? "Yes" : "No"}`,
       "   Autoconfiguration Enabled . . . . : Yes"
@@ -278,7 +283,86 @@ function arp(dev: Device, args: string[]) {
   ];
 }
 
+/** netsh wlan: Wi-Fi state on laptops and phones. */
+function netshWlan(t: Topology, dev: Device, line: string): string[] {
+  const pc = dev.pc!;
+  if (pc.role !== "wifi") return ["The Wireless AutoConfig Service (wlansvc) is not running."];
+  const state = dev.wireless?.kind === "client" ? dev.wireless : undefined;
+  const ap = pc.near ? t.devices[pc.near] : undefined;
+  const apState = ap?.wireless?.kind === "ap" ? ap.wireless : undefined;
+  const auth = (security?: string) => (security === "wpa3-sae" ? "WPA3-Personal" : security === "wpa2-psk" ? "WPA2-Personal" : "Open");
+  const arg = (name: string) => line.match(new RegExp(`${name}=(?:"([^"]+)"|(\\S+))`, "i"))?.slice(1).find(Boolean);
+
+  if (/^netsh\s+wlan\s+show\s+interfaces?\s*$/i.test(line)) {
+    const connected = !!state?.associated;
+    return [
+      "",
+      "There is 1 interface on the system:",
+      "",
+      "    Name                   : Wi-Fi",
+      "    Description            : Intel(R) Wi-Fi 6 AX201 160MHz",
+      `    Physical address       : ${pc.mac.replace(/\./g, "").match(/.{2}/g)!.join(":")}`,
+      `    State                  : ${connected ? "connected" : "disconnected"}`,
+      ...(connected && ap
+        ? [
+            `    SSID                   : ${state!.ssid}`,
+            `    BSSID                  : ${(ap.pc!.mac.slice(0, -1) + "0").replace(/\./g, "").match(/.{2}/g)!.join(":")}`,
+            "    Network type           : Infrastructure",
+            "    Radio type             : 802.11ax",
+            `    Authentication         : ${auth(pc.wifi?.security)}`,
+            `    Cipher                 : ${pc.wifi?.security === "open" ? "None" : "CCMP"}`,
+            "    Channel                : 36",
+            "    Signal                 : 92%",
+            `    Profile                : ${pc.wifi?.ssid}`,
+          ]
+        : []),
+      "",
+    ];
+  }
+  if (/^netsh\s+wlan\s+show\s+networks?\s*/i.test(line)) {
+    const visible = apState?.joined ? (apState.wlans ?? []).filter((wlan) => wlan.broadcast) : [];
+    const out = ["", "Interface name : Wi-Fi", `There ${visible.length === 1 ? "is 1 network" : `are ${visible.length} networks`} currently visible.`, ""];
+    const wlc = apState?.wlc ? t.devices[apState.wlc] : undefined;
+    visible.forEach((item, index) => {
+      const wlan = wlc?.ios?.cfg.wireless?.wlans.find((entry) => entry.profile === item.profile);
+      const open = !wlan?.wpa || (!wlan.wpa2 && !wlan.wpa3);
+      const kind = open ? "Open" : wlan?.wpa3 && !wlan.wpa2 ? "WPA3-Personal" : wlan?.akmDot1x && !wlan.akmPsk && !wlan.akmSae ? "WPA2-Enterprise" : "WPA2-Personal";
+      out.push(`SSID ${index + 1} : ${item.ssid}`, "    Network type            : Infrastructure", `    Authentication          : ${kind}`, `    Encryption              : ${open ? "None" : "CCMP"}`, "");
+    });
+    return out;
+  }
+  if (/^netsh\s+wlan\s+show\s+profiles?\s*$/i.test(line)) {
+    return ["", "Profiles on interface Wi-Fi:", "", "User profiles", "-------------", ...(pc.wifi ? [`    All User Profile     : ${pc.wifi.ssid}`] : ["    <None>"]), ""];
+  }
+  if (/^netsh\s+wlan\s+connect\b/i.test(line)) {
+    const name = arg("name") ?? arg("ssid");
+    if (!name || !pc.wifi || name !== pc.wifi.ssid) return [`There is no profile "${name ?? ""}" assigned to the specified interface.`];
+    pc.wifiOff = false;
+    return ["Connection request was completed successfully."];
+  }
+  if (/^netsh\s+wlan\s+disconnect\b/i.test(line)) {
+    pc.wifiOff = true;
+    return ['Disconnection request was completed successfully for interface "Wi-Fi".'];
+  }
+  if (/^netsh\s+wlan\s+set\s+profileparameter\b/i.test(line)) {
+    const name = arg("name");
+    const key = arg("keyMaterial");
+    if (!name || !pc.wifi || name !== pc.wifi.ssid) return [`Profile "${name ?? ""}" is not found on any interface.`];
+    if (key !== undefined) pc.wifi = { ...pc.wifi, key };
+    return [`Profile "${name}" on interface "Wi-Fi" updated successfully.`];
+  }
+  return ["The following command was not found: " + line.replace(/^netsh\s+/i, "") + "."];
+}
+
+/** Why a Wi-Fi client isn't connected, after a connect attempt. */
+export function wifiConnectResult(dev: Device) {
+  const state = dev.wireless?.kind === "client" ? dev.wireless : undefined;
+  if (!state || state.associated) return [];
+  return [`Unable to connect to "${dev.pc!.wifi?.ssid ?? ""}": ${state.reason ?? "the network didn't answer"}.`];
+}
+
 function netsh(t: Topology, dev: Device, line: string) {
+  if (/^netsh\s+wlan\b/i.test(line)) return netshWlan(t, dev, line);
   const pc = dev.pc!;
   const match = line.match(
     /^netsh\s+interface\s+ip(?:v4)?\s+set\s+address\s+(?:name=)?(?:"([^"]+)"|(\S+))\s+(?:source=)?(static|dhcp)(?:\s+(?:address=)?(\S+))?(?:\s+(?:mask=)?(\S+))?(?:\s+(?:gateway=)?(\S+))?\s*$/i
@@ -299,7 +383,7 @@ function netsh(t: Topology, dev: Device, line: string) {
   if (!match) return ["The syntax supplied for this command is not valid. Check help for the correct syntax."];
 
   const name = match[1] ?? match[2];
-  if (name.toLowerCase() !== "ethernet") return ["The filename, directory name, or volume label syntax is incorrect."];
+  if (name.toLowerCase() !== adapter(dev).toLowerCase()) return ["The filename, directory name, or volume label syntax is incorrect."];
 
   if (match[3].toLowerCase() === "dhcp") {
     applyLease(t, dev);
@@ -319,7 +403,8 @@ function netsh(t: Topology, dev: Device, line: string) {
   return [];
 }
 
-function applyLease(t: Topology, dev: Device) {
+/** Ask for a DHCP address now (ipconfig /renew, an AP booting, a Wi-Fi client joining). */
+export function applyLease(t: Topology, dev: Device) {
   const pc = dev.pc!;
   pc.dhcp = true;
   const lease = mediaConnected(t, dev) ? dhcpLease(t, dev) : null;
@@ -336,19 +421,20 @@ function applyLease(t: Topology, dev: Device) {
   pc.gateway = lease.gateway;
   pc.dns = lease.dns;
   pc.dhcpServer = lease.server;
+  pc.option43 = lease.option43;
   return true;
 }
 
 function renew(t: Topology, dev: Device) {
   if (!mediaConnected(t, dev)) {
-    return ["", "Windows IP Configuration", "", "No operation can be performed on Ethernet while it has its media disconnected."];
+    return ["", "Windows IP Configuration", "", `No operation can be performed on ${adapter(dev)} while it has its media disconnected.`];
   }
   if (!applyLease(t, dev)) {
     return [
       "",
       "Windows IP Configuration",
       "",
-      "An error occurred while renewing interface Ethernet : unable to contact your DHCP server. Request has timed out.",
+      `An error occurred while renewing interface ${adapter(dev)} : unable to contact your DHCP server. Request has timed out.`,
     ];
   }
   return ipconfig(t, dev, false);
@@ -372,6 +458,10 @@ export function pcSubmit(t: Topology, dev: Device, line: string, now = 0) {
     dev.pending = null;
     dev.screen.push(pending.prompt + (pending.secret ? "" : line));
     dev.screen.push(...(pending.handle(line) ?? []));
+    return;
+  }
+  if (dev.pc!.role === "ap") {
+    apSubmit(t, dev, line);
     return;
   }
   if (remoteOf(dev)) {

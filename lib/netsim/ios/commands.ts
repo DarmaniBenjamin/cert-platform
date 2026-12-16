@@ -75,6 +75,8 @@ import {
   showVlan,
 } from "./show";
 
+import { wlcGlobalRoots, wlcShowNodes, wlcTrees } from "./wlc";
+
 /* ---------- builders ---------- */
 
 const k = (kw: string, help: string, extra: Partial<Node> = {}): Node => ({ kw, help, ...extra });
@@ -1498,6 +1500,7 @@ const showNode: Node = k("show", "Show running system information", {
       ],
     }),
     k("startup-config", "Contents of startup configuration", { priv: true, run: (c) => c.out.push(...showStartup(c.dev)) }),
+    ...wlcShowNodes,
     k("privilege", "Show current privilege level", {
       run: (c) => c.out.push(`Current privilege level is ${c.s.mode === "user" ? 1 : 15}`),
     }),
@@ -2239,6 +2242,7 @@ function setSnmpHost(c: Ctx, version: "1" | "2c") {
 }
 
 const globalRoots: Node[] = [
+  ...wlcGlobalRoots,
   ...serviceRoots,
   k("cdp", "Global CDP configuration subcommands", {
     children: [k("run", "Enable CDP", { run: (c) => { c.cfg.cdpRun = c.neg ? false : undefined; } })],
@@ -3637,7 +3641,49 @@ const routerRoots: Node[] = [
 
 /* ---------- DHCP pool configuration ---------- */
 
+/** option 43 hex f104.0a0a.6305: type f1, length, then each controller's address. */
+function parseOption43(hex: string): string[] | null {
+  const clean = hex.replace(/\./g, "").toLowerCase();
+  if (!/^f1[0-9a-f]+$/.test(clean) || clean.length % 2) return null;
+  const length = parseInt(clean.slice(2, 4), 16);
+  const body = clean.slice(4);
+  if (length === 0 || length % 4 || body.length !== length * 2) return null;
+  const out: string[] = [];
+  for (let at = 0; at < body.length; at += 8) out.push([0, 2, 4, 6].map((shift) => parseInt(body.slice(at + shift, at + shift + 2), 16)).join("."));
+  return out;
+}
+
 const dhcpRoots: Node[] = [
+  k("option", "Raw DHCP options", {
+    children: [
+      k("43", "Vendor-specific information (lightweight APs find their controller here)", {
+        runNo: (c) => { currentPool(c).option43 = undefined; },
+        children: [
+          k("hex", "Data as a hexadecimal string: f1, the length, then each controller address", {
+            children: [
+              p(WORD, "Hex string, for example f104.0a0a.6305", {
+                run: (c) => {
+                  if (c.neg) {
+                    currentPool(c).option43 = undefined;
+                    return;
+                  }
+                  const list = parseOption43(c.args[0]);
+                  if (!list) {
+                    c.out.push("% Invalid option 43 value: use f1, the length in bytes (04 per controller), then each address in hex");
+                    return;
+                  }
+                  currentPool(c).option43 = list;
+                },
+              }),
+            ],
+          }),
+          k("ip", "Controller IP addresses", {
+            children: [p(LINE, "Controller addresses", { run: (c) => { currentPool(c).option43 = c.neg ? undefined : c.args[0].split(/\s+/).filter(Boolean); } })],
+          }),
+        ],
+      }),
+    ],
+  }),
   k("default-router", "Default routers", {
     runNo: (c) => { currentPool(c).gateway = undefined; },
     children: [p(IP, "Router's IP address", { run: (c) => { currentPool(c).gateway = c.args[0]; } })],
@@ -3828,6 +3874,10 @@ export const trees: Record<IosMode, Node[]> = {
   "config-rtr6": withCommon(rtr6Roots, exitTo("config")),
   "config-bgp": withCommon(bgpRoots, exitTo("config")),
   "config-route-map": withCommon(routeMapRoots, exitTo("config")),
+  "config-wlan": withCommon(wlcTrees["config-wlan"], exitTo("config")),
+  "config-wireless-policy": withCommon(wlcTrees["config-wireless-policy"], exitTo("config")),
+  "config-policy-tag": withCommon(wlcTrees["config-policy-tag"], exitTo("config")),
+  "config-ap-tag": withCommon(wlcTrees["config-ap-tag"], exitTo("config")),
   "config-mst": withCommon(
     mstRoots,
     k("exit", "Exit region configuration mode, applying changes", {

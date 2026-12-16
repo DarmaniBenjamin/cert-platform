@@ -18,7 +18,7 @@ export default async function RemoteLabPage() {
   const courseLabs = active ? await labIdsForCourse(active) : [];
   const options = [
     ...(access.level !== "none" ? AUTOMATION_LABS.map((lab) => ({ id: lab.id, title: lab.title, summary: lab.summary, kind: "automation" as const })) : []),
-    ...LABS.filter((lab) => courseLabs.includes(lab.id) && (open === "all" || open.has(lab.id)) && lab.devices.filter((device) => device.model !== "pc").length <= 10).map((lab) => ({
+    ...LABS.filter((lab) => courseLabs.includes(lab.id) && (open === "all" || open.has(lab.id)) && lab.devices.filter((device) => device.model !== "pc").length <= 10 && !lab.devices.some((device) => ["9800", "ap", "laptop", "phone"].includes(device.model))).map((lab) => ({
       id: lab.id,
       title: lab.title,
       summary: lab.summary,

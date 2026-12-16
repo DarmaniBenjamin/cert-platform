@@ -9,14 +9,14 @@ export const MASK30 = "255.255.255.252";
 export const pc = (id: string, label: string, ip: string, gateway: string, mask = MASK24): LabDeviceSpec => ({ id, label, model: "pc", ip, mask, gateway });
 export const dhcpPc = (id: string, label: string): LabDeviceSpec => ({ id, label, model: "pc", ip: "", mask: "", gateway: "", dhcp: true });
 /** A device straight out of the box: factory defaults, not even a hostname. Build labs use these. */
-export const blank = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650"): LabDeviceSpec => ({ id, label, model });
+export const blank = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650" | "9800"): LabDeviceSpec => ({ id, label, model });
 
 /** Every mega lab uses this enable secret, so troubleshooting labs can tell students what it is. */
 export const SECRET = "PassPath1";
 /** A device whose configuration is the build lab's solution with faults injected (filled in from mega-data). */
 export const DERIVED = "@derived";
-export const derived = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650"): LabDeviceSpec => ({ id, label, model, preset: [DERIVED] });
-export const configured = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650", preset: string[]): LabDeviceSpec => ({
+export const derived = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650" | "9800"): LabDeviceSpec => ({ id, label, model, preset: [DERIVED] });
+export const configured = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650" | "9800", preset: string[]): LabDeviceSpec => ({
   id,
   label,
   model,

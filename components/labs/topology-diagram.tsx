@@ -168,8 +168,30 @@ function PingDot({ points, ok, echoes, stoppedAt }: { points: { x: number; y: nu
   );
 }
 
-type Tier = 0 | 1 | 2 | 3 | 4;
-type Node = { id: string; name: string; kind: "cloud" | "router" | "l3switch" | "switch" | "server" | "pc"; tier: Tier; x: number; y: number; note: string };
+type Tier = 0 | 1 | 2 | 3 | 4 | 5;
+type Node = { id: string; name: string; kind: "cloud" | "router" | "l3switch" | "switch" | "server" | "pc" | "wlc" | "ap" | "laptop" | "phone"; tier: Tier; x: number; y: number; note: string };
+
+/** A line on the drawing: a cable, or the radio link between a Wi-Fi client and its AP. */
+type DrawLink = { a: { device: string; iface: string }; b: { device: string; iface: string }; radio?: boolean };
+
+/**
+ * What the drawing shows: the cables, plus a radio link from each Wi-Fi client to the AP it
+ * sits next to (the simulator itself joins associated clients straight to the controller).
+ */
+function drawLinks(lab: Lab, live: boolean): { links: DrawLink[]; states: CableState[] } {
+  const wired = lab.links.map((link, index) => ({ link, index })).filter(({ link }) => !link.wireless);
+  const allStates = live ? cableStates(lab) : lab.links.map(() => "up" as CableState);
+  const links: DrawLink[] = wired.map(({ link }) => link);
+  const states = wired.map(({ index }) => allStates[index]);
+  for (const id of lab.order) {
+    const pc = lab.device(id).pc;
+    if (pc?.role !== "wifi" || !pc.near || !lab.devices[pc.near]) continue;
+    const state = lab.device(id).wireless;
+    links.push({ a: { device: id, iface: "Wi-Fi" }, b: { device: pc.near, iface: "radio" }, radio: true });
+    states.push(!live || (state?.kind === "client" && state.associated) ? "up" : "down");
+  }
+  return { links, states };
+}
 
 const WIDTH = 760;
 const ROW = 156;
@@ -178,6 +200,12 @@ const TOP = 58;
 function classify(lab: Lab, id: string): Pick<Node, "kind" | "tier" | "note"> {
   const dev = lab.device(id);
   const name = lab.displayName(id);
+  if (dev.pc?.role === "ap") {
+    const state = dev.wireless;
+    return { kind: "ap", tier: 4, note: state?.kind === "ap" && state.joined ? "joined" : dev.pc.ip && !dev.pc.ip.startsWith("169.254.") ? dev.pc.ip : "" };
+  }
+  if (dev.pc?.role === "wifi") return { kind: /PHONE|MOBILE|IPHONE|ANDROID/i.test(name) ? "phone" : "laptop", tier: 5, note: dev.pc.ip && !dev.pc.ip.startsWith("169.254.") ? dev.pc.ip : "Wi-Fi" };
+  if (dev.ios?.modelId === "9800") return { kind: "wlc", tier: 2, note: "" };
   if (dev.kind === "pc") {
     const pc = dev.pc!;
     const server = /SRV|SERVER|WEB|FILE|DNS|SYSLOG/i.test(name);
@@ -187,10 +215,10 @@ function classify(lab: Lab, id: string): Pick<Node, "kind" | "tier" | "note"> {
   return dev.ios?.modelId === "3650" ? { kind: "l3switch", tier: 2, note: "" } : { kind: "switch", tier: 3, note: "" };
 }
 
-function layout(lab: Lab) {
+function layout(lab: Lab, links: DrawLink[]) {
   const nodes = new Map<string, Node>();
   for (const id of lab.order) nodes.set(id, { id, name: lab.displayName(id), x: 0, y: 0, ...classify(lab, id) });
-  const neighbours = (id: string) => lab.links.flatMap((link) => (link.a.device === id ? [link.b.device] : link.b.device === id ? [link.a.device] : []));
+  const neighbours = (id: string) => links.flatMap((link) => (link.a.device === id ? [link.b.device] : link.b.device === id ? [link.a.device] : []));
 
   const tiers = [...new Set([...nodes.values()].map((node) => node.tier))].sort();
   const rows = tiers.map((tier) => [...nodes.values()].filter((node) => node.tier === tier));
@@ -226,6 +254,21 @@ const short = (name: string) =>
     : name.replace(/^GigabitEthernet/, "G").replace(/^FastEthernet/, "Fa").replace(/^Port-channel/, "Po").replace(/^Serial/, "S");
 
 export type DeviceKind = Node["kind"];
+
+/** A Wi-Fi client's traffic reaches the controller through its AP: draw the packet that way. */
+function viaAps(lab: Lab, path: string[]) {
+  const out: string[] = [];
+  path.forEach((id, index) => {
+    out.push(id);
+    const next = path[index + 1];
+    if (!next) return;
+    const here = lab.device(id).pc;
+    const there = lab.device(next).pc;
+    if (here?.role === "wifi" && here.near && lab.device(next).ios?.modelId === "9800") out.push(here.near);
+    else if (there?.role === "wifi" && there.near && lab.device(id).ios?.modelId === "9800") out.push(there.near);
+  });
+  return out;
+}
 
 /** The device drawings, centred on 0,0 (about 56 by 36). Set --icon-fill and --icon-stroke around them. */
 export function DeviceIcon({ kind }: { kind: DeviceKind }) {
@@ -263,6 +306,36 @@ export function DeviceIcon({ kind }: { kind: DeviceKind }) {
           <circle cx="0" cy="11" r="1.8" fill={stroke} />
         </g>
       );
+    case "wlc":
+      return (
+        <g>
+          <rect x="-28" y="-13" width="56" height="26" rx="4" fill="var(--icon-fill)" stroke={stroke} strokeWidth="2" />
+          <path d="M-8 4 a10 10 0 0 1 16 0 M-13 -1 a17 17 0 0 1 26 0" stroke={stroke} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+          <circle cx="0" cy="7" r="2" fill={stroke} />
+        </g>
+      );
+    case "ap":
+      return (
+        <g>
+          <ellipse cx="0" cy="4" rx="20" ry="9" fill="var(--icon-fill)" stroke={stroke} strokeWidth="2" />
+          <path d="M-9 -6 a12 12 0 0 1 18 0 M-15 -11 a20 20 0 0 1 30 0" stroke={stroke} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+          <circle cx="0" cy="4" r="2" fill={stroke} />
+        </g>
+      );
+    case "laptop":
+      return (
+        <g>
+          <rect x="-15" y="-15" width="30" height="20" rx="2" fill="var(--icon-fill)" stroke={stroke} strokeWidth="2" />
+          <path d="M-21 9 h42 l-4 5 h-34 z" fill="var(--icon-fill)" stroke={stroke} strokeWidth="2" strokeLinejoin="round" />
+        </g>
+      );
+    case "phone":
+      return (
+        <g>
+          <rect x="-9" y="-17" width="18" height="32" rx="4" fill="var(--icon-fill)" stroke={stroke} strokeWidth="2" />
+          <path d="M-3 11 h6" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+      );
     default:
       return (
         <g>
@@ -276,8 +349,8 @@ export function DeviceIcon({ kind }: { kind: DeviceKind }) {
 export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab; className?: string; live?: boolean }) {
   // Redraw after every command the student runs.
   useSyncExternalStore(lab.subscribe, () => lab.version, () => lab.version);
-  const { nodes, height } = layout(lab);
-  const states = live ? cableStates(lab) : lab.links.map(() => "up" as CableState);
+  const { links, states } = drawLinks(lab, live);
+  const { nodes, height } = layout(lab, links);
   const ping = live ? lab.lastPing : null;
   const shown = new Set(states);
   // Cables between the same two devices are spread apart.
@@ -286,7 +359,7 @@ export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab
   const pairKey = (a: string, b: string) => [a, b].sort().join("|");
   // Each device's interfaces on that pair of devices, so parallel cables share one label per end ("G1/0/1,2").
   const pairIfaces = new Map<string, Map<string, string[]>>();
-  for (const link of lab.links) {
+  for (const link of links) {
     const key = pairKey(link.a.device, link.b.device);
     pairCount.set(key, (pairCount.get(key) ?? 0) + 1);
     const ends = pairIfaces.get(key) ?? new Map<string, string[]>();
@@ -308,7 +381,7 @@ export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab
         aria-label={`Network diagram: ${lab.cabling().map((c) => `${c.a} ${c.aIf} to ${c.b} ${c.bIf}`).join("; ")}`}
         className="h-auto w-full text-foreground [--icon-fill:var(--surface)] [--icon-stroke:#059669] dark:[--icon-stroke:#34d399]"
       >
-        {lab.links.map((link, index) => {
+        {links.map((link, index) => {
           const a = nodes.get(link.a.device)!;
           const b = nodes.get(link.b.device)!;
           const key = pairKey(a.id, b.id);
@@ -341,6 +414,22 @@ export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab
           // Parallel cables: one combined label per end, on the middle of the bundle, drawn with the last cable.
           const grouped = count > 1;
           const look = live ? CABLE[states[index]] : null;
+          // Radio links are drawn as dotted "air" without interface names.
+          if (link.radio) {
+            return (
+              <path
+                key={index}
+                d={`M${ax} ${ay} L${bx} ${by}`}
+                fill="none"
+                stroke={look && states[index] === "up" ? look.stroke : "currentColor"}
+                strokeOpacity={states[index] === "up" ? 0.9 : 0.3}
+                strokeWidth="2"
+                strokeDasharray="1 6"
+                strokeLinecap="round"
+                style={{ transition: "stroke 0.4s ease, stroke-opacity 0.4s ease" }}
+              />
+            );
+          }
           const cable = (
             <path
               d={skips ? `M${ax} ${ay} Q${cx} ${cy} ${bx} ${by}` : `M${ax} ${ay} L${bx} ${by}`}
@@ -386,7 +475,7 @@ export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab
         {[...nodes.values()].map((node) => (
           <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
             <DeviceIcon kind={node.kind} />
-            <text y={node.kind === "pc" || node.kind === "server" ? 34 : 32} textAnchor="middle" className="fill-current" fontSize="12.5" fontWeight="600">
+            <text y={node.kind === "pc" || node.kind === "server" || node.kind === "phone" ? 34 : 32} textAnchor="middle" className="fill-current" fontSize="12.5" fontWeight="600">
               {node.name}
             </text>
             {node.note && (
@@ -396,7 +485,7 @@ export function TopologyDiagram({ lab, className = "", live = true }: { lab: Lab
             )}
           </g>
         ))}
-        {ping && ping.path.length > 0 && <PingDot key={ping.seq} ok={ping.ok} echoes={ping.echoes} stoppedAt={ping.stoppedAt} points={ping.path.map((id) => nodes.get(id)).filter((node) => !!node).map((node) => ({ x: node!.x, y: node!.y }))} />}
+        {ping && ping.path.length > 0 && <PingDot key={ping.seq} ok={ping.ok} echoes={ping.echoes} stoppedAt={ping.stoppedAt} points={viaAps(lab, ping.path).map((id) => nodes.get(id)).filter((node) => !!node).map((node) => ({ x: node!.x, y: node!.y }))} />}
       </svg>
       {live && (
         <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 pb-1 pt-2 text-[0.6875rem] text-muted">

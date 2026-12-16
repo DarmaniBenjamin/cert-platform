@@ -7,7 +7,8 @@ import { recomputeL3 } from "./l3proto";
  * Run the control-plane protocols after every change: DTP, EtherChannel
  * bundling, BPDU guard, spanning tree, HSRP and OSPF adjacencies.
  * Protocol state changes are logged to each device's console.
- */
+ */import { recomputeWireless } from "./wireless";
+
 export function converge(t: Topology, log = true) {
   for (let pass = 0; pass < 3; pass++) {
     recomputeDtp(t);
@@ -19,6 +20,7 @@ export function converge(t: Topology, log = true) {
   dhcpClients(t, log);
   recomputeL3(t, log);
   reportDuplexMismatch(t, log);
+  recomputeWireless(t);
 }
 
 /** Router interfaces with "ip address dhcp" request an address until they get one. */
