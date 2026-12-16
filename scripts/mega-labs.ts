@@ -132,7 +132,7 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
         if (exec && line !== "end" && mode !== "user" && mode !== "priv") quiet(id, "end");
         if (dev.ios.session.mode === "user" && line !== "enable") {
           quiet(id, "enable");
-          if (dev.pending?.secret) quiet(id, SECRET);
+          if (lab.device(id).pending?.secret) quiet(id, SECRET);
         }
         if (!exec && dev.ios.session.mode === "priv") quiet(id, "configure terminal");
       }
