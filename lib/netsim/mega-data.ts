@@ -12113,6 +12113,546 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-datahall-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DS1"
+   ],
+   [
+    "DS1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DS1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DS2"
+   ],
+   [
+    "DS2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DS2(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname AS1"
+   ],
+   [
+    "AS1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "AS1(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "DS1(config)#",
+    "vlan 10"
+   ],
+   [
+    "DS1(config-vlan)#",
+    "name APP"
+   ],
+   [
+    "DS1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "DS1(config-vlan)#",
+    "name STORAGE"
+   ],
+   [
+    "DS1(config-vlan)#",
+    "exit"
+   ],
+   [
+    "DS1(config)#",
+    "spanning-tree mode rapid-pvst"
+   ],
+   [
+    "DS2(config)#",
+    "vlan 10"
+   ],
+   [
+    "DS2(config-vlan)#",
+    "name APP"
+   ],
+   [
+    "DS2(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "DS2(config-vlan)#",
+    "name STORAGE"
+   ],
+   [
+    "DS2(config-vlan)#",
+    "exit"
+   ],
+   [
+    "DS2(config)#",
+    "spanning-tree mode rapid-pvst"
+   ],
+   [
+    "AS1(config)#",
+    "vlan 10"
+   ],
+   [
+    "AS1(config-vlan)#",
+    "name APP"
+   ],
+   [
+    "AS1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "AS1(config-vlan)#",
+    "name STORAGE"
+   ],
+   [
+    "AS1(config-vlan)#",
+    "exit"
+   ],
+   [
+    "AS1(config)#",
+    "spanning-tree mode rapid-pvst"
+   ]
+  ],
+  [
+   [
+    "DS1(config)#",
+    "interface range gi1/0/1 - 2"
+   ],
+   [
+    "DS1(config-if-range)#",
+    "channel-group 1 mode active"
+   ],
+   [
+    "DS1(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "DS1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DS2(config)#",
+    "interface range gi1/0/1 - 2"
+   ],
+   [
+    "DS2(config-if-range)#",
+    "channel-group 1 mode active"
+   ],
+   [
+    "DS2(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "DS2(config-if)#",
+    "switchport mode trunk"
+   ]
+  ],
+  [
+   [
+    "DS1(config)#",
+    "interface range gi1/0/3 - 4"
+   ],
+   [
+    "DS1(config-if-range)#",
+    "channel-group 2 mode active"
+   ],
+   [
+    "DS1(config-if-range)#",
+    "interface port-channel 2"
+   ],
+   [
+    "DS1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DS2(config)#",
+    "interface range gi1/0/3 - 4"
+   ],
+   [
+    "DS2(config-if-range)#",
+    "channel-group 3 mode desirable"
+   ],
+   [
+    "DS2(config-if-range)#",
+    "interface port-channel 3"
+   ],
+   [
+    "DS2(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "AS1(config)#",
+    "interface range gi0/1 - 2"
+   ],
+   [
+    "AS1(config-if-range)#",
+    "channel-group 2 mode active"
+   ],
+   [
+    "AS1(config-if-range)#",
+    "interface range fa0/23 - 24"
+   ],
+   [
+    "AS1(config-if-range)#",
+    "channel-group 3 mode desirable"
+   ],
+   [
+    "AS1(config-if-range)#",
+    "interface port-channel 2"
+   ],
+   [
+    "AS1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "AS1(config-if)#",
+    "interface port-channel 3"
+   ],
+   [
+    "AS1(config-if)#",
+    "switchport mode trunk"
+   ]
+  ],
+  [
+   [
+    "DS1(config)#",
+    "spanning-tree vlan 10 root primary"
+   ],
+   [
+    "DS1(config)#",
+    "spanning-tree vlan 20 root secondary"
+   ],
+   [
+    "DS2(config)#",
+    "spanning-tree vlan 20 root primary"
+   ],
+   [
+    "DS2(config)#",
+    "spanning-tree vlan 10 root secondary"
+   ],
+   [
+    "AS1#",
+    "show spanning-tree vlan 20"
+   ],
+   [
+    "AS1(config)#",
+    "interface port-channel 2"
+   ],
+   [
+    "AS1(config-if)#",
+    "spanning-tree vlan 20 cost 20"
+   ]
+  ],
+  [
+   [
+    "AS1(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "AS1(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "AS1(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "AS1(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "AS1(config-if)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "AS1(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "AS1(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "AS1(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "AS1(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "AS1(config-if)#",
+    "spanning-tree bpduguard enable"
+   ]
+  ],
+  [
+   [
+    "DS1(config)#",
+    "ip routing"
+   ],
+   [
+    "DS1(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DS1(config-if)#",
+    "ip address 10.10.10.2 255.255.255.0"
+   ],
+   [
+    "DS1(config-if)#",
+    "standby 10 ip 10.10.10.1"
+   ],
+   [
+    "DS1(config-if)#",
+    "standby 10 priority 110"
+   ],
+   [
+    "DS1(config-if)#",
+    "standby 10 preempt"
+   ],
+   [
+    "DS1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DS1(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DS1(config-if)#",
+    "ip address 10.10.20.2 255.255.255.0"
+   ],
+   [
+    "DS1(config-if)#",
+    "standby 20 ip 10.10.20.1"
+   ],
+   [
+    "DS1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DS2(config)#",
+    "ip routing"
+   ],
+   [
+    "DS2(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DS2(config-if)#",
+    "ip address 10.10.10.3 255.255.255.0"
+   ],
+   [
+    "DS2(config-if)#",
+    "standby 10 ip 10.10.10.1"
+   ],
+   [
+    "DS2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DS2(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DS2(config-if)#",
+    "ip address 10.10.20.3 255.255.255.0"
+   ],
+   [
+    "DS2(config-if)#",
+    "standby 20 ip 10.10.20.1"
+   ],
+   [
+    "DS2(config-if)#",
+    "standby 20 priority 110"
+   ],
+   [
+    "DS2(config-if)#",
+    "standby 20 preempt"
+   ],
+   [
+    "DS2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.20.11"
+   ]
+  ],
+  [
+   [
+    "DS1(config)#",
+    "port-channel load-balance src-dst-ip"
+   ],
+   [
+    "DS2(config)#",
+    "port-channel load-balance src-dst-ip"
+   ],
+   [
+    "AS1(config)#",
+    "port-channel load-balance src-dst-ip"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.10.20.11"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.20.1"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.10.1"
+   ],
+   [
+    "DS1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DS2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "AS1#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-datahall-fix": [
+  [
+   [
+    "DS1#",
+    "show etherchannel summary"
+   ],
+   [
+    "DS1#",
+    "show standby brief"
+   ],
+   [
+    "DS2#",
+    "show etherchannel summary"
+   ],
+   [
+    "DS2#",
+    "show standby brief"
+   ],
+   [
+    "AS1#",
+    "show etherchannel summary"
+   ],
+   [
+    "AS1#",
+    "show spanning-tree root"
+   ]
+  ],
+  [
+   [
+    "",
+    "— DS2 is in mode on, which never talks LACP —"
+   ],
+   [
+    "DS2(config)#",
+    "interface range gi1/0/1 - 2"
+   ],
+   [
+    "DS2(config-if-range)#",
+    "no channel-group 1"
+   ],
+   [
+    "DS2(config-if-range)#",
+    "channel-group 1 mode active"
+   ]
+  ],
+  [
+   [
+    "",
+    "— both ends are auto, so neither starts PAgP —"
+   ],
+   [
+    "AS1(config)#",
+    "interface range fa0/23 - 24"
+   ],
+   [
+    "AS1(config-if-range)#",
+    "channel-group 3 mode desirable"
+   ]
+  ],
+  [
+   [
+    "DS2(config)#",
+    "spanning-tree vlan 20 root primary"
+   ]
+  ],
+  [
+   [
+    "DS1(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DS1(config-if)#",
+    "standby 10 priority 110"
+   ]
+  ],
+  [
+   [
+    "AS1(config)#",
+    "interface fa0/2"
+   ],
+   [
+    "AS1(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.20.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.10.20.11"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.20.1"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.10.1"
+   ],
+   [
+    "DS1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DS2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "AS1#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -14910,6 +15450,143 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "switchport mode trunk",
    "interface g0/1",
    "switchport trunk allowed vlan 10"
+  ]
+ },
+ "mega-datahall-fix": {
+  "ds1": [
+   "hostname DS1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name APP",
+   "vlan 20",
+   "name STORAGE",
+   "exit",
+   "spanning-tree mode rapid-pvst",
+   "end",
+   "configure terminal",
+   "interface range gi1/0/1 - 2",
+   "channel-group 1 mode active",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "interface range gi1/0/3 - 4",
+   "channel-group 2 mode active",
+   "interface port-channel 2",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "spanning-tree vlan 10 root primary",
+   "spanning-tree vlan 20 root secondary",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.10.10.2 255.255.255.0",
+   "standby 10 ip 10.10.10.1",
+   "standby 10 priority 90",
+   "standby 10 preempt",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 10.10.20.2 255.255.255.0",
+   "standby 20 ip 10.10.20.1",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "port-channel load-balance src-dst-ip"
+  ],
+  "ds2": [
+   "hostname DS2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name APP",
+   "vlan 20",
+   "name STORAGE",
+   "exit",
+   "spanning-tree mode rapid-pvst",
+   "end",
+   "configure terminal",
+   "interface range gi1/0/1 - 2",
+   "channel-group 1 mode on",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "interface range gi1/0/3 - 4",
+   "channel-group 3 mode auto",
+   "interface port-channel 3",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "spanning-tree vlan 10 root secondary",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.10.10.3 255.255.255.0",
+   "standby 10 ip 10.10.10.1",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 10.10.20.3 255.255.255.0",
+   "standby 20 ip 10.10.20.1",
+   "standby 20 priority 110",
+   "standby 20 preempt",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "port-channel load-balance src-dst-ip"
+  ],
+  "as1": [
+   "hostname AS1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name APP",
+   "vlan 20",
+   "name STORAGE",
+   "exit",
+   "spanning-tree mode rapid-pvst",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface range gi0/1 - 2",
+   "channel-group 2 mode active",
+   "interface range fa0/23 - 24",
+   "channel-group 3 mode auto",
+   "interface port-channel 2",
+   "switchport mode trunk",
+   "interface port-channel 3",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "interface port-channel 2",
+   "spanning-tree vlan 20 cost 20",
+   "end",
+   "configure terminal",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface fa0/2",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "port-channel load-balance src-dst-ip"
   ]
  }
 };

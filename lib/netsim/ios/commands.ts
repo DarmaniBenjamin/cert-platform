@@ -855,6 +855,23 @@ function setMstPriority(c: Ctx, value: number | "primary" | "secondary") {
   }
 }
 
+/** spanning-tree vlan <list> cost <n> on a switchport (PVST+ / Rapid PVST+). */
+function setPortVlanCost(c: Ctx, value: number | undefined) {
+  const list = parseVlanList(c.args[0]);
+  if (!list) {
+    c.out.push("% Invalid input detected.");
+    return;
+  }
+  for (const ifc of selected(c)) {
+    const map = (ifc.switchport!.vlanCost ??= {});
+    for (const id of list) {
+      if (c.neg || value === undefined) delete map[id];
+      else map[id] = value;
+    }
+    if (!Object.keys(map).length) ifc.switchport!.vlanCost = undefined;
+  }
+}
+
 function setPortMst(c: Ctx, key: "mstCost" | "mstPriority", value: number | undefined) {
   const list = mstInstances(c, c.args[0]);
   if (!list) return;
@@ -3262,6 +3279,18 @@ const ifaceRoots: Node[] = [
               }
               for (const ifc of selected(c)) ifc.switchport!.stpPriority = c.neg || value === 128 ? undefined : value;
             },
+          }),
+        ],
+      }),
+      k("vlan", "VLAN Switch Spanning Tree", {
+        children: [
+          p(WORD, "Spanning tree VLAN range, example: 1-3,5,7-9", {
+            children: [
+              k("cost", "Change an interface's per VLAN spanning tree path cost", {
+                runNo: (c) => setPortVlanCost(c, undefined),
+                children: [p(num(1, 200000000), "Change an interface's per VLAN spanning tree path cost", { run: (c) => setPortVlanCost(c, Number(c.args[1])) })],
+              }),
+            ],
           }),
         ],
       }),

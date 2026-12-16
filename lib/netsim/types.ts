@@ -63,6 +63,8 @@ export interface Switchport {
   /** spanning-tree mst N cost / port-priority, per MST instance. */
   mstCost?: Record<number, number>;
   mstPriority?: Record<number, number>;
+  /** spanning-tree vlan N cost, per VLAN (PVST+ / Rapid PVST+). */
+  vlanCost?: Record<number, number>;
 }
 
 /** spanning-tree mst configuration: the MST region. Switches must agree on all three to share instances. */

@@ -165,6 +165,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.guard) out.push(` spanning-tree guard ${sp.guard}`);
       if (sp.stpCost) out.push(` spanning-tree cost ${sp.stpCost}`);
       if (sp.stpPriority !== undefined) out.push(` spanning-tree port-priority ${sp.stpPriority}`);
+      for (const [id, cost] of Object.entries(sp.vlanCost ?? {})) out.push(` spanning-tree vlan ${id} cost ${cost}`);
       for (const [id, cost] of Object.entries(sp.mstCost ?? {})) out.push(` spanning-tree mst ${id} cost ${cost}`);
       for (const [id, priority] of Object.entries(sp.mstPriority ?? {})) out.push(` spanning-tree mst ${id} port-priority ${priority}`);
     } else {

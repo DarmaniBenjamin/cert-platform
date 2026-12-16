@@ -682,3 +682,6 @@ export const survivesShut = (id: string, name: string, from: string, ip: string,
   const target = parse6(ip);
   return target !== null && ping6(copy, copy.devices[from], target).ok;
 };
+
+/** spanning-tree vlan N cost on a port. */
+export const stpVlanCostIs = (id: string, name: string, vlan: number, cost: number): Check => (t) => ifc(t, id, name)?.switchport?.vlanCost?.[vlan] === cost;

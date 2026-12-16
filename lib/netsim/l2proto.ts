@@ -186,6 +186,7 @@ function portCost(dev: Device, port: Iface, vlan: number) {
   const mst = dev.ios!.cfg.stpMode === "mst";
   const sp = port.switchport;
   if (mst && sp?.mstCost?.[stpInstance(dev, vlan)] !== undefined) return sp.mstCost[stpInstance(dev, vlan)];
+  if (!mst && sp?.vlanCost?.[vlan] !== undefined) return sp.vlanCost[vlan];
   if (sp?.stpCost) return sp.stpCost;
   // MST uses the 32-bit (long) path costs of 802.1D-2004; PVST+ uses the short ones.
   if (port.kind === "portchannel") {

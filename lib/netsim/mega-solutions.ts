@@ -217,6 +217,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "edge", find: "ipv6 route ::/0 2001:db8:e::1 10", with: ["ipv6 route ::/0 2001:db8:e::11 10"] },
     ],
   },
+  "mega-datahall-fix": {
+    from: "mega-datahall-build",
+    faults: [
+      { device: "ds2", find: "channel-group 1 mode active", with: ["channel-group 1 mode on"] },
+      { device: "ds2", find: "channel-group 3 mode desirable", with: ["channel-group 3 mode auto"] },
+      { device: "as1", find: "channel-group 3 mode desirable", with: ["channel-group 3 mode auto"] },
+      { device: "ds2", find: "spanning-tree vlan 20 root primary", with: [] },
+      { device: "ds1", find: "standby 10 priority 110", with: ["standby 10 priority 90"] },
+      { device: "as1", find: "switchport access vlan 20", with: ["switchport access vlan 10"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1218,5 +1229,37 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     on("edge", "no ip route 9.9.9.9 255.255.255.255 203.0.113.1", "ip route 9.9.9.9 255.255.255.255 198.51.100.1"),
     ["the next hop 2001:db8:e::11 is a typo, the ISP is 2001:db8:e::1", ...on("edge", "no ipv6 route ::/0 2001:db8:e::11 10", "ipv6 route ::/0 2001:db8:e::1 10")],
     [...on("staff", "ping 8.8.8.8", "ping 2001:4860:4860::8888"), ...on("srv", "ping 9.9.9.9"), ...on("edge", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+
+  "mega-datahall-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("ds1", "hostname DS1", "enable secret PassPath1", "no ip domain-lookup"), ...on("ds2", "hostname DS2", "enable secret PassPath1", "no ip domain-lookup"), ...on("as1", "hostname AS1", "enable secret PassPath1", "no ip domain-lookup")],
+    [...on("ds1", "vlan 10", "name APP", "vlan 20", "name STORAGE", "exit", "spanning-tree mode rapid-pvst"), ...on("ds2", "vlan 10", "name APP", "vlan 20", "name STORAGE", "exit", "spanning-tree mode rapid-pvst"), ...on("as1", "vlan 10", "name APP", "vlan 20", "name STORAGE", "exit", "spanning-tree mode rapid-pvst")],
+    [
+      ...on("ds1", "interface range gi1/0/1 - 2", "channel-group 1 mode active", "interface port-channel 1", "switchport mode trunk"),
+      ...on("ds2", "interface range gi1/0/1 - 2", "channel-group 1 mode active", "interface port-channel 1", "switchport mode trunk"),
+    ],
+    [
+      ...on("ds1", "interface range gi1/0/3 - 4", "channel-group 2 mode active", "interface port-channel 2", "switchport mode trunk"),
+      ...on("ds2", "interface range gi1/0/3 - 4", "channel-group 3 mode desirable", "interface port-channel 3", "switchport mode trunk"),
+      ...on("as1", "interface range gi0/1 - 2", "channel-group 2 mode active", "interface range fa0/23 - 24", "channel-group 3 mode desirable", "interface port-channel 2", "switchport mode trunk", "interface port-channel 3", "switchport mode trunk"),
+    ],
+    [
+      ...on("ds1", "spanning-tree vlan 10 root primary", "spanning-tree vlan 20 root secondary"),
+      ...on("ds2", "spanning-tree vlan 20 root primary", "spanning-tree vlan 10 root secondary"),
+      ...on("as1", "show spanning-tree vlan 20", "interface port-channel 2", "spanning-tree vlan 20 cost 20"),
+    ],
+    on("as1", "interface fa0/1", "switchport mode access", "switchport access vlan 10", "spanning-tree portfast", "spanning-tree bpduguard enable", "interface fa0/2", "switchport mode access", "switchport access vlan 20", "spanning-tree portfast", "spanning-tree bpduguard enable"),
+    [...on("ds1", "ip routing", "interface vlan 10", "ip address 10.10.10.2 255.255.255.0", "standby 10 ip 10.10.10.1", "standby 10 priority 110", "standby 10 preempt", "no shutdown", "interface vlan 20", "ip address 10.10.20.2 255.255.255.0", "standby 20 ip 10.10.20.1", "no shutdown"), ...on("ds2", "ip routing", "interface vlan 10", "ip address 10.10.10.3 255.255.255.0", "standby 10 ip 10.10.10.1", "no shutdown", "interface vlan 20", "ip address 10.10.20.3 255.255.255.0", "standby 20 ip 10.10.20.1", "standby 20 priority 110", "standby 20 preempt", "no shutdown"), ...on("app", "ping 10.10.20.11")],
+    [...on("ds1", "port-channel load-balance src-dst-ip"), ...on("ds2", "port-channel load-balance src-dst-ip"), ...on("as1", "port-channel load-balance src-dst-ip")],
+    [...on("app", "ping 10.10.20.11", "ping 10.10.20.1"), ...on("nas", "ping 10.10.10.1"), ...on("ds1", "copy running-config startup-config"), ...on("ds2", "copy running-config startup-config"), ...on("as1", "copy running-config startup-config")],
+  ],
+  "mega-datahall-fix": [
+    [...on("ds1", "show etherchannel summary", "show standby brief"), ...on("ds2", "show etherchannel summary", "show standby brief"), ...on("as1", "show etherchannel summary", "show spanning-tree root")],
+    ["DS2 is in mode on, which never talks LACP", ...on("ds2", "interface range gi1/0/1 - 2", "no channel-group 1", "channel-group 1 mode active")],
+    ["both ends are auto, so neither starts PAgP", ...on("as1", "interface range fa0/23 - 24", "channel-group 3 mode desirable")],
+    on("ds2", "spanning-tree vlan 20 root primary"),
+    on("ds1", "interface vlan 10", "standby 10 priority 110"),
+    [...on("as1", "interface fa0/2", "switchport access vlan 20"), ...on("nas", "ping 10.10.20.1")],
+    [...on("app", "ping 10.10.20.11", "ping 10.10.20.1"), ...on("nas", "ping 10.10.10.1"), ...on("ds1", "copy running-config startup-config"), ...on("ds2", "copy running-config startup-config"), ...on("as1", "copy running-config startup-config")],
   ],
 };
