@@ -5171,6 +5171,702 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-warehouse-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DSW-A"
+   ],
+   [
+    "DSW-A(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DSW-A(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DSW-B"
+   ],
+   [
+    "DSW-B(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DSW-B(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ASW"
+   ],
+   [
+    "ASW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ASW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "DSW-A(config)#",
+    "vlan 10"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "name PICKING"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "name PACKING"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "name OFFICE"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "vlan 40"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "name CCTV"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "DSW-A(config-vlan)#",
+    "name TRANSIT"
+   ],
+   [
+    "DSW-B(config)#",
+    "vlan 10"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "name PICKING"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "name PACKING"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "name OFFICE"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "vlan 40"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "name CCTV"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "DSW-B(config-vlan)#",
+    "name TRANSIT"
+   ],
+   [
+    "ASW(config)#",
+    "vlan 10"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "name PICKING"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "name PACKING"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "name OFFICE"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "vlan 40"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "name CCTV"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "ASW(config-vlan)#",
+    "name TRANSIT"
+   ]
+  ],
+  [
+   [
+    "DSW-A(config)#",
+    "interface range g1/0/23 - 24"
+   ],
+   [
+    "DSW-A(config-if-range)#",
+    "channel-group 1 mode desirable"
+   ],
+   [
+    "DSW-A(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "exit"
+   ],
+   [
+    "DSW-A(config)#",
+    "port-channel load-balance src-dst-ip"
+   ],
+   [
+    "DSW-B(config)#",
+    "interface range g1/0/23 - 24"
+   ],
+   [
+    "DSW-B(config-if-range)#",
+    "channel-group 1 mode desirable"
+   ],
+   [
+    "DSW-B(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "exit"
+   ],
+   [
+    "DSW-B(config)#",
+    "port-channel load-balance src-dst-ip"
+   ],
+   [
+    "DSW-A#",
+    "show etherchannel summary"
+   ]
+  ],
+  [
+   [
+    "DSW-A(config)#",
+    "interface g1/0/1"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DSW-B(config)#",
+    "interface g1/0/1"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ASW(config)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "ASW(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ASW(config-if-range)#",
+    "interface range fa0/1 - 4"
+   ],
+   [
+    "ASW(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "ASW(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "ASW(config-if-range)#",
+    "interface fa0/1"
+   ],
+   [
+    "ASW(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "ASW(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "ASW(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "ASW(config-if)#",
+    "interface fa0/3"
+   ],
+   [
+    "ASW(config-if)#",
+    "switchport access vlan 30"
+   ],
+   [
+    "ASW(config-if)#",
+    "interface fa0/4"
+   ],
+   [
+    "ASW(config-if)#",
+    "switchport access vlan 40"
+   ]
+  ],
+  [
+   [
+    "DSW-A(config)#",
+    "spanning-tree mode mst"
+   ],
+   [
+    "DSW-A(config)#",
+    "spanning-tree mst configuration"
+   ],
+   [
+    "DSW-A(config-mst)#",
+    "name WAREHOUSE"
+   ],
+   [
+    "DSW-A(config-mst)#",
+    "revision 1"
+   ],
+   [
+    "DSW-A(config-mst)#",
+    "instance 1 vlan 10,20"
+   ],
+   [
+    "DSW-A(config-mst)#",
+    "instance 2 vlan 30,40"
+   ],
+   [
+    "DSW-A(config-mst)#",
+    "exit"
+   ],
+   [
+    "DSW-B(config)#",
+    "spanning-tree mode mst"
+   ],
+   [
+    "DSW-B(config)#",
+    "spanning-tree mst configuration"
+   ],
+   [
+    "DSW-B(config-mst)#",
+    "name WAREHOUSE"
+   ],
+   [
+    "DSW-B(config-mst)#",
+    "revision 1"
+   ],
+   [
+    "DSW-B(config-mst)#",
+    "instance 1 vlan 10,20"
+   ],
+   [
+    "DSW-B(config-mst)#",
+    "instance 2 vlan 30,40"
+   ],
+   [
+    "DSW-B(config-mst)#",
+    "exit"
+   ],
+   [
+    "ASW(config)#",
+    "spanning-tree mode mst"
+   ],
+   [
+    "ASW(config)#",
+    "spanning-tree mst configuration"
+   ],
+   [
+    "ASW(config-mst)#",
+    "name WAREHOUSE"
+   ],
+   [
+    "ASW(config-mst)#",
+    "revision 1"
+   ],
+   [
+    "ASW(config-mst)#",
+    "instance 1 vlan 10,20"
+   ],
+   [
+    "ASW(config-mst)#",
+    "instance 2 vlan 30,40"
+   ],
+   [
+    "ASW(config-mst)#",
+    "exit"
+   ],
+   [
+    "ASW#",
+    "show spanning-tree mst configuration"
+   ]
+  ],
+  [
+   [
+    "DSW-A(config)#",
+    "spanning-tree mst 1 priority 24576"
+   ],
+   [
+    "DSW-A(config)#",
+    "spanning-tree mst 2 priority 28672"
+   ],
+   [
+    "DSW-B(config)#",
+    "spanning-tree mst 2 priority 24576"
+   ],
+   [
+    "DSW-B(config)#",
+    "spanning-tree mst 1 priority 28672"
+   ],
+   [
+    "ASW#",
+    "show spanning-tree mst 2"
+   ]
+  ],
+  [
+   [
+    "DSW-A(config)#",
+    "ip routing"
+   ],
+   [
+    "DSW-A(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "ip address 10.10.10.1 255.255.255.0"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "ip address 10.10.20.1 255.255.255.0"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "ip address 10.10.99.1 255.255.255.0"
+   ],
+   [
+    "DSW-A(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW-B(config)#",
+    "ip routing"
+   ],
+   [
+    "DSW-B(config)#",
+    "interface vlan 30"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "ip address 10.10.30.1 255.255.255.0"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "interface vlan 40"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "ip address 10.10.40.1 255.255.255.0"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "ip address 10.10.99.2 255.255.255.0"
+   ],
+   [
+    "DSW-B(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW-A#",
+    "ping 10.10.99.2"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.10.1"
+   ]
+  ],
+  [
+   [
+    "DSW-A(config)#",
+    "router ospf 1"
+   ],
+   [
+    "DSW-A(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "DSW-A(config-router)#",
+    "passive-interface default"
+   ],
+   [
+    "DSW-A(config-router)#",
+    "no passive-interface vlan 99"
+   ],
+   [
+    "DSW-A(config-router)#",
+    "network 10.10.10.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW-A(config-router)#",
+    "network 10.10.20.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW-A(config-router)#",
+    "network 10.10.99.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW-B(config)#",
+    "router ospf 1"
+   ],
+   [
+    "DSW-B(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "DSW-B(config-router)#",
+    "passive-interface default"
+   ],
+   [
+    "DSW-B(config-router)#",
+    "no passive-interface vlan 99"
+   ],
+   [
+    "DSW-B(config-router)#",
+    "network 10.10.30.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW-B(config-router)#",
+    "network 10.10.40.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW-B(config-router)#",
+    "network 10.10.99.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW-A#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.10.40.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.30.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.40.10"
+   ],
+   [
+    "DSW-A#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW-B#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ASW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-warehouse-fix": [
+  [
+   [
+    "ASW#",
+    "show spanning-tree mst configuration"
+   ],
+   [
+    "ASW#",
+    "show spanning-tree mst 2"
+   ],
+   [
+    "DSW-A#",
+    "show etherchannel summary"
+   ],
+   [
+    "DSW-A#",
+    "show ip route"
+   ]
+  ],
+  [
+   [
+    "",
+    "— ASW has revision 2 —"
+   ],
+   [
+    "ASW(config)#",
+    "spanning-tree mst configuration"
+   ],
+   [
+    "ASW(config-mst)#",
+    "revision 1"
+   ],
+   [
+    "ASW(config-mst)#",
+    "exit"
+   ],
+   [
+    "ASW#",
+    "show spanning-tree mst configuration"
+   ]
+  ],
+  [
+   [
+    "",
+    "— auto + auto never starts PAgP —"
+   ],
+   [
+    "DSW-A(config)#",
+    "interface range g1/0/23 - 24"
+   ],
+   [
+    "DSW-A(config-if-range)#",
+    "channel-group 1 mode desirable"
+   ],
+   [
+    "DSW-A#",
+    "show etherchannel summary"
+   ]
+  ],
+  [
+   [
+    "DSW-B(config)#",
+    "spanning-tree mst 2 priority 24576"
+   ]
+  ],
+  [
+   [
+    "ASW(config)#",
+    "interface fa0/4"
+   ],
+   [
+    "ASW(config-if)#",
+    "switchport access vlan 40"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.40.1"
+   ]
+  ],
+  [
+   [
+    "DSW-B(config)#",
+    "router ospf 1"
+   ],
+   [
+    "DSW-B(config-router)#",
+    "network 10.10.40.0 0.0.0.255 area 0"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.40.10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.10.40.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.10.30.10"
+   ],
+   [
+    "DSW-A#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW-B#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ASW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -6366,6 +7062,174 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "area 2 range 10.2.0.0 255.255.0.0",
    "interface g0/0",
    "ip ospf hello-interval 5"
+  ]
+ },
+ "mega-warehouse-fix": {
+  "dswa": [
+   "hostname DSW-A",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name PICKING",
+   "vlan 20",
+   "name PACKING",
+   "vlan 30",
+   "name OFFICE",
+   "vlan 40",
+   "name CCTV",
+   "vlan 99",
+   "name TRANSIT",
+   "end",
+   "configure terminal",
+   "interface range g1/0/23 - 24",
+   "channel-group 1 mode auto",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "exit",
+   "port-channel load-balance src-dst-ip",
+   "end",
+   "configure terminal",
+   "interface g1/0/1",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "spanning-tree mode mst",
+   "spanning-tree mst configuration",
+   "name WAREHOUSE",
+   "revision 1",
+   "instance 1 vlan 10,20",
+   "instance 2 vlan 30,40",
+   "exit",
+   "end",
+   "configure terminal",
+   "spanning-tree mst 1 priority 24576",
+   "spanning-tree mst 2 priority 28672",
+   "end",
+   "configure terminal",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.10.10.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 10.10.20.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 99",
+   "ip address 10.10.99.1 255.255.255.0",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "passive-interface default",
+   "no passive-interface vlan 99",
+   "network 10.10.10.0 0.0.0.255 area 0",
+   "network 10.10.20.0 0.0.0.255 area 0",
+   "network 10.10.99.0 0.0.0.255 area 0"
+  ],
+  "dswb": [
+   "hostname DSW-B",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name PICKING",
+   "vlan 20",
+   "name PACKING",
+   "vlan 30",
+   "name OFFICE",
+   "vlan 40",
+   "name CCTV",
+   "vlan 99",
+   "name TRANSIT",
+   "end",
+   "configure terminal",
+   "interface range g1/0/23 - 24",
+   "channel-group 1 mode auto",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "exit",
+   "port-channel load-balance src-dst-ip",
+   "end",
+   "configure terminal",
+   "interface g1/0/1",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "spanning-tree mode mst",
+   "spanning-tree mst configuration",
+   "name WAREHOUSE",
+   "revision 1",
+   "instance 1 vlan 10,20",
+   "instance 2 vlan 30,40",
+   "exit",
+   "end",
+   "configure terminal",
+   "spanning-tree mst 1 priority 28672",
+   "end",
+   "configure terminal",
+   "ip routing",
+   "interface vlan 30",
+   "ip address 10.10.30.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 40",
+   "ip address 10.10.40.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 99",
+   "ip address 10.10.99.2 255.255.255.0",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "passive-interface default",
+   "no passive-interface vlan 99",
+   "network 10.10.30.0 0.0.0.255 area 0",
+   "network 10.10.99.0 0.0.0.255 area 0"
+  ],
+  "asw": [
+   "hostname ASW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name PICKING",
+   "vlan 20",
+   "name PACKING",
+   "vlan 30",
+   "name OFFICE",
+   "vlan 40",
+   "name CCTV",
+   "vlan 99",
+   "name TRANSIT",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface range g0/1 - 2",
+   "switchport mode trunk",
+   "interface range fa0/1 - 4",
+   "switchport mode access",
+   "spanning-tree portfast",
+   "interface fa0/1",
+   "switchport access vlan 10",
+   "interface fa0/2",
+   "switchport access vlan 20",
+   "interface fa0/3",
+   "switchport access vlan 30",
+   "interface fa0/4",
+   "switchport access vlan 30",
+   "end",
+   "configure terminal",
+   "spanning-tree mode mst",
+   "spanning-tree mst configuration",
+   "name WAREHOUSE",
+   "revision 2",
+   "instance 1 vlan 10,20",
+   "instance 2 vlan 30,40",
+   "exit"
   ]
  }
 };

@@ -104,6 +104,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "hq", find: "default-information originate", with: [] },
     ],
   },
+  "mega-warehouse-fix": {
+    from: "mega-warehouse-build",
+    faults: [
+      { device: "asw", find: "revision 1", with: ["revision 2"] },
+      { device: "dswa", find: "channel-group 1 mode desirable", with: ["channel-group 1 mode auto"] },
+      { device: "dswb", find: "channel-group 1 mode desirable", with: ["channel-group 1 mode auto"] },
+      { device: "dswb", find: "spanning-tree mst 2 priority 24576", with: [] },
+      { device: "asw", after: "interface fa0/4", find: "switchport access vlan 40", with: ["switchport access vlan 30"] },
+      { device: "dswb", find: "network 10.10.40.0 0.0.0.255 area 0", with: [] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -669,5 +680,47 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["a /24 mask can't summarize area 1", ...on("north", "router ospf 1", "no area 1 range 10.1.0.0 255.255.255.0", "area 1 range 10.1.0.0 255.255.0.0"), ...on("hq", "show ip route ospf")],
     [...on("hq", "router ospf 1", "default-information originate"), ...on("pcn", "ping 8.8.8.8")],
     [...on("pcn", "ping 10.2.1.10", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("north", "copy running-config startup-config"), ...on("south", "copy running-config startup-config")],
+  ],
+
+  "mega-warehouse-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("dswa", "hostname DSW-A", "enable secret PassPath1", "no ip domain-lookup"), ...on("dswb", "hostname DSW-B", "enable secret PassPath1", "no ip domain-lookup"), ...on("asw", "hostname ASW", "enable secret PassPath1", "no ip domain-lookup")],
+    [...on("dswa", "vlan 10", "name PICKING", "vlan 20", "name PACKING", "vlan 30", "name OFFICE", "vlan 40", "name CCTV", "vlan 99", "name TRANSIT"), ...on("dswb", "vlan 10", "name PICKING", "vlan 20", "name PACKING", "vlan 30", "name OFFICE", "vlan 40", "name CCTV", "vlan 99", "name TRANSIT"), ...on("asw", "vlan 10", "name PICKING", "vlan 20", "name PACKING", "vlan 30", "name OFFICE", "vlan 40", "name CCTV", "vlan 99", "name TRANSIT")],
+    [
+      ...on("dswa", "interface range g1/0/23 - 24", "channel-group 1 mode desirable", "interface port-channel 1", "switchport mode trunk", "exit", "port-channel load-balance src-dst-ip"),
+      ...on("dswb", "interface range g1/0/23 - 24", "channel-group 1 mode desirable", "interface port-channel 1", "switchport mode trunk", "exit", "port-channel load-balance src-dst-ip"),
+      ...on("dswa", "show etherchannel summary"),
+    ],
+    [
+      ...on("dswa", "interface g1/0/1", "switchport mode trunk"),
+      ...on("dswb", "interface g1/0/1", "switchport mode trunk"),
+      ...on("asw", "interface range g0/1 - 2", "switchport mode trunk", "interface range fa0/1 - 4", "switchport mode access", "spanning-tree portfast", "interface fa0/1", "switchport access vlan 10", "interface fa0/2", "switchport access vlan 20", "interface fa0/3", "switchport access vlan 30", "interface fa0/4", "switchport access vlan 40"),
+    ],
+    [...on("dswa", "spanning-tree mode mst", "spanning-tree mst configuration", "name WAREHOUSE", "revision 1", "instance 1 vlan 10,20", "instance 2 vlan 30,40", "exit"), ...on("dswb", "spanning-tree mode mst", "spanning-tree mst configuration", "name WAREHOUSE", "revision 1", "instance 1 vlan 10,20", "instance 2 vlan 30,40", "exit"), ...on("asw", "spanning-tree mode mst", "spanning-tree mst configuration", "name WAREHOUSE", "revision 1", "instance 1 vlan 10,20", "instance 2 vlan 30,40", "exit"), ...on("asw", "show spanning-tree mst configuration")],
+    [
+      ...on("dswa", "spanning-tree mst 1 priority 24576", "spanning-tree mst 2 priority 28672"),
+      ...on("dswb", "spanning-tree mst 2 priority 24576", "spanning-tree mst 1 priority 28672"),
+      ...on("asw", "show spanning-tree mst 2"),
+    ],
+    [
+      ...on("dswa", "ip routing", "interface vlan 10", "ip address 10.10.10.1 255.255.255.0", "no shutdown", "interface vlan 20", "ip address 10.10.20.1 255.255.255.0", "no shutdown", "interface vlan 99", "ip address 10.10.99.1 255.255.255.0", "no shutdown"),
+      ...on("dswb", "ip routing", "interface vlan 30", "ip address 10.10.30.1 255.255.255.0", "no shutdown", "interface vlan 40", "ip address 10.10.40.1 255.255.255.0", "no shutdown", "interface vlan 99", "ip address 10.10.99.2 255.255.255.0", "no shutdown"),
+      ...on("dswa", "ping 10.10.99.2"),
+      ...on("pick", "ping 10.10.10.1"),
+    ],
+    [
+      ...on("dswa", "router ospf 1", "router-id 1.1.1.1", "passive-interface default", "no passive-interface vlan 99", "network 10.10.10.0 0.0.0.255 area 0", "network 10.10.20.0 0.0.0.255 area 0", "network 10.10.99.0 0.0.0.255 area 0"),
+      ...on("dswb", "router ospf 1", "router-id 2.2.2.2", "passive-interface default", "no passive-interface vlan 99", "network 10.10.30.0 0.0.0.255 area 0", "network 10.10.40.0 0.0.0.255 area 0", "network 10.10.99.0 0.0.0.255 area 0"),
+      ...on("dswa", "show ip ospf neighbor"),
+    ],
+    [...on("pick", "ping 10.10.40.10", "ping 10.10.30.10"), ...on("pack", "ping 10.10.40.10"), ...on("dswa", "copy running-config startup-config"), ...on("dswb", "copy running-config startup-config"), ...on("asw", "copy running-config startup-config")],
+  ],
+  "mega-warehouse-fix": [
+    [...on("asw", "show spanning-tree mst configuration", "show spanning-tree mst 2"), ...on("dswa", "show etherchannel summary", "show ip route")],
+    ["ASW has revision 2", ...on("asw", "spanning-tree mst configuration", "revision 1", "exit"), ...on("asw", "show spanning-tree mst configuration")],
+    ["auto + auto never starts PAgP", ...on("dswa", "interface range g1/0/23 - 24", "channel-group 1 mode desirable"), ...on("dswa", "show etherchannel summary")],
+    on("dswb", "spanning-tree mst 2 priority 24576"),
+    [...on("asw", "interface fa0/4", "switchport access vlan 40"), ...on("cam", "ping 10.10.40.1")],
+    [...on("dswb", "router ospf 1", "network 10.10.40.0 0.0.0.255 area 0"), ...on("pick", "ping 10.10.40.10")],
+    [...on("pick", "ping 10.10.40.10", "ping 10.10.30.10"), ...on("dswa", "copy running-config startup-config"), ...on("dswb", "copy running-config startup-config"), ...on("asw", "copy running-config startup-config")],
   ],
 };

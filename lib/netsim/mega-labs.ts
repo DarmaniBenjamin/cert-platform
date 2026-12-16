@@ -9,6 +9,7 @@ import { DMZ } from "./mega/dmz";
 import { DUALSTACK } from "./mega/dualstack";
 import { CALLCENTRE } from "./mega/callcentre";
 import { OSPF_AREAS } from "./mega/ospfareas";
+import { WAREHOUSE } from "./mega/warehouse";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -207,7 +208,7 @@ const DRAFTS: Draft[] = [
   },
 ];
 
-DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS, ...DMZ, ...DUALSTACK, ...CALLCENTRE, ...OSPF_AREAS);
+DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS, ...DMZ, ...DUALSTACK, ...CALLCENTRE, ...OSPF_AREAS, ...WAREHOUSE);
 
 /** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
 export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(
