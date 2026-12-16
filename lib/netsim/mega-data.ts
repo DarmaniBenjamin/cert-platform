@@ -2255,6 +2255,640 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-logistics-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname HQ"
+   ],
+   [
+    "HQ(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "HQ(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname HQ-CORE"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname BRANCH"
+   ],
+   [
+    "BRANCH(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "BRANCH(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname BR-SW"
+   ],
+   [
+    "BR-SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "BR-SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "HQ-CORE(config)#",
+    "vlan 10"
+   ],
+   [
+    "HQ-CORE(config-vlan)#",
+    "name OFFICE"
+   ],
+   [
+    "HQ-CORE(config-vlan)#",
+    "interface range g1/0/1 - 2"
+   ],
+   [
+    "HQ-CORE(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "HQ-CORE(config-if-range)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "HQ-CORE(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "HQ-CORE(config-if-range)#",
+    "exit"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "ip routing"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "ip address 10.1.10.1 255.255.255.0"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "interface g0/0"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 10.0.1.1 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 10.0.0.1 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "interface g1/0/24"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "no switchport"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "ip address 10.0.1.2 255.255.255.252"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "interface g1/0/23"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "no switchport"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "ip address 10.0.9.1 255.255.255.252"
+   ],
+   [
+    "HQ-CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "BRANCH(config)#",
+    "interface g0/0"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "ip address 10.0.0.2 255.255.255.252"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "ip address 10.2.10.1 255.255.255.0"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "ip address 10.0.9.2 255.255.255.252"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ#",
+    "ping 10.0.0.2"
+   ],
+   [
+    "HQ-CORE#",
+    "ping 10.0.9.2"
+   ],
+   [
+    "HQ-CORE#",
+    "ping 10.0.1.1"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "HQ(config)#",
+    "ip route 10.1.10.0 255.255.255.0 10.0.1.2"
+   ],
+   [
+    "HQ(config)#",
+    "ip route 10.2.10.0 255.255.255.0 10.0.0.2"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.0.1.1"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "ip route 10.2.10.0 255.255.255.0 10.0.1.1"
+   ],
+   [
+    "BRANCH(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.0.0.1"
+   ],
+   [
+    "BRANCH#",
+    "ping 10.1.10.1"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the 10 at the end is the administrative distance: higher than the primary route's 1, so it stays out of the table until the primary goes —"
+   ],
+   [
+    "BRANCH(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.0.9.1 10"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "ip route 10.2.10.0 255.255.255.0 10.0.9.2 10"
+   ],
+   [
+    "HQ(config)#",
+    "ip route 10.2.10.0 255.255.255.0 10.0.1.2 10"
+   ]
+  ],
+  [
+   [
+    "HQ-CORE(config)#",
+    "ip dhcp excluded-address 10.1.10.1 10.1.10.20"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "ip dhcp pool HQ"
+   ],
+   [
+    "HQ-CORE(dhcp-config)#",
+    "network 10.1.10.0 255.255.255.0"
+   ],
+   [
+    "HQ-CORE(dhcp-config)#",
+    "default-router 10.1.10.1"
+   ],
+   [
+    "HQ-CORE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "BRANCH(config)#",
+    "ip dhcp excluded-address 10.2.10.1 10.2.10.20"
+   ],
+   [
+    "BRANCH(config)#",
+    "ip dhcp pool BRANCH"
+   ],
+   [
+    "BRANCH(dhcp-config)#",
+    "network 10.2.10.0 255.255.255.0"
+   ],
+   [
+    "BRANCH(dhcp-config)#",
+    "default-router 10.2.10.1"
+   ],
+   [
+    "BRANCH(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "access-list 1 permit 10.0.0.0 0.255.255.255"
+   ],
+   [
+    "HQ(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "HQ(config)#",
+    "interface g0/0"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "BRANCH(config)#",
+    "interface g0/0"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "shutdown"
+   ],
+   [
+    "BRANCH#",
+    "show ip route static"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 10.1.10.1"
+   ],
+   [
+    "BRANCH(config)#",
+    "interface g0/0"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "BRANCH#",
+    "show ip route static"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "ntp master 3"
+   ],
+   [
+    "HQ(config)#",
+    "logging host 10.1.10.10"
+   ],
+   [
+    "HQ(config)#",
+    "logging trap warnings"
+   ],
+   [
+    "HQ(config)#",
+    "service timestamps log datetime msec"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "ntp server 10.0.1.1"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "logging host 10.1.10.10"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "logging trap warnings"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "service timestamps log datetime msec"
+   ],
+   [
+    "BRANCH(config)#",
+    "ntp server 10.0.0.1"
+   ],
+   [
+    "BRANCH(config)#",
+    "logging host 10.1.10.10"
+   ],
+   [
+    "BRANCH(config)#",
+    "logging trap warnings"
+   ],
+   [
+    "BRANCH(config)#",
+    "service timestamps log datetime msec"
+   ],
+   [
+    "BRANCH#",
+    "show ntp associations"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 10.1.10.1"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "HQ#",
+    "copy running-config startup-config"
+   ],
+   [
+    "HQ-CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "BRANCH#",
+    "copy running-config startup-config"
+   ],
+   [
+    "BR-SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-logistics-fix": [
+  [
+   [
+    "HQ-CORE#",
+    "show ip route"
+   ],
+   [
+    "HQ-CORE#",
+    "show logging"
+   ],
+   [
+    "BRANCH#",
+    "show ip route"
+   ],
+   [
+    "BRANCH#",
+    "show ntp associations"
+   ],
+   [
+    "HQ#",
+    "show ip nat statistics"
+   ]
+  ],
+  [
+   [
+    "",
+    "— Gi0/2 isn't a NAT inside interface —"
+   ],
+   [
+    "HQ(config)#",
+    "interface g0/2"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "",
+    "— Fa0/2 was moved to VLAN 20 —"
+   ],
+   [
+    "BR-SW(config)#",
+    "interface fa0/2"
+   ],
+   [
+    "BR-SW(config-if)#",
+    "switchport access vlan 1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the next hop 10.0.1.5 isn't on the link —"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "no ip route 10.2.10.0 255.255.255.0 10.0.1.5"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "ip route 10.2.10.0 255.255.255.0 10.0.1.1"
+   ],
+   [
+    "C:\\>",
+    "ping 10.2.10.1"
+   ]
+  ],
+  [
+   [
+    "BRANCH(config)#",
+    "no ip route 0.0.0.0 0.0.0.0 10.0.9.5 10"
+   ],
+   [
+    "BRANCH(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.0.9.1 10"
+   ],
+   [
+    "BRANCH(config)#",
+    "interface g0/0"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "shutdown"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "interface g0/0"
+   ],
+   [
+    "BRANCH(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "BRANCH(config)#",
+    "no ntp server 10.0.0.9"
+   ],
+   [
+    "BRANCH(config)#",
+    "ntp server 10.0.0.1"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "no logging host 10.1.10.100"
+   ],
+   [
+    "HQ-CORE(config)#",
+    "logging host 10.1.10.10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "HQ#",
+    "copy running-config startup-config"
+   ],
+   [
+    "HQ-CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "BRANCH#",
+    "copy running-config startup-config"
+   ],
+   [
+    "BR-SW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -2657,6 +3291,109 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "switchport access vlan 10",
    "interface g0/2",
    "switchport trunk native vlan 99"
+  ]
+ },
+ "mega-logistics-fix": {
+  "hq": [
+   "hostname HQ",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.0.1.1 255.255.255.252",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 10.0.0.1 255.255.255.252",
+   "no shutdown",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "ip route 10.1.10.0 255.255.255.0 10.0.1.2",
+   "ip route 10.2.10.0 255.255.255.0 10.0.0.2",
+   "ip route 10.2.10.0 255.255.255.0 10.0.1.2 10",
+   "access-list 1 permit 10.0.0.0 0.255.255.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "interface g0/0",
+   "ip nat outside",
+   "interface g0/1",
+   "ip nat inside",
+   "interface g0/2",
+   "ntp master 3",
+   "logging host 10.1.10.10",
+   "logging trap warnings",
+   "service timestamps log datetime msec"
+  ],
+  "core": [
+   "hostname HQ-CORE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name OFFICE",
+   "interface range g1/0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "spanning-tree portfast",
+   "exit",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.1.10.1 255.255.255.0",
+   "no shutdown",
+   "interface g1/0/24",
+   "no switchport",
+   "ip address 10.0.1.2 255.255.255.252",
+   "no shutdown",
+   "interface g1/0/23",
+   "no switchport",
+   "ip address 10.0.9.1 255.255.255.252",
+   "no shutdown",
+   "ip route 0.0.0.0 0.0.0.0 10.0.1.1",
+   "ip route 10.2.10.0 255.255.255.0 10.0.1.5",
+   "ip route 10.2.10.0 255.255.255.0 10.0.9.2 10",
+   "ip dhcp excluded-address 10.1.10.1 10.1.10.20",
+   "ip dhcp pool HQ",
+   "network 10.1.10.0 255.255.255.0",
+   "default-router 10.1.10.1",
+   "dns-server 8.8.8.8",
+   "ntp server 10.0.1.1",
+   "logging host 10.1.10.100",
+   "logging trap warnings",
+   "service timestamps log datetime msec"
+  ],
+  "branch": [
+   "hostname BRANCH",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface g0/0",
+   "ip address 10.0.0.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.2.10.1 255.255.255.0",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 10.0.9.2 255.255.255.252",
+   "no shutdown",
+   "ip route 0.0.0.0 0.0.0.0 10.0.0.1",
+   "ip route 0.0.0.0 0.0.0.0 10.0.9.5 10",
+   "ip dhcp excluded-address 10.2.10.1 10.2.10.20",
+   "ip dhcp pool BRANCH",
+   "network 10.2.10.0 255.255.255.0",
+   "default-router 10.2.10.1",
+   "dns-server 8.8.8.8",
+   "interface g0/0",
+   "shutdown",
+   "interface g0/0",
+   "no shutdown",
+   "ntp server 10.0.0.9",
+   "logging host 10.1.10.10",
+   "logging trap warnings",
+   "service timestamps log datetime msec"
+  ],
+  "brsw": [
+   "hostname BR-SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface fa0/2",
+   "switchport access vlan 20"
   ]
  }
 };

@@ -4,6 +4,7 @@ import { MEGA_HINTS, MEGA_PRESETS } from "./mega-data";
 import { DERIVED, MASK24, MASK30, SECRET, blank, derived, dhcpPc, isp, pc, type Draft } from "./mega/kit";
 import { HOTEL } from "./mega/hotel";
 import { SCHOOL } from "./mega/school";
+import { LOGISTICS } from "./mega/logistics";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -202,7 +203,7 @@ const DRAFTS: Draft[] = [
   },
 ];
 
-DRAFTS.push(...HOTEL, ...SCHOOL);
+DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS);
 
 /** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
 export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(
@@ -215,6 +216,8 @@ export const MEGA_LABS: LabSpec[] = DRAFTS.map((draft) => ({
     "preset" in device && device.preset?.[0] === DERIVED ? { ...device, preset: MEGA_PRESETS[draft.id]?.[device.id] ?? [`hostname ${device.label}`] } : device
   ),
   level: draft.level ?? "CCNA",
+  // In a troubleshooting lab the PCs were already on: they've asked for addresses (and may have failed).
+  bootDhcp: draft.devices.some((device) => "preset" in device && device.preset?.[0] === DERIVED),
   topic: "Master",
   tasks: draft.tasks.map((task, index) => ({ ...task, hint: MEGA_HINTS[draft.id]?.[index] })),
 }));

@@ -53,8 +53,15 @@ function brokenNetwork(fixId: string, problems: string[]): Record<string, string
     }
     if (fault.add) lines.push(...fault.add);
     if (fault.find === undefined) continue;
-    const start = fault.after === undefined ? 0 : lines.indexOf(fault.after);
-    const at = start < 0 ? -1 : lines.indexOf(fault.find, start);
+    // With `after`, the line must sit in that section: the closest section header above it
+    // (interface, router, pool, ACL, line...) must be `after`.
+    const SECTION = /^(interface|router|ip dhcp pool|ip access-list|line|vlan|spanning-tree mst configuration|route-map|ipv6 router)\b/;
+    const at = lines.findIndex((line, index) => {
+      if (line !== fault.find) return false;
+      if (fault.after === undefined) return true;
+      for (let back = index - 1; back >= 0; back--) if (SECTION.test(lines[back])) return lines[back] === fault.after;
+      return false;
+    });
     if (at < 0) {
       problems.push(`fault: "${fault.find}"${fault.after ? ` after "${fault.after}"` : ""} not found on ${fault.device}`);
       continue;

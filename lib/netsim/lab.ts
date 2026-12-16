@@ -97,7 +97,17 @@ export class Lab implements Topology {
       dev.ran = [];
       dev.screen = ["", `${dev.ios!.cfg.hostname} has been preconfigured for this lab.`, ""];
     }
-    // CDP repeats a native VLAN mismatch every minute on a real switch (and OSPF and BGP keep
+    // PCs that were already running when the lab "starts" have asked for an address.
+    if (spec.bootDhcp) {
+      for (const dev of devices) {
+        if (!dev.pc?.dhcp) continue;
+        const screen = [...dev.screen];
+        pcSubmit(this, dev, "ipconfig /renew", now);
+        dev.screen = screen;
+        dev.ran = [];
+      }
+    }
+        // CDP repeats a native VLAN mismatch every minute on a real switch (and OSPF and BGP keep
     // logging area and AS mismatches): forget the ones found while presetting so they are
     // logged again once the student starts working.
     for (const dev of devices) {

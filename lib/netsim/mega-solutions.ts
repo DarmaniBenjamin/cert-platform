@@ -50,6 +50,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "dsw2", find: "ip access-group STUDENTS-IN in", with: [] },
     ],
   },
+  "mega-logistics-fix": {
+    from: "mega-logistics-build",
+    faults: [
+      { device: "hq", after: "interface g0/2", find: "ip nat inside", with: [] },
+      { device: "brsw", add: ["interface fa0/2", "switchport access vlan 20"] },
+      { device: "core", find: "ip route 10.2.10.0 255.255.255.0 10.0.1.1", with: ["ip route 10.2.10.0 255.255.255.0 10.0.1.5"] },
+      { device: "branch", find: "ip route 0.0.0.0 0.0.0.0 10.0.9.1 10", with: ["ip route 0.0.0.0 0.0.0.0 10.0.9.5 10"] },
+      { device: "branch", find: "ntp server 10.0.0.1", with: ["ntp server 10.0.0.9"] },
+      { device: "core", find: "logging host 10.1.10.10", with: ["logging host 10.1.10.100"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -358,5 +369,67 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["EDGE's link to DSW2 is passive, so there's no adjacency", ...on("edge", "router ospf 1", "no passive-interface g0/2"), ...on("dsw2", "show ip route ospf"), ...on("student2", "ping 8.8.8.8")],
     ["the ACL is on DSW1 only", ...on("dsw2", "interface vlan 20", "ip access-group STUDENTS-IN in"), ...on("student2", "ping 172.16.10.50")],
     [...on("teacher", "ping 8.8.8.8", "ping 172.16.10.50"), ...on("student2", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("dsw1", "copy running-config startup-config"), ...on("dsw2", "copy running-config startup-config"), ...on("asw1", "copy running-config startup-config"), ...on("asw2", "copy running-config startup-config")],
+  ],
+
+  "mega-logistics-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("hq", "hostname HQ", "enable secret PassPath1", "no ip domain-lookup"), ...on("core", "hostname HQ-CORE", "enable secret PassPath1", "no ip domain-lookup"), ...on("branch", "hostname BRANCH", "enable secret PassPath1", "no ip domain-lookup"), ...on("brsw", "hostname BR-SW", "enable secret PassPath1", "no ip domain-lookup")],
+    on("core", "vlan 10", "name OFFICE", "interface range g1/0/1 - 2", "switchport mode access", "switchport access vlan 10", "spanning-tree portfast", "exit", "ip routing", "interface vlan 10", "ip address 10.1.10.1 255.255.255.0", "no shutdown"),
+    [
+      ...on("hq", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 10.0.1.1 255.255.255.252", "no shutdown", "interface g0/2", "ip address 10.0.0.1 255.255.255.252", "no shutdown"),
+      ...on("core", "interface g1/0/24", "no switchport", "ip address 10.0.1.2 255.255.255.252", "no shutdown", "interface g1/0/23", "no switchport", "ip address 10.0.9.1 255.255.255.252", "no shutdown"),
+      ...on("branch", "interface g0/0", "ip address 10.0.0.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 10.2.10.1 255.255.255.0", "no shutdown", "interface g0/2", "ip address 10.0.9.2 255.255.255.252", "no shutdown"),
+      ...on("hq", "ping 10.0.0.2"),
+      ...on("core", "ping 10.0.9.2", "ping 10.0.1.1"),
+    ],
+    [
+      ...on("hq", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip route 10.1.10.0 255.255.255.0 10.0.1.2", "ip route 10.2.10.0 255.255.255.0 10.0.0.2"),
+      ...on("core", "ip route 0.0.0.0 0.0.0.0 10.0.1.1", "ip route 10.2.10.0 255.255.255.0 10.0.1.1"),
+      ...on("branch", "ip route 0.0.0.0 0.0.0.0 10.0.0.1"),
+      ...on("branch", "ping 10.1.10.1"),
+    ],
+    [
+      "the 10 at the end is the administrative distance: higher than the primary route's 1, so it stays out of the table until the primary goes",
+      ...on("branch", "ip route 0.0.0.0 0.0.0.0 10.0.9.1 10"),
+      ...on("core", "ip route 10.2.10.0 255.255.255.0 10.0.9.2 10"),
+      ...on("hq", "ip route 10.2.10.0 255.255.255.0 10.0.1.2 10"),
+    ],
+    [
+      ...on("core", "ip dhcp excluded-address 10.1.10.1 10.1.10.20", "ip dhcp pool HQ", "network 10.1.10.0 255.255.255.0", "default-router 10.1.10.1", "dns-server 8.8.8.8"),
+      ...on("branch", "ip dhcp excluded-address 10.2.10.1 10.2.10.20", "ip dhcp pool BRANCH", "network 10.2.10.0 255.255.255.0", "default-router 10.2.10.1", "dns-server 8.8.8.8"),
+      ...on("hqpc", "ipconfig /renew"),
+      ...on("brpc1", "ipconfig /renew"),
+      ...on("brpc2", "ipconfig /renew"),
+    ],
+    [
+      ...on("hq", "access-list 1 permit 10.0.0.0 0.255.255.255", "ip nat inside source list 1 interface g0/0 overload", "interface g0/0", "ip nat outside", "interface g0/1", "ip nat inside", "interface g0/2", "ip nat inside"),
+      ...on("brpc1", "ping 8.8.8.8"),
+    ],
+    [
+      ...on("branch", "interface g0/0", "shutdown"),
+      ...on("branch", "show ip route static"),
+      ...on("brpc1", "ping 8.8.8.8", "ping 10.1.10.1"),
+      ...on("branch", "interface g0/0", "no shutdown"),
+      ...on("branch", "show ip route static"),
+    ],
+    [
+      ...on("hq", "ntp master 3", "logging host 10.1.10.10", "logging trap warnings", "service timestamps log datetime msec"),
+      ...on("core", "ntp server 10.0.1.1", "logging host 10.1.10.10", "logging trap warnings", "service timestamps log datetime msec"),
+      ...on("branch", "ntp server 10.0.0.1", "logging host 10.1.10.10", "logging trap warnings", "service timestamps log datetime msec"),
+      ...on("branch", "show ntp associations"),
+    ],
+    [...on("brpc1", "ping 8.8.8.8", "ping 10.1.10.1"), ...on("hqpc", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("core", "copy running-config startup-config"), ...on("branch", "copy running-config startup-config"), ...on("brsw", "copy running-config startup-config")],
+  ],
+  "mega-logistics-fix": [
+    [...on("core", "show ip route", "show logging"), ...on("branch", "show ip route", "show ntp associations"), ...on("hq", "show ip nat statistics")],
+    ["Gi0/2 isn't a NAT inside interface", ...on("hq", "interface g0/2", "ip nat inside"), ...on("brpc1", "ping 8.8.8.8")],
+    ["Fa0/2 was moved to VLAN 20", ...on("brsw", "interface fa0/2", "switchport access vlan 1"), ...on("brpc2", "ipconfig /renew")],
+    ["the next hop 10.0.1.5 isn't on the link", ...on("core", "no ip route 10.2.10.0 255.255.255.0 10.0.1.5", "ip route 10.2.10.0 255.255.255.0 10.0.1.1"), ...on("hqpc", "ping 10.2.10.1")],
+    [
+      ...on("branch", "no ip route 0.0.0.0 0.0.0.0 10.0.9.5 10", "ip route 0.0.0.0 0.0.0.0 10.0.9.1 10", "interface g0/0", "shutdown"),
+      ...on("brpc1", "ping 8.8.8.8"),
+      ...on("branch", "interface g0/0", "no shutdown"),
+    ],
+    [...on("branch", "no ntp server 10.0.0.9", "ntp server 10.0.0.1"), ...on("core", "no logging host 10.1.10.100", "logging host 10.1.10.10")],
+    [...on("brpc1", "ping 8.8.8.8"), ...on("brpc2", "ping 8.8.8.8"), ...on("hqpc", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("core", "copy running-config startup-config"), ...on("branch", "copy running-config startup-config"), ...on("brsw", "copy running-config startup-config")],
   ],
 };

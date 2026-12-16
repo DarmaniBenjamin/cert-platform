@@ -153,6 +153,8 @@ export interface LabSpec {
   flagWord: string;
   tasks: LabTask[];
   devices: LabDeviceSpec[];
+  /** DHCP PCs ask for an address when the lab starts, as if they'd just booted (troubleshooting labs). */
+  bootDhcp?: boolean;
   /** [deviceA, interfaceA, deviceB, interfaceB] */
   links: [string, string, string, string][];
   start?: string;
