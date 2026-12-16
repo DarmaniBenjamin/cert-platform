@@ -14783,6 +14783,690 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-factory-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname R2"
+   ],
+   [
+    "R2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R2(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW"
+   ],
+   [
+    "SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name PROD"
+   ],
+   [
+    "SW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name OFFICE"
+   ],
+   [
+    "SW(config-vlan)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "SW(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW(config-if-range)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "SW(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "SW(config-if)#",
+    "spanning-tree portfast"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ipv6 unicast-routing"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 10.70.1.2 255.255.255.252"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 address 2001:db8:70:1::2/64"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 10.70.10.2 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "ipv6 address 2001:db8:70:10::/64 eui-64"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 10.70.20.2 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "ipv6 address 2001:db8:70:20::/64 eui-64"
+   ],
+   [
+    "R2(config)#",
+    "ipv6 unicast-routing"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ip address 10.70.2.2 255.255.255.252"
+   ],
+   [
+    "R2(config-if)#",
+    "ipv6 address 2001:db8:70:2::2/64"
+   ],
+   [
+    "R2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R2(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R2(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R2(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "R2(config-subif)#",
+    "ip address 10.70.10.3 255.255.255.0"
+   ],
+   [
+    "R2(config-subif)#",
+    "ipv6 address 2001:db8:70:10::/64 eui-64"
+   ],
+   [
+    "R2(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R2(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "R2(config-subif)#",
+    "ip address 10.70.20.3 255.255.255.0"
+   ],
+   [
+    "R2(config-subif)#",
+    "ipv6 address 2001:db8:70:20::/64 eui-64"
+   ],
+   [
+    "R1#",
+    "ping 10.70.1.1"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R1(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "R1(config-router)#",
+    "network 10.70.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "network 10.70.10.0 0.0.0.255 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "network 10.70.20.0 0.0.0.255 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "passive-interface g0/1.10"
+   ],
+   [
+    "R1(config-router)#",
+    "passive-interface g0/1.20"
+   ],
+   [
+    "R1(config-router)#",
+    "ipv6 router ospf 1"
+   ],
+   [
+    "R1(config-rtr)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "R1(config-rtr)#",
+    "passive-interface g0/1.10"
+   ],
+   [
+    "R1(config-rtr)#",
+    "passive-interface g0/1.20"
+   ],
+   [
+    "R1(config-rtr)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R2(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R2(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "R2(config-router)#",
+    "network 10.70.2.0 0.0.0.3 area 0"
+   ],
+   [
+    "R2(config-router)#",
+    "network 10.70.10.0 0.0.0.255 area 0"
+   ],
+   [
+    "R2(config-router)#",
+    "network 10.70.20.0 0.0.0.255 area 0"
+   ],
+   [
+    "R2(config-router)#",
+    "passive-interface g0/1.10"
+   ],
+   [
+    "R2(config-router)#",
+    "passive-interface g0/1.20"
+   ],
+   [
+    "R2(config-router)#",
+    "ipv6 router ospf 1"
+   ],
+   [
+    "R2(config-rtr)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "R2(config-rtr)#",
+    "passive-interface g0/1.10"
+   ],
+   [
+    "R2(config-rtr)#",
+    "passive-interface g0/1.20"
+   ],
+   [
+    "R2(config-rtr)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R2(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R2(config-subif)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R2(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R2(config-subif)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R1#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "R1#",
+    "show ipv6 ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "standby 10 ip 10.70.10.1"
+   ],
+   [
+    "R1(config-subif)#",
+    "standby 10 priority 110"
+   ],
+   [
+    "R1(config-subif)#",
+    "standby 10 preempt"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "standby 20 ip 10.70.20.1"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R2(config-subif)#",
+    "standby 10 ip 10.70.10.1"
+   ],
+   [
+    "R2(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R2(config-subif)#",
+    "standby 20 ip 10.70.20.1"
+   ],
+   [
+    "R2(config-subif)#",
+    "standby 20 priority 110"
+   ],
+   [
+    "R2(config-subif)#",
+    "standby 20 preempt"
+   ],
+   [
+    "R1#",
+    "show standby brief"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip helper-address 10.99.99.99"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip helper-address 10.99.99.99"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R2(config-subif)#",
+    "ip helper-address 10.99.99.99"
+   ],
+   [
+    "R2(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R2(config-subif)#",
+    "ip helper-address 10.99.99.99"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:99::99"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "shutdown"
+   ],
+   [
+    "R2#",
+    "show standby brief"
+   ],
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:99::99"
+   ],
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:99::99"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-factory-fix": [
+  [
+   [
+    "R1#",
+    "show standby brief"
+   ],
+   [
+    "R1#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "R2#",
+    "show standby brief"
+   ],
+   [
+    "R2#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "SW#",
+    "show interfaces trunk"
+   ]
+  ],
+  [
+   [
+    "",
+    "— R2 says hello every 5 seconds, HQ every 10 —"
+   ],
+   [
+    "R2#",
+    "show ip ospf interface g0/0"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "no ip ospf hello-interval"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "no ip helper-address 10.99.99.9"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip helper-address 10.99.99.99"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R2(config-subif)#",
+    "no ip helper-address 10.99.99.9"
+   ],
+   [
+    "R2(config-subif)#",
+    "ip helper-address 10.99.99.99"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "standby 10 priority 110"
+   ]
+  ],
+  [
+   [
+    "",
+    "— SW's trunk to R2 only carries VLAN 20 —"
+   ],
+   [
+    "SW(config)#",
+    "interface g0/2"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport trunk allowed vlan add 10"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "shutdown"
+   ],
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:99::99"
+   ],
+   [
+    "C:\\>",
+    "ping 10.99.99.99"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:99::99"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -18173,6 +18857,151 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "no shutdown",
    "wireless profile policy PATRONS-POL",
    "shutdown"
+  ]
+ },
+ "mega-factory-fix": {
+  "r1": [
+   "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ipv6 unicast-routing",
+   "interface g0/0",
+   "ip address 10.70.1.2 255.255.255.252",
+   "ipv6 address 2001:db8:70:1::2/64",
+   "no shutdown",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 10.70.10.2 255.255.255.0",
+   "ipv6 address 2001:db8:70:10::/64 eui-64",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 10.70.20.2 255.255.255.0",
+   "ipv6 address 2001:db8:70:20::/64 eui-64",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "network 10.70.1.0 0.0.0.3 area 0",
+   "network 10.70.10.0 0.0.0.255 area 0",
+   "network 10.70.20.0 0.0.0.255 area 0",
+   "passive-interface g0/1.10",
+   "passive-interface g0/1.20",
+   "ipv6 router ospf 1",
+   "router-id 1.1.1.1",
+   "passive-interface g0/1.10",
+   "passive-interface g0/1.20",
+   "interface g0/0",
+   "ipv6 ospf 1 area 0",
+   "interface g0/1.10",
+   "ipv6 ospf 1 area 0",
+   "interface g0/1.20",
+   "ipv6 ospf 1 area 0",
+   "end",
+   "configure terminal",
+   "interface g0/1.10",
+   "standby 10 ip 10.70.10.1",
+   "standby 10 priority 90",
+   "standby 10 preempt",
+   "interface g0/1.20",
+   "standby 20 ip 10.70.20.1",
+   "end",
+   "configure terminal",
+   "interface g0/1.10",
+   "ip helper-address 10.99.99.99",
+   "interface g0/1.20",
+   "ip helper-address 10.99.99.9",
+   "end",
+   "configure terminal",
+   "interface g0/1",
+   "shutdown",
+   "interface g0/1",
+   "no shutdown"
+  ],
+  "r2": [
+   "hostname R2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ipv6 unicast-routing",
+   "interface g0/0",
+   "ip address 10.70.2.2 255.255.255.252",
+   "ipv6 address 2001:db8:70:2::2/64",
+   "no shutdown",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 10.70.10.3 255.255.255.0",
+   "ipv6 address 2001:db8:70:10::/64 eui-64",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 10.70.20.3 255.255.255.0",
+   "ipv6 address 2001:db8:70:20::/64 eui-64",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "network 10.70.2.0 0.0.0.3 area 0",
+   "network 10.70.10.0 0.0.0.255 area 0",
+   "network 10.70.20.0 0.0.0.255 area 0",
+   "passive-interface g0/1.10",
+   "passive-interface g0/1.20",
+   "ipv6 router ospf 1",
+   "router-id 2.2.2.2",
+   "passive-interface g0/1.10",
+   "passive-interface g0/1.20",
+   "interface g0/0",
+   "ipv6 ospf 1 area 0",
+   "interface g0/1.10",
+   "ipv6 ospf 1 area 0",
+   "interface g0/1.20",
+   "ipv6 ospf 1 area 0",
+   "end",
+   "configure terminal",
+   "interface g0/1.10",
+   "standby 10 ip 10.70.10.1",
+   "interface g0/1.20",
+   "standby 20 ip 10.70.20.1",
+   "standby 20 priority 110",
+   "standby 20 preempt",
+   "end",
+   "configure terminal",
+   "interface g0/1.10",
+   "ip helper-address 10.99.99.99",
+   "interface g0/1.20",
+   "ip helper-address 10.99.99.9",
+   "interface g0/0",
+   "ip ospf hello-interval 5"
+  ],
+  "sw": [
+   "hostname SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name PROD",
+   "vlan 20",
+   "name OFFICE",
+   "interface range g0/1 - 2",
+   "switchport mode trunk",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "spanning-tree portfast",
+   "interface fa0/2",
+   "switchport mode access",
+   "switchport access vlan 20",
+   "spanning-tree portfast",
+   "interface g0/2",
+   "switchport trunk allowed vlan 20"
   ]
  }
 };

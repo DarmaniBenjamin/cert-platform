@@ -266,6 +266,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "core", find: "deny ip any any", with: ["permit ip any any"] },
     ],
   },
+  "mega-factory-fix": {
+    from: "mega-factory-build",
+    faults: [
+      { device: "r2", add: ["interface g0/0", "ip ospf hello-interval 5"] },
+      { device: "r1", find: "ip helper-address 10.99.99.99", after: "interface g0/1.20", with: ["ip helper-address 10.99.99.9"] },
+      { device: "r2", find: "ip helper-address 10.99.99.99", after: "interface g0/1.20", with: ["ip helper-address 10.99.99.9"] },
+      { device: "r1", find: "standby 10 priority 110", with: ["standby 10 priority 90"] },
+      { device: "sw", add: ["interface g0/2", "switchport trunk allowed vlan 20"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1433,5 +1443,38 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     on("wlc", "wireless profile policy PATRONS-POL", "no shutdown"),
     ["the last line permits everything instead of denying it", ...on("core", "ip access-list extended PATRONS-IN", "no permit ip any any", "deny ip any any"), ...on("patron", "ping 10.60.10.1")],
     [...on("newlap", "ping 10.60.50.10"), ...on("oldlap", "ping 10.60.50.10"), ...on("patron", "ping 10.60.50.10"), ...on("kiosk", "ping 10.60.50.10"), ...on("core", "copy running-config startup-config"), ...on("acc", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+
+  "mega-factory-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("r2", "hostname R2", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw", "hostname SW", "enable secret PassPath1", "no ip domain-lookup")],
+    on("sw", "vlan 10", "name PROD", "vlan 20", "name OFFICE", "interface range g0/1 - 2", "switchport mode trunk", "interface fa0/1", "switchport mode access", "switchport access vlan 10", "spanning-tree portfast", "interface fa0/2", "switchport mode access", "switchport access vlan 20", "spanning-tree portfast"),
+    [...on("r1", "ipv6 unicast-routing", "interface g0/0", "ip address 10.70.1.2 255.255.255.252", "ipv6 address 2001:db8:70:1::2/64", "no shutdown", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 10.70.10.2 255.255.255.0", "ipv6 address 2001:db8:70:10::/64 eui-64", "interface g0/1.20", "encapsulation dot1q 20", "ip address 10.70.20.2 255.255.255.0", "ipv6 address 2001:db8:70:20::/64 eui-64"), ...on("r2", "ipv6 unicast-routing", "interface g0/0", "ip address 10.70.2.2 255.255.255.252", "ipv6 address 2001:db8:70:2::2/64", "no shutdown", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 10.70.10.3 255.255.255.0", "ipv6 address 2001:db8:70:10::/64 eui-64", "interface g0/1.20", "encapsulation dot1q 20", "ip address 10.70.20.3 255.255.255.0", "ipv6 address 2001:db8:70:20::/64 eui-64"), ...on("r1", "ping 10.70.1.1")],
+    [...on("r1", "router ospf 1", "router-id 1.1.1.1", "network 10.70.1.0 0.0.0.3 area 0", "network 10.70.10.0 0.0.0.255 area 0", "network 10.70.20.0 0.0.0.255 area 0", "passive-interface g0/1.10", "passive-interface g0/1.20", "ipv6 router ospf 1", "router-id 1.1.1.1", "passive-interface g0/1.10", "passive-interface g0/1.20", "interface g0/0", "ipv6 ospf 1 area 0", "interface g0/1.10", "ipv6 ospf 1 area 0", "interface g0/1.20", "ipv6 ospf 1 area 0"), ...on("r2", "router ospf 1", "router-id 2.2.2.2", "network 10.70.2.0 0.0.0.3 area 0", "network 10.70.10.0 0.0.0.255 area 0", "network 10.70.20.0 0.0.0.255 area 0", "passive-interface g0/1.10", "passive-interface g0/1.20", "ipv6 router ospf 1", "router-id 2.2.2.2", "passive-interface g0/1.10", "passive-interface g0/1.20", "interface g0/0", "ipv6 ospf 1 area 0", "interface g0/1.10", "ipv6 ospf 1 area 0", "interface g0/1.20", "ipv6 ospf 1 area 0"), ...on("r1", "show ip ospf neighbor", "show ipv6 ospf neighbor")],
+    [
+      ...on("r1", "interface g0/1.10", "standby 10 ip 10.70.10.1", "standby 10 priority 110", "standby 10 preempt", "interface g0/1.20", "standby 20 ip 10.70.20.1"),
+      ...on("r2", "interface g0/1.10", "standby 10 ip 10.70.10.1", "interface g0/1.20", "standby 20 ip 10.70.20.1", "standby 20 priority 110", "standby 20 preempt"),
+      ...on("r1", "show standby brief"),
+    ],
+    [
+      ...on("r1", "interface g0/1.10", "ip helper-address 10.99.99.99", "interface g0/1.20", "ip helper-address 10.99.99.99"),
+      ...on("r2", "interface g0/1.10", "ip helper-address 10.99.99.99", "interface g0/1.20", "ip helper-address 10.99.99.99"),
+      ...on("plc", "ipconfig /renew", "ping 10.99.99.99"),
+      ...on("office", "ipconfig /renew", "ping 2001:db8:99::99"),
+    ],
+    [
+      ...on("r1", "interface g0/1", "shutdown"),
+      ...on("r2", "show standby brief"),
+      ...on("plc", "ping 10.99.99.99"),
+      ...on("r1", "interface g0/1", "no shutdown"),
+    ],
+    [...on("plc", "ping 10.99.99.99", "ping 2001:db8:99::99"), ...on("office", "ping 10.99.99.99", "ping 2001:db8:99::99"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+  "mega-factory-fix": [
+    [...on("r1", "show standby brief", "show ip ospf neighbor"), ...on("r2", "show standby brief", "show ip ospf neighbor"), ...on("sw", "show interfaces trunk")],
+    ["R2 says hello every 5 seconds, HQ every 10", ...on("r2", "show ip ospf interface g0/0", "interface g0/0", "no ip ospf hello-interval")],
+    [...on("r1", "interface g0/1.20", "no ip helper-address 10.99.99.9", "ip helper-address 10.99.99.99"), ...on("r2", "interface g0/1.20", "no ip helper-address 10.99.99.9", "ip helper-address 10.99.99.99"), ...on("office", "ipconfig /renew", "ping 10.99.99.99")],
+    on("r1", "interface g0/1.10", "standby 10 priority 110"),
+    ["SW's trunk to R2 only carries VLAN 20", ...on("sw", "interface g0/2", "switchport trunk allowed vlan add 10"), ...on("r1", "interface g0/1", "shutdown"), ...on("plc", "ping 10.99.99.99"), ...on("r1", "interface g0/1", "no shutdown")],
+    [...on("plc", "ping 10.99.99.99", "ping 2001:db8:99::99"), ...on("office", "ping 10.99.99.99", "ping 2001:db8:99::99"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
   ],
 };
