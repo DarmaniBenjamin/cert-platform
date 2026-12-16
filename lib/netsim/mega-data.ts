@@ -7127,6 +7127,796 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-hospital-wifi-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname EDGE"
+   ],
+   [
+    "EDGE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname CORE"
+   ],
+   [
+    "CORE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "CORE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ACC1"
+   ],
+   [
+    "ACC1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ACC1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "WLC(config)#",
+    "hostname WLC"
+   ],
+   [
+    "WLC(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "WLC(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "vlan 10"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name CLINICAL"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name PATIENT"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name APS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 60"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name WLC"
+   ],
+   [
+    "ACC1(config)#",
+    "vlan 10"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "name CLINICAL"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "name PATIENT"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "name APS"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "vlan 60"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "name WLC"
+   ],
+   [
+    "WLC(config)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name CLINICAL"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name PATIENT"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name APS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 60"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name WLC"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "interface g1/0/1"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport trunk allowed vlan 10,20,50"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface g1/0/10"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport trunk allowed vlan 10,20,60"
+   ],
+   [
+    "ACC1(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "ACC1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ACC1(config-if)#",
+    "switchport trunk allowed vlan 10,20,50"
+   ],
+   [
+    "ACC1(config-if)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "ACC1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "ACC1(config-if-range)#",
+    "switchport access vlan 50"
+   ],
+   [
+    "ACC1(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "interface tw0/0/0"
+   ],
+   [
+    "WLC(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "WLC(config-if)#",
+    "switchport trunk allowed vlan 10,20,60"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip routing"
+   ],
+   [
+    "CORE(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.30.10.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.30.20.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 50"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.30.50.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 60"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.30.60.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface g1/0/24"
+   ],
+   [
+    "CORE(config-if)#",
+    "no switchport"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.0.0.2 255.255.255.252"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "exit"
+   ],
+   [
+    "CORE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.0.0.1"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 10.0.0.1 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 10.30.0.0 255.255.0.0 10.0.0.2"
+   ],
+   [
+    "EDGE(config)#",
+    "access-list 1 permit 10.30.0.0 0.0.255.255"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "CORE#",
+    "ping 10.0.0.1"
+   ],
+   [
+    "EDGE#",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "interface vlan 60"
+   ],
+   [
+    "WLC(config-if)#",
+    "ip address 10.30.60.10 255.255.255.0"
+   ],
+   [
+    "WLC(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-if)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.30.60.1"
+   ],
+   [
+    "WLC(config)#",
+    "wireless management interface vlan 60"
+   ],
+   [
+    "WLC(config)#",
+    "username admin privilege 15 secret Ward-Admin-1"
+   ],
+   [
+    "WLC#",
+    "ping 10.30.50.1"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.30.10.1 10.30.10.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.30.20.1 10.30.20.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.30.50.1 10.30.50.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp pool CLINICAL"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.30.10.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.30.10.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool PATIENT"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.30.20.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.30.20.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "",
+    "— option 43 is type f1, length 04 (one controller), then 10.30.60.10 in hex: 0a.1e.3c.0a —"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool APS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.30.50.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.30.50.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "option 43 hex f104.0a1e.3c0a"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy CLINICAL-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wireless profile policy PATIENT-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wlan CLINICAL 1 CLINICAL"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Clinical-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "wlan PATIENT 2 PATIENT-WIFI"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless tag policy WARD-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan CLINICAL policy CLINICAL-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan PATIENT policy PATIENT-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "ap 0060.2f81.4ab1"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag WARD-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag WARD-TAG"
+   ],
+   [
+    "WLC#",
+    "show ap tag summary"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip access-list extended PATIENT-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit udp any any eq 67"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "deny ip any 10.30.0.0 0.0.255.255"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit ip any any"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip access-group PATIENT-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 10.30.10.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ACC1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-hospital-wifi-fix": [
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ],
+   [
+    "CORE#",
+    "show running-config | section dhcp"
+   ],
+   [
+    "CORE#",
+    "show interfaces trunk"
+   ],
+   [
+    "AP-WARD1#",
+    "show capwap client rcb"
+   ]
+  ],
+  [
+   [
+    "",
+    "— option 43 says 10.30.60.11 (…3c0b) —"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp pool APS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "option 43 hex f104.0a1e.3c0a"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "",
+    "— CLINICAL-POL is shut down, so every map using it is ignored —"
+   ],
+   [
+    "WLC(config)#",
+    "wireless profile policy CLINICAL-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan PATIENT"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ]
+  ],
+  [
+   [
+    "",
+    "— CORE's trunk to the controller doesn't carry VLAN 20 —"
+   ],
+   [
+    "CORE(config)#",
+    "interface g1/0/10"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport trunk allowed vlan add 20"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "CORE(config-if)#",
+    "no ip access-group PATIENT-IN in"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip access-group PATIENT-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 10.30.10.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -8795,6 +9585,194 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "exit",
    "ap 0060.2f82.4ab2",
    "no policy-tag",
+   "exit"
+  ]
+ },
+ "mega-hospital-wifi-fix": {
+  "edge": [
+   "hostname EDGE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "ip nat outside",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.0.0.1 255.255.255.252",
+   "ip nat inside",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "ip route 10.30.0.0 255.255.0.0 10.0.0.2",
+   "access-list 1 permit 10.30.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0 overload"
+  ],
+  "core": [
+   "hostname CORE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name CLINICAL",
+   "vlan 20",
+   "name PATIENT",
+   "vlan 50",
+   "name APS",
+   "vlan 60",
+   "name WLC",
+   "interface g1/0/1",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,50",
+   "interface g1/0/10",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,60",
+   "end",
+   "configure terminal",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.30.10.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 10.30.20.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 50",
+   "ip address 10.30.50.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 60",
+   "ip address 10.30.60.1 255.255.255.0",
+   "no shutdown",
+   "interface g1/0/24",
+   "no switchport",
+   "ip address 10.0.0.2 255.255.255.252",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.0.0.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip dhcp excluded-address 10.30.10.1 10.30.10.20",
+   "ip dhcp excluded-address 10.30.20.1 10.30.20.20",
+   "ip dhcp excluded-address 10.30.50.1 10.30.50.20",
+   "ip dhcp pool CLINICAL",
+   "network 10.30.10.0 255.255.255.0",
+   "default-router 10.30.10.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool PATIENT",
+   "network 10.30.20.0 255.255.255.0",
+   "default-router 10.30.20.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool APS",
+   "network 10.30.50.0 255.255.255.0",
+   "default-router 10.30.50.1",
+   "dns-server 8.8.8.8",
+   "option 43 hex f104.0a1e.3c0b",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip access-list extended PATIENT-IN",
+   "permit udp any any eq 67",
+   "deny ip any 10.30.0.0 0.0.255.255",
+   "permit ip any any",
+   "interface vlan 20",
+   "interface g1/0/10",
+   "switchport trunk allowed vlan 10,60",
+   "interface vlan 10",
+   "ip access-group PATIENT-IN in"
+  ],
+  "acc1": [
+   "hostname ACC1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name CLINICAL",
+   "vlan 20",
+   "name PATIENT",
+   "vlan 50",
+   "name APS",
+   "vlan 60",
+   "name WLC",
+   "interface g0/1",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,50",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 50",
+   "spanning-tree portfast"
+  ],
+  "wlc": [
+   "hostname WLC",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name CLINICAL",
+   "vlan 20",
+   "name PATIENT",
+   "vlan 50",
+   "name APS",
+   "vlan 60",
+   "name WLC",
+   "interface tw0/0/0",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,60",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface vlan 60",
+   "ip address 10.30.60.10 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.30.60.1",
+   "wireless management interface vlan 60",
+   "username admin privilege 15 secret Ward-Admin-1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "wireless profile policy CLINICAL-POL",
+   "vlan 10",
+   "no shutdown",
+   "wireless profile policy PATIENT-POL",
+   "vlan 20",
+   "no shutdown",
+   "wlan CLINICAL 1 CLINICAL",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Clinical-2026",
+   "no shutdown",
+   "wlan PATIENT 2 PATIENT-WIFI",
+   "no security wpa akm dot1x",
+   "no security wpa wpa2",
+   "no security wpa",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "wireless tag policy WARD-TAG",
+   "wlan CLINICAL policy CLINICAL-POL",
+   "wlan PATIENT policy PATIENT-POL",
+   "ap 0060.2f81.4ab1",
+   "policy-tag WARD-TAG",
+   "ap 0060.2f82.4ab2",
+   "policy-tag WARD-TAG",
+   "wireless profile policy CLINICAL-POL",
+   "shutdown",
+   "exit",
+   "wlan PATIENT",
+   "shutdown",
+   "security wpa",
+   "security wpa wpa2",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Patient-2026",
+   "no shutdown",
    "exit"
   ]
  }

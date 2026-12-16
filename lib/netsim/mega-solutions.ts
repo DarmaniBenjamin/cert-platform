@@ -136,6 +136,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "sw1", add: ["interface g0/2", "switchport trunk allowed vlan 10,99"] },
     ],
   },
+  "mega-hospital-wifi-fix": {
+    from: "mega-hospital-wifi-build",
+    faults: [
+      { device: "core", find: "option 43 hex f104.0a1e.3c0a", with: ["option 43 hex f104.0a1e.3c0b"] },
+      { device: "wlc", add: ["wireless profile policy CLINICAL-POL", "shutdown", "exit"] },
+      { device: "wlc", add: ["wlan PATIENT", "shutdown", "security wpa", "security wpa wpa2", "security wpa akm psk", "security wpa psk set-key ascii 0 Patient-2026", "no shutdown", "exit"] },
+      { device: "core", add: ["interface g1/0/10", "switchport trunk allowed vlan 10,60"] },
+      { device: "core", find: "ip access-group PATIENT-IN in", with: [] },
+      { device: "core", add: ["interface vlan 10", "ip access-group PATIENT-IN in"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -831,5 +842,51 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
       ...on("phone", "ipconfig /renew"),
     ],
     [...on("laptop", "ping 8.8.8.8"), ...on("phone", "ping 8.8.8.8"), ...on("sw1", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+
+  "mega-hospital-wifi-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("edge", "hostname EDGE", "enable secret PassPath1", "no ip domain-lookup"), ...on("core", "hostname CORE", "enable secret PassPath1", "no ip domain-lookup"), ...on("acc1", "hostname ACC1", "enable secret PassPath1", "no ip domain-lookup"), ...on("wlc", "hostname WLC", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("core", "vlan 10", "name CLINICAL", "vlan 20", "name PATIENT", "vlan 50", "name APS", "vlan 60", "name WLC"),
+      ...on("acc1", "vlan 10", "name CLINICAL", "vlan 20", "name PATIENT", "vlan 50", "name APS", "vlan 60", "name WLC"),
+      ...on("wlc", "vlan 10", "name CLINICAL", "vlan 20", "name PATIENT", "vlan 50", "name APS", "vlan 60", "name WLC"),
+      ...on("core", "interface g1/0/1", "switchport mode trunk", "switchport trunk allowed vlan 10,20,50", "interface g1/0/10", "switchport mode trunk", "switchport trunk allowed vlan 10,20,60"),
+      ...on("acc1", "interface g0/1", "switchport mode trunk", "switchport trunk allowed vlan 10,20,50", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 50", "spanning-tree portfast"),
+      ...on("wlc", "interface tw0/0/0", "switchport mode trunk", "switchport trunk allowed vlan 10,20,60"),
+    ],
+    [
+      ...on("core", "ip routing", "interface vlan 10", "ip address 10.30.10.1 255.255.255.0", "no shutdown", "interface vlan 20", "ip address 10.30.20.1 255.255.255.0", "no shutdown", "interface vlan 50", "ip address 10.30.50.1 255.255.255.0", "no shutdown", "interface vlan 60", "ip address 10.30.60.1 255.255.255.0", "no shutdown"),
+      ...on("core", "interface g1/0/24", "no switchport", "ip address 10.0.0.2 255.255.255.252", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 10.0.0.1"),
+      ...on("edge", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "ip nat outside", "no shutdown", "interface g0/1", "ip address 10.0.0.1 255.255.255.252", "ip nat inside", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip route 10.30.0.0 255.255.0.0 10.0.0.2", "access-list 1 permit 10.30.0.0 0.0.255.255", "ip nat inside source list 1 interface g0/0 overload"),
+      ...on("core", "ping 10.0.0.1"),
+      ...on("edge", "ping 8.8.8.8"),
+    ],
+    [...on("wlc", "interface vlan 60", "ip address 10.30.60.10 255.255.255.0", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 10.30.60.1", "wireless management interface vlan 60", "username admin privilege 15 secret Ward-Admin-1"), ...on("wlc", "ping 10.30.50.1")],
+    [
+      ...on("core", "ip dhcp excluded-address 10.30.10.1 10.30.10.20", "ip dhcp excluded-address 10.30.20.1 10.30.20.20", "ip dhcp excluded-address 10.30.50.1 10.30.50.20"),
+      ...on("core", "ip dhcp pool CLINICAL", "network 10.30.10.0 255.255.255.0", "default-router 10.30.10.1", "dns-server 8.8.8.8", "ip dhcp pool PATIENT", "network 10.30.20.0 255.255.255.0", "default-router 10.30.20.1", "dns-server 8.8.8.8"),
+      "option 43 is type f1, length 04 (one controller), then 10.30.60.10 in hex: 0a.1e.3c.0a",
+      ...on("core", "ip dhcp pool APS", "network 10.30.50.0 255.255.255.0", "default-router 10.30.50.1", "dns-server 8.8.8.8", "option 43 hex f104.0a1e.3c0a"),
+      ...on("wlc", "show ap summary"),
+    ],
+    [
+      ...on("wlc", "wireless profile policy CLINICAL-POL", "vlan 10", "no shutdown", "wireless profile policy PATIENT-POL", "vlan 20", "no shutdown"),
+      ...on("wlc", "wlan CLINICAL 1 CLINICAL", "no security wpa akm dot1x", "security wpa akm psk", "security wpa psk set-key ascii 0 Clinical-2026", "no shutdown"),
+      ...on("wlc", "wlan PATIENT 2 PATIENT-WIFI", "no security wpa akm dot1x", "no security wpa wpa2", "no security wpa", "no shutdown"),
+      ...on("wlc", "show wlan summary"),
+    ],
+    [...on("wlc", "wireless tag policy WARD-TAG", "wlan CLINICAL policy CLINICAL-POL", "wlan PATIENT policy PATIENT-POL", "ap {mac:ap1}", "policy-tag WARD-TAG", "ap {mac:ap2}", "policy-tag WARD-TAG"), ...on("wlc", "show ap tag summary")],
+    [...on("tablet", "netsh wlan show interfaces", "ipconfig"), ...on("phone", "ipconfig"), ...on("wlc", "show wireless client summary")],
+    [...on("core", "ip access-list extended PATIENT-IN", "permit udp any any eq 67", "deny ip any 10.30.0.0 0.0.255.255", "permit ip any any", "interface vlan 20", "ip access-group PATIENT-IN in"), ...on("phone", "ping 10.30.10.1")],
+    [...on("tablet", "ping 8.8.8.8"), ...on("phone", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("core", "copy running-config startup-config"), ...on("acc1", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+  "mega-hospital-wifi-fix": [
+    [...on("wlc", "show ap summary", "show wlan summary"), ...on("core", "show running-config | section dhcp", "show interfaces trunk"), ...on("ap1", "show capwap client rcb")],
+    ["option 43 says 10.30.60.11 (…3c0b)", ...on("core", "ip dhcp pool APS", "option 43 hex f104.0a1e.3c0a"), ...on("wlc", "show ap summary")],
+    ["CLINICAL-POL is shut down, so every map using it is ignored", ...on("wlc", "wireless profile policy CLINICAL-POL", "no shutdown"), ...on("tablet", "netsh wlan show interfaces")],
+    [...on("wlc", "wlan PATIENT", "shutdown", "no security wpa akm psk", "no security wpa wpa2", "no security wpa", "no shutdown"), ...on("phone", "netsh wlan show interfaces")],
+    ["CORE's trunk to the controller doesn't carry VLAN 20", ...on("core", "interface g1/0/10", "switchport trunk allowed vlan add 20"), ...on("phone", "ipconfig /renew")],
+    [...on("core", "interface vlan 10", "no ip access-group PATIENT-IN in", "interface vlan 20", "ip access-group PATIENT-IN in"), ...on("phone", "ping 10.30.10.1")],
+    [...on("tablet", "ping 8.8.8.8"), ...on("phone", "ping 8.8.8.8"), ...on("core", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
   ],
 };

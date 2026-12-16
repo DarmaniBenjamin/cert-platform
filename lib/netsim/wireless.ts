@@ -219,7 +219,10 @@ export function recomputeWireless(t: Topology) {
   /* ---- APs ---- */
   for (const ap of aps) {
     const pc = ap.pc!;
-    if (pc.dhcp && !usable(pc.ip)) applyLease(t, ap);
+    // An AP that hasn't joined keeps cycling through discovery, which renews its lease (and so
+    // picks up an option 43 added since). A joined AP keeps its address.
+    const wasJoined = ap.wireless?.kind === "ap" && ap.wireless.joined;
+    if (pc.dhcp && (!usable(pc.ip) || !wasJoined)) applyLease(t, ap);
     const state: ApState = { kind: "ap", joined: false };
     ap.wireless = state;
     if (!usable(pc.ip)) {
