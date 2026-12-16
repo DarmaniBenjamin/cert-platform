@@ -1,0 +1,176 @@
+import type { LabDeviceSpec, LabSpec } from "./labs";
+import * as c from "./checks";
+import { MEGA_HINTS } from "./mega-hints";
+
+/**
+ * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
+ * hotel, a school, an ISP edge...). Build labs start from a written brief and blank devices;
+ * troubleshooting labs start from a finished network with several faults hidden in
+ * different layers, and the task list says what's broken from the users' side, not where.
+ *
+ * Every lab is solved by scripts/mega-labs.ts using lib/netsim/mega-solutions.ts, which is
+ * also where the hints come from (lib/netsim/mega-hints.ts is generated).
+ */
+
+type Draft = Omit<LabSpec, "level" | "topic"> & { level?: LabSpec["level"] };
+
+const MASK24 = "255.255.255.0";
+const MASK30 = "255.255.255.252";
+
+const pc = (id: string, label: string, ip: string, gateway: string, mask = MASK24): LabDeviceSpec => ({ id, label, model: "pc", ip, mask, gateway });
+const dhcpPc = (id: string, label: string): LabDeviceSpec => ({ id, label, model: "pc", ip: "", mask: "", gateway: "", dhcp: true });
+const blank = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650"): LabDeviceSpec => ({ id, label, model, preset: [`hostname ${label}`] });
+const configured = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650", preset: string[]): LabDeviceSpec => ({
+  id,
+  label,
+  model,
+  preset: [`hostname ${label}`, ...preset],
+});
+
+/**
+ * The internet provider: hands-off, already configured. It owns 8.8.8.8 (a "web server") and
+ * 1.1.1.1, answers on the customer link, and only routes public addresses back.
+ */
+const isp = (address = "203.0.113.1", mask = MASK30, iface = "GigabitEthernet0/0/0", extra: string[] = []): LabDeviceSpec => ({
+  id: "isp",
+  label: "ISP",
+  model: "4331",
+  preset: [
+    "hostname ISP",
+    `interface ${iface}`,
+    `ip address ${address} ${mask}`,
+    "no shutdown",
+    "interface loopback 0",
+    "ip address 8.8.8.8 255.255.255.255",
+    "interface loopback 1",
+    "ip address 1.1.1.1 255.255.255.255",
+    "exit",
+    ...extra,
+  ],
+});
+
+const DRAFTS: Draft[] = [
+  /* ============ 1. Build: dental clinic ============ */
+  {
+    id: "mega-clinic-build",
+    title: "Mega build: the dental clinic",
+    difficulty: "Medium",
+    minutes: 60,
+    summary: "One router, one switch, four VLANs. Router-on-a-stick, DHCP, PAT, a guest ACL and SSH management for a small clinic.",
+    scenario:
+      "Bright Smile Dental is opening a new clinic and everything is at factory settings (only hostnames are set). The brief from the owner: staff PCs, the X-ray imaging system and patients' guest Wi-Fi laptops must be kept apart; staff and guests get addresses automatically; everyone gets internet; guests must never reach anything inside the clinic; and IT wants to manage the switch over SSH only.\n\n" +
+      "Plan. VLAN 10 STAFF 192.168.10.0/24, VLAN 20 IMAGING 192.168.20.0/24, VLAN 30 GUEST 192.168.30.0/24, VLAN 99 MGMT 192.168.99.0/24. The router is .1 in every VLAN, using subinterfaces on Gi0/1 (Gi0/1.10, .20, .30, .99). SW1 is managed at 192.168.99.2. SW1 ports: Fa0/1 RECEPTION (VLAN 10, DHCP), Fa0/2 GUEST-LAPTOP (VLAN 30, DHCP), Fa0/24 the imaging server IMG-SRV 192.168.20.10 (VLAN 20). SW1 Gi0/1 goes to R1 Gi0/1. The ISP link is R1 Gi0/0 203.0.113.2/30, provider at 203.0.113.1.",
+    flagWord: "bright_smile_online",
+    tasks: [
+      {
+        title: "VLANs",
+        detail: "Create VLAN 10 STAFF, 20 IMAGING, 30 GUEST and 99 MGMT on SW1.",
+        check: c.all(c.vlanNamed("sw1", 10, "STAFF"), c.vlanNamed("sw1", 20, "IMAGING"), c.vlanNamed("sw1", 30, "GUEST"), c.vlanNamed("sw1", 99, "MGMT")),
+      },
+      {
+        title: "Edge ports",
+        detail: "Put Fa0/1, Fa0/2 and Fa0/24 in their VLANs as access ports, with PortFast and BPDU Guard.",
+        check: c.all(
+          c.accessPort("sw1", "FastEthernet0/1", 10),
+          c.accessPort("sw1", "FastEthernet0/2", 30),
+          c.accessPort("sw1", "FastEthernet0/24", 20),
+          c.edgeGuarded("sw1", "FastEthernet0/1"),
+          c.edgeGuarded("sw1", "FastEthernet0/2"),
+          c.edgeGuarded("sw1", "FastEthernet0/24")
+        ),
+      },
+      {
+        title: "Uplink to the router",
+        detail: "Make SW1 Gi0/1 a static 802.1Q trunk that carries only VLANs 10, 20, 30 and 99.",
+        check: c.all(c.trunk("sw1", "GigabitEthernet0/1"), c.allowedExactly("sw1", "GigabitEthernet0/1", [10, 20, 30, 99])),
+      },
+      {
+        title: "Router-on-a-stick",
+        detail: "Enable R1 Gi0/1 and give it one subinterface per VLAN (Gi0/1.10, .20, .30, .99), each the .1 gateway of its VLAN.",
+        check: c.all(
+          c.ifaceUp("r1", "GigabitEthernet0/1"),
+          c.dot1q("r1", "GigabitEthernet0/1.10", 10),
+          c.dot1q("r1", "GigabitEthernet0/1.20", 20),
+          c.dot1q("r1", "GigabitEthernet0/1.30", 30),
+          c.dot1q("r1", "GigabitEthernet0/1.99", 99),
+          c.ifaceIp("r1", "GigabitEthernet0/1.10", "192.168.10.1", MASK24),
+          c.ifaceIp("r1", "GigabitEthernet0/1.20", "192.168.20.1", MASK24),
+          c.ifaceIp("r1", "GigabitEthernet0/1.30", "192.168.30.1", MASK24),
+          c.ifaceIp("r1", "GigabitEthernet0/1.99", "192.168.99.1", MASK24)
+        ),
+      },
+      {
+        title: "Switch management",
+        detail: "Give SW1 the address 192.168.99.2/24 in VLAN 99 and a default gateway, so it can be reached from the other VLANs.",
+        check: c.all(c.ifaceIp("sw1", "Vlan99", "192.168.99.2", MASK24), c.ifaceUp("sw1", "Vlan99"), c.defaultGateway("sw1", "192.168.99.1"), c.reaches("r1", "192.168.99.2")),
+      },
+      {
+        title: "Addresses for staff and guests",
+        detail: "On R1, DHCP pools STAFF and GUEST for their VLANs: default router .1, DNS 8.8.8.8, and .1 to .20 excluded in both. Then renew on RECEPTION and GUEST-LAPTOP.",
+        check: c.all(
+          c.dhcpPool("r1", "192.168.10.0", "192.168.10.1"),
+          c.dhcpPool("r1", "192.168.30.0", "192.168.30.1"),
+          c.dhcpPoolDns("r1", "192.168.10.0", "8.8.8.8"),
+          c.dhcpExcludes("r1", "192.168.10.20"),
+          c.dhcpExcludes("r1", "192.168.30.20"),
+          c.dhcpLeased("reception", "192.168.10.0", MASK24),
+          c.dhcpLeased("guest", "192.168.30.0", MASK24)
+        ),
+      },
+      {
+        title: "Internet",
+        detail: "Address R1 Gi0/0 (203.0.113.2/30), add a default route to the provider, and PAT all of 192.168.0.0/16 to the Gi0/0 address (access list 1).",
+        check: c.all(
+          c.ifaceIp("r1", "GigabitEthernet0/0", "203.0.113.2", MASK30),
+          c.staticRoute("r1", "0.0.0.0", "0.0.0.0", "203.0.113.1"),
+          c.natOverload("r1"),
+          c.natRole("r1", "GigabitEthernet0/0", "outside"),
+          c.natRole("r1", "GigabitEthernet0/1.10", "inside"),
+          c.natRole("r1", "GigabitEthernet0/1.30", "inside"),
+          c.reaches("reception", "8.8.8.8")
+        ),
+      },
+      {
+        title: "Keep guests out",
+        detail: "Guests may use the internet but must not reach any 192.168.x.x address except their own gateway for DHCP and DNS. Write extended ACL GUEST-IN and apply it inbound on Gi0/1.30.",
+        check: c.all(c.aclApplied("r1", "GigabitEthernet0/1.30", "in", "GUEST-IN"), c.blocked("guest", "192.168.20.10"), c.blocked("guest", "192.168.10.1"), c.reaches("guest", "8.8.8.8"), c.reaches("reception", "192.168.20.10")),
+      },
+      {
+        title: "SSH to the switch",
+        detail: "On SW1: domain name brightsmile.lab, local user itadmin with a secret, RSA keys (2048 bits), SSH version 2 and VTY lines 0–15 that allow SSH only with local logins.",
+        check: c.all(c.domainAndKeys("sw1"), c.sshV2("sw1"), c.vtySshOnly("sw1"), c.localUser("sw1", "itadmin")),
+      },
+      {
+        title: "Prove it and save",
+        detail: "From RECEPTION, ping 8.8.8.8 and IMG-SRV. From GUEST-LAPTOP, ping 8.8.8.8. Then save R1 and SW1.",
+        check: c.all(c.reaches("reception", "8.8.8.8"), c.reaches("reception", "192.168.20.10"), c.reaches("guest", "8.8.8.8"), c.saved("r1"), c.saved("sw1")),
+      },
+    ],
+    devices: [
+      dhcpPc("reception", "RECEPTION"),
+      dhcpPc("guest", "GUEST-LAPTOP"),
+      pc("imgsrv", "IMG-SRV", "192.168.20.10", "192.168.20.1"),
+      blank("r1", "R1", "2911"),
+      blank("sw1", "SW1", "2960"),
+      isp(),
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "isp", "GigabitEthernet0/0/0"],
+      ["r1", "GigabitEthernet0/1", "sw1", "GigabitEthernet0/1"],
+      ["reception", "FastEthernet0", "sw1", "FastEthernet0/1"],
+      ["guest", "FastEthernet0", "sw1", "FastEthernet0/2"],
+      ["imgsrv", "FastEthernet0", "sw1", "FastEthernet0/24"],
+    ],
+    start: "sw1",
+  },
+];
+
+export const MEGA_LABS: LabSpec[] = DRAFTS.map((draft) => ({
+  ...draft,
+  level: draft.level ?? "CCNA",
+  topic: "Master",
+  tasks: draft.tasks.map((task, index) => ({ ...task, hint: MEGA_HINTS[draft.id]?.[index] })),
+}));
+
+// Helpers kept for the labs below.
+void configured;
