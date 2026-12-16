@@ -115,6 +115,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "dswb", find: "network 10.10.40.0 0.0.0.255 area 0", with: [] },
     ],
   },
+  "mega-services-fix": {
+    from: "mega-services-build",
+    faults: [
+      { device: "edge", find: "ip helper-address 10.50.20.5", with: ["ip helper-address 10.50.20.50"] },
+      { device: "srv", find: "ip route 0.0.0.0 0.0.0.0 10.50.20.1", with: [] },
+      { device: "sw1", find: "ntp server 10.50.20.1", with: ["ntp server 10.50.20.11"] },
+      { device: "edge", find: "logging host 10.50.20.10", with: ["logging host 10.50.21.10"] },
+      { device: "sw1", find: "snmp-server community PP-MONITOR ro", with: ["snmp-server community PP-MONTOR ro"] },
+      { device: "edge", find: "transport input ssh", with: ["transport input telnet"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -722,5 +733,45 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     [...on("asw", "interface fa0/4", "switchport access vlan 40"), ...on("cam", "ping 10.10.40.1")],
     [...on("dswb", "router ospf 1", "network 10.10.40.0 0.0.0.255 area 0"), ...on("pick", "ping 10.10.40.10")],
     [...on("pick", "ping 10.10.40.10", "ping 10.10.30.10"), ...on("dswa", "copy running-config startup-config"), ...on("dswb", "copy running-config startup-config"), ...on("asw", "copy running-config startup-config")],
+  ],
+
+  "mega-services-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("edge", "hostname EDGE", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw1", "hostname SW1", "enable secret PassPath1", "no ip domain-lookup"), ...on("srv", "hostname SRV-R", "enable secret PassPath1", "no ip domain-lookup")],
+    on("sw1", "vlan 10", "name USERS", "vlan 20", "name SERVERS", "interface g0/1", "switchport mode trunk", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 10", "spanning-tree portfast", "interface range fa0/20 - 21", "switchport mode access", "switchport access vlan 20", "spanning-tree portfast", "interface vlan 20", "ip address 10.50.20.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 10.50.20.1"),
+    [
+      ...on("edge", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "ip nat outside", "no shutdown", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 10.50.10.1 255.255.255.0", "ip nat inside", "interface g0/1.20", "encapsulation dot1q 20", "ip address 10.50.20.1 255.255.255.0", "ip nat inside", "exit", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "access-list 1 permit 10.50.0.0 0.0.255.255", "ip nat inside source list 1 interface g0/0 overload"),
+      ...on("nms", "ping 8.8.8.8"),
+      ...on("edge", "ping 10.50.20.2"),
+    ],
+    [
+      ...on("srv", "interface g0/0", "ip address 10.50.20.5 255.255.255.0", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 10.50.20.1", "ip dhcp excluded-address 10.50.10.1 10.50.10.20", "ip dhcp pool USERS", "network 10.50.10.0 255.255.255.0", "default-router 10.50.10.1", "dns-server 8.8.8.8"),
+      ...on("edge", "interface g0/1.10", "ip helper-address 10.50.20.5"),
+      ...on("user1", "ipconfig /renew", "ping 8.8.8.8"),
+      ...on("user2", "ipconfig /renew"),
+    ],
+    [...on("edge", "ntp server 203.0.113.1"), ...on("sw1", "ntp server 10.50.20.1"), ...on("srv", "ntp server 10.50.20.1"), ...on("sw1", "show ntp associations")],
+    [...on("edge", "logging host 10.50.20.10", "logging trap notifications", "service timestamps log datetime msec"), ...on("sw1", "logging host 10.50.20.10", "logging trap notifications", "service timestamps log datetime msec"), ...on("srv", "logging host 10.50.20.10", "logging trap notifications", "service timestamps log datetime msec")],
+    [
+      ...on("edge", "snmp-server community PP-MONITOR ro", "snmp-server community PP-ADMIN rw", "snmp-server location 12 Harbour Road"),
+      ...on("sw1", "snmp-server community PP-MONITOR ro", "snmp-server community PP-ADMIN rw", "snmp-server location 12 Harbour Road"),
+    ],
+    [...on("edge", "lldp run", "interface g0/0", "no cdp enable"), ...on("sw1", "lldp run")],
+    [...on("edge", "ip domain-name msp.lab", "username netops secret Net-Ops-1", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 15", "login local", "transport input ssh"), ...on("sw1", "ip domain-name msp.lab", "username netops secret Net-Ops-1", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 15", "login local", "transport input ssh"), ...on("srv", "ip domain-name msp.lab", "username netops secret Net-Ops-1", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 15", "login local", "transport input ssh")],
+    [...on("user1", "ping 8.8.8.8"), ...on("user2", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("srv", "copy running-config startup-config")],
+  ],
+  "mega-services-fix": [
+    [...on("srv", "show ip dhcp binding", "show ip route"), ...on("sw1", "show ntp associations", "show snmp community"), ...on("edge", "show logging")],
+    [
+      "the helper points at .50, and SRV-R has no route back to 10.50.10.0",
+      ...on("edge", "interface g0/1.10", "no ip helper-address 10.50.20.50", "ip helper-address 10.50.20.5"),
+      ...on("srv", "ip route 0.0.0.0 0.0.0.0 10.50.20.1"),
+      ...on("user1", "ipconfig /renew"),
+      ...on("user2", "ipconfig /renew"),
+    ],
+    on("sw1", "no ntp server 10.50.20.11", "ntp server 10.50.20.1"),
+    on("edge", "no logging host 10.50.21.10", "logging host 10.50.20.10"),
+    ["the community is misspelled", ...on("sw1", "no snmp-server community PP-MONTOR", "snmp-server community PP-MONITOR ro")],
+    on("edge", "line vty 0 15", "transport input ssh"),
+    [...on("user1", "ping 8.8.8.8"), ...on("user2", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("srv", "copy running-config startup-config")],
   ],
 };

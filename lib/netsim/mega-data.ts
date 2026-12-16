@@ -5867,6 +5867,600 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-services-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname EDGE"
+   ],
+   [
+    "EDGE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW1"
+   ],
+   [
+    "SW1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname SRV-R"
+   ],
+   [
+    "SRV-R(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SRV-R(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name USERS"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW1(config-if)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "interface range fa0/20 - 21"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "interface vlan 20"
+   ],
+   [
+    "SW1(config-if)#",
+    "ip address 10.50.20.2 255.255.255.0"
+   ],
+   [
+    "SW1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SW1(config-if)#",
+    "exit"
+   ],
+   [
+    "SW1(config)#",
+    "ip default-gateway 10.50.20.1"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip address 10.50.10.1 255.255.255.0"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip address 10.50.20.1 255.255.255.0"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "EDGE(config)#",
+    "access-list 1 permit 10.50.0.0 0.0.255.255"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "ping 10.50.20.2"
+   ]
+  ],
+  [
+   [
+    "SRV-R(config)#",
+    "interface g0/0"
+   ],
+   [
+    "SRV-R(config-if)#",
+    "ip address 10.50.20.5 255.255.255.0"
+   ],
+   [
+    "SRV-R(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SRV-R(config-if)#",
+    "exit"
+   ],
+   [
+    "SRV-R(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.50.20.1"
+   ],
+   [
+    "SRV-R(config)#",
+    "ip dhcp excluded-address 10.50.10.1 10.50.10.20"
+   ],
+   [
+    "SRV-R(config)#",
+    "ip dhcp pool USERS"
+   ],
+   [
+    "SRV-R(dhcp-config)#",
+    "network 10.50.10.0 255.255.255.0"
+   ],
+   [
+    "SRV-R(dhcp-config)#",
+    "default-router 10.50.10.1"
+   ],
+   [
+    "SRV-R(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip helper-address 10.50.20.5"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ntp server 203.0.113.1"
+   ],
+   [
+    "SW1(config)#",
+    "ntp server 10.50.20.1"
+   ],
+   [
+    "SRV-R(config)#",
+    "ntp server 10.50.20.1"
+   ],
+   [
+    "SW1#",
+    "show ntp associations"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "logging host 10.50.20.10"
+   ],
+   [
+    "EDGE(config)#",
+    "logging trap notifications"
+   ],
+   [
+    "EDGE(config)#",
+    "service timestamps log datetime msec"
+   ],
+   [
+    "SW1(config)#",
+    "logging host 10.50.20.10"
+   ],
+   [
+    "SW1(config)#",
+    "logging trap notifications"
+   ],
+   [
+    "SW1(config)#",
+    "service timestamps log datetime msec"
+   ],
+   [
+    "SRV-R(config)#",
+    "logging host 10.50.20.10"
+   ],
+   [
+    "SRV-R(config)#",
+    "logging trap notifications"
+   ],
+   [
+    "SRV-R(config)#",
+    "service timestamps log datetime msec"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "snmp-server community PP-MONITOR ro"
+   ],
+   [
+    "EDGE(config)#",
+    "snmp-server community PP-ADMIN rw"
+   ],
+   [
+    "EDGE(config)#",
+    "snmp-server location 12 Harbour Road"
+   ],
+   [
+    "SW1(config)#",
+    "snmp-server community PP-MONITOR ro"
+   ],
+   [
+    "SW1(config)#",
+    "snmp-server community PP-ADMIN rw"
+   ],
+   [
+    "SW1(config)#",
+    "snmp-server location 12 Harbour Road"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "lldp run"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no cdp enable"
+   ],
+   [
+    "SW1(config)#",
+    "lldp run"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip domain-name msp.lab"
+   ],
+   [
+    "EDGE(config)#",
+    "username netops secret Net-Ops-1"
+   ],
+   [
+    "EDGE(config)#",
+    "crypto key generate rsa modulus 2048"
+   ],
+   [
+    "EDGE(config)#",
+    "ip ssh version 2"
+   ],
+   [
+    "EDGE(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "EDGE(config-line)#",
+    "login local"
+   ],
+   [
+    "EDGE(config-line)#",
+    "transport input ssh"
+   ],
+   [
+    "SW1(config)#",
+    "ip domain-name msp.lab"
+   ],
+   [
+    "SW1(config)#",
+    "username netops secret Net-Ops-1"
+   ],
+   [
+    "SW1(config)#",
+    "crypto key generate rsa modulus 2048"
+   ],
+   [
+    "SW1(config)#",
+    "ip ssh version 2"
+   ],
+   [
+    "SW1(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "SW1(config-line)#",
+    "login local"
+   ],
+   [
+    "SW1(config-line)#",
+    "transport input ssh"
+   ],
+   [
+    "SRV-R(config)#",
+    "ip domain-name msp.lab"
+   ],
+   [
+    "SRV-R(config)#",
+    "username netops secret Net-Ops-1"
+   ],
+   [
+    "SRV-R(config)#",
+    "crypto key generate rsa modulus 2048"
+   ],
+   [
+    "SRV-R(config)#",
+    "ip ssh version 2"
+   ],
+   [
+    "SRV-R(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "SRV-R(config-line)#",
+    "login local"
+   ],
+   [
+    "SRV-R(config-line)#",
+    "transport input ssh"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SRV-R#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-services-fix": [
+  [
+   [
+    "SRV-R#",
+    "show ip dhcp binding"
+   ],
+   [
+    "SRV-R#",
+    "show ip route"
+   ],
+   [
+    "SW1#",
+    "show ntp associations"
+   ],
+   [
+    "SW1#",
+    "show snmp community"
+   ],
+   [
+    "EDGE#",
+    "show logging"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the helper points at .50, and SRV-R has no route back to 10.50.10.0 —"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "no ip helper-address 10.50.20.50"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip helper-address 10.50.20.5"
+   ],
+   [
+    "SRV-R(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.50.20.1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "no ntp server 10.50.20.11"
+   ],
+   [
+    "SW1(config)#",
+    "ntp server 10.50.20.1"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "no logging host 10.50.21.10"
+   ],
+   [
+    "EDGE(config)#",
+    "logging host 10.50.20.10"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the community is misspelled —"
+   ],
+   [
+    "SW1(config)#",
+    "no snmp-server community PP-MONTOR"
+   ],
+   [
+    "SW1(config)#",
+    "snmp-server community PP-MONITOR ro"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "EDGE(config-line)#",
+    "transport input ssh"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SRV-R#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -7230,6 +7824,158 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "instance 1 vlan 10,20",
    "instance 2 vlan 30,40",
    "exit"
+  ]
+ },
+ "mega-services-fix": {
+  "edge": [
+   "hostname EDGE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "ip nat outside",
+   "no shutdown",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 10.50.10.1 255.255.255.0",
+   "ip nat inside",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 10.50.20.1 255.255.255.0",
+   "ip nat inside",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "access-list 1 permit 10.50.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "end",
+   "configure terminal",
+   "interface g0/1.10",
+   "ip helper-address 10.50.20.50",
+   "end",
+   "configure terminal",
+   "ntp server 203.0.113.1",
+   "end",
+   "configure terminal",
+   "logging host 10.50.21.10",
+   "logging trap notifications",
+   "service timestamps log datetime msec",
+   "end",
+   "configure terminal",
+   "snmp-server community PP-MONITOR ro",
+   "snmp-server community PP-ADMIN rw",
+   "snmp-server location 12 Harbour Road",
+   "end",
+   "configure terminal",
+   "lldp run",
+   "interface g0/0",
+   "no cdp enable",
+   "end",
+   "configure terminal",
+   "ip domain-name msp.lab",
+   "username netops secret Net-Ops-1",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 15",
+   "login local",
+   "transport input telnet"
+  ],
+  "sw1": [
+   "hostname SW1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name USERS",
+   "vlan 20",
+   "name SERVERS",
+   "interface g0/1",
+   "switchport mode trunk",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "spanning-tree portfast",
+   "interface range fa0/20 - 21",
+   "switchport mode access",
+   "switchport access vlan 20",
+   "spanning-tree portfast",
+   "interface vlan 20",
+   "ip address 10.50.20.2 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip default-gateway 10.50.20.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "ntp server 10.50.20.11",
+   "end",
+   "configure terminal",
+   "logging host 10.50.20.10",
+   "logging trap notifications",
+   "service timestamps log datetime msec",
+   "end",
+   "configure terminal",
+   "snmp-server community PP-MONTOR ro",
+   "snmp-server community PP-ADMIN rw",
+   "snmp-server location 12 Harbour Road",
+   "end",
+   "configure terminal",
+   "lldp run",
+   "end",
+   "configure terminal",
+   "ip domain-name msp.lab",
+   "username netops secret Net-Ops-1",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 15",
+   "login local",
+   "transport input ssh"
+  ],
+  "srv": [
+   "hostname SRV-R",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 10.50.20.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip dhcp excluded-address 10.50.10.1 10.50.10.20",
+   "ip dhcp pool USERS",
+   "network 10.50.10.0 255.255.255.0",
+   "default-router 10.50.10.1",
+   "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "ntp server 10.50.20.1",
+   "end",
+   "configure terminal",
+   "logging host 10.50.20.10",
+   "logging trap notifications",
+   "service timestamps log datetime msec",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "ip domain-name msp.lab",
+   "username netops secret Net-Ops-1",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 15",
+   "login local",
+   "transport input ssh"
   ]
  }
 };
