@@ -13,6 +13,7 @@ import { WAREHOUSE } from "./mega/warehouse";
 import { SERVICES } from "./mega/services";
 import { CAFE } from "./mega/cafe";
 import { HOSPITAL } from "./mega/hospital";
+import { RETAIL } from "./mega/retail";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -211,7 +212,7 @@ const DRAFTS: Draft[] = [
   },
 ];
 
-DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS, ...DMZ, ...DUALSTACK, ...CALLCENTRE, ...OSPF_AREAS, ...WAREHOUSE, ...SERVICES, ...CAFE, ...HOSPITAL);
+DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS, ...DMZ, ...DUALSTACK, ...CALLCENTRE, ...OSPF_AREAS, ...WAREHOUSE, ...SERVICES, ...CAFE, ...HOSPITAL, ...RETAIL);
 
 /** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
 export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(

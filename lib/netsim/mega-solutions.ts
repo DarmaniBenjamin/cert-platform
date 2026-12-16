@@ -147,6 +147,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "core", add: ["interface vlan 10", "ip access-group PATIENT-IN in"] },
     ],
   },
+  "mega-retail-fix": {
+    from: "mega-retail-build",
+    faults: [
+      { device: "hq", find: "ip route 172.21.0.0 255.255.0.0 10.1.1.2", with: ["ip route 172.21.0.0 255.255.255.0 10.1.1.2"] },
+      { device: "store2", find: "ip route 0.0.0.0 0.0.0.0 10.1.2.1", with: ["ip route 0.0.0.0 0.0.0.0 10.1.2.5"] },
+      { device: "store1", find: "permit ip 172.21.1.0 0.0.0.255 host 172.20.20.10", with: ["permit ip 172.21.1.0 0.0.0.255 host 172.20.20.100"] },
+      { device: "hq", find: "ip access-group PAY-SRV-ACCESS out", with: ["ip access-group PAY-SRV-ACCESS in"] },
+      { device: "hqsw", add: ["interface fa0/2", "switchport access vlan 20"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -888,5 +898,50 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["CORE's trunk to the controller doesn't carry VLAN 20", ...on("core", "interface g1/0/10", "switchport trunk allowed vlan add 20"), ...on("phone", "ipconfig /renew")],
     [...on("core", "interface vlan 10", "no ip access-group PATIENT-IN in", "interface vlan 20", "ip access-group PATIENT-IN in"), ...on("phone", "ping 10.30.10.1")],
     [...on("tablet", "ping 8.8.8.8"), ...on("phone", "ping 8.8.8.8"), ...on("core", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+
+  "mega-retail-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("hq", "hostname HQ", "enable secret PassPath1", "no ip domain-lookup"), ...on("store1", "hostname STORE1", "enable secret PassPath1", "no ip domain-lookup"), ...on("store2", "hostname STORE2", "enable secret PassPath1", "no ip domain-lookup"), ...on("hqsw", "hostname HQ-SW", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("hqsw", "vlan 10", "name OFFICE", "vlan 20", "name SERVERS", "interface g0/1", "switchport mode trunk", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 10", "spanning-tree portfast", "interface fa0/3", "switchport mode access", "switchport access vlan 20", "spanning-tree portfast"),
+      ...on("hq", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 172.20.10.1 255.255.255.0", "interface g0/1.20", "encapsulation dot1q 20", "ip address 172.20.20.1 255.255.255.0", "exit"),
+      ...on("hq", "ip dhcp excluded-address 172.20.10.1 172.20.10.99", "ip dhcp pool OFFICE", "network 172.20.10.0 255.255.255.0", "default-router 172.20.10.1", "dns-server 8.8.8.8"),
+      ...on("office", "ipconfig /renew"),
+      ...on("admin", "ping 172.20.20.10"),
+    ],
+    [
+      ...on("hq", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/2", "ip address 10.1.1.1 255.255.255.252", "no shutdown"),
+      ...on("store1", "interface g0/0", "ip address 10.1.1.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 172.21.1.1 255.255.255.0", "no shutdown", "interface g0/2", "ip address 10.1.2.1 255.255.255.252", "no shutdown"),
+      ...on("store2", "interface g0/0", "ip address 10.1.2.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 172.21.2.1 255.255.255.0", "no shutdown"),
+      ...on("hq", "ping 10.1.1.2"),
+      ...on("store1", "ping 10.1.2.2"),
+    ],
+    [
+      ...on("store2", "ip route 0.0.0.0 0.0.0.0 10.1.2.1"),
+      ...on("store1", "ip route 0.0.0.0 0.0.0.0 10.1.1.1", "ip route 172.21.2.0 255.255.255.0 10.1.2.2"),
+      "one /16 covers 172.21.1.0/24 and 172.21.2.0/24 (and any store added later)",
+      ...on("hq", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip route 172.21.0.0 255.255.0.0 10.1.1.2"),
+      ...on("pos2", "ping 172.20.20.10"),
+    ],
+    [...on("hq", "access-list 1 permit 172.20.10.0 0.0.0.255", "ip nat inside source list 1 interface g0/0 overload", "interface g0/0", "ip nat outside", "interface g0/1.10", "ip nat inside"), ...on("office", "ping 8.8.8.8")],
+    [
+      ...on("hq", "ip access-list standard PAY-SRV-ACCESS", "permit 172.21.0.0 0.0.255.255", "permit host 172.20.10.50", "interface g0/1.20", "ip access-group PAY-SRV-ACCESS out"),
+      ...on("office", "ping 172.20.20.10"),
+    ],
+    [
+      ...on("store1", "ip access-list extended POS-ONLY", "permit ip 172.21.1.0 0.0.0.255 host 172.20.20.10", "deny ip any any", "interface g0/1", "ip access-group POS-ONLY in"),
+      ...on("store2", "ip access-list extended POS-ONLY", "permit ip 172.21.2.0 0.0.0.255 host 172.20.20.10", "deny ip any any", "interface g0/1", "ip access-group POS-ONLY in"),
+      ...on("pos1", "ping 172.20.10.50"),
+    ],
+    [...on("pos1", "ping 172.20.20.10"), ...on("pos2", "ping 172.20.20.10"), ...on("admin", "ping 172.20.20.10"), ...on("office", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("store1", "copy running-config startup-config"), ...on("store2", "copy running-config startup-config"), ...on("hqsw", "copy running-config startup-config")],
+  ],
+  "mega-retail-fix": [
+    [...on("hq", "show ip route static", "show access-lists", "show ip interface g0/1.20"), ...on("store2", "show ip route static"), ...on("hqsw", "show vlan brief")],
+    ["a /24 mask only covers 172.21.0.x", ...on("hq", "no ip route 172.21.0.0 255.255.255.0 10.1.1.2", "ip route 172.21.0.0 255.255.0.0 10.1.1.2")],
+    ["10.1.2.5 isn't on the link", ...on("store2", "no ip route 0.0.0.0 0.0.0.0 10.1.2.5", "ip route 0.0.0.0 0.0.0.0 10.1.2.1"), ...on("store2", "show ip route static")],
+    ["the permit names .100", ...on("store1", "ip access-list extended POS-ONLY", "no 10", "10 permit ip 172.21.1.0 0.0.0.255 host 172.20.20.10"), ...on("pos1", "ping 172.20.20.10")],
+    ["inbound it filters the server's replies (source 172.20.20.10)", ...on("hq", "interface g0/1.20", "no ip access-group PAY-SRV-ACCESS in", "ip access-group PAY-SRV-ACCESS out"), ...on("pos2", "ping 172.20.20.10")],
+    [...on("hqsw", "interface fa0/2", "switchport access vlan 10"), ...on("admin", "ping 172.20.20.10")],
+    [...on("pos1", "ping 172.20.20.10"), ...on("pos2", "ping 172.20.20.10"), ...on("admin", "ping 172.20.20.10"), ...on("office", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("store1", "copy running-config startup-config"), ...on("store2", "copy running-config startup-config"), ...on("hqsw", "copy running-config startup-config")],
   ],
 };

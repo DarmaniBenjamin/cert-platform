@@ -7917,6 +7917,592 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-retail-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname HQ"
+   ],
+   [
+    "HQ(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "HQ(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname STORE1"
+   ],
+   [
+    "STORE1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "STORE1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname STORE2"
+   ],
+   [
+    "STORE2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "STORE2(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname HQ-SW"
+   ],
+   [
+    "HQ-SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "HQ-SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "HQ-SW(config)#",
+    "vlan 10"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "name OFFICE"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "HQ-SW(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "HQ-SW(config-if-range)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "HQ-SW(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "HQ-SW(config-if-range)#",
+    "interface fa0/3"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "HQ(config)#",
+    "interface g0/1"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "HQ(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "HQ(config-subif)#",
+    "ip address 172.20.10.1 255.255.255.0"
+   ],
+   [
+    "HQ(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "HQ(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "HQ(config-subif)#",
+    "ip address 172.20.20.1 255.255.255.0"
+   ],
+   [
+    "HQ(config-subif)#",
+    "exit"
+   ],
+   [
+    "HQ(config)#",
+    "ip dhcp excluded-address 172.20.10.1 172.20.10.99"
+   ],
+   [
+    "HQ(config)#",
+    "ip dhcp pool OFFICE"
+   ],
+   [
+    "HQ(dhcp-config)#",
+    "network 172.20.10.0 255.255.255.0"
+   ],
+   [
+    "HQ(dhcp-config)#",
+    "default-router 172.20.10.1"
+   ],
+   [
+    "HQ(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "interface g0/0"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 10.1.1.1 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "STORE1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "STORE1(config-if)#",
+    "ip address 10.1.1.2 255.255.255.252"
+   ],
+   [
+    "STORE1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "STORE1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "STORE1(config-if)#",
+    "ip address 172.21.1.1 255.255.255.0"
+   ],
+   [
+    "STORE1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "STORE1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "STORE1(config-if)#",
+    "ip address 10.1.2.1 255.255.255.252"
+   ],
+   [
+    "STORE1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "STORE2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "STORE2(config-if)#",
+    "ip address 10.1.2.2 255.255.255.252"
+   ],
+   [
+    "STORE2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "STORE2(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "STORE2(config-if)#",
+    "ip address 172.21.2.1 255.255.255.0"
+   ],
+   [
+    "STORE2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ#",
+    "ping 10.1.1.2"
+   ],
+   [
+    "STORE1#",
+    "ping 10.1.2.2"
+   ]
+  ],
+  [
+   [
+    "STORE2(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.1.2.1"
+   ],
+   [
+    "STORE1(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.1.1.1"
+   ],
+   [
+    "STORE1(config)#",
+    "ip route 172.21.2.0 255.255.255.0 10.1.2.2"
+   ],
+   [
+    "",
+    "— one /16 covers 172.21.1.0/24 and 172.21.2.0/24 (and any store added later) —"
+   ],
+   [
+    "HQ(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "HQ(config)#",
+    "ip route 172.21.0.0 255.255.0.0 10.1.1.2"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "access-list 1 permit 172.20.10.0 0.0.0.255"
+   ],
+   [
+    "HQ(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "HQ(config)#",
+    "interface g0/0"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "HQ(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "ip access-list standard PAY-SRV-ACCESS"
+   ],
+   [
+    "HQ(config-std-nacl)#",
+    "permit 172.21.0.0 0.0.255.255"
+   ],
+   [
+    "HQ(config-std-nacl)#",
+    "permit host 172.20.10.50"
+   ],
+   [
+    "HQ(config-std-nacl)#",
+    "interface g0/1.20"
+   ],
+   [
+    "HQ(config-subif)#",
+    "ip access-group PAY-SRV-ACCESS out"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ]
+  ],
+  [
+   [
+    "STORE1(config)#",
+    "ip access-list extended POS-ONLY"
+   ],
+   [
+    "STORE1(config-ext-nacl)#",
+    "permit ip 172.21.1.0 0.0.0.255 host 172.20.20.10"
+   ],
+   [
+    "STORE1(config-ext-nacl)#",
+    "deny ip any any"
+   ],
+   [
+    "STORE1(config-ext-nacl)#",
+    "interface g0/1"
+   ],
+   [
+    "STORE1(config-if)#",
+    "ip access-group POS-ONLY in"
+   ],
+   [
+    "STORE2(config)#",
+    "ip access-list extended POS-ONLY"
+   ],
+   [
+    "STORE2(config-ext-nacl)#",
+    "permit ip 172.21.2.0 0.0.0.255 host 172.20.20.10"
+   ],
+   [
+    "STORE2(config-ext-nacl)#",
+    "deny ip any any"
+   ],
+   [
+    "STORE2(config-ext-nacl)#",
+    "interface g0/1"
+   ],
+   [
+    "STORE2(config-if)#",
+    "ip access-group POS-ONLY in"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.10.50"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "HQ#",
+    "copy running-config startup-config"
+   ],
+   [
+    "STORE1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "STORE2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "HQ-SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-retail-fix": [
+  [
+   [
+    "HQ#",
+    "show ip route static"
+   ],
+   [
+    "HQ#",
+    "show access-lists"
+   ],
+   [
+    "HQ#",
+    "show ip interface g0/1.20"
+   ],
+   [
+    "STORE2#",
+    "show ip route static"
+   ],
+   [
+    "HQ-SW#",
+    "show vlan brief"
+   ]
+  ],
+  [
+   [
+    "",
+    "— a /24 mask only covers 172.21.0.x —"
+   ],
+   [
+    "HQ(config)#",
+    "no ip route 172.21.0.0 255.255.255.0 10.1.1.2"
+   ],
+   [
+    "HQ(config)#",
+    "ip route 172.21.0.0 255.255.0.0 10.1.1.2"
+   ]
+  ],
+  [
+   [
+    "",
+    "— 10.1.2.5 isn't on the link —"
+   ],
+   [
+    "STORE2(config)#",
+    "no ip route 0.0.0.0 0.0.0.0 10.1.2.5"
+   ],
+   [
+    "STORE2(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.1.2.1"
+   ],
+   [
+    "STORE2#",
+    "show ip route static"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the permit names .100 —"
+   ],
+   [
+    "STORE1(config)#",
+    "ip access-list extended POS-ONLY"
+   ],
+   [
+    "STORE1(config-ext-nacl)#",
+    "no 10"
+   ],
+   [
+    "STORE1(config-ext-nacl)#",
+    "10 permit ip 172.21.1.0 0.0.0.255 host 172.20.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ]
+  ],
+  [
+   [
+    "",
+    "— inbound it filters the server's replies (source 172.20.20.10) —"
+   ],
+   [
+    "HQ(config)#",
+    "interface g0/1.20"
+   ],
+   [
+    "HQ(config-subif)#",
+    "no ip access-group PAY-SRV-ACCESS in"
+   ],
+   [
+    "HQ(config-subif)#",
+    "ip access-group PAY-SRV-ACCESS out"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ]
+  ],
+  [
+   [
+    "HQ-SW(config)#",
+    "interface fa0/2"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 172.20.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "HQ#",
+    "copy running-config startup-config"
+   ],
+   [
+    "STORE1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "STORE2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "HQ-SW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -9774,6 +10360,137 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "security wpa psk set-key ascii 0 Patient-2026",
    "no shutdown",
    "exit"
+  ]
+ },
+ "mega-retail-fix": {
+  "hq": [
+   "hostname HQ",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 172.20.10.1 255.255.255.0",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 172.20.20.1 255.255.255.0",
+   "exit",
+   "ip dhcp excluded-address 172.20.10.1 172.20.10.99",
+   "ip dhcp pool OFFICE",
+   "network 172.20.10.0 255.255.255.0",
+   "default-router 172.20.10.1",
+   "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 10.1.1.1 255.255.255.252",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "ip route 172.21.0.0 255.255.255.0 10.1.1.2",
+   "end",
+   "configure terminal",
+   "access-list 1 permit 172.20.10.0 0.0.0.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "interface g0/0",
+   "ip nat outside",
+   "interface g0/1.10",
+   "ip nat inside",
+   "end",
+   "configure terminal",
+   "ip access-list standard PAY-SRV-ACCESS",
+   "permit 172.21.0.0 0.0.255.255",
+   "permit host 172.20.10.50",
+   "interface g0/1.20",
+   "ip access-group PAY-SRV-ACCESS in"
+  ],
+  "store1": [
+   "hostname STORE1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 10.1.1.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 172.21.1.1 255.255.255.0",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 10.1.2.1 255.255.255.252",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "ip route 0.0.0.0 0.0.0.0 10.1.1.1",
+   "ip route 172.21.2.0 255.255.255.0 10.1.2.2",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "ip access-list extended POS-ONLY",
+   "permit ip 172.21.1.0 0.0.0.255 host 172.20.20.100",
+   "deny ip any any",
+   "interface g0/1",
+   "ip access-group POS-ONLY in"
+  ],
+  "store2": [
+   "hostname STORE2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 10.1.2.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 172.21.2.1 255.255.255.0",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "ip route 0.0.0.0 0.0.0.0 10.1.2.5",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "ip access-list extended POS-ONLY",
+   "permit ip 172.21.2.0 0.0.0.255 host 172.20.20.10",
+   "deny ip any any",
+   "interface g0/1",
+   "ip access-group POS-ONLY in"
+  ],
+  "hqsw": [
+   "hostname HQ-SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name OFFICE",
+   "vlan 20",
+   "name SERVERS",
+   "interface g0/1",
+   "switchport mode trunk",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "spanning-tree portfast",
+   "interface fa0/3",
+   "switchport mode access",
+   "switchport access vlan 20",
+   "spanning-tree portfast",
+   "interface fa0/2",
+   "switchport access vlan 20"
   ]
  }
 };
