@@ -39,6 +39,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "access1", find: "switchport port-security mac-address sticky", with: ["switchport port-security mac-address 0011.2233.4455"] },
     ],
   },
+  "mega-school-fix": {
+    from: "mega-school-build",
+    faults: [
+      { device: "dsw2", find: "standby 10 ip 172.16.10.1", with: ["standby 11 ip 172.16.10.1"] },
+      { device: "dsw2", find: "spanning-tree vlan 10 root secondary", with: ["spanning-tree vlan 10 priority 0"] },
+      { device: "asw2", add: ["interface g0/2", "switchport trunk native vlan 99"] },
+      { device: "edge", find: "network 172.16.20.0 255.255.255.0", with: ["network 172.16.21.0 255.255.255.0"] },
+      { device: "edge", find: "network 10.0.2.0 0.0.0.3 area 0", with: ["network 10.0.2.0 0.0.0.3 area 0", "passive-interface g0/2"] },
+      { device: "dsw2", find: "ip access-group STUDENTS-IN in", with: [] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -288,5 +299,64 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
       ...on("access1", "copy running-config startup-config"),
       ...on("edge", "copy running-config startup-config"),
     ],
+  ],
+
+  "mega-school-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("edge", "hostname EDGE", "enable secret PassPath1", "no ip domain-lookup"), ...on("dsw1", "hostname DSW1", "enable secret PassPath1", "no ip domain-lookup"), ...on("dsw2", "hostname DSW2", "enable secret PassPath1", "no ip domain-lookup"), ...on("asw1", "hostname ASW1", "enable secret PassPath1", "no ip domain-lookup"), ...on("asw2", "hostname ASW2", "enable secret PassPath1", "no ip domain-lookup")],
+    [...on("dsw1", "vlan 10", "name TEACHERS", "vlan 20", "name STUDENTS", "exit", "spanning-tree mode rapid-pvst"), ...on("dsw2", "vlan 10", "name TEACHERS", "vlan 20", "name STUDENTS", "exit", "spanning-tree mode rapid-pvst"), ...on("asw1", "vlan 10", "name TEACHERS", "vlan 20", "name STUDENTS", "exit", "spanning-tree mode rapid-pvst"), ...on("asw2", "vlan 10", "name TEACHERS", "vlan 20", "name STUDENTS", "exit", "spanning-tree mode rapid-pvst")],
+    [
+      ...on("dsw1", "interface range g1/0/22 - 23", "channel-group 1 mode active", "interface port-channel 1", "switchport mode trunk"),
+      ...on("dsw2", "interface range g1/0/22 - 23", "channel-group 1 mode active", "interface port-channel 1", "switchport mode trunk"),
+      ...on("dsw1", "show etherchannel summary"),
+    ],
+    [
+      ...on("dsw1", "interface range g1/0/1 - 2", "switchport mode trunk"),
+      ...on("dsw2", "interface range g1/0/1 - 2", "switchport mode trunk"),
+      ...on("asw1", "interface range g0/1 - 2", "switchport mode trunk", "interface range fa0/1 - 2", "switchport mode access", "spanning-tree portfast", "spanning-tree bpduguard enable", "interface fa0/1", "switchport access vlan 10", "interface fa0/2", "switchport access vlan 20"),
+      ...on("asw2", "interface range g0/1 - 2", "switchport mode trunk", "interface range fa0/1 - 2", "switchport mode access", "spanning-tree portfast", "spanning-tree bpduguard enable", "interface fa0/1", "switchport access vlan 20", "interface fa0/2", "switchport access vlan 10"),
+    ],
+    [
+      ...on("dsw1", "spanning-tree vlan 10 root primary", "spanning-tree vlan 20 root secondary"),
+      ...on("dsw2", "spanning-tree vlan 20 root primary", "spanning-tree vlan 10 root secondary"),
+      ...on("asw1", "show spanning-tree vlan 10"),
+    ],
+    [
+      ...on("dsw1", "ip routing", "interface vlan 10", "ip address 172.16.10.2 255.255.255.0", "standby 10 ip 172.16.10.1", "standby 10 priority 110", "standby 10 preempt", "no shutdown", "interface vlan 20", "ip address 172.16.20.2 255.255.255.0", "standby 20 ip 172.16.20.1", "no shutdown"),
+      ...on("dsw2", "ip routing", "interface vlan 10", "ip address 172.16.10.3 255.255.255.0", "standby 10 ip 172.16.10.1", "no shutdown", "interface vlan 20", "ip address 172.16.20.3 255.255.255.0", "standby 20 ip 172.16.20.1", "standby 20 priority 110", "standby 20 preempt", "no shutdown"),
+      ...on("dsw1", "show standby brief"),
+    ],
+    [
+      ...on("edge", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 10.0.1.1 255.255.255.252", "no shutdown", "interface g0/2", "ip address 10.0.2.1 255.255.255.252", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "router ospf 1", "router-id 1.1.1.1", "network 10.0.1.0 0.0.0.3 area 0", "network 10.0.2.0 0.0.0.3 area 0", "default-information originate"),
+      ...on("dsw1", "interface g1/0/24", "no switchport", "ip address 10.0.1.2 255.255.255.252", "no shutdown", "router ospf 1", "router-id 2.2.2.2", "network 10.0.1.0 0.0.0.3 area 0", "network 172.16.10.0 0.0.0.255 area 0", "network 172.16.20.0 0.0.0.255 area 0", "passive-interface vlan 10", "passive-interface vlan 20"),
+      ...on("dsw2", "interface g1/0/24", "no switchport", "ip address 10.0.2.2 255.255.255.252", "no shutdown", "router ospf 1", "router-id 3.3.3.3", "network 10.0.2.0 0.0.0.3 area 0", "network 172.16.10.0 0.0.0.255 area 0", "network 172.16.20.0 0.0.0.255 area 0", "passive-interface vlan 10", "passive-interface vlan 20"),
+      ...on("edge", "show ip ospf neighbor"),
+    ],
+    [
+      ...on("edge", "ip dhcp excluded-address 172.16.10.1 172.16.10.20", "ip dhcp excluded-address 172.16.20.1 172.16.20.20", "ip dhcp pool TEACHERS", "network 172.16.10.0 255.255.255.0", "default-router 172.16.10.1", "dns-server 8.8.8.8", "ip dhcp pool STUDENTS", "network 172.16.20.0 255.255.255.0", "default-router 172.16.20.1", "dns-server 8.8.8.8"),
+      ...on("dsw1", "interface vlan 10", "ip helper-address 10.0.1.1", "interface vlan 20", "ip helper-address 10.0.1.1"),
+      ...on("dsw2", "interface vlan 10", "ip helper-address 10.0.2.1", "interface vlan 20", "ip helper-address 10.0.2.1"),
+      ...on("teacher", "ipconfig /renew"),
+      ...on("student1", "ipconfig /renew"),
+      ...on("student2", "ipconfig /renew"),
+    ],
+    [
+      ...on("edge", "access-list 1 permit 172.16.0.0 0.0.255.255", "ip nat inside source list 1 interface g0/0 overload", "interface g0/0", "ip nat outside", "interface g0/1", "ip nat inside", "interface g0/2", "ip nat inside"),
+      ...on("teacher", "ping 8.8.8.8"),
+    ],
+    [
+      ...on("dsw1", "ip access-list extended STUDENTS-IN", "permit udp any any eq 67", "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255", "permit ip any any", "interface vlan 20", "ip access-group STUDENTS-IN in"),
+      ...on("dsw2", "ip access-list extended STUDENTS-IN", "permit udp any any eq 67", "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255", "permit ip any any", "interface vlan 20", "ip access-group STUDENTS-IN in"),
+    ],
+    [...on("teacher", "ping 8.8.8.8", "ping 172.16.10.50"), ...on("student2", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("dsw1", "copy running-config startup-config"), ...on("dsw2", "copy running-config startup-config"), ...on("asw1", "copy running-config startup-config"), ...on("asw2", "copy running-config startup-config")],
+  ],
+  "mega-school-fix": [
+    [...on("dsw1", "show standby brief"), ...on("dsw2", "show standby brief"), ...on("asw1", "show spanning-tree vlan 10"), ...on("asw2", "show interfaces trunk"), ...on("edge", "show ip ospf neighbor", "show ip dhcp pool")],
+    ["DSW2 is in group 11, so each switch is alone in its group", ...on("dsw2", "interface vlan 10", "no standby 11 ip 172.16.10.1", "standby 10 ip 172.16.10.1"), ...on("dsw2", "show standby brief"), ...on("teacher", "ipconfig /renew")],
+    ["DSW2 has priority 0 for VLAN 10", ...on("dsw2", "no spanning-tree vlan 10 priority 0", "spanning-tree vlan 10 root secondary"), ...on("asw1", "show spanning-tree vlan 10")],
+    ["ASW2 Gi0/2 uses native VLAN 99, DSW2 Gi1/0/2 VLAN 1", ...on("asw2", "interface g0/2", "no switchport trunk native vlan 99")],
+    ["the pool is for 172.16.21.0", ...on("edge", "ip dhcp pool STUDENTS", "no network 172.16.21.0 255.255.255.0", "network 172.16.20.0 255.255.255.0"), ...on("student1", "ipconfig /renew"), ...on("student2", "ipconfig /renew")],
+    ["EDGE's link to DSW2 is passive, so there's no adjacency", ...on("edge", "router ospf 1", "no passive-interface g0/2"), ...on("dsw2", "show ip route ospf"), ...on("student2", "ping 8.8.8.8")],
+    ["the ACL is on DSW1 only", ...on("dsw2", "interface vlan 20", "ip access-group STUDENTS-IN in"), ...on("student2", "ping 172.16.10.50")],
+    [...on("teacher", "ping 8.8.8.8", "ping 172.16.10.50"), ...on("student2", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("dsw1", "copy running-config startup-config"), ...on("dsw2", "copy running-config startup-config"), ...on("asw1", "copy running-config startup-config"), ...on("asw2", "copy running-config startup-config")],
   ],
 };

@@ -1285,6 +1285,976 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-school-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname EDGE"
+   ],
+   [
+    "EDGE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DSW1"
+   ],
+   [
+    "DSW1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DSW1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DSW2"
+   ],
+   [
+    "DSW2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DSW2(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ASW1"
+   ],
+   [
+    "ASW1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ASW1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ASW2"
+   ],
+   [
+    "ASW2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ASW2(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "DSW1(config)#",
+    "vlan 10"
+   ],
+   [
+    "DSW1(config-vlan)#",
+    "name TEACHERS"
+   ],
+   [
+    "DSW1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "DSW1(config-vlan)#",
+    "name STUDENTS"
+   ],
+   [
+    "DSW1(config-vlan)#",
+    "exit"
+   ],
+   [
+    "DSW1(config)#",
+    "spanning-tree mode rapid-pvst"
+   ],
+   [
+    "DSW2(config)#",
+    "vlan 10"
+   ],
+   [
+    "DSW2(config-vlan)#",
+    "name TEACHERS"
+   ],
+   [
+    "DSW2(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "DSW2(config-vlan)#",
+    "name STUDENTS"
+   ],
+   [
+    "DSW2(config-vlan)#",
+    "exit"
+   ],
+   [
+    "DSW2(config)#",
+    "spanning-tree mode rapid-pvst"
+   ],
+   [
+    "ASW1(config)#",
+    "vlan 10"
+   ],
+   [
+    "ASW1(config-vlan)#",
+    "name TEACHERS"
+   ],
+   [
+    "ASW1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ASW1(config-vlan)#",
+    "name STUDENTS"
+   ],
+   [
+    "ASW1(config-vlan)#",
+    "exit"
+   ],
+   [
+    "ASW1(config)#",
+    "spanning-tree mode rapid-pvst"
+   ],
+   [
+    "ASW2(config)#",
+    "vlan 10"
+   ],
+   [
+    "ASW2(config-vlan)#",
+    "name TEACHERS"
+   ],
+   [
+    "ASW2(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ASW2(config-vlan)#",
+    "name STUDENTS"
+   ],
+   [
+    "ASW2(config-vlan)#",
+    "exit"
+   ],
+   [
+    "ASW2(config)#",
+    "spanning-tree mode rapid-pvst"
+   ]
+  ],
+  [
+   [
+    "DSW1(config)#",
+    "interface range g1/0/22 - 23"
+   ],
+   [
+    "DSW1(config-if-range)#",
+    "channel-group 1 mode active"
+   ],
+   [
+    "DSW1(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "DSW1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DSW2(config)#",
+    "interface range g1/0/22 - 23"
+   ],
+   [
+    "DSW2(config-if-range)#",
+    "channel-group 1 mode active"
+   ],
+   [
+    "DSW2(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "DSW2(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DSW1#",
+    "show etherchannel summary"
+   ]
+  ],
+  [
+   [
+    "DSW1(config)#",
+    "interface range g1/0/1 - 2"
+   ],
+   [
+    "DSW1(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "DSW2(config)#",
+    "interface range g1/0/1 - 2"
+   ],
+   [
+    "DSW2(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ASW1(config)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "ASW1(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ASW1(config-if-range)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "ASW1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "ASW1(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "ASW1(config-if-range)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "ASW1(config-if-range)#",
+    "interface fa0/1"
+   ],
+   [
+    "ASW1(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "ASW1(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "ASW1(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "ASW2(config)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "ASW2(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ASW2(config-if-range)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "ASW2(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "ASW2(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "ASW2(config-if-range)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "ASW2(config-if-range)#",
+    "interface fa0/1"
+   ],
+   [
+    "ASW2(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "ASW2(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "ASW2(config-if)#",
+    "switchport access vlan 10"
+   ]
+  ],
+  [
+   [
+    "DSW1(config)#",
+    "spanning-tree vlan 10 root primary"
+   ],
+   [
+    "DSW1(config)#",
+    "spanning-tree vlan 20 root secondary"
+   ],
+   [
+    "DSW2(config)#",
+    "spanning-tree vlan 20 root primary"
+   ],
+   [
+    "DSW2(config)#",
+    "spanning-tree vlan 10 root secondary"
+   ],
+   [
+    "ASW1#",
+    "show spanning-tree vlan 10"
+   ]
+  ],
+  [
+   [
+    "DSW1(config)#",
+    "ip routing"
+   ],
+   [
+    "DSW1(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW1(config-if)#",
+    "ip address 172.16.10.2 255.255.255.0"
+   ],
+   [
+    "DSW1(config-if)#",
+    "standby 10 ip 172.16.10.1"
+   ],
+   [
+    "DSW1(config-if)#",
+    "standby 10 priority 110"
+   ],
+   [
+    "DSW1(config-if)#",
+    "standby 10 preempt"
+   ],
+   [
+    "DSW1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW1(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW1(config-if)#",
+    "ip address 172.16.20.2 255.255.255.0"
+   ],
+   [
+    "DSW1(config-if)#",
+    "standby 20 ip 172.16.20.1"
+   ],
+   [
+    "DSW1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW2(config)#",
+    "ip routing"
+   ],
+   [
+    "DSW2(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW2(config-if)#",
+    "ip address 172.16.10.3 255.255.255.0"
+   ],
+   [
+    "DSW2(config-if)#",
+    "standby 10 ip 172.16.10.1"
+   ],
+   [
+    "DSW2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW2(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW2(config-if)#",
+    "ip address 172.16.20.3 255.255.255.0"
+   ],
+   [
+    "DSW2(config-if)#",
+    "standby 20 ip 172.16.20.1"
+   ],
+   [
+    "DSW2(config-if)#",
+    "standby 20 priority 110"
+   ],
+   [
+    "DSW2(config-if)#",
+    "standby 20 preempt"
+   ],
+   [
+    "DSW2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW1#",
+    "show standby brief"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 10.0.1.1 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 10.0.2.1 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "EDGE(config)#",
+    "router ospf 1"
+   ],
+   [
+    "EDGE(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "EDGE(config-router)#",
+    "network 10.0.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "EDGE(config-router)#",
+    "network 10.0.2.0 0.0.0.3 area 0"
+   ],
+   [
+    "EDGE(config-router)#",
+    "default-information originate"
+   ],
+   [
+    "DSW1(config)#",
+    "interface g1/0/24"
+   ],
+   [
+    "DSW1(config-if)#",
+    "no switchport"
+   ],
+   [
+    "DSW1(config-if)#",
+    "ip address 10.0.1.2 255.255.255.252"
+   ],
+   [
+    "DSW1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW1(config-if)#",
+    "router ospf 1"
+   ],
+   [
+    "DSW1(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "DSW1(config-router)#",
+    "network 10.0.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "DSW1(config-router)#",
+    "network 172.16.10.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW1(config-router)#",
+    "network 172.16.20.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW1(config-router)#",
+    "passive-interface vlan 10"
+   ],
+   [
+    "DSW1(config-router)#",
+    "passive-interface vlan 20"
+   ],
+   [
+    "DSW2(config)#",
+    "interface g1/0/24"
+   ],
+   [
+    "DSW2(config-if)#",
+    "no switchport"
+   ],
+   [
+    "DSW2(config-if)#",
+    "ip address 10.0.2.2 255.255.255.252"
+   ],
+   [
+    "DSW2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW2(config-if)#",
+    "router ospf 1"
+   ],
+   [
+    "DSW2(config-router)#",
+    "router-id 3.3.3.3"
+   ],
+   [
+    "DSW2(config-router)#",
+    "network 10.0.2.0 0.0.0.3 area 0"
+   ],
+   [
+    "DSW2(config-router)#",
+    "network 172.16.10.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW2(config-router)#",
+    "network 172.16.20.0 0.0.0.255 area 0"
+   ],
+   [
+    "DSW2(config-router)#",
+    "passive-interface vlan 10"
+   ],
+   [
+    "DSW2(config-router)#",
+    "passive-interface vlan 20"
+   ],
+   [
+    "EDGE#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip dhcp excluded-address 172.16.10.1 172.16.10.20"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp excluded-address 172.16.20.1 172.16.20.20"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp pool TEACHERS"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "network 172.16.10.0 255.255.255.0"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "default-router 172.16.10.1"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "ip dhcp pool STUDENTS"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "network 172.16.20.0 255.255.255.0"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "default-router 172.16.20.1"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "DSW1(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW1(config-if)#",
+    "ip helper-address 10.0.1.1"
+   ],
+   [
+    "DSW1(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW1(config-if)#",
+    "ip helper-address 10.0.1.1"
+   ],
+   [
+    "DSW2(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW2(config-if)#",
+    "ip helper-address 10.0.2.1"
+   ],
+   [
+    "DSW2(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW2(config-if)#",
+    "ip helper-address 10.0.2.1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "access-list 1 permit 172.16.0.0 0.0.255.255"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "DSW1(config)#",
+    "ip access-list extended STUDENTS-IN"
+   ],
+   [
+    "DSW1(config-ext-nacl)#",
+    "permit udp any any eq 67"
+   ],
+   [
+    "DSW1(config-ext-nacl)#",
+    "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255"
+   ],
+   [
+    "DSW1(config-ext-nacl)#",
+    "permit ip any any"
+   ],
+   [
+    "DSW1(config-ext-nacl)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW1(config-if)#",
+    "ip access-group STUDENTS-IN in"
+   ],
+   [
+    "DSW2(config)#",
+    "ip access-list extended STUDENTS-IN"
+   ],
+   [
+    "DSW2(config-ext-nacl)#",
+    "permit udp any any eq 67"
+   ],
+   [
+    "DSW2(config-ext-nacl)#",
+    "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255"
+   ],
+   [
+    "DSW2(config-ext-nacl)#",
+    "permit ip any any"
+   ],
+   [
+    "DSW2(config-ext-nacl)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW2(config-if)#",
+    "ip access-group STUDENTS-IN in"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 172.16.10.50"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ASW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ASW2#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-school-fix": [
+  [
+   [
+    "DSW1#",
+    "show standby brief"
+   ],
+   [
+    "DSW2#",
+    "show standby brief"
+   ],
+   [
+    "ASW1#",
+    "show spanning-tree vlan 10"
+   ],
+   [
+    "ASW2#",
+    "show interfaces trunk"
+   ],
+   [
+    "EDGE#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "EDGE#",
+    "show ip dhcp pool"
+   ]
+  ],
+  [
+   [
+    "",
+    "— DSW2 is in group 11, so each switch is alone in its group —"
+   ],
+   [
+    "DSW2(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW2(config-if)#",
+    "no standby 11 ip 172.16.10.1"
+   ],
+   [
+    "DSW2(config-if)#",
+    "standby 10 ip 172.16.10.1"
+   ],
+   [
+    "DSW2#",
+    "show standby brief"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— DSW2 has priority 0 for VLAN 10 —"
+   ],
+   [
+    "DSW2(config)#",
+    "no spanning-tree vlan 10 priority 0"
+   ],
+   [
+    "DSW2(config)#",
+    "spanning-tree vlan 10 root secondary"
+   ],
+   [
+    "ASW1#",
+    "show spanning-tree vlan 10"
+   ]
+  ],
+  [
+   [
+    "",
+    "— ASW2 Gi0/2 uses native VLAN 99, DSW2 Gi1/0/2 VLAN 1 —"
+   ],
+   [
+    "ASW2(config)#",
+    "interface g0/2"
+   ],
+   [
+    "ASW2(config-if)#",
+    "no switchport trunk native vlan 99"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the pool is for 172.16.21.0 —"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp pool STUDENTS"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "no network 172.16.21.0 255.255.255.0"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "network 172.16.20.0 255.255.255.0"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— EDGE's link to DSW2 is passive, so there's no adjacency —"
+   ],
+   [
+    "EDGE(config)#",
+    "router ospf 1"
+   ],
+   [
+    "EDGE(config-router)#",
+    "no passive-interface g0/2"
+   ],
+   [
+    "DSW2#",
+    "show ip route ospf"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the ACL is on DSW1 only —"
+   ],
+   [
+    "DSW2(config)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW2(config-if)#",
+    "ip access-group STUDENTS-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 172.16.10.50"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 172.16.10.50"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ASW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ASW2#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -1500,6 +2470,193 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "switchport port-security maximum 1",
    "switchport port-security mac-address 0011.2233.4455",
    "switchport port-security violation shutdown"
+  ]
+ },
+ "mega-school-fix": {
+  "edge": [
+   "hostname EDGE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.0.1.1 255.255.255.252",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 10.0.2.1 255.255.255.252",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "network 10.0.1.0 0.0.0.3 area 0",
+   "network 10.0.2.0 0.0.0.3 area 0",
+   "passive-interface g0/2",
+   "default-information originate",
+   "ip dhcp excluded-address 172.16.10.1 172.16.10.20",
+   "ip dhcp excluded-address 172.16.20.1 172.16.20.20",
+   "ip dhcp pool TEACHERS",
+   "network 172.16.10.0 255.255.255.0",
+   "default-router 172.16.10.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool STUDENTS",
+   "network 172.16.21.0 255.255.255.0",
+   "default-router 172.16.20.1",
+   "dns-server 8.8.8.8",
+   "access-list 1 permit 172.16.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "interface g0/0",
+   "ip nat outside",
+   "interface g0/1",
+   "ip nat inside",
+   "interface g0/2",
+   "ip nat inside"
+  ],
+  "dsw1": [
+   "hostname DSW1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name TEACHERS",
+   "vlan 20",
+   "name STUDENTS",
+   "exit",
+   "spanning-tree mode rapid-pvst",
+   "interface range g1/0/22 - 23",
+   "channel-group 1 mode active",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "interface range g1/0/1 - 2",
+   "switchport mode trunk",
+   "spanning-tree vlan 10 root primary",
+   "spanning-tree vlan 20 root secondary",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 172.16.10.2 255.255.255.0",
+   "standby 10 ip 172.16.10.1",
+   "standby 10 priority 110",
+   "standby 10 preempt",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 172.16.20.2 255.255.255.0",
+   "standby 20 ip 172.16.20.1",
+   "no shutdown",
+   "interface g1/0/24",
+   "no switchport",
+   "ip address 10.0.1.2 255.255.255.252",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "network 10.0.1.0 0.0.0.3 area 0",
+   "network 172.16.10.0 0.0.0.255 area 0",
+   "network 172.16.20.0 0.0.0.255 area 0",
+   "passive-interface vlan 10",
+   "passive-interface vlan 20",
+   "interface vlan 10",
+   "ip helper-address 10.0.1.1",
+   "interface vlan 20",
+   "ip helper-address 10.0.1.1",
+   "ip access-list extended STUDENTS-IN",
+   "permit udp any any eq 67",
+   "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255",
+   "permit ip any any",
+   "interface vlan 20",
+   "ip access-group STUDENTS-IN in"
+  ],
+  "dsw2": [
+   "hostname DSW2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name TEACHERS",
+   "vlan 20",
+   "name STUDENTS",
+   "exit",
+   "spanning-tree mode rapid-pvst",
+   "interface range g1/0/22 - 23",
+   "channel-group 1 mode active",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "interface range g1/0/1 - 2",
+   "switchport mode trunk",
+   "spanning-tree vlan 20 root primary",
+   "spanning-tree vlan 10 priority 0",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 172.16.10.3 255.255.255.0",
+   "standby 11 ip 172.16.10.1",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 172.16.20.3 255.255.255.0",
+   "standby 20 ip 172.16.20.1",
+   "standby 20 priority 110",
+   "standby 20 preempt",
+   "no shutdown",
+   "interface g1/0/24",
+   "no switchport",
+   "ip address 10.0.2.2 255.255.255.252",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 3.3.3.3",
+   "network 10.0.2.0 0.0.0.3 area 0",
+   "network 172.16.10.0 0.0.0.255 area 0",
+   "network 172.16.20.0 0.0.0.255 area 0",
+   "passive-interface vlan 10",
+   "passive-interface vlan 20",
+   "interface vlan 10",
+   "ip helper-address 10.0.2.1",
+   "interface vlan 20",
+   "ip helper-address 10.0.2.1",
+   "ip access-list extended STUDENTS-IN",
+   "permit udp any any eq 67",
+   "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255",
+   "permit ip any any",
+   "interface vlan 20"
+  ],
+  "asw1": [
+   "hostname ASW1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name TEACHERS",
+   "vlan 20",
+   "name STUDENTS",
+   "exit",
+   "spanning-tree mode rapid-pvst",
+   "interface range g0/1 - 2",
+   "switchport mode trunk",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface fa0/1",
+   "switchport access vlan 10",
+   "interface fa0/2",
+   "switchport access vlan 20"
+  ],
+  "asw2": [
+   "hostname ASW2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name TEACHERS",
+   "vlan 20",
+   "name STUDENTS",
+   "exit",
+   "spanning-tree mode rapid-pvst",
+   "interface range g0/1 - 2",
+   "switchport mode trunk",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface fa0/1",
+   "switchport access vlan 20",
+   "interface fa0/2",
+   "switchport access vlan 10",
+   "interface g0/2",
+   "switchport trunk native vlan 99"
   ]
  }
 };

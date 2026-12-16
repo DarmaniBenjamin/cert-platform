@@ -3,6 +3,7 @@ import * as c from "./checks";
 import { MEGA_HINTS, MEGA_PRESETS } from "./mega-data";
 import { DERIVED, MASK24, MASK30, SECRET, blank, derived, dhcpPc, isp, pc, type Draft } from "./mega/kit";
 import { HOTEL } from "./mega/hotel";
+import { SCHOOL } from "./mega/school";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -201,7 +202,7 @@ const DRAFTS: Draft[] = [
   },
 ];
 
-DRAFTS.push(...HOTEL);
+DRAFTS.push(...HOTEL, ...SCHOOL);
 
 /** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
 export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(
