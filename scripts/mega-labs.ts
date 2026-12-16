@@ -18,6 +18,7 @@ import path from "node:path";
 import { Lab } from "../lib/netsim/lab";
 import { DERIVED_DEVICES, MEGA_LABS } from "../lib/netsim/mega-labs";
 import { SECRET } from "../lib/netsim/mega/kit";
+import { format6, pcIpv6 } from "../lib/netsim/ipv6";
 import { MEGA_FAULTS, MEGA_SOLUTIONS, type Step } from "../lib/netsim/mega-solutions";
 import { MEGA_HINTS, MEGA_PRESETS } from "../lib/netsim/mega-data";
 
@@ -127,7 +128,12 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
         hint.push(["", `— ${step} —`]);
         continue;
       }
-      const [id, line] = step;
+      const [id, raw] = step;
+      // {ipv6:pc} stands for a PC's SLAAC address, known only once the network is up.
+      const line = raw.replace(/\{ipv6:([a-z0-9]+)\}/g, (_, target: string) => {
+        const address = pcIpv6(lab, lab.device(target)).address;
+        return address ? format6(address.value) : "::";
+      });
       const dev = lab.device(id);
       if (!dev) {
         problems.push(`unknown device ${id}`);

@@ -3359,6 +3359,594 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-dualstack-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname R2"
+   ],
+   [
+    "R2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R2(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW-A"
+   ],
+   [
+    "SW-A(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW-A(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW-B"
+   ],
+   [
+    "SW-B(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW-B(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 10.0.12.1 255.255.255.252"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 192.168.1.1 255.255.255.0"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ip address 10.0.12.2 255.255.255.252"
+   ],
+   [
+    "R2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R2(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R2(config-if)#",
+    "ip address 192.168.2.1 255.255.255.0"
+   ],
+   [
+    "R2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1#",
+    "ping 10.0.12.2"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R1(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "R1(config-router)#",
+    "network 10.0.12.0 0.0.0.3 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "network 192.168.1.0 0.0.0.255 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "passive-interface g0/2"
+   ],
+   [
+    "R1(config-router)#",
+    "default-information originate"
+   ],
+   [
+    "R1(config-router)#",
+    "exit"
+   ],
+   [
+    "R1(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "R1(config)#",
+    "access-list 1 permit 192.168.0.0 0.0.255.255"
+   ],
+   [
+    "R1(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "R2(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R2(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "R2(config-router)#",
+    "network 10.0.12.0 0.0.0.3 area 0"
+   ],
+   [
+    "R2(config-router)#",
+    "network 192.168.2.0 0.0.0.255 area 0"
+   ],
+   [
+    "R2(config-router)#",
+    "passive-interface g0/1"
+   ],
+   [
+    "R2#",
+    "show ip route ospf"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 192.168.1.1 192.168.1.10"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp pool CAMPUS-A"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 192.168.1.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 192.168.1.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "R2(config)#",
+    "ip dhcp excluded-address 192.168.2.1 192.168.2.10"
+   ],
+   [
+    "R2(config)#",
+    "ip dhcp pool CAMPUS-B"
+   ],
+   [
+    "R2(dhcp-config)#",
+    "network 192.168.2.0 255.255.255.0"
+   ],
+   [
+    "R2(dhcp-config)#",
+    "default-router 192.168.2.1"
+   ],
+   [
+    "R2(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.1.1"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ipv6 unicast-routing"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 address 2001:db8:ffff::2/64"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 address 2001:db8:12::1/64"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 address 2001:db8:a::1/64"
+   ],
+   [
+    "R2(config)#",
+    "ipv6 unicast-routing"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ipv6 address 2001:db8:12::2/64"
+   ],
+   [
+    "R2(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R2(config-if)#",
+    "ipv6 address 2001:db8:b::1/64"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface range g0/0 - 2"
+   ],
+   [
+    "R1(config-if-range)#",
+    "ipv6 address fe80::1 link-local"
+   ],
+   [
+    "R2(config)#",
+    "interface range g0/0 - 1"
+   ],
+   [
+    "R2(config-if-range)#",
+    "ipv6 address fe80::2 link-local"
+   ],
+   [
+    "R1#",
+    "show ipv6 interface brief"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ipv6 router ospf 1"
+   ],
+   [
+    "R1(config-rtr)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "R1(config-rtr)#",
+    "passive-interface g0/2"
+   ],
+   [
+    "R1(config-rtr)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R2(config)#",
+    "ipv6 router ospf 1"
+   ],
+   [
+    "R2(config-rtr)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "R2(config-rtr)#",
+    "passive-interface g0/1"
+   ],
+   [
+    "R2(config-rtr)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R2(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R2(config-if)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R1#",
+    "show ipv6 ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ipv6 route ::/0 2001:db8:ffff::1"
+   ],
+   [
+    "R2(config)#",
+    "ipv6 route ::/0 2001:db8:12::1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "",
+    "— ping PC-B's IPv6 address (ipconfig on PC-B shows it) —"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:b:0:260:2fff:fe82:4ab2"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:ffff::1"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW-A#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW-B#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-dualstack-fix": [
+  [
+   [
+    "R1#",
+    "show ipv6 interface brief"
+   ],
+   [
+    "R1#",
+    "show ipv6 route"
+   ],
+   [
+    "R1#",
+    "show ipv6 ospf neighbor"
+   ],
+   [
+    "R1#",
+    "show ip route"
+   ],
+   [
+    "R2#",
+    "show ipv6 interface brief"
+   ]
+  ],
+  [
+   [
+    "",
+    "— IPv6 routing is off on R2 —"
+   ],
+   [
+    "R2(config)#",
+    "ipv6 unicast-routing"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "",
+    "— SLAAC needs a /64; R1 has a /63 —"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "no ipv6 address 2001:db8:a::1/63"
+   ],
+   [
+    "R1(config-if)#",
+    "ipv6 address 2001:db8:a::1/64"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "",
+    "— R2 Gi0/0 is in area 1 —"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ipv6 ospf 1 area 0"
+   ],
+   [
+    "R1#",
+    "show ipv6 ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "",
+    "— 2001:db8:fff::1 isn't the ISP —"
+   ],
+   [
+    "R1(config)#",
+    "no ipv6 route ::/0 2001:db8:fff::1"
+   ],
+   [
+    "R1(config)#",
+    "ipv6 route ::/0 2001:db8:ffff::1"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:ffff::1"
+   ]
+  ],
+  [
+   [
+    "",
+    "— R2 no longer advertises 192.168.2.0 —"
+   ],
+   [
+    "R2(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R2(config-router)#",
+    "network 192.168.2.0 0.0.0.255 area 0"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.2.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:b:0:260:2fff:fe82:4ab2"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:db8:ffff::1"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R2#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -3934,6 +4522,106 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "spanning-tree bpduguard enable",
    "interface range fa0/3 - 24",
    "shutdown"
+  ]
+ },
+ "mega-dualstack-fix": {
+  "r1": [
+   "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.0.12.1 255.255.255.252",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 192.168.1.1 255.255.255.0",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "network 10.0.12.0 0.0.0.3 area 0",
+   "network 192.168.1.0 0.0.0.255 area 0",
+   "passive-interface g0/2",
+   "default-information originate",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "access-list 1 permit 192.168.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "interface g0/0",
+   "ip nat outside",
+   "interface g0/1",
+   "ip nat inside",
+   "interface g0/2",
+   "ip nat inside",
+   "ip dhcp excluded-address 192.168.1.1 192.168.1.10",
+   "ip dhcp pool CAMPUS-A",
+   "network 192.168.1.0 255.255.255.0",
+   "default-router 192.168.1.1",
+   "dns-server 8.8.8.8",
+   "ipv6 unicast-routing",
+   "interface g0/0",
+   "ipv6 address 2001:db8:ffff::2/64",
+   "interface g0/1",
+   "ipv6 address 2001:db8:12::1/64",
+   "interface g0/2",
+   "ipv6 address 2001:db8:a::1/63",
+   "interface range g0/0 - 2",
+   "ipv6 address fe80::1 link-local",
+   "ipv6 router ospf 1",
+   "router-id 1.1.1.1",
+   "passive-interface g0/2",
+   "interface g0/1",
+   "ipv6 ospf 1 area 0",
+   "interface g0/2",
+   "ipv6 ospf 1 area 0",
+   "ipv6 route ::/0 2001:db8:fff::1"
+  ],
+  "r2": [
+   "hostname R2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface g0/0",
+   "ip address 10.0.12.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 192.168.2.1 255.255.255.0",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "network 10.0.12.0 0.0.0.3 area 0",
+   "passive-interface g0/1",
+   "ip dhcp excluded-address 192.168.2.1 192.168.2.10",
+   "ip dhcp pool CAMPUS-B",
+   "network 192.168.2.0 255.255.255.0",
+   "default-router 192.168.2.1",
+   "dns-server 8.8.8.8",
+   "ipv6 unicast-routing",
+   "interface g0/0",
+   "ipv6 address 2001:db8:12::2/64",
+   "interface g0/1",
+   "ipv6 address 2001:db8:b::1/64",
+   "interface range g0/0 - 1",
+   "ipv6 address fe80::2 link-local",
+   "ipv6 router ospf 1",
+   "router-id 2.2.2.2",
+   "passive-interface g0/1",
+   "interface g0/0",
+   "ipv6 ospf 1 area 1",
+   "interface g0/1",
+   "ipv6 ospf 1 area 0",
+   "ipv6 route ::/0 2001:db8:12::1",
+   "no ipv6 unicast-routing"
+  ],
+  "swa": [
+   "hostname SW-A",
+   "enable secret PassPath1",
+   "no ip domain-lookup"
+  ],
+  "swb": [
+   "hostname SW-B",
+   "enable secret PassPath1",
+   "no ip domain-lookup"
   ]
  }
 };

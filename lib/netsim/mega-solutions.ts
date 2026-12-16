@@ -73,6 +73,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "edge", find: "permit ip any any", after: "ip access-list extended DMZ-IN", with: ["permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply", "permit ip any any"] },
     ],
   },
+  "mega-dualstack-fix": {
+    from: "mega-dualstack-build",
+    faults: [
+      { device: "r2", add: ["no ipv6 unicast-routing"] },
+      { device: "r1", find: "ipv6 address 2001:db8:a::1/64", with: ["ipv6 address 2001:db8:a::1/63"] },
+      { device: "r2", after: "interface g0/0", find: "ipv6 ospf 1 area 0", with: ["ipv6 ospf 1 area 1"] },
+      { device: "r1", find: "ipv6 route ::/0 2001:db8:ffff::1", with: ["ipv6 route ::/0 2001:db8:fff::1"] },
+      { device: "r2", find: "network 192.168.2.0 0.0.0.255 area 0", with: [] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -495,5 +505,50 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ],
     ["the deny comes before the echo-reply permit", ...on("edge", "ip access-list extended DMZ-IN", "no 20", "5 permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply"), ...on("edge", "show access-lists DMZ-IN"), ...on("staff", "ping 172.20.0.10")],
     [...on("staff", "ping 8.8.8.8", "ping 172.20.0.10"), ...on("isp", "ping 198.51.100.2"), ...on("edge", "copy running-config startup-config")],
+  ],
+
+  "mega-dualstack-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("r2", "hostname R2", "enable secret PassPath1", "no ip domain-lookup"), ...on("swa", "hostname SW-A", "enable secret PassPath1", "no ip domain-lookup"), ...on("swb", "hostname SW-B", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("r1", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 10.0.12.1 255.255.255.252", "no shutdown", "interface g0/2", "ip address 192.168.1.1 255.255.255.0", "no shutdown"),
+      ...on("r2", "interface g0/0", "ip address 10.0.12.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 192.168.2.1 255.255.255.0", "no shutdown"),
+      ...on("r1", "ping 10.0.12.2"),
+    ],
+    [
+      ...on("r1", "router ospf 1", "router-id 1.1.1.1", "network 10.0.12.0 0.0.0.3 area 0", "network 192.168.1.0 0.0.0.255 area 0", "passive-interface g0/2", "default-information originate", "exit", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "access-list 1 permit 192.168.0.0 0.0.255.255", "ip nat inside source list 1 interface g0/0 overload", "interface g0/0", "ip nat outside", "interface g0/1", "ip nat inside", "interface g0/2", "ip nat inside"),
+      ...on("r2", "router ospf 1", "router-id 2.2.2.2", "network 10.0.12.0 0.0.0.3 area 0", "network 192.168.2.0 0.0.0.255 area 0", "passive-interface g0/1"),
+      ...on("r2", "show ip route ospf"),
+    ],
+    [
+      ...on("r1", "ip dhcp excluded-address 192.168.1.1 192.168.1.10", "ip dhcp pool CAMPUS-A", "network 192.168.1.0 255.255.255.0", "default-router 192.168.1.1", "dns-server 8.8.8.8"),
+      ...on("r2", "ip dhcp excluded-address 192.168.2.1 192.168.2.10", "ip dhcp pool CAMPUS-B", "network 192.168.2.0 255.255.255.0", "default-router 192.168.2.1", "dns-server 8.8.8.8"),
+      ...on("pca", "ipconfig /renew", "ping 8.8.8.8"),
+      ...on("pcb", "ipconfig /renew", "ping 192.168.1.1"),
+    ],
+    [
+      ...on("r1", "ipv6 unicast-routing", "interface g0/0", "ipv6 address 2001:db8:ffff::2/64", "interface g0/1", "ipv6 address 2001:db8:12::1/64", "interface g0/2", "ipv6 address 2001:db8:a::1/64"),
+      ...on("r2", "ipv6 unicast-routing", "interface g0/0", "ipv6 address 2001:db8:12::2/64", "interface g0/1", "ipv6 address 2001:db8:b::1/64"),
+    ],
+    [
+      ...on("r1", "interface range g0/0 - 2", "ipv6 address fe80::1 link-local"),
+      ...on("r2", "interface range g0/0 - 1", "ipv6 address fe80::2 link-local"),
+      ...on("r1", "show ipv6 interface brief"),
+    ],
+    [
+      ...on("r1", "ipv6 router ospf 1", "router-id 1.1.1.1", "passive-interface g0/2", "interface g0/1", "ipv6 ospf 1 area 0", "interface g0/2", "ipv6 ospf 1 area 0"),
+      ...on("r2", "ipv6 router ospf 1", "router-id 2.2.2.2", "passive-interface g0/1", "interface g0/0", "ipv6 ospf 1 area 0", "interface g0/1", "ipv6 ospf 1 area 0"),
+      ...on("r1", "show ipv6 ospf neighbor"),
+    ],
+    [...on("r1", "ipv6 route ::/0 2001:db8:ffff::1"), ...on("r2", "ipv6 route ::/0 2001:db8:12::1"), ...on("pca", "ipconfig")],
+    [...on("pca", "ping 8.8.8.8"), "ping PC-B's IPv6 address (ipconfig on PC-B shows it)", ...on("pca", "ping {ipv6:pcb}"), ...on("pcb", "ping 2001:db8:ffff::1"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config"), ...on("swa", "copy running-config startup-config"), ...on("swb", "copy running-config startup-config")],
+  ],
+  "mega-dualstack-fix": [
+    [...on("r1", "show ipv6 interface brief", "show ipv6 route", "show ipv6 ospf neighbor", "show ip route"), ...on("r2", "show ipv6 interface brief")],
+    ["IPv6 routing is off on R2", ...on("r2", "ipv6 unicast-routing"), ...on("pcb", "ipconfig")],
+    ["SLAAC needs a /64; R1 has a /63", ...on("r1", "interface g0/2", "no ipv6 address 2001:db8:a::1/63", "ipv6 address 2001:db8:a::1/64"), ...on("pca", "ipconfig")],
+    ["R2 Gi0/0 is in area 1", ...on("r2", "interface g0/0", "ipv6 ospf 1 area 0"), ...on("r1", "show ipv6 ospf neighbor")],
+    ["2001:db8:fff::1 isn't the ISP", ...on("r1", "no ipv6 route ::/0 2001:db8:fff::1", "ipv6 route ::/0 2001:db8:ffff::1"), ...on("pcb", "ping 2001:db8:ffff::1")],
+    ["R2 no longer advertises 192.168.2.0", ...on("r2", "router ospf 1", "network 192.168.2.0 0.0.0.255 area 0"), ...on("pca", "ping 192.168.2.1")],
+    [...on("pca", "ping 8.8.8.8", "ping {ipv6:pcb}"), ...on("pcb", "ping 2001:db8:ffff::1"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config")],
   ],
 };
