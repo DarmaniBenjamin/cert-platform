@@ -651,3 +651,34 @@ export const userPrivilegeIs = (id: string, name: string, level: number): Check 
 
 /** logging synchronous on a line. */
 export const loggingSync = (id: string, line: "con" | "vty"): Check => (t) => !!dev(t, id)?.ios?.cfg[line].loggingSync;
+
+/** Device id can ping this IPv6 address. */
+export const reaches6Ip = (id: string, ip: string): Check =>
+  withProofs(
+    (t) => {
+      const copy = sandbox(t);
+      const target = parse6(ip);
+      return !!copy.devices[id] && target !== null && ping6(copy, copy.devices[id], target).ok;
+    },
+    [{ device: id, target: () => ip }]
+  );
+
+/** An IPv6 static route with this next hop and administrative distance (1 when none is given). */
+export const ipv6RouteDist = (id: string, network: string, prefix: number, nextHop: string, distance: number): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.ipv6Routes?.some(
+    (route) => parse6(route.network) === parse6(network) && route.prefix === prefix && !!route.nextHop && parse6(route.nextHop) === parse6(nextHop) && route.distance === distance
+  );
+
+/**
+ * With interface name on device id shut down (on a private copy), the ping still works:
+ * the configuration fails over by itself.
+ */
+export const survivesShut = (id: string, name: string, from: string, ip: string, v6 = false): Check => (t) => {
+  const copy = sandbox(t);
+  const item = findIface(copy.devices[id], name);
+  if (!item || !copy.devices[from]) return false;
+  item.shutdown = true;
+  if (!v6) return ping(copy, copy.devices[from], ip).ok;
+  const target = parse6(ip);
+  return target !== null && ping6(copy, copy.devices[from], target).ok;
+};

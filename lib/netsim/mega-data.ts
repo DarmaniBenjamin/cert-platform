@@ -11699,6 +11699,420 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-dualwan-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname EDGE"
+   ],
+   [
+    "EDGE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW"
+   ],
+   [
+    "SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "SW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "SW(config-vlan)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "SW(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "SW(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode trunk"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ipv6 unicast-routing"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "description FIBRE"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ipv6 address 2001:db8:f::2/64"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "EDGE(config-if)#",
+    "description LTE BACKUP"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 198.51.100.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ipv6 address 2001:db8:e::2/64"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE#",
+    "ping 198.51.100.1"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip address 192.0.2.1 255.255.255.128"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ipv6 address 2001:db8:100:10::1/64"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip address 192.0.2.129 255.255.255.128"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ipv6 address 2001:db8:100:20::1/64"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp excluded-address 192.0.2.1 192.0.2.10"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp pool STAFF"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "network 192.0.2.0 255.255.255.128"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "default-router 192.0.2.1"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 192.0.2.130"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 198.51.100.1 10"
+   ],
+   [
+    "EDGE(config)#",
+    "ipv6 route ::/0 2001:db8:f::1"
+   ],
+   [
+    "EDGE(config)#",
+    "ipv6 route ::/0 2001:db8:e::1 10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:4860:4860::8888"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip route 9.9.9.9 255.255.255.255 198.51.100.1"
+   ],
+   [
+    "C:\\>",
+    "ping 9.9.9.9"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "end"
+   ],
+   [
+    "EDGE#",
+    "show ip route"
+   ],
+   [
+    "EDGE#",
+    "show ipv6 route"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:4860:4860::8888"
+   ],
+   [
+    "EDGE#",
+    "configure terminal"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:4860:4860::8888"
+   ],
+   [
+    "C:\\>",
+    "ping 9.9.9.9"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-dualwan-fix": [
+  [
+   [
+    "EDGE#",
+    "show ip route"
+   ],
+   [
+    "EDGE#",
+    "show ipv6 route"
+   ],
+   [
+    "SW#",
+    "show interfaces trunk"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the fibre route has distance 20, so the LTE route (10) wins —"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip route 0.0.0.0 0.0.0.0 203.0.113.1 20"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ]
+  ],
+  [
+   [
+    "",
+    "— Gi0/1.10 has no IPv6 address, so no router advertisements reach the staff VLAN —"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ipv6 address 2001:db8:100:10::1/64"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:4860:4860::8888"
+   ]
+  ],
+  [
+   [
+    "SW(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport trunk allowed vlan add 20"
+   ],
+   [
+    "C:\\>",
+    "ping 192.0.2.129"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "no ip route 9.9.9.9 255.255.255.255 203.0.113.1"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 9.9.9.9 255.255.255.255 198.51.100.1"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the next hop 2001:db8:e::11 is a typo, the ISP is 2001:db8:e::1 —"
+   ],
+   [
+    "EDGE(config)#",
+    "no ipv6 route ::/0 2001:db8:e::11 10"
+   ],
+   [
+    "EDGE(config)#",
+    "ipv6 route ::/0 2001:db8:e::1 10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 2001:4860:4860::8888"
+   ],
+   [
+    "C:\\>",
+    "ping 9.9.9.9"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -14422,6 +14836,80 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "exec-timeout 0 0",
    "interface g0/1",
    "no switchport nonegotiate"
+  ]
+ },
+ "mega-dualwan-fix": {
+  "edge": [
+   "hostname EDGE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ipv6 unicast-routing",
+   "interface g0/0",
+   "description FIBRE",
+   "ip address 203.0.113.2 255.255.255.252",
+   "ipv6 address 2001:db8:f::2/64",
+   "no shutdown",
+   "interface g0/2",
+   "description LTE BACKUP",
+   "ip address 198.51.100.2 255.255.255.252",
+   "ipv6 address 2001:db8:e::2/64",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 192.0.2.1 255.255.255.128",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 192.0.2.129 255.255.255.128",
+   "ipv6 address 2001:db8:100:20::1/64",
+   "exit",
+   "ip dhcp excluded-address 192.0.2.1 192.0.2.10",
+   "ip dhcp pool STAFF",
+   "network 192.0.2.0 255.255.255.128",
+   "default-router 192.0.2.1",
+   "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1 20",
+   "ip route 0.0.0.0 0.0.0.0 198.51.100.1 10",
+   "ipv6 route ::/0 2001:db8:f::1",
+   "ipv6 route ::/0 2001:db8:e::11 10",
+   "end",
+   "configure terminal",
+   "ip route 9.9.9.9 255.255.255.255 203.0.113.1",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "shutdown",
+   "interface g0/0",
+   "no shutdown"
+  ],
+  "sw": [
+   "hostname SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name SERVERS",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "interface fa0/2",
+   "switchport mode access",
+   "switchport access vlan 20",
+   "interface g0/1",
+   "switchport mode trunk",
+   "interface g0/1",
+   "switchport trunk allowed vlan 10"
   ]
  }
 };

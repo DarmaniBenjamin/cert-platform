@@ -207,6 +207,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "sw1", add: ["interface g0/2", "no switchport trunk native vlan 998"] },
     ],
   },
+  "mega-dualwan-fix": {
+    from: "mega-dualwan-build",
+    faults: [
+      { device: "edge", find: "ip route 0.0.0.0 0.0.0.0 203.0.113.1", with: ["ip route 0.0.0.0 0.0.0.0 203.0.113.1 20"] },
+      { device: "edge", find: "ipv6 address 2001:db8:100:10::1/64", with: [] },
+      { device: "sw", add: ["interface g0/1", "switchport trunk allowed vlan 10"] },
+      { device: "edge", find: "ip route 9.9.9.9 255.255.255.255 198.51.100.1", with: ["ip route 9.9.9.9 255.255.255.255 203.0.113.1"] },
+      { device: "edge", find: "ipv6 route ::/0 2001:db8:e::1 10", with: ["ipv6 route ::/0 2001:db8:e::11 10"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1174,5 +1184,39 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     on("sw2", "interface g0/1", "switchport nonegotiate"),
     on("sw1", "interface g0/2", "switchport trunk native vlan 998"),
     [...on("user2", "ping 192.168.10.1", "ping 192.168.99.1"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("sw2", "copy running-config startup-config")],
+  ],
+
+  "mega-dualwan-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("edge", "hostname EDGE", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw", "hostname SW", "enable secret PassPath1", "no ip domain-lookup")],
+    on("sw", "vlan 10", "name STAFF", "vlan 20", "name SERVERS", "interface fa0/1", "switchport mode access", "switchport access vlan 10", "interface fa0/2", "switchport mode access", "switchport access vlan 20", "interface g0/1", "switchport mode trunk"),
+    [
+      ...on("edge", "ipv6 unicast-routing", "interface g0/0", "description FIBRE", "ip address 203.0.113.2 255.255.255.252", "ipv6 address 2001:db8:f::2/64", "no shutdown", "interface g0/2", "description LTE BACKUP", "ip address 198.51.100.2 255.255.255.252", "ipv6 address 2001:db8:e::2/64", "no shutdown"),
+      ...on("edge", "ping 198.51.100.1"),
+    ],
+    [
+      ...on("edge", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 192.0.2.1 255.255.255.128", "ipv6 address 2001:db8:100:10::1/64", "interface g0/1.20", "encapsulation dot1q 20", "ip address 192.0.2.129 255.255.255.128", "ipv6 address 2001:db8:100:20::1/64", "exit"),
+      ...on("edge", "ip dhcp excluded-address 192.0.2.1 192.0.2.10", "ip dhcp pool STAFF", "network 192.0.2.0 255.255.255.128", "default-router 192.0.2.1", "dns-server 8.8.8.8"),
+      ...on("staff", "ipconfig /renew", "ping 192.0.2.130"),
+    ],
+    [
+      ...on("edge", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip route 0.0.0.0 0.0.0.0 198.51.100.1 10", "ipv6 route ::/0 2001:db8:f::1", "ipv6 route ::/0 2001:db8:e::1 10"),
+      ...on("staff", "ping 8.8.8.8", "ping 2001:4860:4860::8888"),
+    ],
+    [...on("edge", "ip route 9.9.9.9 255.255.255.255 198.51.100.1"), ...on("srv", "ping 9.9.9.9")],
+    [
+      ...on("edge", "interface g0/0", "shutdown", "end", "show ip route", "show ipv6 route"),
+      ...on("staff", "ping 8.8.8.8", "ping 2001:4860:4860::8888"),
+      ...on("edge", "configure terminal", "interface g0/0", "no shutdown"),
+    ],
+    [...on("staff", "ping 8.8.8.8", "ping 2001:4860:4860::8888"), ...on("srv", "ping 9.9.9.9"), ...on("edge", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+  "mega-dualwan-fix": [
+    [...on("edge", "show ip route", "show ipv6 route"), ...on("sw", "show interfaces trunk")],
+    ["the fibre route has distance 20, so the LTE route (10) wins", ...on("edge", "no ip route 0.0.0.0 0.0.0.0 203.0.113.1 20", "ip route 0.0.0.0 0.0.0.0 203.0.113.1")],
+    ["Gi0/1.10 has no IPv6 address, so no router advertisements reach the staff VLAN", ...on("edge", "interface g0/1.10", "ipv6 address 2001:db8:100:10::1/64"), ...on("staff", "ping 2001:4860:4860::8888")],
+    [...on("sw", "interface g0/1", "switchport trunk allowed vlan add 20"), ...on("srv", "ping 192.0.2.129")],
+    on("edge", "no ip route 9.9.9.9 255.255.255.255 203.0.113.1", "ip route 9.9.9.9 255.255.255.255 198.51.100.1"),
+    ["the next hop 2001:db8:e::11 is a typo, the ISP is 2001:db8:e::1", ...on("edge", "no ipv6 route ::/0 2001:db8:e::11 10", "ipv6 route ::/0 2001:db8:e::1 10")],
+    [...on("staff", "ping 8.8.8.8", "ping 2001:4860:4860::8888"), ...on("srv", "ping 9.9.9.9"), ...on("edge", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
   ],
 };
