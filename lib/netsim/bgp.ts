@@ -213,6 +213,22 @@ export function recomputeBgp(t: Topology, log: boolean) {
   }
   best = chooseBest(adjIn);
 
+  // What each router offers each neighbor, after its own outbound filters (before the peer's).
+  const advertised = new Map<Device, Record<string, BgpPath[]>>();
+  for (const session of up) {
+    const { dev, nbr, ebgp } = session;
+    const cfg = dev.ios!.cfg;
+    const list: BgpPath[] = [];
+    for (const path of best.get(dev)!.values()) {
+      if (!ebgp && path.from !== "0.0.0.0" && !path.ebgp) continue;
+      if (!prefixPermits(cfg, nbr.prefixListOut, path.network, path.prefix)) continue;
+      if (nbr.routeMapOut && !routeMapForRoute(cfg, nbr.routeMapOut, path.network, path.prefix)) continue;
+      list.push(path);
+    }
+    advertised.set(dev, { ...(advertised.get(dev) ?? {}), [nbr.ip]: list });
+  }
+
+
   for (const dev of Object.values(t.devices)) {
     if (!running(dev)) {
       if (dev.bgp) {
@@ -244,7 +260,7 @@ export function recomputeBgp(t: Topology, log: boolean) {
     }
     const chosen = best.get(dev) ?? new Map();
     const paths = [...local.get(dev)!, ...(adjIn.get(dev) ?? [])].map((path) => ({ ...path, best: chosen.get(key(path)) === path }));
-    dev.bgp = { rid: bgpRouterId(t, dev), asn: dev.ios!.cfg.bgp!.asn, peers, paths };
+    dev.bgp = { rid: bgpRouterId(t, dev), asn: dev.ios!.cfg.bgp!.asn, peers, paths, advertised: advertised.get(dev) ?? {} };
   }
 }
 
@@ -347,6 +363,24 @@ export function showBgpPrefix(t: Topology, dev: Device, address: string) {
       "      rx pathid: 0, tx pathid: " + (path.best ? "0x0" : "0")
     );
   }
+  return out;
+}
+
+/** show ip bgp neighbors X advertised-routes | routes: a BGP table limited to what goes to / came from one peer. */
+export function showBgpNeighborRoutes(t: Topology, dev: Device, ip: string, which: "advertised" | "routes") {
+  const bgp = dev.bgp;
+  if (!dev.ios!.cfg.bgp) return ["% BGP not active"];
+  if (!dev.ios!.cfg.bgp.neighbors.some((item) => item.ip === ip)) return ["% No such neighbor or address family"];
+  const list = which === "advertised" ? (bgp?.advertised?.[ip] ?? []) : (bgp?.paths ?? []).filter((path) => path.from === ip);
+  const out = [`BGP table version is ${(bgp?.paths.length ?? 0) + 1}, local router ID is ${bgp?.rid ?? "0.0.0.0"}`, ...STATUS_HEADER, "", "     Network          Next Hop            Metric LocPrf Weight Path"];
+  for (const path of [...list].sort((a, b) => ipToInt(a.network) - ipToInt(b.network) || a.prefix - b.prefix)) {
+    // Only best paths are advertised, so every advertised route is a best one.
+    const status = ` ${nextHopReachable(t, dev, path.nextHop) ? "*" : " "}${which === "advertised" || path.best ? ">" : " "}${path.from !== "0.0.0.0" && !path.ebgp ? "i" : " "} `;
+    const metric = path.med !== undefined ? String(path.med) : "";
+    const localPref = path.from === "0.0.0.0" || path.ebgp ? (path.localPref !== 100 ? String(path.localPref) : "") : String(path.localPref);
+    out.push(`${status}${netText(path).padEnd(17)}${path.nextHop.padEnd(20)}${metric.padStart(6)} ${localPref.padStart(6)} ${String(path.weight).padStart(6)} ${[...path.asPath, "i"].join(" ")}`);
+  }
+  out.push("", `Total number of prefixes ${list.length} `);
   return out;
 }
 

@@ -237,6 +237,15 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "edge", find: "ip access-group GUEST-IN in", with: ["ip access-group GUEST-IN out"] },
     ],
   },
+  "mega-bgp-fix": {
+    from: "mega-bgp-build",
+    faults: [
+      { device: "ce", find: "neighbor 198.51.100.1 remote-as 64600", with: ["neighbor 198.51.100.1 remote-as 64060"] },
+      { device: "ce", find: "network 192.0.2.0 mask 255.255.255.0", with: ["network 192.0.2.0 mask 255.255.0.0"] },
+      { device: "ce", find: "neighbor 198.51.100.1 prefix-list OUR-NETS out", with: [] },
+      { device: "ce", find: "set local-preference 200", with: ["set local-preference 50"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1298,5 +1307,40 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     on("edge", "ip access-list extended GUEST-TRAFFIC", "no permit ip 192.0.2.0 0.0.0.127 any", "permit ip 192.0.2.128 0.0.0.127 any"),
     on("edge", "interface g0/1.20", "no ip access-group GUEST-IN out", "ip access-group GUEST-IN in"),
     [...on("office", "tracert 8.8.8.8", "ping 8.8.8.8"), ...on("guest", "tracert 8.8.8.8", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+
+  "mega-bgp-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("ce", "hostname CE", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw", "hostname SW", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("ce", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/2", "ip address 198.51.100.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 192.0.2.1 255.255.255.0", "no shutdown"),
+      ...on("sw", "interface vlan 1", "ip address 192.0.2.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.0.2.1"),
+      ...on("web", "ping 192.0.2.2"),
+    ],
+    [
+      ...on("ce", "router bgp 65100", "bgp router-id 192.0.2.1", "neighbor 203.0.113.1 remote-as 64500", "neighbor 198.51.100.1 remote-as 64600", "network 192.0.2.0 mask 255.255.255.0", "end", "show ip bgp summary"),
+      ...on("web", "ping 8.8.8.8"),
+    ],
+    [
+      ...on("ce", "ip prefix-list OUR-NETS seq 5 permit 192.0.2.0/24", "router bgp 65100", "neighbor 203.0.113.1 prefix-list OUR-NETS out", "neighbor 198.51.100.1 prefix-list OUR-NETS out"),
+    ],
+    [
+      ...on("ce", "route-map PREFER-A permit 10", "set local-preference 200", "exit", "router bgp 65100", "neighbor 203.0.113.1 route-map PREFER-A in", "end", "show ip bgp"),
+      ...on("web", "tracert 8.8.8.8"),
+    ],
+    on("ce", "route-map PREPEND-B permit 10", "set as-path prepend 65100 65100", "exit", "router bgp 65100", "neighbor 198.51.100.1 route-map PREPEND-B out"),
+    [
+      ...on("ce", "interface g0/0", "shutdown", "end", "show ip bgp"),
+      ...on("web", "ping 8.8.8.8"),
+      ...on("ce", "configure terminal", "interface g0/0", "no shutdown"),
+    ],
+    [...on("web", "ping 8.8.8.8", "tracert 8.8.8.8"), ...on("ce", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+  "mega-bgp-fix": [
+    on("ce", "show ip bgp summary", "show ip bgp", "show running-config | section bgp"),
+    ["ISP-B is AS 64600, not 64060", ...on("ce", "router bgp 65100", "neighbor 198.51.100.1 remote-as 64600")],
+    ["the routing table has 192.0.2.0/24, not /16", ...on("ce", "router bgp 65100", "no network 192.0.2.0 mask 255.255.0.0", "network 192.0.2.0 mask 255.255.255.0")],
+    on("ce", "route-map PREFER-A permit 10", "set local-preference 200"),
+    [...on("ce", "show ip bgp neighbors 198.51.100.1 advertised-routes"), ...on("ce", "router bgp 65100", "neighbor 198.51.100.1 prefix-list OUR-NETS out")],
+    [...on("web", "ping 8.8.8.8", "tracert 8.8.8.8"), ...on("ce", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
   ],
 };

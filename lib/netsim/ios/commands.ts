@@ -1,7 +1,7 @@
 import type { BgpNeighbor, Device, Iface, IosMode, IosSession, MstRegion } from "../types";
 import { addPrefixEntry, removePrefixList, routeMapEntry, showPrefixLists, showRouteMaps } from "../policy";
 import { ospf6RouterId, showIpv6Ospf, showIpv6OspfInterfaceBrief, showIpv6OspfNeighbor, showOspfDatabase } from "../ospf";
-import { showBgp, showBgpNeighbors, showBgpPrefix, showBgpSummary } from "../bgp";
+import { showBgp, showBgpNeighborRoutes, showBgpNeighbors, showBgpPrefix, showBgpSummary } from "../bgp";
 import {
   findIface,
   ifState,
@@ -632,7 +632,15 @@ const showBgpNode = k("bgp", "BGP information", {
   children: [
     k("neighbors", "Detailed information on TCP and BGP neighbor connections", {
       run: (c) => c.out.push(...showBgpNeighbors(c.t, c.dev)),
-      children: [p(IP, "Neighbor to display information about", { run: (c) => c.out.push(...showBgpNeighbors(c.t, c.dev, c.args[0])) })],
+      children: [
+        p(IP, "Neighbor to display information about", {
+          run: (c) => c.out.push(...showBgpNeighbors(c.t, c.dev, c.args[0])),
+          children: [
+            k("advertised-routes", "Display the routes advertised to a BGP neighbor", { run: (c) => c.out.push(...showBgpNeighborRoutes(c.t, c.dev, c.args[0], "advertised")) }),
+            k("routes", "Display routes learned from neighbor", { run: (c) => c.out.push(...showBgpNeighborRoutes(c.t, c.dev, c.args[0], "routes")) }),
+          ],
+        }),
+      ],
     }),
     k("summary", "Summary of BGP neighbor status", { run: (c) => c.out.push(...showBgpSummary(c.t, c.dev)) }),
     p(IP, "Network in the BGP routing table to display", { run: (c) => c.out.push(...showBgpPrefix(c.t, c.dev, c.args[0])) }),

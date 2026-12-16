@@ -6,6 +6,7 @@ import { routesPackets } from "./catalog";
 import { ipToInt, networkOf } from "./util";
 import { ospfInterfaces } from "./ospf";
 import { renderConfig } from "./ios/show";
+import { converge } from "./converge";
 
 /**
  * Grading helpers. Checks run against a throwaway copy of the lab so that
@@ -673,11 +674,13 @@ export const ipv6RouteDist = (id: string, network: string, prefix: number, nextH
  * With interface name on device id shut down (on a private copy), the ping still works:
  * the configuration fails over by itself.
  */
-export const survivesShut = (id: string, name: string, from: string, ip: string, v6 = false): Check => (t) => {
+export const survivesShut = (id: string, name: string, from: string, ip: string, v6 = false, reconverge = false): Check => (t) => {
   const copy = sandbox(t);
   const item = findIface(copy.devices[id], name);
   if (!item || !copy.devices[from]) return false;
   item.shutdown = true;
+  // Dynamic protocols (BGP, OSPF) need to notice the shut link before the ping.
+  if (reconverge) converge(copy, false);
   if (!v6) return ping(copy, copy.devices[from], ip).ok;
   const target = parse6(ip);
   return target !== null && ping6(copy, copy.devices[from], target).ok;
@@ -685,3 +688,9 @@ export const survivesShut = (id: string, name: string, from: string, ip: string,
 
 /** spanning-tree vlan N cost on a port. */
 export const stpVlanCostIs = (id: string, name: string, vlan: number, cost: number): Check => (t) => ifc(t, id, name)?.switchport?.vlanCost?.[vlan] === cost;
+
+/** neighbor X prefix-list NAME in|out under router bgp. */
+export const bgpNeighborPrefixList = (id: string, peer: string, list: string, dir: "in" | "out"): Check => (t) => {
+  const nbr = dev(t, id)?.ios?.cfg.bgp?.neighbors.find((item) => item.ip === peer);
+  return (dir === "in" ? nbr?.prefixListIn : nbr?.prefixListOut) === list;
+};

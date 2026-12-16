@@ -13097,6 +13097,350 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-bgp-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname CE"
+   ],
+   [
+    "CE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "CE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW"
+   ],
+   [
+    "SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "CE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "CE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "CE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CE(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "CE(config-if)#",
+    "ip address 198.51.100.2 255.255.255.252"
+   ],
+   [
+    "CE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CE(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "CE(config-if)#",
+    "ip address 192.0.2.1 255.255.255.0"
+   ],
+   [
+    "CE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SW(config)#",
+    "interface vlan 1"
+   ],
+   [
+    "SW(config-if)#",
+    "ip address 192.0.2.2 255.255.255.0"
+   ],
+   [
+    "SW(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SW(config-if)#",
+    "exit"
+   ],
+   [
+    "SW(config)#",
+    "ip default-gateway 192.0.2.1"
+   ],
+   [
+    "C:\\>",
+    "ping 192.0.2.2"
+   ]
+  ],
+  [
+   [
+    "CE(config)#",
+    "router bgp 65100"
+   ],
+   [
+    "CE(config-router)#",
+    "bgp router-id 192.0.2.1"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 203.0.113.1 remote-as 64500"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 198.51.100.1 remote-as 64600"
+   ],
+   [
+    "CE(config-router)#",
+    "network 192.0.2.0 mask 255.255.255.0"
+   ],
+   [
+    "CE(config-router)#",
+    "end"
+   ],
+   [
+    "CE#",
+    "show ip bgp summary"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "CE(config)#",
+    "ip prefix-list OUR-NETS seq 5 permit 192.0.2.0/24"
+   ],
+   [
+    "CE(config)#",
+    "router bgp 65100"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 203.0.113.1 prefix-list OUR-NETS out"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 198.51.100.1 prefix-list OUR-NETS out"
+   ]
+  ],
+  [
+   [
+    "CE(config)#",
+    "route-map PREFER-A permit 10"
+   ],
+   [
+    "CE(config-route-map)#",
+    "set local-preference 200"
+   ],
+   [
+    "CE(config-route-map)#",
+    "exit"
+   ],
+   [
+    "CE(config)#",
+    "router bgp 65100"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 203.0.113.1 route-map PREFER-A in"
+   ],
+   [
+    "CE(config-router)#",
+    "end"
+   ],
+   [
+    "CE#",
+    "show ip bgp"
+   ],
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "CE(config)#",
+    "route-map PREPEND-B permit 10"
+   ],
+   [
+    "CE(config-route-map)#",
+    "set as-path prepend 65100 65100"
+   ],
+   [
+    "CE(config-route-map)#",
+    "exit"
+   ],
+   [
+    "CE(config)#",
+    "router bgp 65100"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 198.51.100.1 route-map PREPEND-B out"
+   ]
+  ],
+  [
+   [
+    "CE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "CE(config-if)#",
+    "shutdown"
+   ],
+   [
+    "CE(config-if)#",
+    "end"
+   ],
+   [
+    "CE#",
+    "show ip bgp"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "CE#",
+    "configure terminal"
+   ],
+   [
+    "CE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "CE(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ],
+   [
+    "CE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-bgp-fix": [
+  [
+   [
+    "CE#",
+    "show ip bgp summary"
+   ],
+   [
+    "CE#",
+    "show ip bgp"
+   ],
+   [
+    "CE#",
+    "show running-config | section bgp"
+   ]
+  ],
+  [
+   [
+    "",
+    "— ISP-B is AS 64600, not 64060 —"
+   ],
+   [
+    "CE(config)#",
+    "router bgp 65100"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 198.51.100.1 remote-as 64600"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the routing table has 192.0.2.0/24, not /16 —"
+   ],
+   [
+    "CE(config)#",
+    "router bgp 65100"
+   ],
+   [
+    "CE(config-router)#",
+    "no network 192.0.2.0 mask 255.255.0.0"
+   ],
+   [
+    "CE(config-router)#",
+    "network 192.0.2.0 mask 255.255.255.0"
+   ]
+  ],
+  [
+   [
+    "CE(config)#",
+    "route-map PREFER-A permit 10"
+   ],
+   [
+    "CE(config-route-map)#",
+    "set local-preference 200"
+   ]
+  ],
+  [
+   [
+    "CE#",
+    "show ip bgp neighbors 198.51.100.1 advertised-routes"
+   ],
+   [
+    "CE(config)#",
+    "router bgp 65100"
+   ],
+   [
+    "CE(config-router)#",
+    "neighbor 198.51.100.1 prefix-list OUR-NETS out"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ],
+   [
+    "CE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -16113,6 +16457,68 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "switchport access vlan 10",
    "interface g0/1",
    "switchport mode trunk"
+  ]
+ },
+ "mega-bgp-fix": {
+  "ce": [
+   "hostname CE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 198.51.100.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 192.0.2.1 255.255.255.0",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router bgp 65100",
+   "bgp router-id 192.0.2.1",
+   "neighbor 203.0.113.1 remote-as 64500",
+   "neighbor 198.51.100.1 remote-as 64060",
+   "network 192.0.2.0 mask 255.255.0.0",
+   "end",
+   "configure terminal",
+   "ip prefix-list OUR-NETS seq 5 permit 192.0.2.0/24",
+   "router bgp 65100",
+   "neighbor 203.0.113.1 prefix-list OUR-NETS out",
+   "end",
+   "configure terminal",
+   "route-map PREFER-A permit 10",
+   "set local-preference 50",
+   "exit",
+   "router bgp 65100",
+   "neighbor 203.0.113.1 route-map PREFER-A in",
+   "end",
+   "configure terminal",
+   "route-map PREPEND-B permit 10",
+   "set as-path prepend 65100 65100",
+   "exit",
+   "router bgp 65100",
+   "neighbor 198.51.100.1 route-map PREPEND-B out",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "shutdown",
+   "interface g0/0",
+   "no shutdown"
+  ],
+  "sw": [
+   "hostname SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface vlan 1",
+   "ip address 192.0.2.2 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip default-gateway 192.0.2.1"
   ]
  }
 };

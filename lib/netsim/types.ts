@@ -588,6 +588,8 @@ export interface BgpState {
   peers: BgpPeerState[];
   /** Every path in the BGP table, best ones flagged. */
   paths: BgpPath[];
+  /** Per neighbor IP: the local best paths that pass its outbound filters (show ip bgp neighbors X advertised-routes). */
+  advertised?: Record<string, BgpPath[]>;
 }
 
 export interface OspfNeighbor {
