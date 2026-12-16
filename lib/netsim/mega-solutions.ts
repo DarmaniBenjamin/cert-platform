@@ -228,6 +228,15 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "as1", find: "switchport access vlan 20", with: ["switchport access vlan 10"] },
     ],
   },
+  "mega-pbr-fix": {
+    from: "mega-pbr-build",
+    faults: [
+      { device: "sw", find: "switchport access vlan 20", with: ["switchport access vlan 10"] },
+      { device: "edge", find: "ip route 0.0.0.0 0.0.0.0 203.0.113.1", with: ["ip route 0.0.0.0 0.0.0.0 203.0.113.5"] },
+      { device: "edge", find: "permit ip 192.0.2.128 0.0.0.127 any", with: ["permit ip 192.0.2.0 0.0.0.127 any"] },
+      { device: "edge", find: "ip access-group GUEST-IN in", with: ["ip access-group GUEST-IN out"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1261,5 +1270,33 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     on("ds1", "interface vlan 10", "standby 10 priority 110"),
     [...on("as1", "interface fa0/2", "switchport access vlan 20"), ...on("nas", "ping 10.10.20.1")],
     [...on("app", "ping 10.10.20.11", "ping 10.10.20.1"), ...on("nas", "ping 10.10.10.1"), ...on("ds1", "copy running-config startup-config"), ...on("ds2", "copy running-config startup-config"), ...on("as1", "copy running-config startup-config")],
+  ],
+
+  "mega-pbr-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("edge", "hostname EDGE", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw", "hostname SW", "enable secret PassPath1", "no ip domain-lookup")],
+    on("sw", "vlan 10", "name OFFICE", "vlan 20", "name GUEST", "interface fa0/1", "switchport mode access", "switchport access vlan 10", "interface fa0/3", "switchport mode access", "switchport access vlan 10", "interface fa0/2", "switchport mode access", "switchport access vlan 20", "interface g0/1", "switchport mode trunk"),
+    [...on("edge", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/2", "ip address 198.51.100.2 255.255.255.252", "no shutdown"), ...on("edge", "ping 203.0.113.1", "ping 198.51.100.1")],
+    [
+      ...on("edge", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 192.0.2.1 255.255.255.128", "interface g0/1.20", "encapsulation dot1q 20", "ip address 192.0.2.129 255.255.255.128", "exit"),
+      ...on("edge", "ip dhcp excluded-address 192.0.2.1 192.0.2.60", "ip dhcp excluded-address 192.0.2.129 192.0.2.140", "ip dhcp pool OFFICE", "network 192.0.2.0 255.255.255.128", "default-router 192.0.2.1", "dns-server 8.8.8.8", "ip dhcp pool GUEST", "network 192.0.2.128 255.255.255.128", "default-router 192.0.2.129", "dns-server 8.8.8.8"),
+      ...on("office", "ipconfig /renew", "ping 192.0.2.50"),
+      ...on("guest", "ipconfig /renew"),
+    ],
+    [...on("edge", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip route 0.0.0.0 0.0.0.0 198.51.100.1 10"), ...on("office", "tracert 8.8.8.8")],
+    [
+      ...on("edge", "ip access-list extended GUEST-TRAFFIC", "permit ip 192.0.2.128 0.0.0.127 any", "exit", "route-map GUEST-VIA-B permit 10", "match ip address GUEST-TRAFFIC", "set ip next-hop 198.51.100.1", "exit", "interface g0/1.20", "ip policy route-map GUEST-VIA-B"),
+      ...on("guest", "tracert 8.8.8.8"),
+      ...on("edge", "show route-map"),
+    ],
+    [...on("edge", "ip access-list extended GUEST-IN", "deny ip 192.0.2.128 0.0.0.127 192.0.2.0 0.0.0.127", "permit ip any any", "exit", "interface g0/1.20", "ip access-group GUEST-IN in"), ...on("guest", "ping 192.0.2.50", "ping 8.8.8.8")],
+    [...on("office", "tracert 8.8.8.8", "ping 8.8.8.8"), ...on("guest", "tracert 8.8.8.8", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+  "mega-pbr-fix": [
+    [...on("edge", "show ip route", "show route-map", "show access-lists"), ...on("sw", "show vlan brief")],
+    [...on("sw", "interface fa0/2", "switchport access vlan 20"), ...on("guest", "ipconfig /release", "ipconfig /renew")],
+    ["203.0.113.5 is not on any connected subnet, so the route is never installed", ...on("edge", "no ip route 0.0.0.0 0.0.0.0 203.0.113.5", "ip route 0.0.0.0 0.0.0.0 203.0.113.1")],
+    on("edge", "ip access-list extended GUEST-TRAFFIC", "no permit ip 192.0.2.0 0.0.0.127 any", "permit ip 192.0.2.128 0.0.0.127 any"),
+    on("edge", "interface g0/1.20", "no ip access-group GUEST-IN out", "ip access-group GUEST-IN in"),
+    [...on("office", "tracert 8.8.8.8", "ping 8.8.8.8"), ...on("guest", "tracert 8.8.8.8", "ping 8.8.8.8"), ...on("edge", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
   ],
 };

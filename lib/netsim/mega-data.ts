@@ -12653,6 +12653,450 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-pbr-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname EDGE"
+   ],
+   [
+    "EDGE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW"
+   ],
+   [
+    "SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name OFFICE"
+   ],
+   [
+    "SW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name GUEST"
+   ],
+   [
+    "SW(config-vlan)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "SW(config-if)#",
+    "interface fa0/3"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "SW(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "SW(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode trunk"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 198.51.100.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE#",
+    "ping 203.0.113.1"
+   ],
+   [
+    "EDGE#",
+    "ping 198.51.100.1"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip address 192.0.2.1 255.255.255.128"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip address 192.0.2.129 255.255.255.128"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp excluded-address 192.0.2.1 192.0.2.60"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp excluded-address 192.0.2.129 192.0.2.140"
+   ],
+   [
+    "EDGE(config)#",
+    "ip dhcp pool OFFICE"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "network 192.0.2.0 255.255.255.128"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "default-router 192.0.2.1"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "ip dhcp pool GUEST"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "network 192.0.2.128 255.255.255.128"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "default-router 192.0.2.129"
+   ],
+   [
+    "EDGE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 192.0.2.50"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 198.51.100.1 10"
+   ],
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip access-list extended GUEST-TRAFFIC"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit ip 192.0.2.128 0.0.0.127 any"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "route-map GUEST-VIA-B permit 10"
+   ],
+   [
+    "EDGE(config-route-map)#",
+    "match ip address GUEST-TRAFFIC"
+   ],
+   [
+    "EDGE(config-route-map)#",
+    "set ip next-hop 198.51.100.1"
+   ],
+   [
+    "EDGE(config-route-map)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/1.20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip policy route-map GUEST-VIA-B"
+   ],
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "show route-map"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip access-list extended GUEST-IN"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "deny ip 192.0.2.128 0.0.0.127 192.0.2.0 0.0.0.127"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit ip any any"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/1.20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip access-group GUEST-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 192.0.2.50"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-pbr-fix": [
+  [
+   [
+    "EDGE#",
+    "show ip route"
+   ],
+   [
+    "EDGE#",
+    "show route-map"
+   ],
+   [
+    "EDGE#",
+    "show access-lists"
+   ],
+   [
+    "SW#",
+    "show vlan brief"
+   ]
+  ],
+  [
+   [
+    "SW(config)#",
+    "interface fa0/2"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /release"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— 203.0.113.5 is not on any connected subnet, so the route is never installed —"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip route 0.0.0.0 0.0.0.0 203.0.113.5"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "ip access-list extended GUEST-TRAFFIC"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "no permit ip 192.0.2.0 0.0.0.127 any"
+   ],
+   [
+    "EDGE(config-ext-nacl)#",
+    "permit ip 192.0.2.128 0.0.0.127 any"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "interface g0/1.20"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "no ip access-group GUEST-IN out"
+   ],
+   [
+    "EDGE(config-subif)#",
+    "ip access-group GUEST-IN in"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "tracert 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -15587,6 +16031,88 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "configure terminal",
    "configure terminal",
    "port-channel load-balance src-dst-ip"
+  ]
+ },
+ "mega-pbr-fix": {
+  "edge": [
+   "hostname EDGE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 198.51.100.2 255.255.255.252",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 192.0.2.1 255.255.255.128",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 192.0.2.129 255.255.255.128",
+   "exit",
+   "ip dhcp excluded-address 192.0.2.1 192.0.2.60",
+   "ip dhcp excluded-address 192.0.2.129 192.0.2.140",
+   "ip dhcp pool OFFICE",
+   "network 192.0.2.0 255.255.255.128",
+   "default-router 192.0.2.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool GUEST",
+   "network 192.0.2.128 255.255.255.128",
+   "default-router 192.0.2.129",
+   "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.5",
+   "ip route 0.0.0.0 0.0.0.0 198.51.100.1 10",
+   "end",
+   "configure terminal",
+   "ip access-list extended GUEST-TRAFFIC",
+   "permit ip 192.0.2.0 0.0.0.127 any",
+   "exit",
+   "route-map GUEST-VIA-B permit 10",
+   "match ip address GUEST-TRAFFIC",
+   "set ip next-hop 198.51.100.1",
+   "exit",
+   "interface g0/1.20",
+   "ip policy route-map GUEST-VIA-B",
+   "end",
+   "configure terminal",
+   "ip access-list extended GUEST-IN",
+   "deny ip 192.0.2.128 0.0.0.127 192.0.2.0 0.0.0.127",
+   "permit ip any any",
+   "exit",
+   "interface g0/1.20",
+   "ip access-group GUEST-IN out"
+  ],
+  "sw": [
+   "hostname SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name OFFICE",
+   "vlan 20",
+   "name GUEST",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "interface fa0/3",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "interface fa0/2",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "interface g0/1",
+   "switchport mode trunk"
   ]
  }
 };
