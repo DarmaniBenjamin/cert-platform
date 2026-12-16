@@ -186,6 +186,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "wlc", add: ["wireless tag policy BRANCH-TAG", "wlan SCANNERS policy default-policy-profile", "exit"] },
     ],
   },
+  "mega-soho-fix": {
+    from: "mega-soho-build",
+    faults: [
+      { device: "cpe", find: "ip address dhcp", with: ["ip address 203.0.113.9 255.255.255.248"] },
+      { device: "cpe", find: "access-list 1 permit 192.168.20.0 0.0.0.255", with: [] },
+      { device: "sw", add: ["interface fa0/2", "no switchport voice vlan"] },
+      { device: "cpe", find: "ip access-group CAMERA-ACCESS out", with: ["ip access-group CAMERA-ACCESS in"] },
+      { device: "cpe", find: "default-router 192.168.10.1", with: ["default-router 192.168.10.254"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1091,5 +1101,33 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["HQ-SW's trunk to the controller only carries VLAN 99", ...on("hqsw", "interface g0/2", "switchport trunk allowed vlan add 10"), ...on("scan1", "ipconfig /renew")],
     ["SCANNERS is mapped to default-policy-profile (VLAN 1)", ...on("wlc", "wireless tag policy BRANCH-TAG", "wlan SCANNERS policy SCAN-POL"), ...on("scan1", "ipconfig /renew"), ...on("scan2", "ipconfig /renew")],
     [...on("scan1", "ping 10.50.20.10"), ...on("scan2", "ping 10.50.20.10"), ...on("hqr", "copy running-config startup-config"), ...on("hqsw", "copy running-config startup-config"), ...on("brr", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+
+  "mega-soho-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("cpe", "hostname CPE", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw", "hostname SW", "enable secret PassPath1", "no ip domain-lookup")],
+    on("sw", "vlan 10", "name DATA", "vlan 20", "name VOICE", "vlan 30", "name CAMERAS", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 10", "switchport voice vlan 20", "spanning-tree portfast", "interface fa0/3", "switchport mode access", "switchport access vlan 30", "spanning-tree portfast", "interface g0/1", "switchport mode trunk"),
+    [...on("cpe", "interface g0/0", "ip address dhcp", "no shutdown"), ...on("cpe", "show ip interface brief", "show ip route", "ping 8.8.8.8")],
+    [
+      ...on("cpe", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 192.168.10.1 255.255.255.0", "interface g0/1.20", "encapsulation dot1q 20", "ip address 192.168.20.1 255.255.255.0", "interface g0/1.30", "encapsulation dot1q 30", "ip address 192.168.30.1 255.255.255.0", "exit"),
+      ...on("cpe", "ip dhcp excluded-address 192.168.10.1 192.168.10.20", "ip dhcp excluded-address 192.168.20.1 192.168.20.20", "ip dhcp pool DATA", "network 192.168.10.0 255.255.255.0", "default-router 192.168.10.1", "dns-server 8.8.8.8", "ip dhcp pool VOICE", "network 192.168.20.0 255.255.255.0", "default-router 192.168.20.1", "dns-server 8.8.8.8"),
+      ...on("desk1", "ipconfig /renew"),
+      ...on("desk2", "ipconfig /renew"),
+    ],
+    [
+      ...on("cpe", "access-list 1 permit 192.168.10.0 0.0.0.255", "access-list 1 permit 192.168.20.0 0.0.0.255", "ip nat inside source list 1 interface g0/0 overload", "interface g0/0", "ip nat outside", "interface g0/1.10", "ip nat inside", "interface g0/1.20", "ip nat inside"),
+      ...on("desk1", "ping 8.8.8.8"),
+    ],
+    [...on("cpe", "ip access-list standard CAMERA-ACCESS", "permit 192.168.10.0 0.0.0.255", "interface g0/1.30", "ip access-group CAMERA-ACCESS out"), ...on("desk1", "ping 192.168.30.10")],
+    [...on("cpe", "ntp server 203.0.113.1", "ip domain-name lawoffice.lab", "username itadmin secret Law-Admin-1", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 4", "login local", "transport input ssh"), ...on("cpe", "show ntp associations")],
+    [...on("desk1", "ping 8.8.8.8", "ping 192.168.30.10"), ...on("desk2", "ping 8.8.8.8"), ...on("cpe", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+  "mega-soho-fix": [
+    [...on("cpe", "show ip interface brief", "show ip route", "show ip nat statistics", "show access-lists"), ...on("sw", "show interfaces fa0/2 switchport")],
+    ["a fixed address outside the provider's range, and no default route", ...on("cpe", "interface g0/0", "ip address dhcp"), ...on("cpe", "ping 8.8.8.8")],
+    [...on("cpe", "ip dhcp pool DATA", "default-router 192.168.10.1"), ...on("desk1", "ipconfig /renew", "ping 8.8.8.8"), ...on("desk2", "ipconfig /renew")],
+    on("cpe", "access-list 1 permit 192.168.20.0 0.0.0.255"),
+    on("sw", "interface fa0/2", "switchport voice vlan 20"),
+    [...on("cpe", "interface g0/1.30", "no ip access-group CAMERA-ACCESS in", "ip access-group CAMERA-ACCESS out"), ...on("desk1", "ping 192.168.30.10")],
+    [...on("desk1", "ping 8.8.8.8", "ping 192.168.30.10"), ...on("desk2", "ping 8.8.8.8"), ...on("cpe", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
   ],
 };

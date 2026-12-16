@@ -10505,6 +10505,476 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-soho-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname CPE"
+   ],
+   [
+    "CPE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "CPE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW"
+   ],
+   [
+    "SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW(config)#",
+    "vlan 10"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name DATA"
+   ],
+   [
+    "SW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name VOICE"
+   ],
+   [
+    "SW(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "SW(config-vlan)#",
+    "name CAMERAS"
+   ],
+   [
+    "SW(config-vlan)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "SW(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if-range)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "SW(config-if-range)#",
+    "switchport voice vlan 20"
+   ],
+   [
+    "SW(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW(config-if-range)#",
+    "interface fa0/3"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport access vlan 30"
+   ],
+   [
+    "SW(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport mode trunk"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "CPE(config-if)#",
+    "ip address dhcp"
+   ],
+   [
+    "CPE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CPE#",
+    "show ip interface brief"
+   ],
+   [
+    "CPE#",
+    "show ip route"
+   ],
+   [
+    "CPE#",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "interface g0/1"
+   ],
+   [
+    "CPE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CPE(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "CPE(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "CPE(config-subif)#",
+    "ip address 192.168.10.1 255.255.255.0"
+   ],
+   [
+    "CPE(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "CPE(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "CPE(config-subif)#",
+    "ip address 192.168.20.1 255.255.255.0"
+   ],
+   [
+    "CPE(config-subif)#",
+    "interface g0/1.30"
+   ],
+   [
+    "CPE(config-subif)#",
+    "encapsulation dot1q 30"
+   ],
+   [
+    "CPE(config-subif)#",
+    "ip address 192.168.30.1 255.255.255.0"
+   ],
+   [
+    "CPE(config-subif)#",
+    "exit"
+   ],
+   [
+    "CPE(config)#",
+    "ip dhcp excluded-address 192.168.10.1 192.168.10.20"
+   ],
+   [
+    "CPE(config)#",
+    "ip dhcp excluded-address 192.168.20.1 192.168.20.20"
+   ],
+   [
+    "CPE(config)#",
+    "ip dhcp pool DATA"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "network 192.168.10.0 255.255.255.0"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "default-router 192.168.10.1"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "ip dhcp pool VOICE"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "network 192.168.20.0 255.255.255.0"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "default-router 192.168.20.1"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "access-list 1 permit 192.168.10.0 0.0.0.255"
+   ],
+   [
+    "CPE(config)#",
+    "access-list 1 permit 192.168.20.0 0.0.0.255"
+   ],
+   [
+    "CPE(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "CPE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "CPE(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "CPE(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "CPE(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "CPE(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "CPE(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "ip access-list standard CAMERA-ACCESS"
+   ],
+   [
+    "CPE(config-std-nacl)#",
+    "permit 192.168.10.0 0.0.0.255"
+   ],
+   [
+    "CPE(config-std-nacl)#",
+    "interface g0/1.30"
+   ],
+   [
+    "CPE(config-subif)#",
+    "ip access-group CAMERA-ACCESS out"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.30.10"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "ntp server 203.0.113.1"
+   ],
+   [
+    "CPE(config)#",
+    "ip domain-name lawoffice.lab"
+   ],
+   [
+    "CPE(config)#",
+    "username itadmin secret Law-Admin-1"
+   ],
+   [
+    "CPE(config)#",
+    "crypto key generate rsa modulus 2048"
+   ],
+   [
+    "CPE(config)#",
+    "ip ssh version 2"
+   ],
+   [
+    "CPE(config)#",
+    "line vty 0 4"
+   ],
+   [
+    "CPE(config-line)#",
+    "login local"
+   ],
+   [
+    "CPE(config-line)#",
+    "transport input ssh"
+   ],
+   [
+    "CPE#",
+    "show ntp associations"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.30.10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "CPE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-soho-fix": [
+  [
+   [
+    "CPE#",
+    "show ip interface brief"
+   ],
+   [
+    "CPE#",
+    "show ip route"
+   ],
+   [
+    "CPE#",
+    "show ip nat statistics"
+   ],
+   [
+    "CPE#",
+    "show access-lists"
+   ],
+   [
+    "SW#",
+    "show interfaces fa0/2 switchport"
+   ]
+  ],
+  [
+   [
+    "",
+    "— a fixed address outside the provider's range, and no default route —"
+   ],
+   [
+    "CPE(config)#",
+    "interface g0/0"
+   ],
+   [
+    "CPE(config-if)#",
+    "ip address dhcp"
+   ],
+   [
+    "CPE#",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "ip dhcp pool DATA"
+   ],
+   [
+    "CPE(dhcp-config)#",
+    "default-router 192.168.10.1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "access-list 1 permit 192.168.20.0 0.0.0.255"
+   ]
+  ],
+  [
+   [
+    "SW(config)#",
+    "interface fa0/2"
+   ],
+   [
+    "SW(config-if)#",
+    "switchport voice vlan 20"
+   ]
+  ],
+  [
+   [
+    "CPE(config)#",
+    "interface g0/1.30"
+   ],
+   [
+    "CPE(config-subif)#",
+    "no ip access-group CAMERA-ACCESS in"
+   ],
+   [
+    "CPE(config-subif)#",
+    "ip access-group CAMERA-ACCESS out"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.30.10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.30.10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "CPE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -12947,6 +13417,95 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "wireless tag policy BRANCH-TAG",
    "wlan SCANNERS policy default-policy-profile",
    "exit"
+  ]
+ },
+ "mega-soho-fix": {
+  "cpe": [
+   "hostname CPE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.9 255.255.255.248",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 192.168.10.1 255.255.255.0",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 192.168.20.1 255.255.255.0",
+   "interface g0/1.30",
+   "encapsulation dot1q 30",
+   "ip address 192.168.30.1 255.255.255.0",
+   "exit",
+   "ip dhcp excluded-address 192.168.10.1 192.168.10.20",
+   "ip dhcp excluded-address 192.168.20.1 192.168.20.20",
+   "ip dhcp pool DATA",
+   "network 192.168.10.0 255.255.255.0",
+   "default-router 192.168.10.254",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool VOICE",
+   "network 192.168.20.0 255.255.255.0",
+   "default-router 192.168.20.1",
+   "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "access-list 1 permit 192.168.10.0 0.0.0.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "interface g0/0",
+   "ip nat outside",
+   "interface g0/1.10",
+   "ip nat inside",
+   "interface g0/1.20",
+   "ip nat inside",
+   "end",
+   "configure terminal",
+   "ip access-list standard CAMERA-ACCESS",
+   "permit 192.168.10.0 0.0.0.255",
+   "interface g0/1.30",
+   "ip access-group CAMERA-ACCESS in",
+   "end",
+   "configure terminal",
+   "ntp server 203.0.113.1",
+   "ip domain-name lawoffice.lab",
+   "username itadmin secret Law-Admin-1",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 4",
+   "login local",
+   "transport input ssh"
+  ],
+  "sw": [
+   "hostname SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name DATA",
+   "vlan 20",
+   "name VOICE",
+   "vlan 30",
+   "name CAMERAS",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "switchport voice vlan 20",
+   "spanning-tree portfast",
+   "interface fa0/3",
+   "switchport mode access",
+   "switchport access vlan 30",
+   "spanning-tree portfast",
+   "interface g0/1",
+   "switchport mode trunk",
+   "interface fa0/2",
+   "no switchport voice vlan"
   ]
  }
 };
