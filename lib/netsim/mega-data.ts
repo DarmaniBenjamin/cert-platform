@@ -4583,6 +4583,594 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-ospf-areas-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname HQ"
+   ],
+   [
+    "HQ(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "HQ(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname NORTH"
+   ],
+   [
+    "NORTH(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "NORTH(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname SOUTH"
+   ],
+   [
+    "SOUTH(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SOUTH(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "interface loopback 0"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 1.1.1.1 255.255.255.255"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/0/0"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/0/1"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 10.0.1.1 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface g0/0/2"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip address 10.0.2.1 255.255.255.252"
+   ],
+   [
+    "HQ(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "NORTH(config)#",
+    "interface loopback 0"
+   ],
+   [
+    "NORTH(config-if)#",
+    "ip address 2.2.2.2 255.255.255.255"
+   ],
+   [
+    "NORTH(config-if)#",
+    "interface loopback 1"
+   ],
+   [
+    "NORTH(config-if)#",
+    "ip address 10.1.2.1 255.255.255.0"
+   ],
+   [
+    "NORTH(config-if)#",
+    "interface loopback 2"
+   ],
+   [
+    "NORTH(config-if)#",
+    "ip address 10.1.3.1 255.255.255.0"
+   ],
+   [
+    "NORTH(config-if)#",
+    "interface g0/0"
+   ],
+   [
+    "NORTH(config-if)#",
+    "ip address 10.0.1.2 255.255.255.252"
+   ],
+   [
+    "NORTH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "NORTH(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "NORTH(config-if)#",
+    "ip address 10.1.1.1 255.255.255.0"
+   ],
+   [
+    "NORTH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SOUTH(config)#",
+    "interface loopback 0"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "ip address 3.3.3.3 255.255.255.255"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "interface loopback 1"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "ip address 10.2.2.1 255.255.255.0"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "interface loopback 2"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "ip address 10.2.3.1 255.255.255.0"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "interface g0/0"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "ip address 10.0.2.2 255.255.255.252"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "ip address 10.2.1.1 255.255.255.0"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ#",
+    "ping 10.0.1.2"
+   ],
+   [
+    "HQ#",
+    "ping 10.0.2.2"
+   ],
+   [
+    "C:\\>",
+    "ping 10.1.1.1"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "router ospf 1"
+   ],
+   [
+    "HQ(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "HQ(config-router)#",
+    "network 1.1.1.1 0.0.0.0 area 0"
+   ],
+   [
+    "HQ(config-router)#",
+    "network 10.0.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "HQ(config-router)#",
+    "network 10.0.2.0 0.0.0.3 area 0"
+   ],
+   [
+    "HQ(config-router)#",
+    "interface range g0/0/1 - 2"
+   ],
+   [
+    "HQ(config-if-range)#",
+    "ip ospf network point-to-point"
+   ],
+   [
+    "NORTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "NORTH(config-router)#",
+    "network 2.2.2.2 0.0.0.0 area 0"
+   ],
+   [
+    "NORTH(config-router)#",
+    "network 10.0.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "NORTH(config-router)#",
+    "interface g0/0"
+   ],
+   [
+    "NORTH(config-if)#",
+    "ip ospf network point-to-point"
+   ],
+   [
+    "SOUTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "router-id 3.3.3.3"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "network 3.3.3.3 0.0.0.0 area 0"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "network 10.0.2.0 0.0.0.3 area 0"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "interface g0/0"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "ip ospf network point-to-point"
+   ],
+   [
+    "HQ#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "NORTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "network 10.1.1.0 0.0.0.255 area 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "network 10.1.2.0 0.0.0.255 area 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "network 10.1.3.0 0.0.0.255 area 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "interface range loopback 1 - 2"
+   ],
+   [
+    "NORTH(config-if-range)#",
+    "ip ospf network point-to-point"
+   ],
+   [
+    "SOUTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "network 10.2.1.0 0.0.0.255 area 2"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "network 10.2.2.0 0.0.0.255 area 2"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "network 10.2.3.0 0.0.0.255 area 2"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "interface range loopback 1 - 2"
+   ],
+   [
+    "SOUTH(config-if-range)#",
+    "ip ospf network point-to-point"
+   ],
+   [
+    "HQ#",
+    "show ip route ospf"
+   ]
+  ],
+  [
+   [
+    "NORTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "passive-interface default"
+   ],
+   [
+    "NORTH(config-router)#",
+    "no passive-interface g0/0"
+   ],
+   [
+    "SOUTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "passive-interface default"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "no passive-interface g0/0"
+   ],
+   [
+    "NORTH#",
+    "show ip ospf interface brief"
+   ]
+  ],
+  [
+   [
+    "NORTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "area 1 range 10.1.0.0 255.255.0.0"
+   ],
+   [
+    "SOUTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "area 2 range 10.2.0.0 255.255.0.0"
+   ],
+   [
+    "HQ#",
+    "show ip route ospf"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "HQ(config)#",
+    "router ospf 1"
+   ],
+   [
+    "HQ(config-router)#",
+    "default-information originate"
+   ],
+   [
+    "HQ(config-router)#",
+    "exit"
+   ],
+   [
+    "HQ(config)#",
+    "access-list 1 permit 10.0.0.0 0.255.255.255"
+   ],
+   [
+    "HQ(config)#",
+    "ip nat inside source list 1 interface g0/0/0 overload"
+   ],
+   [
+    "HQ(config)#",
+    "interface g0/0/0"
+   ],
+   [
+    "HQ(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "HQ(config-if)#",
+    "interface range g0/0/1 - 2"
+   ],
+   [
+    "HQ(config-if-range)#",
+    "ip nat inside"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.2.1.10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "HQ#",
+    "copy running-config startup-config"
+   ],
+   [
+    "NORTH#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SOUTH#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-ospf-areas-fix": [
+  [
+   [
+    "HQ#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "HQ#",
+    "show ip route ospf"
+   ],
+   [
+    "HQ#",
+    "show ip protocols"
+   ],
+   [
+    "NORTH#",
+    "show ip ospf interface brief"
+   ],
+   [
+    "SOUTH#",
+    "show ip ospf interface brief"
+   ]
+  ],
+  [
+   [
+    "",
+    "— NORTH puts the link in area 1, HQ in area 0 —"
+   ],
+   [
+    "NORTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "no network 10.0.1.0 0.0.0.3 area 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "network 10.0.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "HQ#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "",
+    "— passive by default, and hello 5 against HQ's 10 —"
+   ],
+   [
+    "SOUTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "no passive-interface g0/0"
+   ],
+   [
+    "SOUTH(config-router)#",
+    "interface g0/0"
+   ],
+   [
+    "SOUTH(config-if)#",
+    "no ip ospf hello-interval"
+   ],
+   [
+    "HQ#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "",
+    "— a /24 mask can't summarize area 1 —"
+   ],
+   [
+    "NORTH(config)#",
+    "router ospf 1"
+   ],
+   [
+    "NORTH(config-router)#",
+    "no area 1 range 10.1.0.0 255.255.255.0"
+   ],
+   [
+    "NORTH(config-router)#",
+    "area 1 range 10.1.0.0 255.255.0.0"
+   ],
+   [
+    "HQ#",
+    "show ip route ospf"
+   ]
+  ],
+  [
+   [
+    "HQ(config)#",
+    "router ospf 1"
+   ],
+   [
+    "HQ(config-router)#",
+    "default-information originate"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.2.1.10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "HQ#",
+    "copy running-config startup-config"
+   ],
+   [
+    "NORTH#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SOUTH#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -5645,6 +6233,139 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "shutdown",
    "interface g0/1",
    "spanning-tree guard root"
+  ]
+ },
+ "mega-ospf-areas-fix": {
+  "hq": [
+   "hostname HQ",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface loopback 0",
+   "ip address 1.1.1.1 255.255.255.255",
+   "interface g0/0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/0/1",
+   "ip address 10.0.1.1 255.255.255.252",
+   "no shutdown",
+   "interface g0/0/2",
+   "ip address 10.0.2.1 255.255.255.252",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "network 1.1.1.1 0.0.0.0 area 0",
+   "network 10.0.1.0 0.0.0.3 area 0",
+   "network 10.0.2.0 0.0.0.3 area 0",
+   "interface range g0/0/1 - 2",
+   "ip ospf network point-to-point",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "router ospf 1",
+   "exit",
+   "access-list 1 permit 10.0.0.0 0.255.255.255",
+   "ip nat inside source list 1 interface g0/0/0 overload",
+   "interface g0/0/0",
+   "ip nat outside",
+   "interface range g0/0/1 - 2",
+   "ip nat inside"
+  ],
+  "north": [
+   "hostname NORTH",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface loopback 0",
+   "ip address 2.2.2.2 255.255.255.255",
+   "interface loopback 1",
+   "ip address 10.1.2.1 255.255.255.0",
+   "interface loopback 2",
+   "ip address 10.1.3.1 255.255.255.0",
+   "interface g0/0",
+   "ip address 10.0.1.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.1.1.1 255.255.255.0",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "network 2.2.2.2 0.0.0.0 area 0",
+   "network 10.0.1.0 0.0.0.3 area 1",
+   "interface g0/0",
+   "ip ospf network point-to-point",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "network 10.1.1.0 0.0.0.255 area 1",
+   "network 10.1.2.0 0.0.0.255 area 1",
+   "network 10.1.3.0 0.0.0.255 area 1",
+   "interface range loopback 1 - 2",
+   "ip ospf network point-to-point",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "passive-interface default",
+   "no passive-interface g0/0",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "area 1 range 10.1.0.0 255.255.255.0"
+  ],
+  "south": [
+   "hostname SOUTH",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface loopback 0",
+   "ip address 3.3.3.3 255.255.255.255",
+   "interface loopback 1",
+   "ip address 10.2.2.1 255.255.255.0",
+   "interface loopback 2",
+   "ip address 10.2.3.1 255.255.255.0",
+   "interface g0/0",
+   "ip address 10.0.2.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.2.1.1 255.255.255.0",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 3.3.3.3",
+   "network 3.3.3.3 0.0.0.0 area 0",
+   "network 10.0.2.0 0.0.0.3 area 0",
+   "interface g0/0",
+   "ip ospf network point-to-point",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "network 10.2.1.0 0.0.0.255 area 2",
+   "network 10.2.2.0 0.0.0.255 area 2",
+   "network 10.2.3.0 0.0.0.255 area 2",
+   "interface range loopback 1 - 2",
+   "ip ospf network point-to-point",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "passive-interface default",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "area 2 range 10.2.0.0 255.255.0.0",
+   "interface g0/0",
+   "ip ospf hello-interval 5"
   ]
  }
 };

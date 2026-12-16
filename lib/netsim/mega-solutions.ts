@@ -94,6 +94,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "sw1", add: ["interface fa0/1", "switchport port-security maximum 1", "switchport port-security violation shutdown"] },
     ],
   },
+  "mega-ospf-areas-fix": {
+    from: "mega-ospf-areas-build",
+    faults: [
+      { device: "north", find: "network 10.0.1.0 0.0.0.3 area 0", with: ["network 10.0.1.0 0.0.0.3 area 1"] },
+      { device: "south", find: "no passive-interface g0/0", with: [] },
+      { device: "south", add: ["interface g0/0", "ip ospf hello-interval 5"] },
+      { device: "north", find: "area 1 range 10.1.0.0 255.255.0.0", with: ["area 1 range 10.1.0.0 255.255.255.0"] },
+      { device: "hq", find: "default-information originate", with: [] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -618,5 +628,46 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
       ...on("agent1", "ipconfig /renew", "ping 192.168.50.1"),
     ],
     [...on("agent1", "ping 192.168.50.1"), ...on("agent2", "ping 192.168.50.1"), ...on("agent3", "ping 192.168.50.1"), ...on("sw1", "copy running-config startup-config"), ...on("sw2", "copy running-config startup-config")],
+  ],
+
+  "mega-ospf-areas-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("hq", "hostname HQ", "enable secret PassPath1", "no ip domain-lookup"), ...on("north", "hostname NORTH", "enable secret PassPath1", "no ip domain-lookup"), ...on("south", "hostname SOUTH", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("hq", "interface loopback 0", "ip address 1.1.1.1 255.255.255.255", "interface g0/0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown", "interface g0/0/1", "ip address 10.0.1.1 255.255.255.252", "no shutdown", "interface g0/0/2", "ip address 10.0.2.1 255.255.255.252", "no shutdown"),
+      ...on("north", "interface loopback 0", "ip address 2.2.2.2 255.255.255.255", "interface loopback 1", "ip address 10.1.2.1 255.255.255.0", "interface loopback 2", "ip address 10.1.3.1 255.255.255.0", "interface g0/0", "ip address 10.0.1.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 10.1.1.1 255.255.255.0", "no shutdown"),
+      ...on("south", "interface loopback 0", "ip address 3.3.3.3 255.255.255.255", "interface loopback 1", "ip address 10.2.2.1 255.255.255.0", "interface loopback 2", "ip address 10.2.3.1 255.255.255.0", "interface g0/0", "ip address 10.0.2.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 10.2.1.1 255.255.255.0", "no shutdown"),
+      ...on("hq", "ping 10.0.1.2", "ping 10.0.2.2"),
+      ...on("pcn", "ping 10.1.1.1"),
+    ],
+    [
+      ...on("hq", "router ospf 1", "router-id 1.1.1.1", "network 1.1.1.1 0.0.0.0 area 0", "network 10.0.1.0 0.0.0.3 area 0", "network 10.0.2.0 0.0.0.3 area 0", "interface range g0/0/1 - 2", "ip ospf network point-to-point"),
+      ...on("north", "router ospf 1", "router-id 2.2.2.2", "network 2.2.2.2 0.0.0.0 area 0", "network 10.0.1.0 0.0.0.3 area 0", "interface g0/0", "ip ospf network point-to-point"),
+      ...on("south", "router ospf 1", "router-id 3.3.3.3", "network 3.3.3.3 0.0.0.0 area 0", "network 10.0.2.0 0.0.0.3 area 0", "interface g0/0", "ip ospf network point-to-point"),
+      ...on("hq", "show ip ospf neighbor"),
+    ],
+    [
+      ...on("north", "router ospf 1", "network 10.1.1.0 0.0.0.255 area 1", "network 10.1.2.0 0.0.0.255 area 1", "network 10.1.3.0 0.0.0.255 area 1", "interface range loopback 1 - 2", "ip ospf network point-to-point"),
+      ...on("south", "router ospf 1", "network 10.2.1.0 0.0.0.255 area 2", "network 10.2.2.0 0.0.0.255 area 2", "network 10.2.3.0 0.0.0.255 area 2", "interface range loopback 1 - 2", "ip ospf network point-to-point"),
+      ...on("hq", "show ip route ospf"),
+    ],
+    [
+      ...on("north", "router ospf 1", "passive-interface default", "no passive-interface g0/0"),
+      ...on("south", "router ospf 1", "passive-interface default", "no passive-interface g0/0"),
+      ...on("north", "show ip ospf interface brief"),
+    ],
+    [...on("north", "router ospf 1", "area 1 range 10.1.0.0 255.255.0.0"), ...on("south", "router ospf 1", "area 2 range 10.2.0.0 255.255.0.0"), ...on("hq", "show ip route ospf")],
+    [
+      ...on("hq", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "router ospf 1", "default-information originate", "exit", "access-list 1 permit 10.0.0.0 0.255.255.255", "ip nat inside source list 1 interface g0/0/0 overload", "interface g0/0/0", "ip nat outside", "interface range g0/0/1 - 2", "ip nat inside"),
+      ...on("pcn", "ping 8.8.8.8"),
+    ],
+    [...on("pcn", "ping 10.2.1.10", "ping 8.8.8.8"), ...on("pcs", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("north", "copy running-config startup-config"), ...on("south", "copy running-config startup-config")],
+  ],
+  "mega-ospf-areas-fix": [
+    [...on("hq", "show ip ospf neighbor", "show ip route ospf", "show ip protocols"), ...on("north", "show ip ospf interface brief"), ...on("south", "show ip ospf interface brief")],
+    ["NORTH puts the link in area 1, HQ in area 0", ...on("north", "router ospf 1", "no network 10.0.1.0 0.0.0.3 area 1", "network 10.0.1.0 0.0.0.3 area 0"), ...on("hq", "show ip ospf neighbor")],
+    ["passive by default, and hello 5 against HQ's 10", ...on("south", "router ospf 1", "no passive-interface g0/0", "interface g0/0", "no ip ospf hello-interval"), ...on("hq", "show ip ospf neighbor")],
+    ["a /24 mask can't summarize area 1", ...on("north", "router ospf 1", "no area 1 range 10.1.0.0 255.255.255.0", "area 1 range 10.1.0.0 255.255.0.0"), ...on("hq", "show ip route ospf")],
+    [...on("hq", "router ospf 1", "default-information originate"), ...on("pcn", "ping 8.8.8.8")],
+    [...on("pcn", "ping 10.2.1.10", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("north", "copy running-config startup-config"), ...on("south", "copy running-config startup-config")],
   ],
 };
