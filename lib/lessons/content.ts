@@ -329,7 +329,17 @@ export function isShortAnswerCorrect(block: Extract<Block, { type: "short" }>, v
   if (!given.length) return false;
   if (block.answers.some((answer) => normaliseAnswer(answer) === given)) return true;
   const loose = canonicalAnswer(value);
-  return block.answers.some((answer) => canonicalAnswer(answer) === loose);
+  if (block.answers.some((answer) => canonicalAnswer(answer) === loose)) return true;
+  // Extra words the question itself uses don't make an answer wrong: for "Which DHCP offer
+  // does a client accept? = first", "first offer" and "the first DHCP offer" are right too.
+  const questionWords = new Set(canonicalAnswer(block.question.replace(/[?:"'()]/g, " ")).split(" "));
+  return block.answers.some((answer) => {
+    const want = canonicalAnswer(answer).split(" ").filter(Boolean);
+    if (!want.length) return false;
+    const keep = new Set(want);
+    const trimmed = loose.split(" ").filter((word) => word && (keep.has(word) || !questionWords.has(word)));
+    return trimmed.join(" ") === want.join(" ");
+  });
 }
 
 export function lessonQuestions(sections: Section[]): QuestionBlock[] {

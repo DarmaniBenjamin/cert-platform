@@ -91,7 +91,7 @@ en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
 	status: active
 ```
 
-Note that macOS shows the IPv4 mask in **hexadecimal**: `0xffffff00` is 255.255.255.0. The MAC address is on the `ether` line.
+Note that macOS shows the IPv4 mask in **hexadecimal**: `0xffffff00` is 255.255.255.0. Read it two hex digits per octet: `ff` = 255, `fe` = 254, `fc` = 252, `f8` = 248, `f0` = 240, `e0` = 224, `c0` = 192, `80` = 128 and `00` = 0. Each `f` is four 1 bits, so you can also count the prefix length directly: `0xfffffe00` is ff.ff.fe.00 = **255.255.254.0**, which is 8 + 8 + 7 = **/23**. The MAC address is on the `ether` line.
 
 Other useful commands:
 

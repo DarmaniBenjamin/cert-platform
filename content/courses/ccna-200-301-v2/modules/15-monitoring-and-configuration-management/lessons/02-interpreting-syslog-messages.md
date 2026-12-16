@@ -77,7 +77,7 @@ R1(config)# logging trap warnings
 %IP-4-DUPADDR: Duplicate address 192.168.1.1 on GigabitEthernet0/0, sourced by 0050.7966.6810
 ```
 
-Read them as a story. A **LINK** down followed by **LINEPROTO** down and an **OSPF** neighbour going from FULL to DOWN with "Dead timer expired" means the link to 2.2.2.2 failed, and OSPF noticed 40 seconds later. Many **SEC_LOGIN-4-LOGIN_FAILED** messages from one outside address are a password-guessing attack.
+Read them as a story. A **LINK** down followed by **LINEPROTO** down and an **OSPF** neighbour going from FULL to DOWN with "Dead timer expired" means the link to 2.2.2.2 failed, and OSPF noticed 40 seconds later. Many **SEC_LOGIN-4-LOGIN_FAILED** messages from one outside address are a password-guessing attack. **SYS-5-CONFIG_I** means someone **changed the configuration** (the message says who and from where: "Configured from console by netadmin on vty0"), which is the first thing to look for when something stopped working after a change.
 
 ? [l152-story] Which message tells you who changed a router's configuration, and from where?
 ( ) %LINEPROTO-5-UPDOWN
