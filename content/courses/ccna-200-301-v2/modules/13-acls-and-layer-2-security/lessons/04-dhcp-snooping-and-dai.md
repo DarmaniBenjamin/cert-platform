@@ -22,7 +22,7 @@ In this lab, the real gateway and DHCP server is R1 (192.168.1.1) on S1's G0/1. 
 
 [task 1]
 
-? [l134-first] Which DHCP offer does a client normally accept? = the first | first | the first one
+? [l134-first] Which DHCP offer does a client normally accept? = the first | first | the first one | first offer | the first offer | first one | the first offer received | first received | the first one received | first to arrive | the first to arrive | the first one to arrive | earliest | the earliest | the earliest offer
 
 ## DHCP Snooping
 
