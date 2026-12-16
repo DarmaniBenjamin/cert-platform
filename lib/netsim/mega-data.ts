@@ -9879,6 +9879,632 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-scanners-wifi-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname HQ-R"
+   ],
+   [
+    "HQ-R(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "HQ-R(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname HQ-SW"
+   ],
+   [
+    "HQ-SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "HQ-SW(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname BR-R"
+   ],
+   [
+    "BR-R(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "BR-R(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname BR-SW"
+   ],
+   [
+    "BR-SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "BR-SW(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "WLC(config)#",
+    "hostname WLC"
+   ],
+   [
+    "WLC(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "WLC(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "HQ-SW(config)#",
+    "vlan 10"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "name SCANNERS"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "name WLC"
+   ],
+   [
+    "HQ-SW(config-vlan)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "HQ-SW(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "HQ-SW(config-if-range)#",
+    "interface fa0/1"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "HQ-R(config)#",
+    "interface g0/1"
+   ],
+   [
+    "HQ-R(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ-R(config-if)#",
+    "interface g0/1.10"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "encapsulation dot1q 10"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "ip address 10.50.10.1 255.255.255.0"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "interface g0/1.20"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "ip address 10.50.20.1 255.255.255.0"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "interface g0/1.99"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "encapsulation dot1q 99"
+   ],
+   [
+    "HQ-R(config-subif)#",
+    "ip address 10.50.99.1 255.255.255.0"
+   ],
+   [
+    "C:\\>",
+    "ping 10.50.20.1"
+   ]
+  ],
+  [
+   [
+    "HQ-R(config)#",
+    "interface g0/2"
+   ],
+   [
+    "HQ-R(config-if)#",
+    "ip address 10.0.0.1 255.255.255.252"
+   ],
+   [
+    "HQ-R(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "HQ-R(config-if)#",
+    "router ospf 1"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "network 10.0.0.0 0.0.0.3 area 0"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "network 10.50.10.0 0.0.0.255 area 0"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "network 10.50.20.0 0.0.0.255 area 0"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "network 10.50.99.0 0.0.0.255 area 0"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "passive-interface g0/1.10"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "passive-interface g0/1.20"
+   ],
+   [
+    "HQ-R(config-router)#",
+    "passive-interface g0/1.99"
+   ],
+   [
+    "BR-R(config)#",
+    "interface g0/0"
+   ],
+   [
+    "BR-R(config-if)#",
+    "ip address 10.0.0.2 255.255.255.252"
+   ],
+   [
+    "BR-R(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "BR-R(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "BR-R(config-if)#",
+    "ip address 10.60.60.1 255.255.255.0"
+   ],
+   [
+    "BR-R(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "BR-R(config-if)#",
+    "router ospf 1"
+   ],
+   [
+    "BR-R(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "BR-R(config-router)#",
+    "network 10.0.0.0 0.0.0.3 area 0"
+   ],
+   [
+    "BR-R(config-router)#",
+    "network 10.60.60.0 0.0.0.255 area 0"
+   ],
+   [
+    "BR-R(config-router)#",
+    "passive-interface g0/1"
+   ],
+   [
+    "HQ-R#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name SCANNERS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name WLC"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "interface tw0/0/0"
+   ],
+   [
+    "WLC(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "WLC(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "WLC(config-if)#",
+    "ip address 10.50.99.5 255.255.255.0"
+   ],
+   [
+    "WLC(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-if)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.50.99.1"
+   ],
+   [
+    "WLC(config)#",
+    "wireless management interface vlan 99"
+   ],
+   [
+    "WLC(config)#",
+    "username admin privilege 15 secret Scan-Admin-1"
+   ],
+   [
+    "WLC#",
+    "ping 10.60.60.1"
+   ]
+  ],
+  [
+   [
+    "HQ-R(config)#",
+    "ip dhcp excluded-address 10.60.60.1 10.60.60.20"
+   ],
+   [
+    "HQ-R(config)#",
+    "ip dhcp excluded-address 10.50.10.1 10.50.10.20"
+   ],
+   [
+    "HQ-R(config)#",
+    "ip dhcp pool BRANCH-APS"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "network 10.60.60.0 255.255.255.0"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "default-router 10.60.60.1"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "option 43 hex f104.0a32.6305"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "ip dhcp pool SCANNERS"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "network 10.50.10.0 255.255.255.0"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "default-router 10.50.10.1"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "BR-R(config)#",
+    "interface g0/1"
+   ],
+   [
+    "BR-R(config-if)#",
+    "ip helper-address 10.0.0.1"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy SCAN-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wlan SCANNERS 1 SCANNERS"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Pick-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "wireless tag policy BRANCH-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan SCANNERS policy SCAN-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag BRANCH-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "ap 0060.2f83.4ab3"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag BRANCH-TAG"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.50.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.50.20.10"
+   ],
+   [
+    "HQ-R#",
+    "copy running-config startup-config"
+   ],
+   [
+    "HQ-SW#",
+    "copy running-config startup-config"
+   ],
+   [
+    "BR-R#",
+    "copy running-config startup-config"
+   ],
+   [
+    "BR-SW#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-scanners-wifi-fix": [
+  [
+   [
+    "AP-AISLE1#",
+    "show ip interface brief"
+   ],
+   [
+    "AP-AISLE1#",
+    "show capwap client rcb"
+   ],
+   [
+    "HQ-R#",
+    "show ip route ospf"
+   ],
+   [
+    "HQ-R#",
+    "show running-config | section dhcp"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "WLC#",
+    "show wireless tag policy detailed BRANCH-TAG"
+   ]
+  ],
+  [
+   [
+    "",
+    "— no ip helper-address on the AP-facing interface —"
+   ],
+   [
+    "BR-R(config)#",
+    "interface g0/1"
+   ],
+   [
+    "BR-R(config-if)#",
+    "ip helper-address 10.0.0.1"
+   ],
+   [
+    "AP-AISLE1#",
+    "show ip interface brief"
+   ]
+  ],
+  [
+   [
+    "",
+    "— BR-R doesn't advertise 10.60.60.0/24 —"
+   ],
+   [
+    "BR-R(config)#",
+    "router ospf 1"
+   ],
+   [
+    "BR-R(config-router)#",
+    "network 10.60.60.0 0.0.0.255 area 0"
+   ],
+   [
+    "HQ-R#",
+    "show ip route ospf"
+   ]
+  ],
+  [
+   [
+    "",
+    "— option 43 says 10.50.99.6 —"
+   ],
+   [
+    "HQ-R(config)#",
+    "ip dhcp pool BRANCH-APS"
+   ],
+   [
+    "HQ-R(dhcp-config)#",
+    "option 43 hex f104.0a32.6305"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "",
+    "— HQ-SW's trunk to the controller only carries VLAN 99 —"
+   ],
+   [
+    "HQ-SW(config)#",
+    "interface g0/2"
+   ],
+   [
+    "HQ-SW(config-if)#",
+    "switchport trunk allowed vlan add 10"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— SCANNERS is mapped to default-policy-profile (VLAN 1) —"
+   ],
+   [
+    "WLC(config)#",
+    "wireless tag policy BRANCH-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan SCANNERS policy SCAN-POL"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.50.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.50.20.10"
+   ],
+   [
+    "HQ-R#",
+    "copy running-config startup-config"
+   ],
+   [
+    "HQ-SW#",
+    "copy running-config startup-config"
+   ],
+   [
+    "BR-R#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -12182,6 +12808,144 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "exit",
    "wireless profile policy CREW-POL",
    "vlan 30",
+   "exit"
+  ]
+ },
+ "mega-scanners-wifi-fix": {
+  "hqr": [
+   "hostname HQ-R",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 10.50.10.1 255.255.255.0",
+   "interface g0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 10.50.20.1 255.255.255.0",
+   "interface g0/1.99",
+   "encapsulation dot1q 99",
+   "ip address 10.50.99.1 255.255.255.0",
+   "end",
+   "configure terminal",
+   "interface g0/2",
+   "ip address 10.0.0.1 255.255.255.252",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "network 10.0.0.0 0.0.0.3 area 0",
+   "network 10.50.10.0 0.0.0.255 area 0",
+   "network 10.50.20.0 0.0.0.255 area 0",
+   "network 10.50.99.0 0.0.0.255 area 0",
+   "passive-interface g0/1.10",
+   "passive-interface g0/1.20",
+   "passive-interface g0/1.99",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip dhcp excluded-address 10.60.60.1 10.60.60.20",
+   "ip dhcp excluded-address 10.50.10.1 10.50.10.20",
+   "ip dhcp pool BRANCH-APS",
+   "network 10.60.60.0 255.255.255.0",
+   "default-router 10.60.60.1",
+   "option 43 hex f104.0a32.6306",
+   "ip dhcp pool SCANNERS",
+   "network 10.50.10.0 255.255.255.0",
+   "default-router 10.50.10.1",
+   "dns-server 8.8.8.8"
+  ],
+  "hqsw": [
+   "hostname HQ-SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name SCANNERS",
+   "vlan 20",
+   "name SERVERS",
+   "vlan 99",
+   "name WLC",
+   "interface range g0/1 - 2",
+   "switchport mode trunk",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 20",
+   "spanning-tree portfast",
+   "interface g0/2",
+   "switchport trunk allowed vlan 99"
+  ],
+  "brr": [
+   "hostname BR-R",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 10.0.0.2 255.255.255.252",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.60.60.1 255.255.255.0",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "network 10.0.0.0 0.0.0.3 area 0",
+   "passive-interface g0/1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/1"
+  ],
+  "brsw": [
+   "hostname BR-SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup"
+  ],
+  "wlc": [
+   "hostname WLC",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name SCANNERS",
+   "vlan 99",
+   "name WLC",
+   "interface tw0/0/0",
+   "switchport mode trunk",
+   "interface vlan 99",
+   "ip address 10.50.99.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.50.99.1",
+   "wireless management interface vlan 99",
+   "username admin privilege 15 secret Scan-Admin-1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "wireless profile policy SCAN-POL",
+   "vlan 10",
+   "no shutdown",
+   "wlan SCANNERS 1 SCANNERS",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Pick-2026",
+   "no shutdown",
+   "wireless tag policy BRANCH-TAG",
+   "wlan SCANNERS policy SCAN-POL",
+   "ap 0060.2f82.4ab2",
+   "policy-tag BRANCH-TAG",
+   "ap 0060.2f83.4ab3",
+   "policy-tag BRANCH-TAG",
+   "wireless tag policy BRANCH-TAG",
+   "wlan SCANNERS policy default-policy-profile",
    "exit"
   ]
  }

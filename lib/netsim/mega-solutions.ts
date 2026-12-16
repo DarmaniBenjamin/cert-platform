@@ -176,6 +176,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "core", find: "permit ip any host 10.40.50.10", with: [] },
     ],
   },
+  "mega-scanners-wifi-fix": {
+    from: "mega-scanners-wifi-build",
+    faults: [
+      { device: "brr", find: "ip helper-address 10.0.0.1", with: [] },
+      { device: "brr", find: "network 10.60.60.0 0.0.0.255 area 0", with: [] },
+      { device: "hqr", find: "option 43 hex f104.0a32.6305", with: ["option 43 hex f104.0a32.6306"] },
+      { device: "hqsw", add: ["interface g0/2", "switchport trunk allowed vlan 99"] },
+      { device: "wlc", add: ["wireless tag policy BRANCH-TAG", "wlan SCANNERS policy default-policy-profile", "exit"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1046,5 +1056,40 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     [...on("wlc", "wireless profile policy CREW-POL", "vlan 20"), ...on("crew", "ipconfig /renew")],
     [...on("core", "ip access-list extended EVENTS-IN", "15 permit ip any host 10.40.50.10"), ...on("attendee", "ping 10.40.50.10")],
     [...on("attendee", "ping 10.40.50.10"), ...on("crew", "ping 10.40.50.10"), ...on("speaker", "ping 10.40.50.10"), ...on("core", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+
+  "mega-scanners-wifi-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("hqr", "hostname HQ-R", "enable secret PassPath1", "no ip domain-lookup"), ...on("hqsw", "hostname HQ-SW", "enable secret PassPath1", "no ip domain-lookup"), ...on("brr", "hostname BR-R", "enable secret PassPath1", "no ip domain-lookup"), ...on("brsw", "hostname BR-SW", "enable secret PassPath1", "no ip domain-lookup"), ...on("wlc", "hostname WLC", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("hqsw", "vlan 10", "name SCANNERS", "vlan 20", "name SERVERS", "vlan 99", "name WLC", "interface range g0/1 - 2", "switchport mode trunk", "interface fa0/1", "switchport mode access", "switchport access vlan 20", "spanning-tree portfast"),
+      ...on("hqr", "interface g0/1", "no shutdown", "interface g0/1.10", "encapsulation dot1q 10", "ip address 10.50.10.1 255.255.255.0", "interface g0/1.20", "encapsulation dot1q 20", "ip address 10.50.20.1 255.255.255.0", "interface g0/1.99", "encapsulation dot1q 99", "ip address 10.50.99.1 255.255.255.0"),
+      ...on("wms", "ping 10.50.20.1"),
+    ],
+    [
+      ...on("hqr", "interface g0/2", "ip address 10.0.0.1 255.255.255.252", "no shutdown", "router ospf 1", "router-id 1.1.1.1", "network 10.0.0.0 0.0.0.3 area 0", "network 10.50.10.0 0.0.0.255 area 0", "network 10.50.20.0 0.0.0.255 area 0", "network 10.50.99.0 0.0.0.255 area 0", "passive-interface g0/1.10", "passive-interface g0/1.20", "passive-interface g0/1.99"),
+      ...on("brr", "interface g0/0", "ip address 10.0.0.2 255.255.255.252", "no shutdown", "interface g0/1", "ip address 10.60.60.1 255.255.255.0", "no shutdown", "router ospf 1", "router-id 2.2.2.2", "network 10.0.0.0 0.0.0.3 area 0", "network 10.60.60.0 0.0.0.255 area 0", "passive-interface g0/1"),
+      ...on("hqr", "show ip ospf neighbor"),
+    ],
+    [...on("wlc", "vlan 10", "name SCANNERS", "vlan 99", "name WLC", "interface tw0/0/0", "switchport mode trunk", "interface vlan 99", "ip address 10.50.99.5 255.255.255.0", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 10.50.99.1", "wireless management interface vlan 99", "username admin privilege 15 secret Scan-Admin-1"), ...on("wlc", "ping 10.60.60.1")],
+    [
+      ...on("hqr", "ip dhcp excluded-address 10.60.60.1 10.60.60.20", "ip dhcp excluded-address 10.50.10.1 10.50.10.20", "ip dhcp pool BRANCH-APS", "network 10.60.60.0 255.255.255.0", "default-router 10.60.60.1", "option 43 hex f104.0a32.6305", "ip dhcp pool SCANNERS", "network 10.50.10.0 255.255.255.0", "default-router 10.50.10.1", "dns-server 8.8.8.8"),
+      ...on("brr", "interface g0/1", "ip helper-address 10.0.0.1"),
+      ...on("wlc", "show ap summary"),
+    ],
+    [
+      ...on("wlc", "wireless profile policy SCAN-POL", "vlan 10", "no shutdown", "wlan SCANNERS 1 SCANNERS", "no security wpa akm dot1x", "security wpa akm psk", "security wpa psk set-key ascii 0 Pick-2026", "no shutdown"),
+      ...on("wlc", "wireless tag policy BRANCH-TAG", "wlan SCANNERS policy SCAN-POL", "ap {mac:ap1}", "policy-tag BRANCH-TAG", "ap {mac:ap2}", "policy-tag BRANCH-TAG"),
+    ],
+    [...on("scan1", "ipconfig"), ...on("scan2", "ipconfig"), ...on("wlc", "show wireless client summary")],
+    [...on("scan1", "ping 10.50.20.10"), ...on("scan2", "ping 10.50.20.10"), ...on("hqr", "copy running-config startup-config"), ...on("hqsw", "copy running-config startup-config"), ...on("brr", "copy running-config startup-config"), ...on("brsw", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+  "mega-scanners-wifi-fix": [
+    [...on("ap1", "show ip interface brief", "show capwap client rcb"), ...on("hqr", "show ip route ospf", "show running-config | section dhcp"), ...on("wlc", "show ap summary", "show wireless tag policy detailed BRANCH-TAG")],
+    ["no ip helper-address on the AP-facing interface", ...on("brr", "interface g0/1", "ip helper-address 10.0.0.1"), ...on("ap1", "show ip interface brief")],
+    ["BR-R doesn't advertise 10.60.60.0/24", ...on("brr", "router ospf 1", "network 10.60.60.0 0.0.0.255 area 0"), ...on("hqr", "show ip route ospf")],
+    ["option 43 says 10.50.99.6", ...on("hqr", "ip dhcp pool BRANCH-APS", "option 43 hex f104.0a32.6305"), ...on("wlc", "show ap summary")],
+    ["HQ-SW's trunk to the controller only carries VLAN 99", ...on("hqsw", "interface g0/2", "switchport trunk allowed vlan add 10"), ...on("scan1", "ipconfig /renew")],
+    ["SCANNERS is mapped to default-policy-profile (VLAN 1)", ...on("wlc", "wireless tag policy BRANCH-TAG", "wlan SCANNERS policy SCAN-POL"), ...on("scan1", "ipconfig /renew"), ...on("scan2", "ipconfig /renew")],
+    [...on("scan1", "ping 10.50.20.10"), ...on("scan2", "ping 10.50.20.10"), ...on("hqr", "copy running-config startup-config"), ...on("hqsw", "copy running-config startup-config"), ...on("brr", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
   ],
 };
