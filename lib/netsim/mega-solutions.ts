@@ -246,6 +246,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "ce", find: "set local-preference 200", with: ["set local-preference 50"] },
     ],
   },
+  "mega-l3core-fix": {
+    from: "mega-l3core-build",
+    faults: [
+      { device: "dsw", find: "switchport trunk encapsulation dot1q", with: ["switchport trunk encapsulation isl"] },
+      { device: "dsw", find: "ip routing", with: [] },
+      { device: "r1", find: "ip route 192.168.0.0 255.255.0.0 10.0.0.2", with: ["ip route 192.168.0.0 255.255.255.0 10.0.0.2"] },
+      { device: "dsw", find: "ip helper-address 10.0.0.1", after: "interface vlan 20", with: ["ip helper-address 10.0.0.5"] },
+      { device: "as", find: "lldp run", with: [] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -1342,5 +1352,37 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     on("ce", "route-map PREFER-A permit 10", "set local-preference 200"),
     [...on("ce", "show ip bgp neighbors 198.51.100.1 advertised-routes"), ...on("ce", "router bgp 65100", "neighbor 198.51.100.1 prefix-list OUR-NETS out")],
     [...on("web", "ping 8.8.8.8", "tracert 8.8.8.8"), ...on("ce", "copy running-config startup-config"), ...on("sw", "copy running-config startup-config")],
+  ],
+
+  "mega-l3core-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("dsw", "hostname DSW", "enable secret PassPath1", "no ip domain-lookup"), ...on("as", "hostname AS", "enable secret PassPath1", "no ip domain-lookup")],
+    [...on("dsw", "vlan 10", "name DATA", "vlan 20", "name VOICE", "vlan 99", "name MGMT"), ...on("as", "vlan 10", "name DATA", "vlan 20", "name VOICE", "vlan 99", "name MGMT"), ...on("dsw", "interface g0/2", "switchport trunk encapsulation dot1q", "switchport mode trunk"), ...on("as", "interface g0/1", "switchport mode trunk")],
+    on("as", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 10", "switchport voice vlan 20", "spanning-tree portfast", "interface fa0/3", "switchport mode access", "switchport access vlan 20", "spanning-tree portfast", "interface vlan 99", "ip address 192.168.99.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.99.1"),
+    [
+      ...on("dsw", "ip routing", "interface vlan 10", "ip address 192.168.10.1 255.255.255.0", "no shutdown", "interface vlan 20", "ip address 192.168.20.1 255.255.255.0", "no shutdown", "interface vlan 99", "ip address 192.168.99.1 255.255.255.0", "no shutdown", "interface g0/1", "no switchport", "ip address 10.0.0.2 255.255.255.252", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 10.0.0.1"),
+      ...on("as", "ping 192.168.10.1"),
+    ],
+    [
+      ...on("r1", "interface g0/0", "ip address 203.0.113.2 255.255.255.252", "ip nat outside", "no shutdown", "interface g0/1", "ip address 10.0.0.1 255.255.255.252", "ip nat inside", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip route 192.168.0.0 255.255.0.0 10.0.0.2", "access-list 1 permit 192.168.0.0 0.0.255.255", "ip nat inside source list 1 interface g0/0 overload"),
+      ...on("as", "ping 8.8.8.8"),
+    ],
+    [
+      ...on("r1", "ip dhcp excluded-address 192.168.10.1 192.168.10.20", "ip dhcp excluded-address 192.168.20.1 192.168.20.20", "ip dhcp pool DATA", "network 192.168.10.0 255.255.255.0", "default-router 192.168.10.1", "dns-server 8.8.8.8", "ip dhcp pool VOICE", "network 192.168.20.0 255.255.255.0", "default-router 192.168.20.1", "dns-server 8.8.8.8"),
+      ...on("dsw", "interface vlan 10", "ip helper-address 10.0.0.1", "interface vlan 20", "ip helper-address 10.0.0.1"),
+      ...on("pc1", "ipconfig /renew"),
+      ...on("pc2", "ipconfig /renew"),
+      ...on("lobby", "ipconfig /renew"),
+    ],
+    [...on("r1", "lldp run", "interface g0/0", "no cdp enable"), ...on("dsw", "lldp run"), ...on("as", "lldp run"), ...on("dsw", "show lldp neighbors")],
+    [...on("pc1", "ping 8.8.8.8", "ping 192.168.20.1"), ...on("lobby", "ping 8.8.8.8"), ...on("r1", "copy running-config startup-config"), ...on("dsw", "copy running-config startup-config"), ...on("as", "copy running-config startup-config")],
+  ],
+  "mega-l3core-fix": [
+    [...on("dsw", "show interfaces trunk", "show ip route", "show ip interface brief"), ...on("r1", "show ip route")],
+    [...on("dsw", "interface g0/2", "switchport trunk encapsulation dot1q"), ...on("as", "ping 192.168.99.1")],
+    [...on("dsw", "ip routing"), ...on("as", "ping 10.0.0.1")],
+    ["a /24 summary only covers 192.168.0.0/24", ...on("r1", "no ip route 192.168.0.0 255.255.255.0 10.0.0.2", "ip route 192.168.0.0 255.255.0.0 10.0.0.2"), ...on("as", "ping 8.8.8.8")],
+    [...on("dsw", "interface vlan 20", "no ip helper-address 10.0.0.5", "ip helper-address 10.0.0.1"), ...on("lobby", "ipconfig /renew"), ...on("pc1", "ipconfig /renew"), ...on("pc2", "ipconfig /renew")],
+    on("as", "lldp run"),
+    [...on("pc1", "ping 8.8.8.8", "ping 192.168.20.1"), ...on("lobby", "ping 8.8.8.8"), ...on("r1", "copy running-config startup-config"), ...on("dsw", "copy running-config startup-config"), ...on("as", "copy running-config startup-config")],
   ],
 };

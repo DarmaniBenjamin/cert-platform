@@ -13441,6 +13441,548 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-l3core-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname DSW"
+   ],
+   [
+    "DSW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "DSW(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname AS"
+   ],
+   [
+    "AS(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "AS(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "DSW(config)#",
+    "vlan 10"
+   ],
+   [
+    "DSW(config-vlan)#",
+    "name DATA"
+   ],
+   [
+    "DSW(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "DSW(config-vlan)#",
+    "name VOICE"
+   ],
+   [
+    "DSW(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "DSW(config-vlan)#",
+    "name MGMT"
+   ],
+   [
+    "AS(config)#",
+    "vlan 10"
+   ],
+   [
+    "AS(config-vlan)#",
+    "name DATA"
+   ],
+   [
+    "AS(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "AS(config-vlan)#",
+    "name VOICE"
+   ],
+   [
+    "AS(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "AS(config-vlan)#",
+    "name MGMT"
+   ],
+   [
+    "DSW(config-vlan)#",
+    "interface g0/2"
+   ],
+   [
+    "DSW(config-if)#",
+    "switchport trunk encapsulation dot1q"
+   ],
+   [
+    "DSW(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "AS(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "AS(config-if)#",
+    "switchport mode trunk"
+   ]
+  ],
+  [
+   [
+    "AS(config)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "AS(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "AS(config-if-range)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "AS(config-if-range)#",
+    "switchport voice vlan 20"
+   ],
+   [
+    "AS(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "AS(config-if-range)#",
+    "interface fa0/3"
+   ],
+   [
+    "AS(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "AS(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "AS(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "AS(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "AS(config-if)#",
+    "ip address 192.168.99.2 255.255.255.0"
+   ],
+   [
+    "AS(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "AS(config-if)#",
+    "exit"
+   ],
+   [
+    "AS(config)#",
+    "ip default-gateway 192.168.99.1"
+   ]
+  ],
+  [
+   [
+    "DSW(config)#",
+    "ip routing"
+   ],
+   [
+    "DSW(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW(config-if)#",
+    "ip address 192.168.10.1 255.255.255.0"
+   ],
+   [
+    "DSW(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW(config-if)#",
+    "ip address 192.168.20.1 255.255.255.0"
+   ],
+   [
+    "DSW(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "DSW(config-if)#",
+    "ip address 192.168.99.1 255.255.255.0"
+   ],
+   [
+    "DSW(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "DSW(config-if)#",
+    "no switchport"
+   ],
+   [
+    "DSW(config-if)#",
+    "ip address 10.0.0.2 255.255.255.252"
+   ],
+   [
+    "DSW(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "DSW(config-if)#",
+    "exit"
+   ],
+   [
+    "DSW(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.0.0.1"
+   ],
+   [
+    "AS#",
+    "ping 192.168.10.1"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "R1(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 10.0.0.1 255.255.255.252"
+   ],
+   [
+    "R1(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "exit"
+   ],
+   [
+    "R1(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "R1(config)#",
+    "ip route 192.168.0.0 255.255.0.0 10.0.0.2"
+   ],
+   [
+    "R1(config)#",
+    "access-list 1 permit 192.168.0.0 0.0.255.255"
+   ],
+   [
+    "R1(config)#",
+    "ip nat inside source list 1 interface g0/0 overload"
+   ],
+   [
+    "AS#",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 192.168.10.1 192.168.10.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 192.168.20.1 192.168.20.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp pool DATA"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 192.168.10.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 192.168.10.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "ip dhcp pool VOICE"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 192.168.20.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 192.168.20.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "DSW(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "DSW(config-if)#",
+    "ip helper-address 10.0.0.1"
+   ],
+   [
+    "DSW(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW(config-if)#",
+    "ip helper-address 10.0.0.1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "lldp run"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "no cdp enable"
+   ],
+   [
+    "DSW(config)#",
+    "lldp run"
+   ],
+   [
+    "AS(config)#",
+    "lldp run"
+   ],
+   [
+    "DSW#",
+    "show lldp neighbors"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.20.1"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW#",
+    "copy running-config startup-config"
+   ],
+   [
+    "AS#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-l3core-fix": [
+  [
+   [
+    "DSW#",
+    "show interfaces trunk"
+   ],
+   [
+    "DSW#",
+    "show ip route"
+   ],
+   [
+    "DSW#",
+    "show ip interface brief"
+   ],
+   [
+    "R1#",
+    "show ip route"
+   ]
+  ],
+  [
+   [
+    "DSW(config)#",
+    "interface g0/2"
+   ],
+   [
+    "DSW(config-if)#",
+    "switchport trunk encapsulation dot1q"
+   ],
+   [
+    "AS#",
+    "ping 192.168.99.1"
+   ]
+  ],
+  [
+   [
+    "DSW(config)#",
+    "ip routing"
+   ],
+   [
+    "AS#",
+    "ping 10.0.0.1"
+   ]
+  ],
+  [
+   [
+    "",
+    "— a /24 summary only covers 192.168.0.0/24 —"
+   ],
+   [
+    "R1(config)#",
+    "no ip route 192.168.0.0 255.255.255.0 10.0.0.2"
+   ],
+   [
+    "R1(config)#",
+    "ip route 192.168.0.0 255.255.0.0 10.0.0.2"
+   ],
+   [
+    "AS#",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "DSW(config)#",
+    "interface vlan 20"
+   ],
+   [
+    "DSW(config-if)#",
+    "no ip helper-address 10.0.0.5"
+   ],
+   [
+    "DSW(config-if)#",
+    "ip helper-address 10.0.0.1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "AS(config)#",
+    "lldp run"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.20.1"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "DSW#",
+    "copy running-config startup-config"
+   ],
+   [
+    "AS#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -16519,6 +17061,130 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "no shutdown",
    "exit",
    "ip default-gateway 192.0.2.1"
+  ]
+ },
+ "mega-l3core-fix": {
+  "r1": [
+   "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "ip nat outside",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.0.0.1 255.255.255.252",
+   "ip nat inside",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "ip route 192.168.0.0 255.255.255.0 10.0.0.2",
+   "access-list 1 permit 192.168.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "end",
+   "configure terminal",
+   "ip dhcp excluded-address 192.168.10.1 192.168.10.20",
+   "ip dhcp excluded-address 192.168.20.1 192.168.20.20",
+   "ip dhcp pool DATA",
+   "network 192.168.10.0 255.255.255.0",
+   "default-router 192.168.10.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool VOICE",
+   "network 192.168.20.0 255.255.255.0",
+   "default-router 192.168.20.1",
+   "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "lldp run",
+   "interface g0/0",
+   "no cdp enable"
+  ],
+  "dsw": [
+   "hostname DSW",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name DATA",
+   "vlan 20",
+   "name VOICE",
+   "vlan 99",
+   "name MGMT",
+   "interface g0/2",
+   "switchport trunk encapsulation isl",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface vlan 10",
+   "ip address 192.168.10.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 192.168.20.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 99",
+   "ip address 192.168.99.1 255.255.255.0",
+   "no shutdown",
+   "interface g0/1",
+   "no switchport",
+   "ip address 10.0.0.2 255.255.255.252",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.0.0.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface vlan 10",
+   "ip helper-address 10.0.0.1",
+   "interface vlan 20",
+   "ip helper-address 10.0.0.5",
+   "end",
+   "configure terminal",
+   "lldp run"
+  ],
+  "as": [
+   "hostname AS",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name DATA",
+   "vlan 20",
+   "name VOICE",
+   "vlan 99",
+   "name MGMT",
+   "interface g0/1",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "switchport voice vlan 20",
+   "spanning-tree portfast",
+   "interface fa0/3",
+   "switchport mode access",
+   "switchport access vlan 20",
+   "spanning-tree portfast",
+   "interface vlan 99",
+   "ip address 192.168.99.2 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip default-gateway 192.168.99.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal"
   ]
  }
 };

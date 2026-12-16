@@ -23,6 +23,7 @@ import { DUALWAN } from "./mega/dualwan";
 import { DATAHALL } from "./mega/datahall";
 import { PBR } from "./mega/pbr";
 import { BGP } from "./mega/bgp";
+import { L3CORE } from "./mega/l3core";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -221,7 +222,7 @@ const DRAFTS: Draft[] = [
   },
 ];
 
-DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS, ...DMZ, ...DUALSTACK, ...CALLCENTRE, ...OSPF_AREAS, ...WAREHOUSE, ...SERVICES, ...CAFE, ...HOSPITAL, ...RETAIL, ...OSPF_LAN, ...EXPO, ...SCANNERS, ...SOHO, ...HARDENING, ...DUALWAN, ...DATAHALL, ...PBR, ...BGP);
+DRAFTS.push(...HOTEL, ...SCHOOL, ...LOGISTICS, ...DMZ, ...DUALSTACK, ...CALLCENTRE, ...OSPF_AREAS, ...WAREHOUSE, ...SERVICES, ...CAFE, ...HOSPITAL, ...RETAIL, ...OSPF_LAN, ...EXPO, ...SCANNERS, ...SOHO, ...HARDENING, ...DUALWAN, ...DATAHALL, ...PBR, ...BGP, ...L3CORE);
 
 /** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
 export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(
