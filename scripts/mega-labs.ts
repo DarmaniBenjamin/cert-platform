@@ -17,10 +17,11 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { Lab } from "../lib/netsim/lab";
 import { DERIVED_DEVICES, MEGA_LABS } from "../lib/netsim/mega-labs";
+import { SECRET } from "../lib/netsim/mega/kit";
 import { MEGA_FAULTS, MEGA_SOLUTIONS, type Step } from "../lib/netsim/mega-solutions";
 import { MEGA_HINTS, MEGA_PRESETS } from "../lib/netsim/mega-data";
 
-const EXEC = /^(show|ping|traceroute|copy|write|wr|clear|debug|undebug|ssh|telnet|terminal|reload|enable|disable|configure terminal|end)\b/;
+const EXEC = /^(show|ping|traceroute|copy|write|wr|clear|debug|undebug|ssh|telnet|terminal|reload)\b|^(enable|disable|configure terminal|end)$/
 const ERROR = /^% (Invalid|Incomplete|Ambiguous|Unknown|Unrecognized)|^%Error|^Command rejected|% Bad/m;
 
 type Hint = [string, string][];
@@ -86,7 +87,15 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
   // Presets must apply cleanly too.
   for (const device of spec.devices) {
     const dev = lab.device(device.id);
-    if (dev.ios && dev.ios.cfg.hostname === "Router" && device.model !== "pc") problems.push(`${device.id}: preset didn't apply`);
+    if (dev.ios && device.model !== "pc" && device.preset?.length && /^(Router|Switch)$/.test(dev.ios.cfg.hostname)) problems.push(`${device.id}: preset didn't apply`);
+  }
+  // Factory-fresh devices start in the setup dialog: answer no, like the student would.
+  for (const id of lab.order) {
+    const dev = lab.device(id);
+    if (!dev.ios || !dev.pending) continue;
+    lab.submit(id, "no");
+    let guard = 0;
+    while (dev.pending && guard++ < 3) lab.submit(id, "");
   }
   const before = lab.progress();
   before.forEach((done, index) => done && problems.push(`task ${index + 1} "${spec.tasks[index].title}" already passes at the start`));
@@ -100,6 +109,11 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
       if (!ios || lab.device(id).pending) continue;
       if (!["user", "priv", "config"].includes(ios.session.mode)) quiet(id, "exit");
       if (!["user", "priv", "config"].includes(ios.session.mode)) quiet(id, "end");
+      // Start every task logged in at privileged EXEC, like a student who has been working all along.
+      if (ios.session.mode === "user") {
+        quiet(id, "enable");
+        if (lab.device(id).pending?.secret) quiet(id, SECRET);
+      }
     }
     for (const step of task as Step[]) {
       if (typeof step === "string") {
@@ -116,7 +130,10 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
         const exec = EXEC.test(line);
         const mode = dev.ios.session.mode;
         if (exec && line !== "end" && mode !== "user" && mode !== "priv") quiet(id, "end");
-        if (dev.ios.session.mode === "user" && line !== "enable") quiet(id, "enable");
+        if (dev.ios.session.mode === "user" && line !== "enable") {
+          quiet(id, "enable");
+          if (dev.pending?.secret) quiet(id, SECRET);
+        }
         if (!exec && dev.ios.session.mode === "priv") quiet(id, "configure terminal");
       }
       const prompt = lab.prompt(id).trim();

@@ -27,12 +27,25 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "sw1", find: "transport input ssh", with: ["transport input telnet"] },
     ],
   },
+  "mega-hotel-fix": {
+    from: "mega-hotel-build",
+    faults: [
+      { device: "access1", find: "channel-group 1 mode active", with: ["channel-group 1 mode passive"] },
+      { device: "core", find: "channel-group 1 mode active", with: ["channel-group 1 mode passive"] },
+      { device: "core", find: "network 10.1.1.0 0.0.0.3 area 0", with: ["network 10.1.1.0 0.0.0.0 area 0"] },
+      { device: "edge", find: "default-information originate", with: [] },
+      { device: "core", after: "ip dhcp pool ROOMS", find: "dns-server 8.8.8.8", with: [] },
+      { device: "core", find: "permit ip 10.10.30.0 0.0.0.255 host 198.51.100.50", with: ["permit ip 10.10.30.0 0.0.0.255 host 198.51.100.5"] },
+      { device: "access1", find: "switchport port-security mac-address sticky", with: ["switchport port-security mac-address 0011.2233.4455"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
 
 export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
   "mega-clinic-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw1", "hostname SW1", "enable secret PassPath1", "no ip domain-lookup")],
     on("sw1", "vlan 10", "name STAFF", "vlan 20", "name IMAGING", "vlan 30", "name GUEST", "vlan 99", "name MGMT"),
     on(
       "sw1",
@@ -149,5 +162,131 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["outbound on Gi0/1.30 it drops everything going to the guests", ...on("r1", "interface g0/1.30", "no ip access-group GUEST-IN out", "ip access-group GUEST-IN in"), ...on("guest", "ping 8.8.8.8")],
     on("sw1", "line vty 0 15", "transport input ssh"),
     [...on("reception", "ping 8.8.8.8", "ping 192.168.20.10"), ...on("guest", "ping 8.8.8.8"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config")],
+  ],
+
+  "mega-hotel-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("edge", "hostname EDGE", "enable secret PassPath1", "no ip domain-lookup"), ...on("core", "hostname CORE", "enable secret PassPath1", "no ip domain-lookup"), ...on("access1", "hostname ACCESS1", "enable secret PassPath1", "no ip domain-lookup")],
+    [...on("core", "vlan 10", "name STAFF", "vlan 20", "name ROOMS", "vlan 30", "name POS"), ...on("access1", "vlan 10", "name STAFF", "vlan 20", "name ROOMS", "vlan 30", "name POS")],
+    [
+      ...on("core", "interface range g1/0/1 - 2", "channel-group 1 mode active", "interface port-channel 1", "switchport mode trunk", "switchport trunk allowed vlan 10,20,30"),
+      ...on("access1", "interface range g0/1 - 2", "channel-group 1 mode active", "interface port-channel 1", "switchport mode trunk", "switchport trunk allowed vlan 10,20,30"),
+      ...on("access1", "show etherchannel summary"),
+    ],
+    [
+      ...on(
+        "access1",
+        "interface range fa0/1 - 4",
+        "switchport mode access",
+        "spanning-tree portfast",
+        "spanning-tree bpduguard enable",
+        "interface fa0/1",
+        "switchport access vlan 10",
+        "interface fa0/2",
+        "switchport access vlan 20",
+        "interface fa0/3",
+        "switchport access vlan 30",
+        "interface fa0/4",
+        "switchport access vlan 20"
+      ),
+      ...on("core", "spanning-tree vlan 10,20,30 root primary"),
+    ],
+    on("core", "ip routing", "interface vlan 10", "ip address 10.10.10.1 255.255.255.0", "no shutdown", "interface vlan 20", "ip address 10.10.20.1 255.255.255.0", "no shutdown", "interface vlan 30", "ip address 10.10.30.1 255.255.255.0", "no shutdown"),
+    [
+      ...on("core", "interface g1/0/24", "no switchport", "ip address 10.1.1.2 255.255.255.252", "no shutdown"),
+      ...on("edge", "interface g0/0/1", "ip address 10.1.1.1 255.255.255.252", "no shutdown", "interface g0/0/0", "ip address 203.0.113.2 255.255.255.252", "no shutdown"),
+      ...on("core", "ping 10.1.1.1"),
+    ],
+    [
+      ...on("edge", "router ospf 1", "router-id 1.1.1.1", "network 10.1.1.0 0.0.0.3 area 0", "default-information originate", "exit", "ip route 0.0.0.0 0.0.0.0 203.0.113.1"),
+      ...on(
+        "core",
+        "router ospf 1",
+        "router-id 2.2.2.2",
+        "network 10.1.1.0 0.0.0.3 area 0",
+        "network 10.10.10.0 0.0.0.255 area 0",
+        "network 10.10.20.0 0.0.0.255 area 0",
+        "network 10.10.30.0 0.0.0.255 area 0",
+        "passive-interface vlan 10",
+        "passive-interface vlan 20",
+        "passive-interface vlan 30"
+      ),
+      ...on("core", "show ip route ospf"),
+    ],
+    [
+      ...on(
+        "core",
+        "ip dhcp excluded-address 10.10.10.1 10.10.10.9",
+        "ip dhcp excluded-address 10.10.20.1 10.10.20.9",
+        "ip dhcp pool STAFF",
+        "network 10.10.10.0 255.255.255.0",
+        "default-router 10.10.10.1",
+        "dns-server 8.8.8.8",
+        "ip dhcp pool ROOMS",
+        "network 10.10.20.0 255.255.255.0",
+        "default-router 10.10.20.1",
+        "dns-server 8.8.8.8"
+      ),
+      ...on("frontdesk", "ipconfig /renew"),
+      ...on("room101", "ipconfig /renew"),
+      ...on("kiosk", "ipconfig /renew"),
+    ],
+    [
+      ...on("edge", "access-list 1 permit 10.10.0.0 0.0.255.255", "ip nat inside source list 1 interface g0/0/0 overload", "interface g0/0/1", "ip nat inside", "interface g0/0/0", "ip nat outside"),
+      ...on("frontdesk", "ping 8.8.8.8"),
+    ],
+    on("core", "ip access-list extended ROOMS-IN", "permit udp any any eq 67", "deny ip any 10.0.0.0 0.255.255.255", "permit ip any any", "interface vlan 20", "ip access-group ROOMS-IN in"),
+    on("core", "ip access-list extended POS-IN", "permit ip 10.10.30.0 0.0.0.255 host 198.51.100.50", "deny ip any any", "interface vlan 30", "ip access-group POS-IN in"),
+    on(
+      "access1",
+      "interface fa0/4",
+      "switchport port-security",
+      "switchport port-security maximum 1",
+      "switchport port-security mac-address sticky",
+      "switchport port-security violation shutdown"
+    ),
+    [
+      ...on("frontdesk", "ping 8.8.8.8"),
+      ...on("room101", "ping 8.8.8.8"),
+      ...on("pos", "ping 198.51.100.50"),
+      ...on("core", "copy running-config startup-config"),
+      ...on("access1", "copy running-config startup-config"),
+      ...on("edge", "copy running-config startup-config"),
+    ],
+  ],
+  "mega-hotel-fix": [
+    [...on("access1", "show etherchannel summary", "show port-security"), ...on("core", "show ip ospf neighbor", "show ip route", "show access-lists")],
+    ["both ends are LACP passive, so neither starts the negotiation", ...on("access1", "interface range g0/1 - 2", "channel-group 1 mode active"), ...on("access1", "show etherchannel summary"), ...on("frontdesk", "ipconfig /renew")],
+    [
+      "the 0.0.0.0 wildcard only matches 10.1.1.0 itself, not CORE's 10.1.1.2",
+      ...on("core", "router ospf 1", "no network 10.1.1.0 0.0.0.0 area 0", "network 10.1.1.0 0.0.0.3 area 0"),
+      ...on("core", "show ip ospf neighbor"),
+    ],
+    on("edge", "router ospf 1", "default-information originate"),
+    [...on("core", "ip dhcp pool ROOMS", "dns-server 8.8.8.8"), ...on("room101", "ipconfig /renew", "ping 8.8.8.8")],
+    [
+      "the permit names 198.51.100.5, not .50",
+      ...on("core", "ip access-list extended POS-IN", "no permit ip 10.10.30.0 0.0.0.255 host 198.51.100.5", "5 permit ip 10.10.30.0 0.0.0.255 host 198.51.100.50"),
+      ...on("pos", "ping 198.51.100.50"),
+    ],
+    [
+      "only a made-up static address was allowed, so the kiosk's first frame shut the port",
+      ...on(
+        "access1",
+        "interface fa0/4",
+        "no switchport port-security mac-address 0011.2233.4455",
+        "switchport port-security mac-address sticky",
+        "shutdown",
+        "no shutdown"
+      ),
+      ...on("kiosk", "ipconfig /renew"),
+    ],
+    [
+      ...on("frontdesk", "ping 8.8.8.8"),
+      ...on("room101", "ping 8.8.8.8"),
+      ...on("pos", "ping 198.51.100.50"),
+      ...on("core", "copy running-config startup-config"),
+      ...on("access1", "copy running-config startup-config"),
+      ...on("edge", "copy running-config startup-config"),
+    ],
   ],
 };

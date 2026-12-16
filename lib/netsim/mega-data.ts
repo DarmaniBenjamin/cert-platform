@@ -3,6 +3,36 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
  "mega-clinic-build": [
   [
    [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW1"
+   ],
+   [
+    "SW1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW1(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
     "SW1(config)#",
     "vlan 10"
    ],
@@ -553,12 +583,716 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-hotel-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname EDGE"
+   ],
+   [
+    "EDGE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "EDGE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname CORE"
+   ],
+   [
+    "CORE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "CORE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ACCESS1"
+   ],
+   [
+    "ACCESS1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ACCESS1(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "vlan 10"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name ROOMS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name POS"
+   ],
+   [
+    "ACCESS1(config)#",
+    "vlan 10"
+   ],
+   [
+    "ACCESS1(config-vlan)#",
+    "name STAFF"
+   ],
+   [
+    "ACCESS1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ACCESS1(config-vlan)#",
+    "name ROOMS"
+   ],
+   [
+    "ACCESS1(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "ACCESS1(config-vlan)#",
+    "name POS"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "interface range g1/0/1 - 2"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "channel-group 1 mode active"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport trunk allowed vlan 10,20,30"
+   ],
+   [
+    "ACCESS1(config)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "ACCESS1(config-if-range)#",
+    "channel-group 1 mode active"
+   ],
+   [
+    "ACCESS1(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport trunk allowed vlan 10,20,30"
+   ],
+   [
+    "ACCESS1#",
+    "show etherchannel summary"
+   ]
+  ],
+  [
+   [
+    "ACCESS1(config)#",
+    "interface range fa0/1 - 4"
+   ],
+   [
+    "ACCESS1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "ACCESS1(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "ACCESS1(config-if-range)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "ACCESS1(config-if-range)#",
+    "interface fa0/1"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport access vlan 10"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "interface fa0/2"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "interface fa0/3"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport access vlan 30"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "interface fa0/4"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport access vlan 20"
+   ],
+   [
+    "CORE(config)#",
+    "spanning-tree vlan 10,20,30 root primary"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip routing"
+   ],
+   [
+    "CORE(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.10.10.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.10.20.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 30"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.10.30.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "interface g1/0/24"
+   ],
+   [
+    "CORE(config-if)#",
+    "no switchport"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.1.1.2 255.255.255.252"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 10.1.1.1 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip address 203.0.113.2 255.255.255.252"
+   ],
+   [
+    "EDGE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE#",
+    "ping 10.1.1.1"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "router ospf 1"
+   ],
+   [
+    "EDGE(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "EDGE(config-router)#",
+    "network 10.1.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "EDGE(config-router)#",
+    "default-information originate"
+   ],
+   [
+    "EDGE(config-router)#",
+    "exit"
+   ],
+   [
+    "EDGE(config)#",
+    "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+   ],
+   [
+    "CORE(config)#",
+    "router ospf 1"
+   ],
+   [
+    "CORE(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "CORE(config-router)#",
+    "network 10.1.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "CORE(config-router)#",
+    "network 10.10.10.0 0.0.0.255 area 0"
+   ],
+   [
+    "CORE(config-router)#",
+    "network 10.10.20.0 0.0.0.255 area 0"
+   ],
+   [
+    "CORE(config-router)#",
+    "network 10.10.30.0 0.0.0.255 area 0"
+   ],
+   [
+    "CORE(config-router)#",
+    "passive-interface vlan 10"
+   ],
+   [
+    "CORE(config-router)#",
+    "passive-interface vlan 20"
+   ],
+   [
+    "CORE(config-router)#",
+    "passive-interface vlan 30"
+   ],
+   [
+    "CORE#",
+    "show ip route ospf"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.10.10.1 10.10.10.9"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.10.20.1 10.10.20.9"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp pool STAFF"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.10.10.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.10.10.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool ROOMS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.10.20.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.10.20.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "access-list 1 permit 10.10.0.0 0.0.255.255"
+   ],
+   [
+    "EDGE(config)#",
+    "ip nat inside source list 1 interface g0/0/0 overload"
+   ],
+   [
+    "EDGE(config)#",
+    "interface g0/0/1"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat inside"
+   ],
+   [
+    "EDGE(config-if)#",
+    "interface g0/0/0"
+   ],
+   [
+    "EDGE(config-if)#",
+    "ip nat outside"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip access-list extended ROOMS-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit udp any any eq 67"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "deny ip any 10.0.0.0 0.255.255.255"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit ip any any"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip access-group ROOMS-IN in"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip access-list extended POS-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit ip 10.10.30.0 0.0.0.255 host 198.51.100.50"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "deny ip any any"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "interface vlan 30"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip access-group POS-IN in"
+   ]
+  ],
+  [
+   [
+    "ACCESS1(config)#",
+    "interface fa0/4"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport port-security"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport port-security maximum 1"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport port-security mac-address sticky"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport port-security violation shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 198.51.100.50"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ACCESS1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-hotel-fix": [
+  [
+   [
+    "ACCESS1#",
+    "show etherchannel summary"
+   ],
+   [
+    "ACCESS1#",
+    "show port-security"
+   ],
+   [
+    "CORE#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "CORE#",
+    "show ip route"
+   ],
+   [
+    "CORE#",
+    "show access-lists"
+   ]
+  ],
+  [
+   [
+    "",
+    "— both ends are LACP passive, so neither starts the negotiation —"
+   ],
+   [
+    "ACCESS1(config)#",
+    "interface range g0/1 - 2"
+   ],
+   [
+    "ACCESS1(config-if-range)#",
+    "channel-group 1 mode active"
+   ],
+   [
+    "ACCESS1#",
+    "show etherchannel summary"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the 0.0.0.0 wildcard only matches 10.1.1.0 itself, not CORE's 10.1.1.2 —"
+   ],
+   [
+    "CORE(config)#",
+    "router ospf 1"
+   ],
+   [
+    "CORE(config-router)#",
+    "no network 10.1.1.0 0.0.0.0 area 0"
+   ],
+   [
+    "CORE(config-router)#",
+    "network 10.1.1.0 0.0.0.3 area 0"
+   ],
+   [
+    "CORE#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "EDGE(config)#",
+    "router ospf 1"
+   ],
+   [
+    "EDGE(config-router)#",
+    "default-information originate"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip dhcp pool ROOMS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the permit names 198.51.100.5, not .50 —"
+   ],
+   [
+    "CORE(config)#",
+    "ip access-list extended POS-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "no permit ip 10.10.30.0 0.0.0.255 host 198.51.100.5"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "5 permit ip 10.10.30.0 0.0.0.255 host 198.51.100.50"
+   ],
+   [
+    "C:\\>",
+    "ping 198.51.100.50"
+   ]
+  ],
+  [
+   [
+    "",
+    "— only a made-up static address was allowed, so the kiosk's first frame shut the port —"
+   ],
+   [
+    "ACCESS1(config)#",
+    "interface fa0/4"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "no switchport port-security mac-address 0011.2233.4455"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "switchport port-security mac-address sticky"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "shutdown"
+   ],
+   [
+    "ACCESS1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 198.51.100.50"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ACCESS1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "EDGE#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
  "mega-clinic-fix": {
   "r1": [
    "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
    "interface g0/1",
    "no shutdown",
    "interface g0/1.10",
@@ -608,6 +1342,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
   ],
   "sw1": [
    "hostname SW1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
    "vlan 10",
    "name STAFF",
    "vlan 20",
@@ -647,6 +1383,123 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "line vty 0 15",
    "login local",
    "transport input telnet"
+  ]
+ },
+ "mega-hotel-fix": {
+  "edge": [
+   "hostname EDGE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "interface g0/0/1",
+   "ip address 10.1.1.1 255.255.255.252",
+   "no shutdown",
+   "interface g0/0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "network 10.1.1.0 0.0.0.3 area 0",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "access-list 1 permit 10.10.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0/0 overload",
+   "interface g0/0/1",
+   "ip nat inside",
+   "interface g0/0/0",
+   "ip nat outside"
+  ],
+  "core": [
+   "hostname CORE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name ROOMS",
+   "vlan 30",
+   "name POS",
+   "interface range g1/0/1 - 2",
+   "channel-group 1 mode passive",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,30",
+   "spanning-tree vlan 10,20,30 root primary",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.10.10.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 10.10.20.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 30",
+   "ip address 10.10.30.1 255.255.255.0",
+   "no shutdown",
+   "interface g1/0/24",
+   "no switchport",
+   "ip address 10.1.1.2 255.255.255.252",
+   "no shutdown",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "network 10.1.1.0 0.0.0.0 area 0",
+   "network 10.10.10.0 0.0.0.255 area 0",
+   "network 10.10.20.0 0.0.0.255 area 0",
+   "network 10.10.30.0 0.0.0.255 area 0",
+   "passive-interface vlan 10",
+   "passive-interface vlan 20",
+   "passive-interface vlan 30",
+   "ip dhcp excluded-address 10.10.10.1 10.10.10.9",
+   "ip dhcp excluded-address 10.10.20.1 10.10.20.9",
+   "ip dhcp pool STAFF",
+   "network 10.10.10.0 255.255.255.0",
+   "default-router 10.10.10.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool ROOMS",
+   "network 10.10.20.0 255.255.255.0",
+   "default-router 10.10.20.1",
+   "ip access-list extended ROOMS-IN",
+   "permit udp any any eq 67",
+   "deny ip any 10.0.0.0 0.255.255.255",
+   "permit ip any any",
+   "interface vlan 20",
+   "ip access-group ROOMS-IN in",
+   "ip access-list extended POS-IN",
+   "permit ip 10.10.30.0 0.0.0.255 host 198.51.100.5",
+   "deny ip any any",
+   "interface vlan 30",
+   "ip access-group POS-IN in"
+  ],
+  "access1": [
+   "hostname ACCESS1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name ROOMS",
+   "vlan 30",
+   "name POS",
+   "interface range g0/1 - 2",
+   "channel-group 1 mode passive",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,30",
+   "interface range fa0/1 - 4",
+   "switchport mode access",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface fa0/1",
+   "switchport access vlan 10",
+   "interface fa0/2",
+   "switchport access vlan 20",
+   "interface fa0/3",
+   "switchport access vlan 30",
+   "interface fa0/4",
+   "switchport access vlan 20",
+   "interface fa0/4",
+   "switchport port-security",
+   "switchport port-security maximum 1",
+   "switchport port-security mac-address 0011.2233.4455",
+   "switchport port-security violation shutdown"
   ]
  }
 };

@@ -1,6 +1,8 @@
-import type { LabDeviceSpec, LabSpec } from "./labs";
+import type { LabSpec } from "./labs";
 import * as c from "./checks";
 import { MEGA_HINTS, MEGA_PRESETS } from "./mega-data";
+import { DERIVED, MASK24, MASK30, SECRET, blank, derived, dhcpPc, isp, pc, type Draft } from "./mega/kit";
+import { HOTEL } from "./mega/hotel";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -14,46 +16,6 @@ import { MEGA_HINTS, MEGA_PRESETS } from "./mega-data";
  * (lib/netsim/mega-data.ts holds both).
  */
 
-type Draft = Omit<LabSpec, "level" | "topic"> & { level?: LabSpec["level"] };
-
-const MASK24 = "255.255.255.0";
-const MASK30 = "255.255.255.252";
-
-const pc = (id: string, label: string, ip: string, gateway: string, mask = MASK24): LabDeviceSpec => ({ id, label, model: "pc", ip, mask, gateway });
-const dhcpPc = (id: string, label: string): LabDeviceSpec => ({ id, label, model: "pc", ip: "", mask: "", gateway: "", dhcp: true });
-const blank = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650"): LabDeviceSpec => ({ id, label, model, preset: [`hostname ${label}`] });
-/** A device whose configuration is the build lab's solution with faults injected (filled in from mega-data). */
-export const DERIVED = "@derived";
-const derived = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650"): LabDeviceSpec => ({ id, label, model, preset: [DERIVED] });
-const configured = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650", preset: string[]): LabDeviceSpec => ({
-  id,
-  label,
-  model,
-  preset: [`hostname ${label}`, ...preset],
-});
-
-/**
- * The internet provider: hands-off, already configured. It owns 8.8.8.8 (a "web server") and
- * 1.1.1.1, answers on the customer link, and only routes public addresses back.
- */
-const isp = (address = "203.0.113.1", mask = MASK30, iface = "GigabitEthernet0/0/0", extra: string[] = []): LabDeviceSpec => ({
-  id: "isp",
-  label: "ISP",
-  model: "4331",
-  preset: [
-    "hostname ISP",
-    `interface ${iface}`,
-    `ip address ${address} ${mask}`,
-    "no shutdown",
-    "interface loopback 0",
-    "ip address 8.8.8.8 255.255.255.255",
-    "interface loopback 1",
-    "ip address 1.1.1.1 255.255.255.255",
-    "exit",
-    ...extra,
-  ],
-});
-
 const DRAFTS: Draft[] = [
   /* ============ 1. Build: dental clinic ============ */
   {
@@ -63,10 +25,15 @@ const DRAFTS: Draft[] = [
     minutes: 60,
     summary: "One router, one switch, four VLANs. Router-on-a-stick, DHCP, PAT, a guest ACL and SSH management for a small clinic.",
     scenario:
-      "Bright Smile Dental is opening a new clinic and everything is at factory settings (only hostnames are set). The brief from the owner: staff PCs, the X-ray imaging system and patients' guest Wi-Fi laptops must be kept apart; staff and guests get addresses automatically; everyone gets internet; guests must never reach anything inside the clinic; and IT wants to manage the switch over SSH only.\n\n" +
+      "Bright Smile Dental is opening a new clinic. The router and switch are straight out of the box, at factory defaults. The brief from the owner: staff PCs, the X-ray imaging system and patients' guest Wi-Fi laptops must be kept apart; staff and guests get addresses automatically; everyone gets internet; guests must never reach anything inside the clinic; and IT wants to manage the switch over SSH only.\n\n" +
       "Plan. VLAN 10 STAFF 192.168.10.0/24, VLAN 20 IMAGING 192.168.20.0/24, VLAN 30 GUEST 192.168.30.0/24, VLAN 99 MGMT 192.168.99.0/24. The router is .1 in every VLAN, using subinterfaces on Gi0/1 (Gi0/1.10, .20, .30, .99). SW1 is managed at 192.168.99.2. SW1 ports: Fa0/1 RECEPTION (VLAN 10, DHCP), Fa0/2 GUEST-LAPTOP (VLAN 30, DHCP), Fa0/24 the imaging server IMG-SRV 192.168.20.10 (VLAN 20). SW1 Gi0/1 goes to R1 Gi0/1. The ISP link is R1 Gi0/0 203.0.113.2/30, provider at 203.0.113.1.",
     flagWord: "bright_smile_online",
     tasks: [
+      {
+        title: "Out of the box",
+        detail: `Every device is at factory defaults. Name them (R1, SW1), and on each one set the enable secret to ${SECRET} and turn off DNS lookups of mistyped commands.`,
+        check: c.all(c.hostname("r1", "R1"), c.enableSecretSet("r1"), c.hostname("sw1", "SW1"), c.enableSecretSet("sw1")),
+      },
       {
         title: "VLANs",
         detail: "Create VLAN 10 STAFF, 20 IMAGING, 30 GUEST and 99 MGMT on SW1.",
@@ -176,7 +143,7 @@ const DRAFTS: Draft[] = [
     minutes: 45,
     summary: "The clinic network from the build lab, after a weekend of 'small changes'. Six faults across VLANs, routing, DHCP, NAT, ACLs and SSH.",
     scenario:
-      "This is Bright Smile Dental's finished network (the same plan as the build lab: VLAN 10 STAFF, 20 IMAGING, 30 GUEST, 99 MGMT, router-on-a-stick on R1 Gi0/1, DHCP and PAT on R1, ACL GUEST-IN for guests, SSH to SW1). A contractor made changes over the weekend and kept no notes. Monday morning the front desk reports: reception has an address but can't open any website, nobody can pull up X-rays from the imaging server, patients on guest Wi-Fi get no address at all (and when they did last week, no internet), and IT can't SSH to the switch any more. Fix everything without removing any feature: guests must still be kept away from the clinic's own addresses.",
+      "This is Bright Smile Dental's finished network (the same plan as the build lab: VLAN 10 STAFF, 20 IMAGING, 30 GUEST, 99 MGMT, router-on-a-stick on R1 Gi0/1, DHCP and PAT on R1, ACL GUEST-IN for guests, SSH to SW1). The enable secret on every device is PassPath1. A contractor made changes over the weekend and kept no notes. Monday morning the front desk reports: reception has an address but can't open any website, nobody can pull up X-rays from the imaging server, patients on guest Wi-Fi get no address at all (and when they did last week, no internet), and IT can't SSH to the switch any more. Fix everything without removing any feature: guests must still be kept away from the clinic's own addresses.",
     flagWord: "bright_smile_fixed",
     tasks: [
       {
@@ -234,6 +201,8 @@ const DRAFTS: Draft[] = [
   },
 ];
 
+DRAFTS.push(...HOTEL);
+
 /** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
 export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(
   DRAFTS.map((draft) => [draft.id, draft.devices.filter((device) => "preset" in device && device.preset?.[0] === DERIVED).map((device) => device.id)])
@@ -249,6 +218,4 @@ export const MEGA_LABS: LabSpec[] = DRAFTS.map((draft) => ({
   tasks: draft.tasks.map((task, index) => ({ ...task, hint: MEGA_HINTS[draft.id]?.[index] })),
 }));
 
-// Helpers kept for the labs below.
-void configured;
-void derived;
+
