@@ -8503,6 +8503,504 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-ospf-dr-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname R2"
+   ],
+   [
+    "R2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R2(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Router(config)#",
+    "hostname R3"
+   ],
+   [
+    "R3(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R3(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW"
+   ],
+   [
+    "SW(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 10.0.0.1 255.255.255.0"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 10.1.0.1 255.255.255.0"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "ip address 10.13.0.1 255.255.255.252"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ip address 10.0.0.2 255.255.255.0"
+   ],
+   [
+    "R2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R2(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R2(config-if)#",
+    "ip address 10.2.0.1 255.255.255.0"
+   ],
+   [
+    "R2(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R3(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R3(config-if)#",
+    "ip address 10.0.0.3 255.255.255.0"
+   ],
+   [
+    "R3(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R3(config-if)#",
+    "interface g0/1"
+   ],
+   [
+    "R3(config-if)#",
+    "ip address 10.3.0.1 255.255.255.0"
+   ],
+   [
+    "R3(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R3(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "R3(config-if)#",
+    "ip address 10.13.0.2 255.255.255.252"
+   ],
+   [
+    "R3(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1#",
+    "ping 10.0.0.3"
+   ],
+   [
+    "R1#",
+    "ping 10.13.0.2"
+   ],
+   [
+    "C:\\>",
+    "ping 10.2.0.1"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R1(config-router)#",
+    "router-id 1.1.1.1"
+   ],
+   [
+    "R1(config-router)#",
+    "network 10.0.0.0 0.0.0.255 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "network 10.1.0.0 0.0.0.255 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "network 10.13.0.0 0.0.0.3 area 0"
+   ],
+   [
+    "R1(config-router)#",
+    "passive-interface g0/1"
+   ],
+   [
+    "R2(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R2(config-router)#",
+    "router-id 2.2.2.2"
+   ],
+   [
+    "R2(config-router)#",
+    "network 10.0.0.0 0.0.0.255 area 0"
+   ],
+   [
+    "R2(config-router)#",
+    "network 10.2.0.0 0.0.0.255 area 0"
+   ],
+   [
+    "R2(config-router)#",
+    "passive-interface g0/1"
+   ],
+   [
+    "R3(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R3(config-router)#",
+    "router-id 3.3.3.3"
+   ],
+   [
+    "R3(config-router)#",
+    "network 10.0.0.0 0.0.0.255 area 0"
+   ],
+   [
+    "R3(config-router)#",
+    "network 10.3.0.0 0.0.0.255 area 0"
+   ],
+   [
+    "R3(config-router)#",
+    "network 10.13.0.0 0.0.0.3 area 0"
+   ],
+   [
+    "R3(config-router)#",
+    "passive-interface g0/1"
+   ],
+   [
+    "R1#",
+    "show ip route ospf"
+   ]
+  ],
+  [
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ip ospf priority 200"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R1(config-if)#",
+    "ip ospf priority 100"
+   ],
+   [
+    "R3(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R3(config-if)#",
+    "ip ospf priority 0"
+   ],
+   [
+    "",
+    "— the election doesn't pre-empt: restart OSPF on every router, the new DR candidates first —"
+   ],
+   [
+    "R2#",
+    "clear ip ospf process"
+   ],
+   [
+    "Reset ALL OSPF processes? [no]:",
+    "yes"
+   ],
+   [
+    "R1#",
+    "clear ip ospf process"
+   ],
+   [
+    "Reset ALL OSPF processes? [no]:",
+    "yes"
+   ],
+   [
+    "R3#",
+    "clear ip ospf process"
+   ],
+   [
+    "Reset ALL OSPF processes? [no]:",
+    "yes"
+   ],
+   [
+    "R2#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "ip ospf cost 50"
+   ],
+   [
+    "R3(config)#",
+    "interface g0/2"
+   ],
+   [
+    "R3(config-if)#",
+    "ip ospf cost 50"
+   ],
+   [
+    "C:\\>",
+    "tracert 10.1.0.10"
+   ]
+  ],
+  [
+   [
+    "R3(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R3(config-if)#",
+    "shutdown"
+   ],
+   [
+    "R3#",
+    "show ip route ospf"
+   ],
+   [
+    "C:\\>",
+    "ping 10.1.0.10"
+   ],
+   [
+    "R3(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R3(config-if)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.1.0.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.2.0.10"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R3#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-ospf-dr-fix": [
+  [
+   [
+    "R1#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "R2#",
+    "show ip ospf neighbor"
+   ],
+   [
+    "R2#",
+    "show ip ospf interface brief"
+   ],
+   [
+    "R3#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "",
+    "— R3 says hello every 15 s, the others every 10 s —"
+   ],
+   [
+    "R3(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R3(config-if)#",
+    "no ip ospf hello-interval"
+   ],
+   [
+    "R2#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "",
+    "— priority 0 can never be DR —"
+   ],
+   [
+    "R2(config)#",
+    "interface g0/0"
+   ],
+   [
+    "R2(config-if)#",
+    "ip ospf priority 200"
+   ],
+   [
+    "R2#",
+    "clear ip ospf process"
+   ],
+   [
+    "Reset ALL OSPF processes? [no]:",
+    "yes"
+   ],
+   [
+    "R1#",
+    "clear ip ospf process"
+   ],
+   [
+    "Reset ALL OSPF processes? [no]:",
+    "yes"
+   ],
+   [
+    "R3#",
+    "clear ip ospf process"
+   ],
+   [
+    "Reset ALL OSPF processes? [no]:",
+    "yes"
+   ],
+   [
+    "R2#",
+    "show ip ospf neighbor"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/2"
+   ],
+   [
+    "R1(config-if)#",
+    "ip ospf cost 50"
+   ],
+   [
+    "C:\\>",
+    "tracert 10.3.0.10"
+   ]
+  ],
+  [
+   [
+    "R2(config)#",
+    "router ospf 1"
+   ],
+   [
+    "R2(config-router)#",
+    "network 10.2.0.0 0.0.0.255 area 0"
+   ],
+   [
+    "C:\\>",
+    "ping 10.2.0.10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.2.0.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.3.0.10"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "R3#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -10491,6 +10989,110 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "spanning-tree portfast",
    "interface fa0/2",
    "switchport access vlan 20"
+  ]
+ },
+ "mega-ospf-dr-fix": {
+  "r1": [
+   "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 10.0.0.1 255.255.255.0",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.1.0.1 255.255.255.0",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 10.13.0.1 255.255.255.252",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 1.1.1.1",
+   "network 10.0.0.0 0.0.0.255 area 0",
+   "network 10.1.0.0 0.0.0.255 area 0",
+   "network 10.13.0.0 0.0.0.3 area 0",
+   "passive-interface g0/1",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip ospf priority 100",
+   "yes",
+   "end",
+   "configure terminal",
+   "interface g0/2"
+  ],
+  "r2": [
+   "hostname R2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 10.0.0.2 255.255.255.0",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.2.0.1 255.255.255.0",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 2.2.2.2",
+   "network 10.0.0.0 0.0.0.255 area 0",
+   "passive-interface g0/1",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip ospf priority 0",
+   "yes"
+  ],
+  "r3": [
+   "hostname R3",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip address 10.0.0.3 255.255.255.0",
+   "no shutdown",
+   "interface g0/1",
+   "ip address 10.3.0.1 255.255.255.0",
+   "no shutdown",
+   "interface g0/2",
+   "ip address 10.13.0.2 255.255.255.252",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "router ospf 1",
+   "router-id 3.3.3.3",
+   "network 10.0.0.0 0.0.0.255 area 0",
+   "network 10.3.0.0 0.0.0.255 area 0",
+   "network 10.13.0.0 0.0.0.3 area 0",
+   "passive-interface g0/1",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "ip ospf priority 0",
+   "yes",
+   "end",
+   "configure terminal",
+   "interface g0/2",
+   "ip ospf cost 50",
+   "end",
+   "configure terminal",
+   "interface g0/0",
+   "shutdown",
+   "interface g0/0",
+   "no shutdown",
+   "interface g0/0",
+   "ip ospf hello-interval 15"
+  ],
+  "sw": [
+   "hostname SW",
+   "enable secret PassPath1",
+   "no ip domain-lookup"
   ]
  }
 };

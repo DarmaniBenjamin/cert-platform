@@ -185,7 +185,8 @@ function solve(labId: string, presets: Record<string, Record<string, string[]>>)
       lab.submit(id, line);
       // Accept the defaults of confirm prompts ("Destination filename [startup-config]?").
       let guard = 0;
-      while (dev.pending && !dev.pending.secret && guard++ < 3) lab.submit(id, "");
+      // (A yes/no question that defaults to no is left for the next step to answer.)
+      while (dev.pending && !dev.pending.secret && !/\[no\]/i.test(dev.pending.prompt) && guard++ < 3) lab.submit(id, "");
       const output = dev.screen.slice(start).join("\n");
       if (ERROR.test(output)) problems.push(`${id} "${line}" -> ${output.split("\n").find((row) => ERROR.test(row))}`);
       hint.push([prompt, line]);

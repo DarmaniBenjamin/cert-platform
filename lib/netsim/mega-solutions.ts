@@ -157,6 +157,15 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "hqsw", add: ["interface fa0/2", "switchport access vlan 20"] },
     ],
   },
+  "mega-ospf-dr-fix": {
+    from: "mega-ospf-dr-build",
+    faults: [
+      { device: "r3", add: ["interface g0/0", "ip ospf hello-interval 15"] },
+      { device: "r2", find: "ip ospf priority 200", with: ["ip ospf priority 0"] },
+      { device: "r1", after: "interface g0/2", find: "ip ospf cost 50", with: [] },
+      { device: "r2", find: "network 10.2.0.0 0.0.0.255 area 0", with: [] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -943,5 +952,43 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["inbound it filters the server's replies (source 172.20.20.10)", ...on("hq", "interface g0/1.20", "no ip access-group PAY-SRV-ACCESS in", "ip access-group PAY-SRV-ACCESS out"), ...on("pos2", "ping 172.20.20.10")],
     [...on("hqsw", "interface fa0/2", "switchport access vlan 10"), ...on("admin", "ping 172.20.20.10")],
     [...on("pos1", "ping 172.20.20.10"), ...on("pos2", "ping 172.20.20.10"), ...on("admin", "ping 172.20.20.10"), ...on("office", "ping 8.8.8.8"), ...on("hq", "copy running-config startup-config"), ...on("store1", "copy running-config startup-config"), ...on("store2", "copy running-config startup-config"), ...on("hqsw", "copy running-config startup-config")],
+  ],
+
+  "mega-ospf-dr-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("r2", "hostname R2", "enable secret PassPath1", "no ip domain-lookup"), ...on("r3", "hostname R3", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw", "hostname SW", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("r1", "interface g0/0", "ip address 10.0.0.1 255.255.255.0", "no shutdown", "interface g0/1", "ip address 10.1.0.1 255.255.255.0", "no shutdown", "interface g0/2", "ip address 10.13.0.1 255.255.255.252", "no shutdown"),
+      ...on("r2", "interface g0/0", "ip address 10.0.0.2 255.255.255.0", "no shutdown", "interface g0/1", "ip address 10.2.0.1 255.255.255.0", "no shutdown"),
+      ...on("r3", "interface g0/0", "ip address 10.0.0.3 255.255.255.0", "no shutdown", "interface g0/1", "ip address 10.3.0.1 255.255.255.0", "no shutdown", "interface g0/2", "ip address 10.13.0.2 255.255.255.252", "no shutdown"),
+      ...on("r1", "ping 10.0.0.3", "ping 10.13.0.2"),
+      ...on("pc2", "ping 10.2.0.1"),
+    ],
+    [
+      ...on("r1", "router ospf 1", "router-id 1.1.1.1", "network 10.0.0.0 0.0.0.255 area 0", "network 10.1.0.0 0.0.0.255 area 0", "network 10.13.0.0 0.0.0.3 area 0", "passive-interface g0/1"),
+      ...on("r2", "router ospf 1", "router-id 2.2.2.2", "network 10.0.0.0 0.0.0.255 area 0", "network 10.2.0.0 0.0.0.255 area 0", "passive-interface g0/1"),
+      ...on("r3", "router ospf 1", "router-id 3.3.3.3", "network 10.0.0.0 0.0.0.255 area 0", "network 10.3.0.0 0.0.0.255 area 0", "network 10.13.0.0 0.0.0.3 area 0", "passive-interface g0/1"),
+      ...on("r1", "show ip route ospf"),
+    ],
+    [
+      ...on("r2", "interface g0/0", "ip ospf priority 200"),
+      ...on("r1", "interface g0/0", "ip ospf priority 100"),
+      ...on("r3", "interface g0/0", "ip ospf priority 0"),
+      "the election doesn't pre-empt: restart OSPF on every router, the new DR candidates first",
+      ...on("r2", "clear ip ospf process", "yes"),
+      ...on("r1", "clear ip ospf process", "yes"),
+      ...on("r3", "clear ip ospf process", "yes"),
+      ...on("r2", "show ip ospf neighbor"),
+    ],
+    [...on("r1", "interface g0/2", "ip ospf cost 50"), ...on("r3", "interface g0/2", "ip ospf cost 50"), ...on("pc3", "tracert 10.1.0.10")],
+    [...on("r3", "interface g0/0", "shutdown"), ...on("r3", "show ip route ospf"), ...on("pc3", "ping 10.1.0.10"), ...on("r3", "interface g0/0", "no shutdown")],
+    [...on("pc3", "ping 10.1.0.10", "ping 10.2.0.10"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config"), ...on("r3", "copy running-config startup-config")],
+  ],
+  "mega-ospf-dr-fix": [
+    [...on("r1", "show ip ospf neighbor"), ...on("r2", "show ip ospf neighbor", "show ip ospf interface brief"), ...on("r3", "show ip ospf neighbor")],
+    ["R3 says hello every 15 s, the others every 10 s", ...on("r3", "interface g0/0", "no ip ospf hello-interval"), ...on("r2", "show ip ospf neighbor")],
+    ["priority 0 can never be DR", ...on("r2", "interface g0/0", "ip ospf priority 200"), ...on("r2", "clear ip ospf process", "yes"), ...on("r1", "clear ip ospf process", "yes"), ...on("r3", "clear ip ospf process", "yes"), ...on("r2", "show ip ospf neighbor")],
+    [...on("r1", "interface g0/2", "ip ospf cost 50"), ...on("pc1", "tracert 10.3.0.10")],
+    [...on("r2", "router ospf 1", "network 10.2.0.0 0.0.0.255 area 0"), ...on("pc1", "ping 10.2.0.10")],
+    [...on("pc1", "ping 10.2.0.10", "ping 10.3.0.10"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config"), ...on("r3", "copy running-config startup-config")],
   ],
 };
