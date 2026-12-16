@@ -9001,6 +9001,884 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-expo-wifi-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Switch(config)#",
+    "hostname CORE"
+   ],
+   [
+    "CORE(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "CORE(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ACC-F1"
+   ],
+   [
+    "ACC-F1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ACC-F1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname ACC-F2"
+   ],
+   [
+    "ACC-F2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "ACC-F2(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "WLC(config)#",
+    "hostname WLC"
+   ],
+   [
+    "WLC(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "WLC(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "vlan 10"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name EVENTS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name CREW"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name SPEAKERS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "ACC-F1(config)#",
+    "vlan 10"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "name EVENTS"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "name CREW"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "name SPEAKERS"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "ACC-F2(config)#",
+    "vlan 10"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "name EVENTS"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "name CREW"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "name SPEAKERS"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "WLC(config)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name EVENTS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name CREW"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 30"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name SPEAKERS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 50"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name SERVERS"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "vlan 99"
+   ],
+   [
+    "WLC(config-vlan)#",
+    "name WIRELESS"
+   ],
+   [
+    "CORE(config-vlan)#",
+    "interface range g1/0/1 - 2"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "interface g1/0/5"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport access vlan 50"
+   ],
+   [
+    "CORE(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "ACC-F1(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "ACC-F1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ACC-F1(config-if)#",
+    "interface fa0/1"
+   ],
+   [
+    "ACC-F1(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "ACC-F1(config-if)#",
+    "switchport access vlan 99"
+   ],
+   [
+    "ACC-F1(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "ACC-F2(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "ACC-F2(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "ACC-F2(config-if)#",
+    "interface fa0/1"
+   ],
+   [
+    "ACC-F2(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "ACC-F2(config-if)#",
+    "switchport access vlan 99"
+   ],
+   [
+    "ACC-F2(config-if)#",
+    "spanning-tree portfast"
+   ]
+  ],
+  [
+   [
+    "",
+    "— wireless controllers don't negotiate LACP: the LAG is a static bundle (mode on) at both ends —"
+   ],
+   [
+    "WLC(config)#",
+    "interface range tw0/0/0 - 1"
+   ],
+   [
+    "WLC(config-if-range)#",
+    "channel-group 1 mode on"
+   ],
+   [
+    "WLC(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "WLC(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE(config)#",
+    "interface range g1/0/11 - 12"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "channel-group 1 mode on"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "interface port-channel 1"
+   ],
+   [
+    "CORE(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "CORE#",
+    "show etherchannel summary"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip routing"
+   ],
+   [
+    "CORE(config)#",
+    "interface vlan 10"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.40.10.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 20"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.40.20.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 30"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.40.30.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 50"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.40.50.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "interface vlan 99"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip address 10.40.99.1 255.255.255.0"
+   ],
+   [
+    "CORE(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "CORE(config-if)#",
+    "exit"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.40.10.1 10.40.10.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.40.20.1 10.40.20.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.40.30.1 10.40.30.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp excluded-address 10.40.99.1 10.40.99.20"
+   ],
+   [
+    "CORE(config)#",
+    "ip dhcp pool EVENTS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.40.10.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.40.10.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool CREW"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.40.20.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.40.20.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool SPEAKERS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.40.30.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.40.30.1"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "ip dhcp pool APS"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "network 10.40.99.0 255.255.255.0"
+   ],
+   [
+    "CORE(dhcp-config)#",
+    "default-router 10.40.99.1"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.99.1"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "interface vlan 99"
+   ],
+   [
+    "WLC(config-if)#",
+    "ip address 10.40.99.5 255.255.255.0"
+   ],
+   [
+    "WLC(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-if)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "ip route 0.0.0.0 0.0.0.0 10.40.99.1"
+   ],
+   [
+    "WLC(config)#",
+    "wireless management interface vlan 99"
+   ],
+   [
+    "WLC(config)#",
+    "username admin privilege 15 secret Expo-Admin-1"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy EVENTS-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wireless profile policy CREW-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wireless profile policy SPEAKERS-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 30"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wlan EVENTS 1 EVENTS"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Expo-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "wlan CREW 2 CREW"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa wpa3"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm sae"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security pmf mandatory"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Crew-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "wlan SPEAKERS 3 SPEAKERS"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Stage-2026"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no broadcast-ssid"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless tag policy FLOOR1-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan EVENTS policy EVENTS-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan CREW policy CREW-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wireless tag policy FLOOR2-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan CREW policy CREW-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan SPEAKERS policy SPEAKERS-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag FLOOR1-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "ap 0060.2f83.4ab3"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag FLOOR2-TAG"
+   ],
+   [
+    "WLC#",
+    "show ap tag summary"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show networks"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip access-list extended EVENTS-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit udp any any eq 67"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "permit ip any host 10.40.50.10"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "deny ip any any"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "interface vlan 10"
+   ],
+   [
+    "CORE(config-if)#",
+    "ip access-group EVENTS-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.20.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.40.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.50.10"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ACC-F1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "ACC-F2#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-expo-wifi-fix": [
+  [
+   [
+    "CORE#",
+    "show etherchannel summary"
+   ],
+   [
+    "CORE#",
+    "show access-lists"
+   ],
+   [
+    "WLC#",
+    "show etherchannel summary"
+   ],
+   [
+    "WLC#",
+    "show ap tag summary"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ]
+  ],
+  [
+   [
+    "",
+    "— CORE is LACP active, the WLC is mode on: they never bundle —"
+   ],
+   [
+    "CORE(config)#",
+    "interface range g1/0/11 - 12"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "no channel-group 1"
+   ],
+   [
+    "CORE(config-if-range)#",
+    "channel-group 1 mode on"
+   ],
+   [
+    "CORE#",
+    "show etherchannel summary"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag FLOOR1-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "ap 0060.2f83.4ab3"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag FLOOR2-TAG"
+   ],
+   [
+    "C:\\>",
+    "netsh wlan show interfaces"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan SPEAKERS"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no broadcast-ssid"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy CREW-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 20"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "CORE(config)#",
+    "ip access-list extended EVENTS-IN"
+   ],
+   [
+    "CORE(config-ext-nacl)#",
+    "15 permit ip any host 10.40.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.50.10"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.40.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.50.10"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.50.10"
+   ],
+   [
+    "CORE#",
+    "copy running-config startup-config"
+   ],
+   [
+    "WLC#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -11093,6 +11971,218 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname SW",
    "enable secret PassPath1",
    "no ip domain-lookup"
+  ]
+ },
+ "mega-expo-wifi-fix": {
+  "core": [
+   "hostname CORE",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name EVENTS",
+   "vlan 20",
+   "name CREW",
+   "vlan 30",
+   "name SPEAKERS",
+   "vlan 50",
+   "name SERVERS",
+   "vlan 99",
+   "name WIRELESS",
+   "interface range g1/0/1 - 2",
+   "switchport mode trunk",
+   "interface g1/0/5",
+   "switchport mode access",
+   "switchport access vlan 50",
+   "spanning-tree portfast",
+   "end",
+   "configure terminal",
+   "interface range g1/0/11 - 12",
+   "channel-group 1 mode active",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "ip routing",
+   "interface vlan 10",
+   "ip address 10.40.10.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 20",
+   "ip address 10.40.20.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 30",
+   "ip address 10.40.30.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 50",
+   "ip address 10.40.50.1 255.255.255.0",
+   "no shutdown",
+   "interface vlan 99",
+   "ip address 10.40.99.1 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip dhcp excluded-address 10.40.10.1 10.40.10.20",
+   "ip dhcp excluded-address 10.40.20.1 10.40.20.20",
+   "ip dhcp excluded-address 10.40.30.1 10.40.30.20",
+   "ip dhcp excluded-address 10.40.99.1 10.40.99.20",
+   "ip dhcp pool EVENTS",
+   "network 10.40.10.0 255.255.255.0",
+   "default-router 10.40.10.1",
+   "ip dhcp pool CREW",
+   "network 10.40.20.0 255.255.255.0",
+   "default-router 10.40.20.1",
+   "ip dhcp pool SPEAKERS",
+   "network 10.40.30.0 255.255.255.0",
+   "default-router 10.40.30.1",
+   "ip dhcp pool APS",
+   "network 10.40.99.0 255.255.255.0",
+   "default-router 10.40.99.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "ip access-list extended EVENTS-IN",
+   "permit udp any any eq 67",
+   "deny ip any any",
+   "interface vlan 10",
+   "ip access-group EVENTS-IN in"
+  ],
+  "accf1": [
+   "hostname ACC-F1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name EVENTS",
+   "vlan 20",
+   "name CREW",
+   "vlan 30",
+   "name SPEAKERS",
+   "vlan 50",
+   "name SERVERS",
+   "vlan 99",
+   "name WIRELESS",
+   "interface g0/1",
+   "switchport mode trunk",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 99",
+   "spanning-tree portfast"
+  ],
+  "accf2": [
+   "hostname ACC-F2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name EVENTS",
+   "vlan 20",
+   "name CREW",
+   "vlan 30",
+   "name SPEAKERS",
+   "vlan 50",
+   "name SERVERS",
+   "vlan 99",
+   "name WIRELESS",
+   "interface g0/1",
+   "switchport mode trunk",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 99",
+   "spanning-tree portfast"
+  ],
+  "wlc": [
+   "hostname WLC",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 10",
+   "name EVENTS",
+   "vlan 20",
+   "name CREW",
+   "vlan 30",
+   "name SPEAKERS",
+   "vlan 50",
+   "name SERVERS",
+   "vlan 99",
+   "name WIRELESS",
+   "end",
+   "configure terminal",
+   "interface range tw0/0/0 - 1",
+   "channel-group 1 mode on",
+   "interface port-channel 1",
+   "switchport mode trunk",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface vlan 99",
+   "ip address 10.40.99.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.40.99.1",
+   "wireless management interface vlan 99",
+   "username admin privilege 15 secret Expo-Admin-1",
+   "end",
+   "configure terminal",
+   "wireless profile policy EVENTS-POL",
+   "vlan 10",
+   "no shutdown",
+   "wireless profile policy CREW-POL",
+   "vlan 20",
+   "no shutdown",
+   "wireless profile policy SPEAKERS-POL",
+   "vlan 30",
+   "no shutdown",
+   "wlan EVENTS 1 EVENTS",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Expo-2026",
+   "no shutdown",
+   "wlan CREW 2 CREW",
+   "no security wpa akm dot1x",
+   "no security wpa wpa2",
+   "security wpa wpa3",
+   "security wpa akm sae",
+   "security pmf mandatory",
+   "security wpa psk set-key ascii 0 Crew-2026",
+   "no shutdown",
+   "wlan SPEAKERS 3 SPEAKERS",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Stage-2026",
+   "no broadcast-ssid",
+   "no shutdown",
+   "end",
+   "configure terminal",
+   "wireless tag policy FLOOR1-TAG",
+   "wlan EVENTS policy EVENTS-POL",
+   "wlan CREW policy CREW-POL",
+   "wireless tag policy FLOOR2-TAG",
+   "wlan CREW policy CREW-POL",
+   "wlan SPEAKERS policy SPEAKERS-POL",
+   "exit",
+   "ap 0060.2f82.4ab2",
+   "policy-tag FLOOR1-TAG",
+   "ap 0060.2f83.4ab3",
+   "policy-tag FLOOR2-TAG",
+   "ap 0060.2f82.4ab2",
+   "policy-tag FLOOR2-TAG",
+   "ap 0060.2f83.4ab3",
+   "policy-tag FLOOR1-TAG",
+   "exit",
+   "wlan SPEAKERS",
+   "broadcast-ssid",
+   "exit",
+   "wireless profile policy CREW-POL",
+   "vlan 30",
+   "exit"
   ]
  }
 };

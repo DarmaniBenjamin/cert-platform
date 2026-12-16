@@ -166,6 +166,16 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "r2", find: "network 10.2.0.0 0.0.0.255 area 0", with: [] },
     ],
   },
+  "mega-expo-wifi-fix": {
+    from: "mega-expo-wifi-build",
+    faults: [
+      { device: "core", find: "channel-group 1 mode on", with: ["channel-group 1 mode active"] },
+      { device: "wlc", add: ["ap {mac:aphall}", "policy-tag FLOOR2-TAG", "ap {mac:aprooms}", "policy-tag FLOOR1-TAG", "exit"] },
+      { device: "wlc", add: ["wlan SPEAKERS", "broadcast-ssid", "exit"] },
+      { device: "wlc", add: ["wireless profile policy CREW-POL", "vlan 30", "exit"] },
+      { device: "core", find: "permit ip any host 10.40.50.10", with: [] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -990,5 +1000,51 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     [...on("r1", "interface g0/2", "ip ospf cost 50"), ...on("pc1", "tracert 10.3.0.10")],
     [...on("r2", "router ospf 1", "network 10.2.0.0 0.0.0.255 area 0"), ...on("pc1", "ping 10.2.0.10")],
     [...on("pc1", "ping 10.2.0.10", "ping 10.3.0.10"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config"), ...on("r3", "copy running-config startup-config")],
+  ],
+
+  "mega-expo-wifi-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("core", "hostname CORE", "enable secret PassPath1", "no ip domain-lookup"), ...on("accf1", "hostname ACC-F1", "enable secret PassPath1", "no ip domain-lookup"), ...on("accf2", "hostname ACC-F2", "enable secret PassPath1", "no ip domain-lookup"), ...on("wlc", "hostname WLC", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("core", "vlan 10", "name EVENTS", "vlan 20", "name CREW", "vlan 30", "name SPEAKERS", "vlan 50", "name SERVERS", "vlan 99", "name WIRELESS"), ...on("accf1", "vlan 10", "name EVENTS", "vlan 20", "name CREW", "vlan 30", "name SPEAKERS", "vlan 50", "name SERVERS", "vlan 99", "name WIRELESS"), ...on("accf2", "vlan 10", "name EVENTS", "vlan 20", "name CREW", "vlan 30", "name SPEAKERS", "vlan 50", "name SERVERS", "vlan 99", "name WIRELESS"), ...on("wlc", "vlan 10", "name EVENTS", "vlan 20", "name CREW", "vlan 30", "name SPEAKERS", "vlan 50", "name SERVERS", "vlan 99", "name WIRELESS"),
+      ...on("core", "interface range g1/0/1 - 2", "switchport mode trunk", "interface g1/0/5", "switchport mode access", "switchport access vlan 50", "spanning-tree portfast"),
+      ...on("accf1", "interface g0/1", "switchport mode trunk", "interface fa0/1", "switchport mode access", "switchport access vlan 99", "spanning-tree portfast"),
+      ...on("accf2", "interface g0/1", "switchport mode trunk", "interface fa0/1", "switchport mode access", "switchport access vlan 99", "spanning-tree portfast"),
+    ],
+    [
+      "wireless controllers don't negotiate LACP: the LAG is a static bundle (mode on) at both ends",
+      ...on("wlc", "interface range tw0/0/0 - 1", "channel-group 1 mode on", "interface port-channel 1", "switchport mode trunk"),
+      ...on("core", "interface range g1/0/11 - 12", "channel-group 1 mode on", "interface port-channel 1", "switchport mode trunk"),
+      ...on("core", "show etherchannel summary"),
+    ],
+    [
+      ...on("core", "ip routing", "interface vlan 10", "ip address 10.40.10.1 255.255.255.0", "no shutdown", "interface vlan 20", "ip address 10.40.20.1 255.255.255.0", "no shutdown", "interface vlan 30", "ip address 10.40.30.1 255.255.255.0", "no shutdown", "interface vlan 50", "ip address 10.40.50.1 255.255.255.0", "no shutdown", "interface vlan 99", "ip address 10.40.99.1 255.255.255.0", "no shutdown", "exit"),
+      ...on("core", "ip dhcp excluded-address 10.40.10.1 10.40.10.20", "ip dhcp excluded-address 10.40.20.1 10.40.20.20", "ip dhcp excluded-address 10.40.30.1 10.40.30.20", "ip dhcp excluded-address 10.40.99.1 10.40.99.20"),
+      ...on("core", "ip dhcp pool EVENTS", "network 10.40.10.0 255.255.255.0", "default-router 10.40.10.1", "ip dhcp pool CREW", "network 10.40.20.0 255.255.255.0", "default-router 10.40.20.1", "ip dhcp pool SPEAKERS", "network 10.40.30.0 255.255.255.0", "default-router 10.40.30.1", "ip dhcp pool APS", "network 10.40.99.0 255.255.255.0", "default-router 10.40.99.1"),
+      ...on("sched", "ping 10.40.99.1"),
+    ],
+    [...on("wlc", "interface vlan 99", "ip address 10.40.99.5 255.255.255.0", "no shutdown", "exit", "ip route 0.0.0.0 0.0.0.0 10.40.99.1", "wireless management interface vlan 99", "username admin privilege 15 secret Expo-Admin-1"), ...on("wlc", "show ap summary")],
+    [
+      ...on("wlc", "wireless profile policy EVENTS-POL", "vlan 10", "no shutdown", "wireless profile policy CREW-POL", "vlan 20", "no shutdown", "wireless profile policy SPEAKERS-POL", "vlan 30", "no shutdown"),
+      ...on("wlc", "wlan EVENTS 1 EVENTS", "no security wpa akm dot1x", "security wpa akm psk", "security wpa psk set-key ascii 0 Expo-2026", "no shutdown"),
+      ...on("wlc", "wlan CREW 2 CREW", "no security wpa akm dot1x", "no security wpa wpa2", "security wpa wpa3", "security wpa akm sae", "security pmf mandatory", "security wpa psk set-key ascii 0 Crew-2026", "no shutdown"),
+      ...on("wlc", "wlan SPEAKERS 3 SPEAKERS", "no security wpa akm dot1x", "security wpa akm psk", "security wpa psk set-key ascii 0 Stage-2026", "no broadcast-ssid", "no shutdown"),
+    ],
+    [
+      ...on("wlc", "wireless tag policy FLOOR1-TAG", "wlan EVENTS policy EVENTS-POL", "wlan CREW policy CREW-POL", "wireless tag policy FLOOR2-TAG", "wlan CREW policy CREW-POL", "wlan SPEAKERS policy SPEAKERS-POL", "exit"),
+      ...on("wlc", "ap {mac:aphall}", "policy-tag FLOOR1-TAG", "ap {mac:aprooms}", "policy-tag FLOOR2-TAG"),
+      ...on("wlc", "show ap tag summary"),
+    ],
+    [...on("attendee", "netsh wlan show interfaces"), ...on("wander", "netsh wlan show networks", "netsh wlan show interfaces"), ...on("wlc", "show wireless client summary")],
+    [...on("core", "ip access-list extended EVENTS-IN", "permit udp any any eq 67", "permit ip any host 10.40.50.10", "deny ip any any", "interface vlan 10", "ip access-group EVENTS-IN in"), ...on("attendee", "ping 10.40.20.1")],
+    [...on("attendee", "ping 10.40.50.10"), ...on("crew", "ping 10.40.50.10"), ...on("speaker", "ping 10.40.50.10"), ...on("core", "copy running-config startup-config"), ...on("accf1", "copy running-config startup-config"), ...on("accf2", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
+  ],
+  "mega-expo-wifi-fix": [
+    [...on("core", "show etherchannel summary", "show access-lists"), ...on("wlc", "show etherchannel summary", "show ap tag summary", "show wlan summary")],
+    ["CORE is LACP active, the WLC is mode on: they never bundle", ...on("core", "interface range g1/0/11 - 12", "no channel-group 1", "channel-group 1 mode on"), ...on("core", "show etherchannel summary"), ...on("wlc", "show ap summary")],
+    [...on("wlc", "ap {mac:aphall}", "policy-tag FLOOR1-TAG", "ap {mac:aprooms}", "policy-tag FLOOR2-TAG"), ...on("attendee", "netsh wlan show interfaces")],
+    on("wlc", "wlan SPEAKERS", "no broadcast-ssid"),
+    [...on("wlc", "wireless profile policy CREW-POL", "vlan 20"), ...on("crew", "ipconfig /renew")],
+    [...on("core", "ip access-list extended EVENTS-IN", "15 permit ip any host 10.40.50.10"), ...on("attendee", "ping 10.40.50.10")],
+    [...on("attendee", "ping 10.40.50.10"), ...on("crew", "ping 10.40.50.10"), ...on("speaker", "ping 10.40.50.10"), ...on("core", "copy running-config startup-config"), ...on("wlc", "copy running-config startup-config")],
   ],
 };

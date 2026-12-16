@@ -630,3 +630,6 @@ export const option43Has = (id: string, network: string, ip: string): Check => (
 
 /** A local account with privilege 15 (what the 9800 web GUI needs). */
 export const privilegedUser = (id: string, name: string): Check => (t) => !!dev(t, id)?.ios?.cfg.users.some((user) => user.name === name && user.privilege === 15 && !!(user.secret ?? user.password));
+
+/** A WLAN that doesn't broadcast its SSID (clients must already know the name). */
+export const wlanHidden = (id: string, profile: string): Check => (t) => wlanOf(t, id, profile)?.broadcast === false;
