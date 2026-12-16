@@ -83,6 +83,17 @@ export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
       { device: "r2", find: "network 192.168.2.0 0.0.0.255 area 0", with: [] },
     ],
   },
+  "mega-callcentre-fix": {
+    from: "mega-callcentre-build",
+    faults: [
+      { device: "sw1", find: "no ip dhcp snooping information option", with: [] },
+      { device: "sw2", after: "interface g0/1", find: "ip dhcp snooping trust", with: [] },
+      { device: "sw2", after: "interface g0/1", find: "switchport trunk native vlan 998", with: [] },
+      { device: "sw2", add: ["interface g0/1", "spanning-tree guard root"] },
+      { device: "sw1", after: "interface g0/1", find: "ip arp inspection trust", with: [] },
+      { device: "sw1", add: ["interface fa0/1", "switchport port-security maximum 1", "switchport port-security violation shutdown"] },
+    ],
+  },
 };
 
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
@@ -550,5 +561,62 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
     ["2001:db8:fff::1 isn't the ISP", ...on("r1", "no ipv6 route ::/0 2001:db8:fff::1", "ipv6 route ::/0 2001:db8:ffff::1"), ...on("pcb", "ping 2001:db8:ffff::1")],
     ["R2 no longer advertises 192.168.2.0", ...on("r2", "router ospf 1", "network 192.168.2.0 0.0.0.255 area 0"), ...on("pca", "ping 192.168.2.1")],
     [...on("pca", "ping 8.8.8.8", "ping {ipv6:pcb}"), ...on("pcb", "ping 2001:db8:ffff::1"), ...on("r1", "copy running-config startup-config"), ...on("r2", "copy running-config startup-config")],
+  ],
+
+  "mega-callcentre-build": [
+    ["answer no to the initial configuration dialog on each device", ...on("r1", "hostname R1", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw1", "hostname SW1", "enable secret PassPath1", "no ip domain-lookup"), ...on("sw2", "hostname SW2", "enable secret PassPath1", "no ip domain-lookup")],
+    [
+      ...on("sw1", "vlan 50", "name AGENTS", "vlan 60", "name VOICE", "vlan 998", "name NATIVE", "vlan 999", "name PARKED"),
+      ...on("sw2", "vlan 50", "name AGENTS", "vlan 60", "name VOICE", "vlan 998", "name NATIVE", "vlan 999", "name PARKED"),
+      ...on("sw1", "interface g0/1", "switchport mode trunk", "switchport trunk allowed vlan 50,60", "interface g0/2", "switchport mode trunk", "switchport trunk allowed vlan 50,60", "switchport trunk native vlan 998"),
+      ...on("sw2", "interface g0/1", "switchport mode trunk", "switchport trunk allowed vlan 50,60", "switchport trunk native vlan 998"),
+    ],
+    on("r1", "interface g0/1", "no shutdown", "interface g0/1.50", "encapsulation dot1q 50", "ip address 192.168.50.1 255.255.255.0", "interface g0/1.60", "encapsulation dot1q 60", "ip address 192.168.60.1 255.255.255.0"),
+    [
+      ...on("sw1", "interface fa0/1", "switchport mode access", "switchport access vlan 50", "switchport voice vlan 60", "spanning-tree portfast", "spanning-tree bpduguard enable"),
+      ...on("sw2", "interface range fa0/1 - 2", "switchport mode access", "switchport access vlan 50", "switchport voice vlan 60", "spanning-tree portfast", "spanning-tree bpduguard enable"),
+    ],
+    on("r1", "ip dhcp excluded-address 192.168.50.1 192.168.50.20", "ip dhcp excluded-address 192.168.60.1 192.168.60.20", "ip dhcp pool AGENTS", "network 192.168.50.0 255.255.255.0", "default-router 192.168.50.1", "dns-server 8.8.8.8", "ip dhcp pool VOICE", "network 192.168.60.0 255.255.255.0", "default-router 192.168.60.1"),
+    [
+      ...on("sw1", "ip dhcp snooping", "ip dhcp snooping vlan 50,60", "no ip dhcp snooping information option", "interface g0/1", "ip dhcp snooping trust"),
+      ...on("sw2", "ip dhcp snooping", "ip dhcp snooping vlan 50,60", "no ip dhcp snooping information option", "interface g0/1", "ip dhcp snooping trust"),
+      ...on("agent1", "ipconfig /renew"),
+      ...on("agent2", "ipconfig /renew"),
+      ...on("agent3", "ipconfig /renew"),
+      ...on("sw2", "show ip dhcp snooping binding"),
+    ],
+    [
+      ...on("sw1", "ip arp inspection vlan 50", "interface g0/1", "ip arp inspection trust"),
+      ...on("sw2", "ip arp inspection vlan 50", "interface g0/1", "ip arp inspection trust"),
+      ...on("agent2", "ping 192.168.50.1"),
+    ],
+    [
+      ...on("sw1", "interface fa0/1", "switchport port-security", "switchport port-security maximum 2", "switchport port-security mac-address sticky", "switchport port-security violation restrict"),
+      ...on("sw2", "interface range fa0/1 - 2", "switchport port-security", "switchport port-security maximum 2", "switchport port-security mac-address sticky", "switchport port-security violation restrict"),
+    ],
+    [...on("sw1", "spanning-tree vlan 50,60 root primary", "interface g0/2", "spanning-tree guard root"), ...on("sw2", "show spanning-tree vlan 50")],
+    [
+      ...on("sw1", "interface range fa0/2 - 24", "switchport mode access", "switchport access vlan 999", "shutdown"),
+      ...on("sw2", "interface range fa0/3 - 23", "switchport mode access", "switchport access vlan 999", "shutdown"),
+    ],
+    [...on("agent1", "ping 192.168.50.1"), ...on("agent2", "ping 192.168.50.1"), ...on("agent3", "ping 192.168.50.1"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config"), ...on("sw2", "copy running-config startup-config")],
+  ],
+  "mega-callcentre-fix": [
+    [...on("sw1", "show ip dhcp snooping", "show ip arp inspection", "show spanning-tree inconsistentports", "show port-security"), ...on("sw2", "show ip dhcp snooping", "show ip arp inspection")],
+    ["root guard on a root port blocks it", ...on("sw2", "interface g0/1", "no spanning-tree guard root"), ...on("sw2", "show spanning-tree vlan 50")],
+    ["SW2's end uses VLAN 1", ...on("sw2", "interface g0/1", "switchport trunk native vlan 998")],
+    [
+      "SW1 inserts option 82 (R1 drops those requests), and SW2 doesn't trust its uplink",
+      ...on("sw1", "no ip dhcp snooping information option"),
+      ...on("sw2", "interface g0/1", "ip dhcp snooping trust"),
+      ...on("agent2", "ipconfig /renew"),
+      ...on("agent3", "ipconfig /renew"),
+    ],
+    ["SW1's uplink isn't DAI-trusted", ...on("sw1", "interface g0/1", "ip arp inspection trust")],
+    [
+      ...on("sw1", "interface fa0/1", "switchport port-security maximum 2", "switchport port-security violation restrict", "shutdown", "no shutdown"),
+      ...on("agent1", "ipconfig /renew", "ping 192.168.50.1"),
+    ],
+    [...on("agent1", "ping 192.168.50.1"), ...on("agent2", "ping 192.168.50.1"), ...on("agent3", "ping 192.168.50.1"), ...on("sw1", "copy running-config startup-config"), ...on("sw2", "copy running-config startup-config")],
   ],
 };

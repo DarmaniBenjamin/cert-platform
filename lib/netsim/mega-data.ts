@@ -3947,6 +3947,642 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-callcentre-build": [
+  [
+   [
+    "",
+    "— answer no to the initial configuration dialog on each device —"
+   ],
+   [
+    "Router(config)#",
+    "hostname R1"
+   ],
+   [
+    "R1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "R1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW1"
+   ],
+   [
+    "SW1(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW1(config)#",
+    "no ip domain-lookup"
+   ],
+   [
+    "Switch(config)#",
+    "hostname SW2"
+   ],
+   [
+    "SW2(config)#",
+    "enable secret PassPath1"
+   ],
+   [
+    "SW2(config)#",
+    "no ip domain-lookup"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "vlan 50"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name AGENTS"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 60"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name VOICE"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 998"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name NATIVE"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "vlan 999"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "name PARKED"
+   ],
+   [
+    "SW2(config)#",
+    "vlan 50"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name AGENTS"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "vlan 60"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name VOICE"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "vlan 998"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name NATIVE"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "vlan 999"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "name PARKED"
+   ],
+   [
+    "SW1(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk allowed vlan 50,60"
+   ],
+   [
+    "SW1(config-if)#",
+    "interface g0/2"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk allowed vlan 50,60"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk native vlan 998"
+   ],
+   [
+    "SW2(config-vlan)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport mode trunk"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport trunk allowed vlan 50,60"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport trunk native vlan 998"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "R1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "R1(config-if)#",
+    "interface g0/1.50"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 50"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 192.168.50.1 255.255.255.0"
+   ],
+   [
+    "R1(config-subif)#",
+    "interface g0/1.60"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 60"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip address 192.168.60.1 255.255.255.0"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport mode access"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport access vlan 50"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport voice vlan 60"
+   ],
+   [
+    "SW1(config-if)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW1(config-if)#",
+    "spanning-tree bpduguard enable"
+   ],
+   [
+    "SW2(config)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport access vlan 50"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport voice vlan 60"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "spanning-tree portfast"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "spanning-tree bpduguard enable"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 192.168.50.1 192.168.50.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp excluded-address 192.168.60.1 192.168.60.20"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp pool AGENTS"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 192.168.50.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 192.168.50.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "dns-server 8.8.8.8"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "ip dhcp pool VOICE"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "network 192.168.60.0 255.255.255.0"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 192.168.60.1"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "ip dhcp snooping"
+   ],
+   [
+    "SW1(config)#",
+    "ip dhcp snooping vlan 50,60"
+   ],
+   [
+    "SW1(config)#",
+    "no ip dhcp snooping information option"
+   ],
+   [
+    "SW1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "ip dhcp snooping trust"
+   ],
+   [
+    "SW2(config)#",
+    "ip dhcp snooping"
+   ],
+   [
+    "SW2(config)#",
+    "ip dhcp snooping vlan 50,60"
+   ],
+   [
+    "SW2(config)#",
+    "no ip dhcp snooping information option"
+   ],
+   [
+    "SW2(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "ip dhcp snooping trust"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "SW2#",
+    "show ip dhcp snooping binding"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "ip arp inspection vlan 50"
+   ],
+   [
+    "SW1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "ip arp inspection trust"
+   ],
+   [
+    "SW2(config)#",
+    "ip arp inspection vlan 50"
+   ],
+   [
+    "SW2(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "ip arp inspection trust"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security maximum 2"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security mac-address sticky"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security violation restrict"
+   ],
+   [
+    "SW2(config)#",
+    "interface range fa0/1 - 2"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport port-security"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport port-security maximum 2"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport port-security mac-address sticky"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport port-security violation restrict"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "spanning-tree vlan 50,60 root primary"
+   ],
+   [
+    "SW1(config)#",
+    "interface g0/2"
+   ],
+   [
+    "SW1(config-if)#",
+    "spanning-tree guard root"
+   ],
+   [
+    "SW2#",
+    "show spanning-tree vlan 50"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "interface range fa0/2 - 24"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "switchport access vlan 999"
+   ],
+   [
+    "SW1(config-if-range)#",
+    "shutdown"
+   ],
+   [
+    "SW2(config)#",
+    "interface range fa0/3 - 23"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport mode access"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "switchport access vlan 999"
+   ],
+   [
+    "SW2(config-if-range)#",
+    "shutdown"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW2#",
+    "copy running-config startup-config"
+   ]
+  ]
+ ],
+ "mega-callcentre-fix": [
+  [
+   [
+    "SW1#",
+    "show ip dhcp snooping"
+   ],
+   [
+    "SW1#",
+    "show ip arp inspection"
+   ],
+   [
+    "SW1#",
+    "show spanning-tree inconsistentports"
+   ],
+   [
+    "SW1#",
+    "show port-security"
+   ],
+   [
+    "SW2#",
+    "show ip dhcp snooping"
+   ],
+   [
+    "SW2#",
+    "show ip arp inspection"
+   ]
+  ],
+  [
+   [
+    "",
+    "— root guard on a root port blocks it —"
+   ],
+   [
+    "SW2(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "no spanning-tree guard root"
+   ],
+   [
+    "SW2#",
+    "show spanning-tree vlan 50"
+   ]
+  ],
+  [
+   [
+    "",
+    "— SW2's end uses VLAN 1 —"
+   ],
+   [
+    "SW2(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "switchport trunk native vlan 998"
+   ]
+  ],
+  [
+   [
+    "",
+    "— SW1 inserts option 82 (R1 drops those requests), and SW2 doesn't trust its uplink —"
+   ],
+   [
+    "SW1(config)#",
+    "no ip dhcp snooping information option"
+   ],
+   [
+    "SW2(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW2(config-if)#",
+    "ip dhcp snooping trust"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— SW1's uplink isn't DAI-trusted —"
+   ],
+   [
+    "SW1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "ip arp inspection trust"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "interface fa0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security maximum 2"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport port-security violation restrict"
+   ],
+   [
+    "SW1(config-if)#",
+    "shutdown"
+   ],
+   [
+    "SW1(config-if)#",
+    "no shutdown"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.50.1"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW2#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
 };
 export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
@@ -3955,6 +4591,12 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname R1",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface g0/1",
    "no shutdown",
    "interface g0/1.10",
@@ -3969,6 +4611,9 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "interface g0/1.99",
    "encapsulation dot1q 99",
    "ip address 192.168.99.1 255.255.255.0",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "ip dhcp excluded-address 192.168.10.1 192.168.10.20",
    "ip dhcp excluded-address 192.168.30.1 192.168.30.20",
    "ip dhcp pool STAFF",
@@ -3979,6 +4624,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "network 192.168.30.0 255.255.255.0",
    "default-router 192.168.30.1",
    "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
    "interface g0/0",
    "ip address 203.0.113.2 255.255.255.252",
    "ip nat outside",
@@ -3994,6 +4641,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
    "access-list 1 permit 192.168.0.0 0.0.255.255",
    "ip nat inside source list 1 interface g0/0 overload",
+   "end",
+   "configure terminal",
    "ip access-list extended GUEST-IN",
    "permit udp any any eq 67",
    "permit udp any host 192.168.30.1 eq 53",
@@ -4006,6 +4655,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname SW1",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name STAFF",
    "vlan 20",
@@ -4014,6 +4665,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "name GUEST",
    "vlan 99",
    "name MGMT",
+   "end",
+   "configure terminal",
    "interface fa0/1",
    "switchport mode access",
    "switchport access vlan 10",
@@ -4029,15 +4682,26 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "switchport access vlan 20",
    "spanning-tree portfast",
    "spanning-tree bpduguard enable",
+   "end",
+   "configure terminal",
    "interface g0/1",
    "switchport mode trunk",
    "switchport trunk allowed vlan 10,20,99",
    "switchport nonegotiate",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface vlan 99",
    "ip address 192.168.99.2 255.255.255.0",
    "no shutdown",
    "exit",
    "ip default-gateway 192.168.99.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "ip domain-name brightsmile.lab",
    "username itadmin secret Clinic-Admin1",
    "crypto key generate rsa modulus 2048",
@@ -4052,17 +4716,30 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname EDGE",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
    "interface g0/0/1",
    "ip address 10.1.1.1 255.255.255.252",
    "no shutdown",
    "interface g0/0/0",
    "ip address 203.0.113.2 255.255.255.252",
    "no shutdown",
+   "end",
+   "configure terminal",
    "router ospf 1",
    "router-id 1.1.1.1",
    "network 10.1.1.0 0.0.0.3 area 0",
    "exit",
    "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "access-list 1 permit 10.10.0.0 0.0.255.255",
    "ip nat inside source list 1 interface g0/0/0 overload",
    "interface g0/0/1",
@@ -4074,18 +4751,26 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname CORE",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name STAFF",
    "vlan 20",
    "name ROOMS",
    "vlan 30",
    "name POS",
+   "end",
+   "configure terminal",
    "interface range g1/0/1 - 2",
    "channel-group 1 mode passive",
    "interface port-channel 1",
    "switchport mode trunk",
    "switchport trunk allowed vlan 10,20,30",
+   "end",
+   "configure terminal",
    "spanning-tree vlan 10,20,30 root primary",
+   "end",
+   "configure terminal",
    "ip routing",
    "interface vlan 10",
    "ip address 10.10.10.1 255.255.255.0",
@@ -4096,10 +4781,14 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "interface vlan 30",
    "ip address 10.10.30.1 255.255.255.0",
    "no shutdown",
+   "end",
+   "configure terminal",
    "interface g1/0/24",
    "no switchport",
    "ip address 10.1.1.2 255.255.255.252",
    "no shutdown",
+   "end",
+   "configure terminal",
    "router ospf 1",
    "router-id 2.2.2.2",
    "network 10.1.1.0 0.0.0.0 area 0",
@@ -4109,6 +4798,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "passive-interface vlan 10",
    "passive-interface vlan 20",
    "passive-interface vlan 30",
+   "end",
+   "configure terminal",
    "ip dhcp excluded-address 10.10.10.1 10.10.10.9",
    "ip dhcp excluded-address 10.10.20.1 10.10.20.9",
    "ip dhcp pool STAFF",
@@ -4118,12 +4809,17 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ip dhcp pool ROOMS",
    "network 10.10.20.0 255.255.255.0",
    "default-router 10.10.20.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "ip access-list extended ROOMS-IN",
    "permit udp any any eq 67",
    "deny ip any 10.0.0.0 0.255.255.255",
    "permit ip any any",
    "interface vlan 20",
    "ip access-group ROOMS-IN in",
+   "end",
+   "configure terminal",
    "ip access-list extended POS-IN",
    "permit ip 10.10.30.0 0.0.0.255 host 198.51.100.5",
    "deny ip any any",
@@ -4134,17 +4830,23 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname ACCESS1",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name STAFF",
    "vlan 20",
    "name ROOMS",
    "vlan 30",
    "name POS",
+   "end",
+   "configure terminal",
    "interface range g0/1 - 2",
    "channel-group 1 mode passive",
    "interface port-channel 1",
    "switchport mode trunk",
    "switchport trunk allowed vlan 10,20,30",
+   "end",
+   "configure terminal",
    "interface range fa0/1 - 4",
    "switchport mode access",
    "spanning-tree portfast",
@@ -4157,6 +4859,18 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "switchport access vlan 30",
    "interface fa0/4",
    "switchport access vlan 20",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface fa0/4",
    "switchport port-security",
    "switchport port-security maximum 1",
@@ -4169,6 +4883,15 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname EDGE",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface g0/0",
    "ip address 203.0.113.2 255.255.255.252",
    "no shutdown",
@@ -4186,6 +4909,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "network 10.0.2.0 0.0.0.3 area 0",
    "passive-interface g0/2",
    "default-information originate",
+   "end",
+   "configure terminal",
    "ip dhcp excluded-address 172.16.10.1 172.16.10.20",
    "ip dhcp excluded-address 172.16.20.1 172.16.20.20",
    "ip dhcp pool TEACHERS",
@@ -4196,6 +4921,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "network 172.16.21.0 255.255.255.0",
    "default-router 172.16.20.1",
    "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
    "access-list 1 permit 172.16.0.0 0.0.255.255",
    "ip nat inside source list 1 interface g0/0 overload",
    "interface g0/0",
@@ -4209,20 +4936,30 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname DSW1",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name TEACHERS",
    "vlan 20",
    "name STUDENTS",
    "exit",
    "spanning-tree mode rapid-pvst",
+   "end",
+   "configure terminal",
    "interface range g1/0/22 - 23",
    "channel-group 1 mode active",
    "interface port-channel 1",
    "switchport mode trunk",
+   "end",
+   "configure terminal",
    "interface range g1/0/1 - 2",
    "switchport mode trunk",
+   "end",
+   "configure terminal",
    "spanning-tree vlan 10 root primary",
    "spanning-tree vlan 20 root secondary",
+   "end",
+   "configure terminal",
    "ip routing",
    "interface vlan 10",
    "ip address 172.16.10.2 255.255.255.0",
@@ -4234,6 +4971,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ip address 172.16.20.2 255.255.255.0",
    "standby 20 ip 172.16.20.1",
    "no shutdown",
+   "end",
+   "configure terminal",
    "interface g1/0/24",
    "no switchport",
    "ip address 10.0.1.2 255.255.255.252",
@@ -4245,10 +4984,15 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "network 172.16.20.0 0.0.0.255 area 0",
    "passive-interface vlan 10",
    "passive-interface vlan 20",
+   "end",
+   "configure terminal",
    "interface vlan 10",
    "ip helper-address 10.0.1.1",
    "interface vlan 20",
    "ip helper-address 10.0.1.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "ip access-list extended STUDENTS-IN",
    "permit udp any any eq 67",
    "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255",
@@ -4260,20 +5004,30 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname DSW2",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name TEACHERS",
    "vlan 20",
    "name STUDENTS",
    "exit",
    "spanning-tree mode rapid-pvst",
+   "end",
+   "configure terminal",
    "interface range g1/0/22 - 23",
    "channel-group 1 mode active",
    "interface port-channel 1",
    "switchport mode trunk",
+   "end",
+   "configure terminal",
    "interface range g1/0/1 - 2",
    "switchport mode trunk",
+   "end",
+   "configure terminal",
    "spanning-tree vlan 20 root primary",
    "spanning-tree vlan 10 priority 0",
+   "end",
+   "configure terminal",
    "ip routing",
    "interface vlan 10",
    "ip address 172.16.10.3 255.255.255.0",
@@ -4285,6 +5039,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "standby 20 priority 110",
    "standby 20 preempt",
    "no shutdown",
+   "end",
+   "configure terminal",
    "interface g1/0/24",
    "no switchport",
    "ip address 10.0.2.2 255.255.255.252",
@@ -4296,10 +5052,15 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "network 172.16.20.0 0.0.0.255 area 0",
    "passive-interface vlan 10",
    "passive-interface vlan 20",
+   "end",
+   "configure terminal",
    "interface vlan 10",
    "ip helper-address 10.0.2.1",
    "interface vlan 20",
    "ip helper-address 10.0.2.1",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "ip access-list extended STUDENTS-IN",
    "permit udp any any eq 67",
    "deny ip 172.16.20.0 0.0.0.255 172.16.10.0 0.0.0.255",
@@ -4310,12 +5071,17 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname ASW1",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name TEACHERS",
    "vlan 20",
    "name STUDENTS",
    "exit",
    "spanning-tree mode rapid-pvst",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface range g0/1 - 2",
    "switchport mode trunk",
    "interface range fa0/1 - 2",
@@ -4331,12 +5097,17 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname ASW2",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name TEACHERS",
    "vlan 20",
    "name STUDENTS",
    "exit",
    "spanning-tree mode rapid-pvst",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface range g0/1 - 2",
    "switchport mode trunk",
    "interface range fa0/1 - 2",
@@ -4356,6 +5127,9 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname HQ",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface g0/0",
    "ip address 203.0.113.2 255.255.255.252",
    "no shutdown",
@@ -4365,10 +5139,17 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "interface g0/2",
    "ip address 10.0.0.1 255.255.255.252",
    "no shutdown",
+   "end",
+   "configure terminal",
    "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
    "ip route 10.1.10.0 255.255.255.0 10.0.1.2",
    "ip route 10.2.10.0 255.255.255.0 10.0.0.2",
+   "end",
+   "configure terminal",
    "ip route 10.2.10.0 255.255.255.0 10.0.1.2 10",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "access-list 1 permit 10.0.0.0 0.255.255.255",
    "ip nat inside source list 1 interface g0/0 overload",
    "interface g0/0",
@@ -4376,6 +5157,9 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "interface g0/1",
    "ip nat inside",
    "interface g0/2",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "ntp master 3",
    "logging host 10.1.10.10",
    "logging trap warnings",
@@ -4385,6 +5169,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname HQ-CORE",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "vlan 10",
    "name OFFICE",
    "interface range g1/0/1 - 2",
@@ -4396,6 +5182,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "interface vlan 10",
    "ip address 10.1.10.1 255.255.255.0",
    "no shutdown",
+   "end",
+   "configure terminal",
    "interface g1/0/24",
    "no switchport",
    "ip address 10.0.1.2 255.255.255.252",
@@ -4404,14 +5192,25 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "no switchport",
    "ip address 10.0.9.1 255.255.255.252",
    "no shutdown",
+   "end",
+   "configure terminal",
    "ip route 0.0.0.0 0.0.0.0 10.0.1.1",
    "ip route 10.2.10.0 255.255.255.0 10.0.1.5",
+   "end",
+   "configure terminal",
    "ip route 10.2.10.0 255.255.255.0 10.0.9.2 10",
+   "end",
+   "configure terminal",
    "ip dhcp excluded-address 10.1.10.1 10.1.10.20",
    "ip dhcp pool HQ",
    "network 10.1.10.0 255.255.255.0",
    "default-router 10.1.10.1",
    "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
    "ntp server 10.0.1.1",
    "logging host 10.1.10.100",
    "logging trap warnings",
@@ -4421,6 +5220,9 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname BRANCH",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface g0/0",
    "ip address 10.0.0.2 255.255.255.252",
    "no shutdown",
@@ -4430,17 +5232,28 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "interface g0/2",
    "ip address 10.0.9.2 255.255.255.252",
    "no shutdown",
+   "end",
+   "configure terminal",
    "ip route 0.0.0.0 0.0.0.0 10.0.0.1",
+   "end",
+   "configure terminal",
    "ip route 0.0.0.0 0.0.0.0 10.0.9.5 10",
+   "end",
+   "configure terminal",
    "ip dhcp excluded-address 10.2.10.1 10.2.10.20",
    "ip dhcp pool BRANCH",
    "network 10.2.10.0 255.255.255.0",
    "default-router 10.2.10.1",
    "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
+   "configure terminal",
    "interface g0/0",
    "shutdown",
    "interface g0/0",
    "no shutdown",
+   "end",
+   "configure terminal",
    "ntp server 10.0.0.9",
    "logging host 10.1.10.10",
    "logging trap warnings",
@@ -4459,6 +5272,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname EDGE",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "interface g0/0",
    "ip address 203.0.113.2 255.255.255.252",
    "no shutdown",
@@ -4470,11 +5285,15 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "no shutdown",
    "exit",
    "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "end",
+   "configure terminal",
    "ip dhcp excluded-address 192.168.1.1 192.168.1.20",
    "ip dhcp pool STAFF",
    "network 192.168.1.0 255.255.255.0",
    "default-router 192.168.1.1",
    "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
    "ip nat inside source static 172.20.0.10 198.51.100.3",
    "ip nat inside source static 172.20.0.20 198.51.100.2",
    "interface g0/0",
@@ -4483,9 +5302,13 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ip nat inside",
    "interface g0/2",
    "ip nat inside",
+   "end",
+   "configure terminal",
    "ip nat pool STAFF-POOL 198.51.100.4 198.51.100.6 netmask 255.255.255.248",
    "access-list 1 permit 192.168.10.0 0.0.0.255",
    "ip nat inside source list 1 pool STAFF-POOL overload",
+   "end",
+   "configure terminal",
    "ip access-list extended OUTSIDE-IN",
    "permit tcp any host 198.51.100.2 eq www",
    "permit tcp any host 198.51.100.2 eq 443",
@@ -4494,6 +5317,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "deny ip any any",
    "interface g0/0",
    "ip access-group OUTSIDE-IN out",
+   "end",
+   "configure terminal",
    "ip access-list extended DMZ-IN",
    "deny ip 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255",
    "permit icmp 172.20.0.0 0.0.0.255 192.168.1.0 0.0.0.255 echo-reply",
@@ -4505,6 +5330,17 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname LAN-SW",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
    "interface fa0/1",
    "switchport mode access",
    "spanning-tree portfast",
@@ -4516,6 +5352,17 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname DMZ-SW",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
    "interface range fa0/1 - 2",
    "switchport mode access",
    "spanning-tree portfast",
@@ -4529,6 +5376,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname R1",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "interface g0/0",
    "ip address 203.0.113.2 255.255.255.252",
    "no shutdown",
@@ -4538,6 +5387,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "interface g0/2",
    "ip address 192.168.1.1 255.255.255.0",
    "no shutdown",
+   "end",
+   "configure terminal",
    "router ospf 1",
    "router-id 1.1.1.1",
    "network 10.0.12.0 0.0.0.3 area 0",
@@ -4554,11 +5405,15 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ip nat inside",
    "interface g0/2",
    "ip nat inside",
+   "end",
+   "configure terminal",
    "ip dhcp excluded-address 192.168.1.1 192.168.1.10",
    "ip dhcp pool CAMPUS-A",
    "network 192.168.1.0 255.255.255.0",
    "default-router 192.168.1.1",
    "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
    "ipv6 unicast-routing",
    "interface g0/0",
    "ipv6 address 2001:db8:ffff::2/64",
@@ -4566,8 +5421,12 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ipv6 address 2001:db8:12::1/64",
    "interface g0/2",
    "ipv6 address 2001:db8:a::1/63",
+   "end",
+   "configure terminal",
    "interface range g0/0 - 2",
    "ipv6 address fe80::1 link-local",
+   "end",
+   "configure terminal",
    "ipv6 router ospf 1",
    "router-id 1.1.1.1",
    "passive-interface g0/2",
@@ -4575,34 +5434,48 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ipv6 ospf 1 area 0",
    "interface g0/2",
    "ipv6 ospf 1 area 0",
+   "end",
+   "configure terminal",
    "ipv6 route ::/0 2001:db8:fff::1"
   ],
   "r2": [
    "hostname R2",
    "enable secret PassPath1",
    "no ip domain-lookup",
+   "end",
+   "configure terminal",
    "interface g0/0",
    "ip address 10.0.12.2 255.255.255.252",
    "no shutdown",
    "interface g0/1",
    "ip address 192.168.2.1 255.255.255.0",
    "no shutdown",
+   "end",
+   "configure terminal",
    "router ospf 1",
    "router-id 2.2.2.2",
    "network 10.0.12.0 0.0.0.3 area 0",
    "passive-interface g0/1",
+   "end",
+   "configure terminal",
    "ip dhcp excluded-address 192.168.2.1 192.168.2.10",
    "ip dhcp pool CAMPUS-B",
    "network 192.168.2.0 255.255.255.0",
    "default-router 192.168.2.1",
    "dns-server 8.8.8.8",
+   "end",
+   "configure terminal",
    "ipv6 unicast-routing",
    "interface g0/0",
    "ipv6 address 2001:db8:12::2/64",
    "interface g0/1",
    "ipv6 address 2001:db8:b::1/64",
+   "end",
+   "configure terminal",
    "interface range g0/0 - 1",
    "ipv6 address fe80::2 link-local",
+   "end",
+   "configure terminal",
    "ipv6 router ospf 1",
    "router-id 2.2.2.2",
    "passive-interface g0/1",
@@ -4610,6 +5483,8 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "ipv6 ospf 1 area 1",
    "interface g0/1",
    "ipv6 ospf 1 area 0",
+   "end",
+   "configure terminal",
    "ipv6 route ::/0 2001:db8:12::1",
    "no ipv6 unicast-routing"
   ],
@@ -4622,6 +5497,154 @@ export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
    "hostname SW-B",
    "enable secret PassPath1",
    "no ip domain-lookup"
+  ]
+ },
+ "mega-callcentre-fix": {
+  "r1": [
+   "hostname R1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.50",
+   "encapsulation dot1q 50",
+   "ip address 192.168.50.1 255.255.255.0",
+   "interface g0/1.60",
+   "encapsulation dot1q 60",
+   "ip address 192.168.60.1 255.255.255.0",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip dhcp excluded-address 192.168.50.1 192.168.50.20",
+   "ip dhcp excluded-address 192.168.60.1 192.168.60.20",
+   "ip dhcp pool AGENTS",
+   "network 192.168.50.0 255.255.255.0",
+   "default-router 192.168.50.1",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool VOICE",
+   "network 192.168.60.0 255.255.255.0",
+   "default-router 192.168.60.1"
+  ],
+  "sw1": [
+   "hostname SW1",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 50",
+   "name AGENTS",
+   "vlan 60",
+   "name VOICE",
+   "vlan 998",
+   "name NATIVE",
+   "vlan 999",
+   "name PARKED",
+   "interface g0/1",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 50,60",
+   "interface g0/2",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 50,60",
+   "switchport trunk native vlan 998",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 50",
+   "switchport voice vlan 60",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip dhcp snooping",
+   "ip dhcp snooping vlan 50,60",
+   "interface g0/1",
+   "ip dhcp snooping trust",
+   "end",
+   "configure terminal",
+   "ip arp inspection vlan 50",
+   "interface g0/1",
+   "end",
+   "configure terminal",
+   "interface fa0/1",
+   "switchport port-security",
+   "switchport port-security maximum 2",
+   "switchport port-security mac-address sticky",
+   "switchport port-security violation restrict",
+   "end",
+   "configure terminal",
+   "spanning-tree vlan 50,60 root primary",
+   "interface g0/2",
+   "spanning-tree guard root",
+   "end",
+   "configure terminal",
+   "interface range fa0/2 - 24",
+   "switchport mode access",
+   "switchport access vlan 999",
+   "shutdown",
+   "interface fa0/1",
+   "switchport port-security maximum 1",
+   "switchport port-security violation shutdown"
+  ],
+  "sw2": [
+   "hostname SW2",
+   "enable secret PassPath1",
+   "no ip domain-lookup",
+   "end",
+   "configure terminal",
+   "vlan 50",
+   "name AGENTS",
+   "vlan 60",
+   "name VOICE",
+   "vlan 998",
+   "name NATIVE",
+   "vlan 999",
+   "name PARKED",
+   "interface g0/1",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 50,60",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface range fa0/1 - 2",
+   "switchport mode access",
+   "switchport access vlan 50",
+   "switchport voice vlan 60",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip dhcp snooping",
+   "ip dhcp snooping vlan 50,60",
+   "no ip dhcp snooping information option",
+   "interface g0/1",
+   "end",
+   "configure terminal",
+   "ip arp inspection vlan 50",
+   "interface g0/1",
+   "ip arp inspection trust",
+   "end",
+   "configure terminal",
+   "interface range fa0/1 - 2",
+   "switchport port-security",
+   "switchport port-security maximum 2",
+   "switchport port-security mac-address sticky",
+   "switchport port-security violation restrict",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "interface range fa0/3 - 23",
+   "switchport mode access",
+   "switchport access vlan 999",
+   "shutdown",
+   "interface g0/1",
+   "spanning-tree guard root"
   ]
  }
 };

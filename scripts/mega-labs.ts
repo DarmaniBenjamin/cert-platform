@@ -33,12 +33,28 @@ function configOf(buildId: string): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const device of spec.devices) if (device.model !== "pc") out[device.id] = [...(device.preset ?? [])];
   for (const task of MEGA_SOLUTIONS[buildId] ?? []) {
+    // Each task starts again from global config (as the build solution did).
+    for (const lines of Object.values(out)) if (lines.length && lines[lines.length - 1] !== "end") lines.push("end", "configure terminal");
     for (const step of task) {
       if (typeof step === "string") continue;
       const [id, line] = step;
       if (!out[id] || EXEC.test(line)) continue;
       out[id].push(line);
     }
+  }
+  // Tidy up: no trailing or doubled mode changes.
+  for (const [id, lines] of Object.entries(out)) {
+    const tidy: string[] = [];
+    for (const line of lines) {
+      if (line === "configure terminal" && tidy[tidy.length - 1] === "end") {
+        tidy.push(line);
+        continue;
+      }
+      if (line === "end" && tidy[tidy.length - 2] === "end" && tidy[tidy.length - 1] === "configure terminal") continue;
+      tidy.push(line);
+    }
+    while (tidy.length && (tidy[tidy.length - 1] === "configure terminal" || tidy[tidy.length - 1] === "end")) tidy.pop();
+    out[id] = tidy;
   }
   return out;
 }
