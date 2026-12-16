@@ -1,6 +1,6 @@
 import type { LabDeviceSpec, LabSpec } from "./labs";
 import * as c from "./checks";
-import { MEGA_HINTS } from "./mega-hints";
+import { MEGA_HINTS, MEGA_PRESETS } from "./mega-data";
 
 /**
  * Mega labs: bigger networks that mix technologies, each in its own setting (a clinic, a
@@ -9,7 +9,9 @@ import { MEGA_HINTS } from "./mega-hints";
  * different layers, and the task list says what's broken from the users' side, not where.
  *
  * Every lab is solved by scripts/mega-labs.ts using lib/netsim/mega-solutions.ts, which is
- * also where the hints come from (lib/netsim/mega-hints.ts is generated).
+ * also where the hints come from. A troubleshooting lab's broken network is generated too:
+ * the matching build lab's solution, with the faults in mega-solutions.ts injected
+ * (lib/netsim/mega-data.ts holds both).
  */
 
 type Draft = Omit<LabSpec, "level" | "topic"> & { level?: LabSpec["level"] };
@@ -20,6 +22,9 @@ const MASK30 = "255.255.255.252";
 const pc = (id: string, label: string, ip: string, gateway: string, mask = MASK24): LabDeviceSpec => ({ id, label, model: "pc", ip, mask, gateway });
 const dhcpPc = (id: string, label: string): LabDeviceSpec => ({ id, label, model: "pc", ip: "", mask: "", gateway: "", dhcp: true });
 const blank = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650"): LabDeviceSpec => ({ id, label, model, preset: [`hostname ${label}`] });
+/** A device whose configuration is the build lab's solution with faults injected (filled in from mega-data). */
+export const DERIVED = "@derived";
+const derived = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650"): LabDeviceSpec => ({ id, label, model, preset: [DERIVED] });
 const configured = (id: string, label: string, model: "2911" | "4331" | "2960" | "3560" | "3650", preset: string[]): LabDeviceSpec => ({
   id,
   label,
@@ -163,10 +168,82 @@ const DRAFTS: Draft[] = [
     ],
     start: "sw1",
   },
+  /* ============ 2. Fix: dental clinic ============ */
+  {
+    id: "mega-clinic-fix",
+    title: "Mega fix: the dental clinic's bad Monday",
+    difficulty: "Medium",
+    minutes: 45,
+    summary: "The clinic network from the build lab, after a weekend of 'small changes'. Six faults across VLANs, routing, DHCP, NAT, ACLs and SSH.",
+    scenario:
+      "This is Bright Smile Dental's finished network (the same plan as the build lab: VLAN 10 STAFF, 20 IMAGING, 30 GUEST, 99 MGMT, router-on-a-stick on R1 Gi0/1, DHCP and PAT on R1, ACL GUEST-IN for guests, SSH to SW1). A contractor made changes over the weekend and kept no notes. Monday morning the front desk reports: reception has an address but can't open any website, nobody can pull up X-rays from the imaging server, patients on guest Wi-Fi get no address at all (and when they did last week, no internet), and IT can't SSH to the switch any more. Fix everything without removing any feature: guests must still be kept away from the clinic's own addresses.",
+    flagWord: "bright_smile_fixed",
+    tasks: [
+      {
+        title: "Gather the facts",
+        detail: "Before changing anything, look: show interfaces trunk on SW1, show ip interface brief and show ip nat statistics on R1, show ip dhcp pool on R1 and ipconfig on RECEPTION.",
+        check: c.all(c.ran("sw1", /^show interfaces trunk$/), c.ran("r1", /^show ip interface brief$/), c.ran("r1", /^show ip nat statistics$/), c.ran("r1", /^show ip dhcp pool/)),
+      },
+      {
+        title: "Reception has no internet",
+        detail: "RECEPTION gets an address but can't leave its VLAN, and even with the right gateway nothing would be translated. Fix both, then renew on RECEPTION.",
+        check: c.all(c.pcGateway("reception", "192.168.10.1"), c.natRole("r1", "GigabitEthernet0/1.10", "inside"), c.reaches("reception", "8.8.8.8")),
+      },
+      {
+        title: "Nobody reaches the imaging server",
+        detail: "IMG-SRV is fine; its gateway on R1 isn't. Fix the VLAN 20 gateway.",
+        check: c.all(c.dot1q("r1", "GigabitEthernet0/1.20", 20), c.reaches("reception", "192.168.20.10")),
+      },
+      {
+        title: "Guests get no address",
+        detail: "The guest laptop's DHCP requests never reach R1. Find where VLAN 30 is being dropped and fix it, then renew on GUEST-LAPTOP.",
+        check: c.all(c.allowedIncludes("sw1", "GigabitEthernet0/1", [10, 20, 30, 99]), c.dhcpLeased("guest", "192.168.30.0", MASK24)),
+      },
+      {
+        title: "Guests have no internet",
+        detail: "With an address, guests still can't reach anything, not even the internet. GUEST-IN is right; how it's applied isn't. Guests must reach 8.8.8.8 and still be blocked from IMG-SRV.",
+        check: c.all(c.aclApplied("r1", "GigabitEthernet0/1.30", "in", "GUEST-IN"), c.not(c.aclApplied("r1", "GigabitEthernet0/1.30", "out")), c.reaches("guest", "8.8.8.8"), c.blocked("guest", "192.168.20.10")),
+      },
+      {
+        title: "SSH to the switch",
+        detail: "IT's SSH sessions to SW1 (192.168.99.2) are refused. Make the VTY lines accept SSH only, with local logins.",
+        check: c.vtySshOnly("sw1"),
+      },
+      {
+        title: "Prove it and save",
+        detail: "From RECEPTION ping 8.8.8.8 and IMG-SRV, from GUEST-LAPTOP ping 8.8.8.8, then save R1 and SW1.",
+        check: c.all(c.reaches("reception", "8.8.8.8"), c.reaches("reception", "192.168.20.10"), c.reaches("guest", "8.8.8.8"), c.saved("r1"), c.saved("sw1")),
+      },
+    ],
+    devices: [
+      dhcpPc("reception", "RECEPTION"),
+      dhcpPc("guest", "GUEST-LAPTOP"),
+      pc("imgsrv", "IMG-SRV", "192.168.20.10", "192.168.20.1"),
+      derived("r1", "R1", "2911"),
+      derived("sw1", "SW1", "2960"),
+      isp(),
+    ],
+    links: [
+      ["r1", "GigabitEthernet0/0", "isp", "GigabitEthernet0/0/0"],
+      ["r1", "GigabitEthernet0/1", "sw1", "GigabitEthernet0/1"],
+      ["reception", "FastEthernet0", "sw1", "FastEthernet0/1"],
+      ["guest", "FastEthernet0", "sw1", "FastEthernet0/2"],
+      ["imgsrv", "FastEthernet0", "sw1", "FastEthernet0/24"],
+    ],
+    start: "r1",
+  },
 ];
+
+/** For the generator: the devices of each troubleshooting lab whose configuration it builds. */
+export const DERIVED_DEVICES: Record<string, string[]> = Object.fromEntries(
+  DRAFTS.map((draft) => [draft.id, draft.devices.filter((device) => "preset" in device && device.preset?.[0] === DERIVED).map((device) => device.id)])
+);
 
 export const MEGA_LABS: LabSpec[] = DRAFTS.map((draft) => ({
   ...draft,
+  devices: draft.devices.map((device) =>
+    "preset" in device && device.preset?.[0] === DERIVED ? { ...device, preset: MEGA_PRESETS[draft.id]?.[device.id] ?? [`hostname ${device.label}`] } : device
+  ),
   level: draft.level ?? "CCNA",
   topic: "Master",
   tasks: draft.tasks.map((task, index) => ({ ...task, hint: MEGA_HINTS[draft.id]?.[index] })),
@@ -174,3 +251,4 @@ export const MEGA_LABS: LabSpec[] = DRAFTS.map((draft) => ({
 
 // Helpers kept for the labs below.
 void configured;
+void derived;

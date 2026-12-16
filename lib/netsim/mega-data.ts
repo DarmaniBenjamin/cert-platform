@@ -409,5 +409,244 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
     "copy running-config startup-config"
    ]
   ]
+ ],
+ "mega-clinic-fix": [
+  [
+   [
+    "SW1#",
+    "show interfaces trunk"
+   ],
+   [
+    "R1#",
+    "show ip interface brief"
+   ],
+   [
+    "R1#",
+    "show ip nat statistics"
+   ],
+   [
+    "R1#",
+    "show ip dhcp pool"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the STAFF pool hands out .254 as the gateway, and Gi0/1.10 isn't a NAT inside interface —"
+   ],
+   [
+    "R1(config)#",
+    "ip dhcp pool STAFF"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "default-router 192.168.10.1"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "interface g0/1.10"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip nat inside"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "",
+    "— Gi0/1.20 tags with VLAN 21 —"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/1.20"
+   ],
+   [
+    "R1(config-subif)#",
+    "encapsulation dot1q 20"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.20.10"
+   ]
+  ],
+  [
+   [
+    "",
+    "— the trunk to R1 doesn't allow VLAN 30 —"
+   ],
+   [
+    "SW1(config)#",
+    "interface g0/1"
+   ],
+   [
+    "SW1(config-if)#",
+    "switchport trunk allowed vlan add 30"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "",
+    "— outbound on Gi0/1.30 it drops everything going to the guests —"
+   ],
+   [
+    "R1(config)#",
+    "interface g0/1.30"
+   ],
+   [
+    "R1(config-subif)#",
+    "no ip access-group GUEST-IN out"
+   ],
+   [
+    "R1(config-subif)#",
+    "ip access-group GUEST-IN in"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ]
+  ],
+  [
+   [
+    "SW1(config)#",
+    "line vty 0 15"
+   ],
+   [
+    "SW1(config-line)#",
+    "transport input ssh"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "C:\\>",
+    "ping 192.168.20.10"
+   ],
+   [
+    "C:\\>",
+    "ping 8.8.8.8"
+   ],
+   [
+    "R1#",
+    "copy running-config startup-config"
+   ],
+   [
+    "SW1#",
+    "copy running-config startup-config"
+   ]
+  ]
  ]
+};
+export const MEGA_PRESETS: Record<string, Record<string, string[]>> = {
+ "mega-clinic-fix": {
+  "r1": [
+   "hostname R1",
+   "interface g0/1",
+   "no shutdown",
+   "interface g0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 192.168.10.1 255.255.255.0",
+   "interface g0/1.20",
+   "encapsulation dot1q 21",
+   "ip address 192.168.20.1 255.255.255.0",
+   "interface g0/1.30",
+   "encapsulation dot1q 30",
+   "ip address 192.168.30.1 255.255.255.0",
+   "interface g0/1.99",
+   "encapsulation dot1q 99",
+   "ip address 192.168.99.1 255.255.255.0",
+   "ip dhcp excluded-address 192.168.10.1 192.168.10.20",
+   "ip dhcp excluded-address 192.168.30.1 192.168.30.20",
+   "ip dhcp pool STAFF",
+   "network 192.168.10.0 255.255.255.0",
+   "default-router 192.168.10.254",
+   "dns-server 8.8.8.8",
+   "ip dhcp pool GUEST",
+   "network 192.168.30.0 255.255.255.0",
+   "default-router 192.168.30.1",
+   "dns-server 8.8.8.8",
+   "interface g0/0",
+   "ip address 203.0.113.2 255.255.255.252",
+   "ip nat outside",
+   "no shutdown",
+   "interface g0/1.10",
+   "interface g0/1.20",
+   "ip nat inside",
+   "interface g0/1.30",
+   "ip nat inside",
+   "interface g0/1.99",
+   "ip nat inside",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+   "access-list 1 permit 192.168.0.0 0.0.255.255",
+   "ip nat inside source list 1 interface g0/0 overload",
+   "ip access-list extended GUEST-IN",
+   "permit udp any any eq 67",
+   "permit udp any host 192.168.30.1 eq 53",
+   "deny ip any 192.168.0.0 0.0.255.255",
+   "permit ip any any",
+   "interface g0/1.30",
+   "ip access-group GUEST-IN out"
+  ],
+  "sw1": [
+   "hostname SW1",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name IMAGING",
+   "vlan 30",
+   "name GUEST",
+   "vlan 99",
+   "name MGMT",
+   "interface fa0/1",
+   "switchport mode access",
+   "switchport access vlan 10",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface fa0/2",
+   "switchport mode access",
+   "switchport access vlan 30",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface fa0/24",
+   "switchport mode access",
+   "switchport access vlan 20",
+   "spanning-tree portfast",
+   "spanning-tree bpduguard enable",
+   "interface g0/1",
+   "switchport mode trunk",
+   "switchport trunk allowed vlan 10,20,99",
+   "switchport nonegotiate",
+   "interface vlan 99",
+   "ip address 192.168.99.2 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip default-gateway 192.168.99.1",
+   "ip domain-name brightsmile.lab",
+   "username itadmin secret Clinic-Admin1",
+   "crypto key generate rsa modulus 2048",
+   "ip ssh version 2",
+   "line vty 0 15",
+   "login local",
+   "transport input telnet"
+  ]
+ }
 };

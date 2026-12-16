@@ -1,33 +1,93 @@
 /**
- * Proves every mega lab can be solved, and writes its hints.
+ * Proves every mega lab can be solved, and writes its hints and generated configs.
  *
  *   npx tsx scripts/mega-labs.ts [lab-id ...]
  *
- * For each lab it builds the network, checks that the tasks don't already pass, then types
- * the solution from lib/netsim/mega-solutions.ts into the simulator one command at a time
- * (entering and leaving config mode as needed). Any IOS error stops that lab. At the end every
- * task must pass. The prompts seen along the way become the task hints, written to
- * lib/netsim/mega-hints.ts, so a hint always shows the exact mode each command runs in.
+ * Troubleshooting labs first get their broken network: the matching build lab's solution
+ * (config commands only, per device) with the faults from MEGA_FAULTS injected.
+ *
+ * Then, for each lab, it builds the network, checks that the tasks don't already pass, and
+ * types the solution from lib/netsim/mega-solutions.ts into the simulator one command at a
+ * time (entering and leaving config mode as needed). Any IOS error fails the lab. At the end
+ * every task must pass. The prompts seen along the way become the task hints, so a hint
+ * always shows the exact mode each command runs in. Everything is written to
+ * lib/netsim/mega-data.ts.
  */
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { Lab } from "../lib/netsim/lab";
-import { MEGA_LABS } from "../lib/netsim/mega-labs";
-import { MEGA_SOLUTIONS, type Step } from "../lib/netsim/mega-solutions";
-import { MEGA_HINTS } from "../lib/netsim/mega-hints";
+import { DERIVED_DEVICES, MEGA_LABS } from "../lib/netsim/mega-labs";
+import { MEGA_FAULTS, MEGA_SOLUTIONS, type Step } from "../lib/netsim/mega-solutions";
+import { MEGA_HINTS, MEGA_PRESETS } from "../lib/netsim/mega-data";
 
-const EXEC = /^(show|ping|traceroute|copy|write|wr|clear|debug|undebug|ssh|telnet|terminal|reload)\b/;
+const EXEC = /^(show|ping|traceroute|copy|write|wr|clear|debug|undebug|ssh|telnet|terminal|reload|enable|disable|configure terminal|end)\b/;
 const ERROR = /^% (Invalid|Incomplete|Ambiguous|Unknown|Unrecognized)|^%Error|^Command rejected|% Bad/m;
 
 type Hint = [string, string][];
 
-function solve(labId: string): { hints: Hint[]; problems: string[] } {
+/** A build lab's finished configuration, per device: the config commands of its solution, in order. */
+function configOf(buildId: string): Record<string, string[]> {
+  const spec = MEGA_LABS.find((lab) => lab.id === buildId)!;
+  const out: Record<string, string[]> = {};
+  for (const device of spec.devices) if (device.model !== "pc") out[device.id] = [...(device.preset ?? [])];
+  for (const task of MEGA_SOLUTIONS[buildId] ?? []) {
+    for (const step of task) {
+      if (typeof step === "string") continue;
+      const [id, line] = step;
+      if (!out[id] || EXEC.test(line)) continue;
+      out[id].push(line);
+    }
+  }
+  return out;
+}
+
+function brokenNetwork(fixId: string, problems: string[]): Record<string, string[]> {
+  const { from, faults } = MEGA_FAULTS[fixId];
+  const config = configOf(from);
+  for (const fault of faults) {
+    const lines = config[fault.device];
+    if (!lines) {
+      problems.push(`fault on unknown device ${fault.device}`);
+      continue;
+    }
+    if (fault.add) lines.push(...fault.add);
+    if (fault.find === undefined) continue;
+    const start = fault.after === undefined ? 0 : lines.indexOf(fault.after);
+    const at = start < 0 ? -1 : lines.indexOf(fault.find, start);
+    if (at < 0) {
+      problems.push(`fault: "${fault.find}"${fault.after ? ` after "${fault.after}"` : ""} not found on ${fault.device}`);
+      continue;
+    }
+    lines.splice(at, 1, ...(fault.with ?? []));
+  }
+  return config;
+}
+
+function solve(labId: string, presets: Record<string, Record<string, string[]>>): { hints: Hint[]; problems: string[] } {
   const spec = MEGA_LABS.find((lab) => lab.id === labId)!;
   const steps = MEGA_SOLUTIONS[labId];
   const problems: string[] = [];
   if (!steps) return { hints: [], problems: ["no solution"] };
   if (steps.length !== spec.tasks.length) problems.push(`solution has ${steps.length} tasks, lab has ${spec.tasks.length}`);
+
+  // A troubleshooting lab: build its broken network and use it.
+  if (MEGA_FAULTS[labId]) {
+    const config = brokenNetwork(labId, problems);
+    presets[labId] = {};
+    for (const device of spec.devices) {
+      if (device.model === "pc" || !config[device.id]) continue;
+      if (!DERIVED_DEVICES[labId]?.includes(device.id)) continue;
+      device.preset = config[device.id];
+      presets[labId][device.id] = config[device.id];
+    }
+  }
+
   const lab = new Lab(spec, 0);
+  // Presets must apply cleanly too.
+  for (const device of spec.devices) {
+    const dev = lab.device(device.id);
+    if (dev.ios && dev.ios.cfg.hostname === "Router" && device.model !== "pc") problems.push(`${device.id}: preset didn't apply`);
+  }
   const before = lab.progress();
   before.forEach((done, index) => done && problems.push(`task ${index + 1} "${spec.tasks[index].title}" already passes at the start`));
 
@@ -36,9 +96,10 @@ function solve(labId: string): { hints: Hint[]; problems: string[] } {
     const hint: Hint = [];
     // Each task's hint starts from global config, not from wherever the last task left off.
     for (const id of lab.order) {
-      const mode = lab.device(id).ios?.session.mode;
-      if (mode && mode !== "user" && mode !== "priv" && mode !== "config" && !lab.device(id).pending) quiet(id, "exit");
-      if (lab.device(id).ios && !["user", "priv", "config"].includes(lab.device(id).ios!.session.mode)) quiet(id, "end");
+      const ios = lab.device(id).ios;
+      if (!ios || lab.device(id).pending) continue;
+      if (!["user", "priv", "config"].includes(ios.session.mode)) quiet(id, "exit");
+      if (!["user", "priv", "config"].includes(ios.session.mode)) quiet(id, "end");
     }
     for (const step of task as Step[]) {
       if (typeof step === "string") {
@@ -52,13 +113,13 @@ function solve(labId: string): { hints: Hint[]; problems: string[] } {
         continue;
       }
       if (dev.ios && !dev.pending) {
+        const exec = EXEC.test(line);
         const mode = dev.ios.session.mode;
-        const exec = EXEC.test(line) || /^(enable|disable|configure terminal|end)$/.test(line);
-        if (exec && mode !== "user" && mode !== "priv" && !/^(end)$/.test(line)) quiet(id, "end");
+        if (exec && line !== "end" && mode !== "user" && mode !== "priv") quiet(id, "end");
         if (dev.ios.session.mode === "user" && line !== "enable") quiet(id, "enable");
         if (!exec && dev.ios.session.mode === "priv") quiet(id, "configure terminal");
       }
-      const prompt = lab.prompt(id);
+      const prompt = lab.prompt(id).trim();
       const start = dev.screen.length;
       lab.submit(id, line);
       // Accept the defaults of confirm prompts ("Destination filename [startup-config]?").
@@ -66,7 +127,7 @@ function solve(labId: string): { hints: Hint[]; problems: string[] } {
       while (dev.pending && !dev.pending.secret && guard++ < 3) lab.submit(id, "");
       const output = dev.screen.slice(start).join("\n");
       if (ERROR.test(output)) problems.push(`${id} "${line}" -> ${output.split("\n").find((row) => ERROR.test(row))}`);
-      hint.push([prompt.trim().endsWith(":") ? prompt.trim() : prompt.trim(), line]);
+      hint.push([prompt, line]);
     }
     return hint;
   });
@@ -78,26 +139,27 @@ function solve(labId: string): { hints: Hint[]; problems: string[] } {
 
 const wanted = process.argv.slice(2);
 const ids = wanted.length ? wanted : MEGA_LABS.map((lab) => lab.id);
-const out: Record<string, Hint[]> = { ...MEGA_HINTS };
+const hints: Record<string, Hint[]> = { ...MEGA_HINTS };
+const presets: Record<string, Record<string, string[]>> = { ...MEGA_PRESETS };
 let failed = 0;
 for (const id of ids) {
-  const { hints, problems } = solve(id);
+  const { hints: labHints, problems } = solve(id, presets);
   if (problems.length) {
     failed++;
     console.log(`✗ ${id}`);
     for (const problem of problems) console.log(`    ${problem}`);
   } else {
     console.log(`✓ ${id}`);
-    out[id] = hints;
+    hints[id] = labHints;
   }
 }
 // Keep only labs that still exist, in catalogue order.
-const ordered = Object.fromEntries(MEGA_LABS.filter((lab) => out[lab.id]).map((lab) => [lab.id, out[lab.id]]));
-const file = path.join(__dirname, "../lib/netsim/mega-hints.ts");
+const keep = <T>(record: Record<string, T>) => Object.fromEntries(MEGA_LABS.filter((lab) => record[lab.id]).map((lab) => [lab.id, record[lab.id]]));
 writeFileSync(
-  file,
+  path.join(__dirname, "../lib/netsim/mega-data.ts"),
   `// Generated by scripts/mega-labs.ts from lib/netsim/mega-solutions.ts. Do not edit by hand.\n` +
-    `export const MEGA_HINTS: Record<string, [string, string][][]> = ${JSON.stringify(ordered, null, 1)};\n`
+    `export const MEGA_HINTS: Record<string, [string, string][][]> = ${JSON.stringify(keep(hints), null, 1)};\n` +
+    `export const MEGA_PRESETS: Record<string, Record<string, string[]>> = ${JSON.stringify(keep(presets), null, 1)};\n`
 );
-console.log(`${ids.length - failed}/${ids.length} labs pass. Hints written for ${Object.keys(ordered).length}.`);
+console.log(`${ids.length - failed}/${ids.length} labs pass. Hints written for ${Object.keys(keep(hints)).length}.`);
 process.exit(failed ? 1 : 0);

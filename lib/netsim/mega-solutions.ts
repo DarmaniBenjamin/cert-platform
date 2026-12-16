@@ -7,6 +7,28 @@
  */
 export type Step = [string, string] | string;
 
+/**
+ * A fault in a troubleshooting lab: on `device`, find the first line equal to `find` (after
+ * the first line equal to `after`, if given) in the build lab's configuration and replace it
+ * with `with` (an empty list deletes it). `add` appends lines at the end instead.
+ */
+export type Fault = { device: string; find?: string; after?: string; with?: string[]; add?: string[] };
+
+/** Troubleshooting labs: which build lab's finished network they start from, and what's broken. */
+export const MEGA_FAULTS: Record<string, { from: string; faults: Fault[] }> = {
+  "mega-clinic-fix": {
+    from: "mega-clinic-build",
+    faults: [
+      { device: "sw1", find: "switchport trunk allowed vlan 10,20,30,99", with: ["switchport trunk allowed vlan 10,20,99"] },
+      { device: "r1", find: "encapsulation dot1q 20", with: ["encapsulation dot1q 21"] },
+      { device: "r1", find: "default-router 192.168.10.1", with: ["default-router 192.168.10.254"] },
+      { device: "r1", after: "interface g0/1.10", find: "ip nat inside", with: [] },
+      { device: "r1", find: "ip access-group GUEST-IN in", with: ["ip access-group GUEST-IN out"] },
+      { device: "sw1", find: "transport input ssh", with: ["transport input telnet"] },
+    ],
+  },
+};
+
 const on = (id: string, ...lines: string[]): Step[] => lines.map((line) => [id, line] as Step);
 
 export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
@@ -112,6 +134,20 @@ export const MEGA_SOLUTIONS: Record<string, Step[][]> = {
       "login local",
       "transport input ssh"
     ),
+    [...on("reception", "ping 8.8.8.8", "ping 192.168.20.10"), ...on("guest", "ping 8.8.8.8"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config")],
+  ],
+
+  "mega-clinic-fix": [
+    [...on("sw1", "show interfaces trunk"), ...on("r1", "show ip interface brief", "show ip nat statistics", "show ip dhcp pool"), ...on("reception", "ipconfig")],
+    [
+      "the STAFF pool hands out .254 as the gateway, and Gi0/1.10 isn't a NAT inside interface",
+      ...on("r1", "ip dhcp pool STAFF", "default-router 192.168.10.1", "interface g0/1.10", "ip nat inside"),
+      ...on("reception", "ipconfig /renew", "ping 8.8.8.8"),
+    ],
+    ["Gi0/1.20 tags with VLAN 21", ...on("r1", "interface g0/1.20", "encapsulation dot1q 20"), ...on("reception", "ping 192.168.20.10")],
+    ["the trunk to R1 doesn't allow VLAN 30", ...on("sw1", "interface g0/1", "switchport trunk allowed vlan add 30"), ...on("guest", "ipconfig /renew")],
+    ["outbound on Gi0/1.30 it drops everything going to the guests", ...on("r1", "interface g0/1.30", "no ip access-group GUEST-IN out", "ip access-group GUEST-IN in"), ...on("guest", "ping 8.8.8.8")],
+    on("sw1", "line vty 0 15", "transport input ssh"),
     [...on("reception", "ping 8.8.8.8", "ping 192.168.20.10"), ...on("guest", "ping 8.8.8.8"), ...on("r1", "copy running-config startup-config"), ...on("sw1", "copy running-config startup-config")],
   ],
 };
