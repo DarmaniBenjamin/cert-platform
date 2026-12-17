@@ -7,6 +7,8 @@ import { LabCatalog } from "@/components/labs/lab-catalog";
 import { getAccess, openLabs } from "@/lib/billing/access";
 import { getActiveCourse, labIdsForCourse } from "@/lib/active-course";
 import { CourseSwitcher } from "@/components/student/course-switcher";
+import { LABS } from "@/lib/netsim/labs";
+import { labCard } from "@/lib/netsim/lab-tags";
 
 export default async function StudentLabsPage() {
   const student = await getStudent();
@@ -81,11 +83,7 @@ export default async function StudentLabsPage() {
           <span className="text-sm font-semibold text-sky-600 dark:text-sky-300">Open remote lab →</span>
         </Link>
 
-        <div className="mb-6 text-sm text-muted">
-          {completedIds.length}/{labIds.length} labs completed
-        </div>
-
-        <LabCatalog completedIds={completedIds} openIds={openIds} freeIds={freeIds} labIds={labIds} />
+        <LabCatalog labs={LABS.filter((lab) => labIds.includes(lab.id)).map(labCard)} completedIds={completedIds} openIds={openIds} freeIds={freeIds} />
       </section>
     </div>
   );
