@@ -5,6 +5,7 @@ import type { LabTask } from "@/lib/netsim/labs";
 import type { Inline, PublicBlock, PublicSection } from "@/lib/lessons/content";
 import { playSound } from "@/components/ui/sounds";
 import { LessonDrill } from "@/components/learning/lesson-drill";
+import { InteractiveBlock } from "@/components/interactive";
 import { ProofNote } from "@/components/labs/lab-flag-panel";
 import { GlossaryText } from "@/components/ui/glossary-term";
 import { PacketWalkthrough } from "@/components/learning/packet-walkthrough";
@@ -440,6 +441,8 @@ function BlockView({ block, answers, api, lab, onCorrect }: { block: PublicBlock
       return lab ? <TaskCard index={block.index} lab={lab} /> : null;
     case "drill":
       return <LessonDrill kinds={block.kinds} goal={block.goal} />;
+    case "interactive":
+      return <InteractiveBlock name={block.name} kinds={block.kinds} />;
     case "table":
       return (
         <div className="overflow-x-auto rounded-xl border border-border">

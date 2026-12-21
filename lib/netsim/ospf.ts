@@ -48,10 +48,11 @@ export function ospf6RouterId(t: Topology, dev: Device, pid: number) {
   return pickRouterId(t, dev, dev.ios!.cfg.ospf6?.find((item) => item.pid === pid)?.routerId);
 }
 
-export function ospfCost(ifc: Iface) {
+/** Cost = reference bandwidth / interface bandwidth (100 Mb/s reference unless auto-cost changes it). */
+export function ospfCost(ifc: Iface, refMbps = 100) {
   if (ifc.ospfCost) return ifc.ospfCost;
   if (ifc.kind === "loopback") return 1;
-  return Math.max(1, Math.floor(100000 / Math.max(1, ifc.bandwidth)));
+  return Math.max(1, Math.floor((refMbps * 1000) / Math.max(1, ifc.bandwidthCfg ?? ifc.bandwidth)));
 }
 
 /* ---------- OSPF interfaces ---------- */
@@ -80,6 +81,8 @@ export interface OIf {
   link: { dev: Device; ifc: L3If };
   /** Addresses must be in one subnet to form a v2 adjacency; v3 runs per link. */
   subnet: string;
+  /** IP MTU: neighbors that disagree get stuck exchanging databases (EXSTART/EXCHANGE). */
+  mtu?: number;
 }
 
 function wildcardMatch(ip: string, address: string, wildcard: string) {
@@ -121,7 +124,7 @@ function interfacesV2(t: Topology): OIf[] {
           iface,
           area,
           passive: loopback || isPassive(process, ifc.name),
-          cost: ospfCost(iface),
+          cost: ospfCost(iface, process.refBw),
           priority: iface.ospfPriority ?? 1,
           rid,
           ...timers(iface),
@@ -133,6 +136,7 @@ function interfacesV2(t: Topology): OIf[] {
           // A loopback is advertised as a /32 host route unless it is set to point-to-point.
           prefixes: [loopback && !p2p ? { network: ifc.ip, prefix: 32 } : { network: networkOf(ifc.ip, ifc.mask), prefix: len }],
           link: { dev, ifc },
+          mtu: iface.mtu ?? 1500,
           subnet: `${networkOf(ifc.ip, ifc.mask)}/${ifc.mask}`,
         });
       }
@@ -213,9 +217,27 @@ function buildSegments(t: Topology, ifs: OIf[], log: boolean) {
   }
 
   const segments: Segment[] = [];
+  stuckPairs.length = 0;
   for (const item of active) {
     const key = `${item.subnet}|${item.area}|${item.hello}|${item.dead}`;
-    let segment = segments.find((seg) => seg.key === key && seg.members.some((other) => sameLink(t, other, item)));
+    const onLink = segments.filter((seg) => seg.key === key && seg.members.some((other) => sameLink(t, other, item)));
+    // Two routers with the same router ID never become neighbors (and both log it).
+    const twin = onLink.flatMap((seg) => seg.members).find((other) => other.rid === item.rid && other.dev !== item.dev);
+    const tag = item.v === 2 ? "OSPF" : "OSPFv3";
+    track(item.dev, `${item.v === 2 ? "ospfdup" : "ospf6dup"}:${item.name}`, twin ? twin.rid : undefined, twin ? [`%${tag}-4-DUP_RTRID_NBR: ${tag} detected duplicate router-id ${twin.rid} from ${twin.addr} on interface ${item.name}`] : [], log);
+    if (twin) {
+      track(twin.dev, `${twin.v === 2 ? "ospfdup" : "ospf6dup"}:${twin.name}`, item.rid, [`%${tag}-4-DUP_RTRID_NBR: ${tag} detected duplicate router-id ${item.rid} from ${item.addr} on interface ${twin.name}`], log);
+      segments.push({ key: `${key}|dup:${item.dev.id}`, area: item.area, members: [item] });
+      continue;
+    }
+    // Neighbors that disagree on MTU see each other but stall before FULL.
+    const misfit = item.v === 2 ? onLink.flatMap((seg) => seg.members).find((other) => (other.mtu ?? 1500) !== (item.mtu ?? 1500)) : undefined;
+    if (misfit) {
+      stuckPairs.push([item, misfit]);
+      segments.push({ key: `${key}|mtu:${item.dev.id}`, area: item.area, members: [item] });
+      continue;
+    }
+    let segment = onLink[0];
     if (!segment) {
       segment = { key, area: item.area, members: [] };
       segments.push(segment);
@@ -250,6 +272,9 @@ function buildSegments(t: Topology, ifs: OIf[], log: boolean) {
   return segments;
 }
 
+/** Pairs of interfaces on one link whose MTUs differ (filled while building segments). */
+const stuckPairs: [OIf, OIf][] = [];
+
 function buildNeighbors(t: Topology, v: Version, segments: Segment[], log: boolean) {
   const role = (seg: Segment, item: OIf) => (seg.p2p ? "  -" : item === seg.dr ? "DR" : item === seg.bdr ? "BDR" : "DROTHER");
   const tag = v === 2 ? "OSPF" : "OSPFv3";
@@ -262,6 +287,13 @@ function buildNeighbors(t: Topology, v: Version, segments: Segment[], log: boole
           const full = seg.p2p || seg.dr === mine || seg.bdr === mine || seg.dr === other || seg.bdr === other;
           nbrs.push({ pid: mine.pid, routerId: other.rid, priority: other.priority, state: `${full ? "FULL" : "2WAY"}/${role(seg, other)}`, address: other.addr, iface: mine.name });
         }
+      }
+    }
+    for (const [a, b] of v === 2 ? stuckPairs : []) {
+      for (const [mine, other] of [[a, b], [b, a]] as const) {
+        if (mine.dev !== dev || nbrs.some((nbr) => nbr.routerId === other.rid && nbr.iface === mine.name)) continue;
+        // The router with the lower MTU accepts the DBD but the other one drops it: one sits in EXCHANGE, the other in EXSTART.
+        nbrs.push({ pid: mine.pid, routerId: other.rid, priority: other.priority, state: (mine.mtu ?? 1500) < (other.mtu ?? 1500) ? "EXCHANGE/  -" : "EXSTART/  -", address: other.addr, iface: mine.name });
       }
     }
     const previous = v === 2 ? dev.ospfNbrs : dev.ospf6Nbrs;
@@ -380,7 +412,7 @@ function compute(t: Topology, v: Version, log: boolean) {
   // ASBRs: routers that originate a default route into OSPF (OSPFv2 only).
   const asbrs =
     v === 2
-      ? routers.filter((dev) => process(dev)?.defaultOriginate && dev.ios!.cfg.routes.some((route) => route.network === "0.0.0.0" && route.mask === "0.0.0.0"))
+      ? routers.filter((dev) => process(dev)?.defaultOriginate && (process(dev)?.defaultAlways || dev.ios!.cfg.routes.some((route) => route.network === "0.0.0.0" && route.mask === "0.0.0.0")))
       : [];
 
   /** Intra-area routes a router computes for one of its areas (own prefixes have no next hop). */
@@ -639,7 +671,7 @@ export function showIpOspf(t: Topology, dev: Device) {
       " Initial SPF schedule delay 5000 msecs",
       " Minimum hold time between two consecutive SPFs 10000 msecs",
       " Maximum wait time between two consecutive SPFs 10000 msecs",
-      " Reference bandwidth unit is 100 mbps",
+      ` Reference bandwidth unit is ${process.refBw ?? 100} mbps`,
       ` Number of areas in this router is ${areas.length}. ${areas.length} normal 0 stub 0 nssa`,
       ...areas.flatMap((area) => {
         const ranges = (process.ranges ?? []).filter((item) => item.area === area);

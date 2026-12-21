@@ -1,5 +1,7 @@
 import type { Device, Iface, Topology } from "./types";
-import { allowedVlans, findIface, ifState, isTrunk, linkMode, lookup, ping, routingTable } from "./net";
+import { allowedVlans, connect, findIface, ifState, isTrunk, linkMode, lookup, ping, routingTable } from "./net";
+import { entryConfig } from "./acl";
+import { resolve } from "./dns";
 import { format6, ifaces6, parse6, ping6 } from "./ipv6";
 import { ntpState } from "./services";
 import { routesPackets } from "./catalog";
@@ -696,3 +698,128 @@ export const bgpNeighborPrefixList = (id: string, peer: string, list: string, di
   const nbr = dev(t, id)?.ios?.cfg.bgp?.neighbors.find((item) => item.ip === peer);
   return (dir === "in" ? nbr?.prefixListIn : nbr?.prefixListOut) === list;
 };
+
+/** Device id can open a TCP connection (or get a UDP answer) on ip:port; the student must prove it (curl, telnet host port, ssh, nslookup). */
+export const portReaches = (id: string, ip: string, port: number, proto: "tcp" | "udp" = "tcp"): Check =>
+  withProofs(
+    (t) => {
+      const copy = sandbox(t);
+      return !!copy.devices[id] && connect(copy, copy.devices[id], ip, proto, port).ok;
+    },
+    [{ device: id, target: () => `${proto}:${ip}:${port}` }]
+  );
+
+/** Device id can't open a connection to ip:port (no route, an ACL or access-class refuses it). */
+export const portBlocked = (id: string, ip: string, port: number, proto: "tcp" | "udp" = "tcp"): Check => (t) => {
+  const copy = sandbox(t);
+  return !!copy.devices[id] && !connect(copy, copy.devices[id], ip, proto, port).ok;
+};
+
+/** An entry in a named or numbered ACL, as it appears in show running-config (e.g. "permit tcp any host 10.1.1.10 eq www"). */
+export const aclHasLine = (id: string, name: string, line: string): Check => (t) => {
+  const acl = dev(t, id)?.ios?.cfg.acls.find((item) => item.name === name);
+  return !!acl && acl.entries.some((entry) => entryConfig(acl, entry) === line);
+};
+
+/** access-class on the VTY lines. */
+export const accessClassIs = (id: string, acl: string): Check => (t) => dev(t, id)?.ios?.cfg.vty.accessClass === acl;
+
+/** Static PAT (port forwarding): proto local:lport reachable as global:gport (global is an address or, with iface, that interface). */
+export const natPortForward = (id: string, proto: "tcp" | "udp", local: string, localPort: number, globalPort: number, global?: { ip?: string; iface?: string }): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.nat?.statics.some(
+    (item) =>
+      item.proto === proto &&
+      item.local === local &&
+      item.localPort === localPort &&
+      item.globalPort === globalPort &&
+      (!global?.ip || item.global === global.ip) &&
+      (!global?.iface || item.iface === global.iface)
+  );
+
+/** A dynamic NAT rule translating ACL acl through interface iface (PAT when overload). */
+export const natInterfaceRule = (id: string, acl: string, iface: string, overload = true): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.nat?.dynamics.some((rule) => rule.acl === acl && rule.iface === iface && rule.overload === overload);
+
+/** The OSPF cost an interface actually uses (ip ospf cost, bandwidth and the reference bandwidth all count). */
+export const ospfIfCost = (id: string, name: string, cost: number): Check => (t) =>
+  ospfInterfaces(t, 2).some((item) => item.dev.id === id && item.name === name && item.cost === cost);
+
+/** auto-cost reference-bandwidth on every OSPF process of the router (100 when unset). */
+export const ospfRefBw = (id: string, mbps: number): Check => (t) => {
+  const processes = dev(t, id)?.ios?.cfg.ospf ?? [];
+  return processes.length > 0 && processes.every((process) => (process.refBw ?? 100) === mbps);
+};
+
+/** default-information originate (optionally with always). */
+export const ospfOriginates = (id: string, always?: boolean): Check => (t) =>
+  !!dev(t, id)?.ios?.cfg.ospf.some((process) => process.defaultOriginate && (always === undefined || !!process.defaultAlways === always));
+
+/** ip mtu on an interface (1500 when unset). */
+export const ifaceMtu = (id: string, name: string, mtu: number): Check => (t) => (ifc(t, id, name)?.mtu ?? 1500) === mtu;
+
+/** PortFast configured on the port itself. */
+export const portfastOn = (id: string, name: string): Check => (t) => !!ifc(t, id, name)?.switchport?.portfast;
+
+/** spanning-tree portfast default / spanning-tree portfast bpduguard default. */
+export const portfastDefaults = (id: string, bpduGuard = false): Check => (t) => {
+  const cfg = dev(t, id)?.ios?.cfg;
+  return !!cfg?.portfastDefault && (!bpduGuard || !!cfg.bpduGuardDefault);
+};
+
+/** Device id resolves name through its DNS server; the student must prove it (nslookup or ping by name). */
+export const resolves = (id: string, name: string, ip: string): Check =>
+  withProofs(
+    (t) => {
+      const copy = sandbox(t);
+      const found = copy.devices[id] ? resolve(copy, copy.devices[id], name) : null;
+      return !!found?.ok && found.ip === ip;
+    },
+    [{ device: id, target: () => `dns:${name.toLowerCase()}` }]
+  );
+
+/** Device id can log in to an FTP server and list files in passive mode (control and data connections). */
+export const ftpWorks = (id: string, ip: string): Check =>
+  withProofs(
+    (t) => {
+      const copy = sandbox(t);
+      const from = copy.devices[id];
+      return !!from && connect(copy, from, ip, "tcp", 21).ok && connect(copy, from, ip, "tcp", 50001).ok;
+    },
+    [{ device: id, target: () => `ftp:${ip}` }]
+  );
+
+export const ftpBlocked = (id: string, ip: string): Check => (t) => {
+  const copy = sandbox(t);
+  const from = copy.devices[id];
+  return !!from && !(connect(copy, from, ip, "tcp", 21).ok && connect(copy, from, ip, "tcp", 50001).ok);
+};
+
+/** ip host NAME ADDRESS on a router. */
+export const hostEntry = (id: string, name: string, ip: string): Check => (t) => dev(t, id)?.ios?.cfg.hosts?.[name.toLowerCase()] === ip;
+
+/** An ACL has exactly this many entries (remarks not counted). */
+export const aclEntryCount = (id: string, name: string, count: number): Check => (t) =>
+  (dev(t, id)?.ios?.cfg.acls.find((acl) => acl.name === name)?.entries.filter((entry) => entry.action !== "remark").length ?? -1) === count;
+
+/** An ACL entry with this sequence number reads exactly like line. */
+export const aclSeqIs = (id: string, name: string, seq: number, line: string): Check => (t) => {
+  const acl = dev(t, id)?.ios?.cfg.acls.find((item) => item.name === name);
+  const entry = acl?.entries.find((item) => item.seq === seq);
+  return !!acl && !!entry && entryConfig(acl, entry) === line;
+};
+
+/** Port security on a port allows this PC's MAC as a static address. */
+export const portSecStatic = (id: string, name: string, pcId: string): Check => (t) => {
+  const ps = ifc(t, id, name)?.switchport?.security;
+  const mac = dev(t, pcId)?.pc?.mac;
+  return !!ps && !!mac && ps.staticMacs.includes(mac);
+};
+
+/** The VTY lines log in against local usernames (login local). */
+export const vtyLoginLocal = (id: string): Check => (t) => dev(t, id)?.ios?.cfg.vty.login === "local";
+
+/** No plain enable password is configured (only an enable secret). */
+export const noEnablePassword = (id: string): Check => (t) => !!dev(t, id)?.ios && !dev(t, id)!.ios!.cfg.enablePassword;
+
+/** service password-encryption is on. */
+export const passwordEncryption = (id: string): Check => (t) => !!dev(t, id)?.ios?.cfg.servicePasswordEncryption;

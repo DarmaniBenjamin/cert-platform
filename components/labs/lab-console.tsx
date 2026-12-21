@@ -49,12 +49,15 @@ export function LabConsole({
   overlay = null,
   corner = null,
   onFinish,
+  screenHeight = "h-[31.1111rem]",
 }: {
   lab: Lab;
   onChange: () => void;
   started: boolean;
   onStart: () => void;
   onReset: () => void;
+  /** Height classes for the terminal screen (the exam shrinks it to fit a short window). */
+  screenHeight?: string;
   /** A card shown in the middle of the blurred terminal after starting (the "lab complete" card). */
   overlay?: ReactNode;
   /** Floats in the top-right corner of the terminal while the lab runs (the live topology). */
@@ -379,7 +382,7 @@ export function LabConsole({
 
       <div className="relative">
         {wlc && view === "gui" && started && (
-          <div className="absolute inset-0 z-10 h-[31.1111rem]">
+          <div className={`absolute inset-0 z-10 ${screenHeight}`}>
             <WlcGui lab={lab} deviceId={current} onChange={onChange} />
           </div>
         )}
@@ -387,7 +390,7 @@ export function LabConsole({
           ref={screenRef}
           style={TERMINAL_FONT}
           aria-hidden={!started || !!overlay}
-          className={`h-[31.1111rem] overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[0.8125rem] ${
+          className={`${screenHeight} overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[0.8125rem] ${
             started && !overlay ? "" : "pointer-events-none select-none blur-[3px]"
           }`}
           onClick={() => {

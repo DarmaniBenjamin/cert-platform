@@ -121,11 +121,13 @@ import {
 import { TROUBLESHOOTING_LABS } from "./troubleshooting-labs";
 import { MASTER_LABS } from "./master-labs";
 import { MEGA_LABS } from "./mega-labs";
+import { PRACTICE_LABS } from "./practice-labs";
 import { V2_LABS } from "./v2-labs";
 
 export type LabDeviceSpec =
   | { id: string; label: string; model: ModelId; preset?: string[] }
-  | { id: string; label: string; model: "pc"; ip: string; mask: string; gateway: string; dhcp?: boolean }
+  /** A PC; with `services` it is a server answering on those TCP/UDP ports (80 web, 443 HTTPS, 53 DNS...). */
+  | { id: string; label: string; model: "pc"; ip: string; mask: string; gateway: string; dhcp?: boolean; services?: number[]; dns?: string }
   /** A lightweight access point: gets its address by DHCP and joins a 9800 controller. */
   | { id: string; label: string; model: "ap" }
   /** A Wi-Fi laptop or phone in the cell of AP `near`, with one saved network. */
@@ -4908,4 +4910,4 @@ for (const lab of LABS) {
 }
 
 // Troubleshooting, master and CCNA v2.0 labs (their hints are in their own files).
-LABS.push(...TROUBLESHOOTING_LABS, ...MASTER_LABS, ...MEGA_LABS, ...V2_LABS);
+LABS.push(...TROUBLESHOOTING_LABS, ...MASTER_LABS, ...PRACTICE_LABS, ...MEGA_LABS, ...V2_LABS);

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Lab, type LabSnapshot } from "@/lib/netsim/lab";
 import { findExamLab } from "@/lib/netsim/exam-labs";
 import { LabConsole } from "@/components/labs/lab-console";
+import { LiveMap } from "@/components/labs/live-map";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
 
 export type ExamLabView = { id: string; title: string; domain: string; scenario: string; tasks: { title: string; detail: string }[] };
@@ -51,6 +52,13 @@ export function ExamLab({
   if (!labs.has(view.id)) labs.set(view.id, restore(view.id, saved));
   const lab = labs.get(view.id)!;
   const [started, setStarted] = useState(!!saved);
+  const consoleBox = useRef<HTMLDivElement>(null);
+
+  /** Start the lab like a normal lab, and bring the whole console into view below the exam bar. */
+  function start() {
+    setStarted(true);
+    consoleBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function onChange() {
     setVersion((value) => value + 1);
@@ -65,8 +73,10 @@ export function ExamLab({
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,26rem)_1fr]">
-      <div>
+    // Exam mode, tablets and up: one window-high panel, the tasks scroll on the left and the console stays put.
+    // Phones: one column that scrolls.
+    <div className="grid gap-5 lg:h-full lg:grid-cols-[minmax(0,24rem)_1fr]">
+      <div className="lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-3">
         <p className="font-mono text-xs uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Lab {number} · simulation</p>
         <h2 className="mt-2 text-xl font-semibold leading-7">{view.title.replace(/^Exam lab: /, "")}</h2>
         <p className="mt-3 text-sm leading-7 text-muted">{view.scenario}</p>
@@ -88,14 +98,18 @@ export function ExamLab({
           Each task is worth one mark and is checked when you submit the exam. Your work is saved as you type, so you can move to other questions and come back.
         </p>
       </div>
-      <LabConsole
-        key={`${view.id}:${consoleKey}`}
-        lab={lab}
-        onChange={onChange}
-        started={started}
-        onStart={() => setStarted(true)}
-        onReset={reset}
-      />
+      <div ref={consoleBox} className="min-w-0 scroll-mt-2 lg:self-start">
+        <LabConsole
+          key={`${view.id}:${consoleKey}`}
+          lab={lab}
+          onChange={onChange}
+          started={started}
+          onStart={start}
+          onReset={reset}
+          corner={<LiveMap lab={lab} />}
+          screenHeight="h-[22rem] lg:h-[min(34rem,calc(100dvh-20.5rem))] lg:min-h-[12rem]"
+        />
+      </div>
     </div>
   );
 }

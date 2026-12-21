@@ -1,8 +1,8 @@
 import type { Device, Iface, LinkEnd, Topology } from "./types";
 import { traceHop, traceResult, traceStart, traceStop } from "./trace";
 import { routesPackets, trunkEncap } from "./catalog";
-import { aclPermits } from "./acl";
-import { ownsGlobal, translateDestination, translateSource } from "./nat";
+import { aclPermits, type Packet } from "./acl";
+import { ownsGlobal, translateDestination, translateSource, type L4 } from "./nat";
 import { admitMac } from "./portsec";
 import { forwardingPorts, logicalPort, poUp, stpForwards } from "./l2proto";
 import { ipToInt, maskToPrefix, networkOf, parseVlanList, sameSubnet } from "./util";
@@ -571,10 +571,15 @@ export interface ForwardResult {
   /** Source address as seen by the destination (after NAT). */
   finalSrc?: string;
   delivered?: { dev: Device; ip: string };
+  /** TCP/UDP: the ports as they arrived at the destination (after any port forwarding). */
+  l4?: L4;
   hops: string[];
   arpMiss: boolean;
   srcIp?: string;
 }
+
+/** What a packet carries: an ICMP echo or echo-reply (pings), or TCP/UDP ports. */
+export type Flow = "echo" | "echo-reply" | L4;
 
 export function forward(
   t: Topology,
@@ -583,20 +588,24 @@ export function forward(
   depth = 0,
   origin?: string,
   ingressName?: string,
-  /** A ping's request travels as an ICMP echo, its answer as an echo-reply (ACLs can tell them apart). */
-  icmp: "echo" | "echo-reply" = "echo"
+  /** A ping's request travels as an ICMP echo, its answer as an echo-reply (ACLs can tell them apart); TCP/UDP carry ports. */
+  flow: Flow = "echo"
 ): ForwardResult {
   traceHop(dev.id);
   let dst = target;
+  const l4 = typeof flow === "string" ? undefined : { ...flow };
   const ingressIf = dev.ios && ingressName ? findIface(dev, ingressName) : undefined;
 
-  // NAT outside -> inside: static mappings and replies to existing flows.
+  // NAT outside -> inside: static mappings (and port forwarding) and replies to existing flows.
   if (depth > 0 && ingressIf?.nat === "outside" && origin) {
-    const local = translateDestination(dev, dst, origin);
-    if (local) dst = local;
+    const local = translateDestination(dev, dst, origin, l4);
+    if (local) {
+      dst = local.ip;
+      if (l4 && local.dport !== undefined) l4.dport = local.dport;
+    }
   }
 
-  if (owns(t, dev, dst)) return { ok: true, hops: [], arpMiss: false, srcIp: dst, finalSrc: origin, delivered: { dev, ip: dst } };
+  if (owns(t, dev, dst)) return { ok: true, hops: [], arpMiss: false, srcIp: dst, finalSrc: origin, delivered: { dev, ip: dst }, l4 };
   if (depth > 15) return { ok: false, reason: "drop", hops: [], arpMiss: false };
 
   // Policy-based routing on the interface the packet arrived on overrides the routing table.
@@ -607,8 +616,11 @@ export function forward(
 
   // NAT inside -> outside.
   if (depth > 0 && ingressIf?.nat === "inside" && findIface(dev, eg.ifc.name)?.nat === "outside") {
-    const global = translateSource(dev, src, dst, eg.ifc.ip);
-    if (global) src = global;
+    const global = translateSource(dev, src, dst, eg.ifc.ip, l4);
+    if (global) {
+      src = global.ip;
+      if (l4 && global.sport !== undefined) l4.sport = global.sport;
+    }
   }
 
   let owner = ownerOf(t, eg.nextHop);
@@ -627,7 +639,7 @@ export function forward(
     return { ok: false, reason: depth === 0 ? "firsthop" : "drop", hops: [], arpMiss: false, srcIp: eg.ifc.ip };
   }
 
-  const packet = { src, dst, proto: "icmp" as const, icmp };
+  const packet: Packet = l4 ? { src, dst, proto: l4.proto, port: l4.dport, sport: l4.sport, reply: l4.reply } : { src, dst, proto: "icmp", icmp: flow as "echo" | "echo-reply" };
 
   // Outbound ACLs filter only transit traffic, never packets the router itself originates.
   if (depth > 0 && dev.ios && !aclPermits(dev.ios.cfg, findIface(dev, eg.ifc.name)?.aclOut, packet)) {
@@ -645,15 +657,15 @@ export function forward(
     return { ok: false, reason: "acl", blockedBy: owner.ifc.ip, hops: [], arpMiss, srcIp: eg.ifc.ip };
   }
 
-  const natReturn = ingress?.nat === "outside" && translateDestination(owner.dev, dst, src) !== null;
+  const natReturn = ingress?.nat === "outside" && translateDestination(owner.dev, dst, src, l4) !== null;
   if (!viaNat && !natReturn && (eg.nextHop === dst || owns(t, owner.dev, dst))) {
-    return { ok: true, hops: [dst], arpMiss, srcIp: eg.ifc.ip, finalSrc: src, delivered: { dev: owner.dev, ip: dst } };
+    return { ok: true, hops: [dst], arpMiss, srcIp: eg.ifc.ip, finalSrc: src, delivered: { dev: owner.dev, ip: dst }, l4 };
   }
   if (!routesPackets(owner.dev)) {
     return { ok: false, reason: "drop", hops: [eg.nextHop], arpMiss, srcIp: eg.ifc.ip };
   }
 
-  const rest = forward(t, owner.dev, dst, depth + 1, src, owner.ifc.name, icmp);
+  const rest = forward(t, owner.dev, dst, depth + 1, src, owner.ifc.name, l4 ?? flow);
   return {
     ok: rest.ok,
     reason: rest.ok ? undefined : rest.reason === "acl" ? "acl" : "drop",
@@ -663,6 +675,7 @@ export function forward(
     srcIp: eg.ifc.ip,
     finalSrc: rest.finalSrc,
     delivered: rest.delivered,
+    l4: rest.l4,
   };
 }
 
@@ -686,6 +699,55 @@ export function ping(t: Topology, dev: Device, dst: string, source?: string): Fo
   traceResult(hops, back.ok, back.ok ? undefined : back.blockedBy);
   if (back.ok) return out;
   return { ...out, ok: false, reason: back.reason === "acl" ? "acl" : "drop", blockedBy: back.blockedBy };
+}
+
+export interface ConnectResult {
+  ok: boolean;
+  /** timeout: nothing came back (no route or an ACL); refused: the host answered but nothing listens there. */
+  reason?: "timeout" | "refused" | "acl";
+  blockedBy?: string;
+  /** The device and address that accepted the connection. */
+  target?: { dev: Device; ip: string };
+}
+
+/** What a device answers on: a router's VTY lines, a server's configured services. */
+export function listensOn(dev: Device, proto: "tcp" | "udp", port: number) {
+  // An FTP server opens a high port for each passive-mode data connection.
+  if (dev.pc) return !!dev.pc.services?.includes(port) || (proto === "tcp" && port >= 50000 && !!dev.pc.services?.includes(21));
+  if (!dev.ios) return false;
+  if (proto === "udp") return port === 53 && !!dev.ios.cfg.dnsServer;
+  const allowed = dev.ios.cfg.vty.transportInput ?? "all";
+  if (port === 22) return !!dev.ios.cfg.rsaBits && /ssh|all/.test(allowed);
+  if (port === 23) return /telnet|all/.test(allowed);
+  return false;
+}
+
+/**
+ * Open a TCP connection (or send a UDP request) to dst:port and wait for the answer, through
+ * every ACL, NAT rule and route on the way there and back.
+ */
+export function connect(t: Topology, dev: Device, dst: string, proto: "tcp" | "udp", port: number): ConnectResult {
+  traceStart();
+  const sport = 49152 + Math.floor(Math.random() * 16000);
+  const out = forward(t, dev, dst, 0, undefined, undefined, { proto, sport, dport: port });
+  const hops = traceStop();
+  if (!out.ok || !out.delivered || !out.finalSrc) {
+    traceResult(hops, false, out.blockedBy);
+    return { ok: false, reason: out.reason === "acl" ? "acl" : "timeout", blockedBy: out.blockedBy };
+  }
+  const arrived = out.l4 ?? { proto, sport, dport: port };
+  const target = out.delivered;
+  // A closed TCP port answers with a reset; a closed UDP port with ICMP unreachable.
+  let open = listensOn(target.dev, proto, arrived.dport);
+  // access-class on the VTY lines: sources it doesn't permit are refused.
+  const accessClass = target.dev.ios?.cfg.vty.accessClass;
+  if (open && accessClass && (arrived.dport === 22 || arrived.dport === 23)) {
+    open = aclPermits(target.dev.ios!.cfg, accessClass, { src: out.finalSrc, dst: target.ip, proto: "tcp", port: arrived.dport });
+  }
+  const back = forward(t, target.dev, out.finalSrc, 0, target.ip, undefined, { proto, sport: arrived.dport, dport: arrived.sport, reply: true });
+  traceResult(hops, back.ok, back.ok ? undefined : back.blockedBy);
+  if (!back.ok) return { ok: false, reason: back.reason === "acl" ? "acl" : "timeout", blockedBy: back.blockedBy };
+  return open ? { ok: true, target } : { ok: false, reason: "refused", target };
 }
 
 /* ---------- Naming ---------- */

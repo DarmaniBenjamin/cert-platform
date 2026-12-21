@@ -408,6 +408,23 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     return () => window.removeEventListener("keydown", onKey);
   }, [view, current, itemCount, choose]);
 
+  // Exam mode covers the whole window: the page behind it must not scroll.
+  const examMode = view === "exam" || view === "review";
+  const [panel, setPanel] = useState(false);
+  const scroller = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!examMode) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [examMode]);
+  // Every question starts at the top.
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [index, view]);
+
   if (loading) return <p className="py-24 text-center text-sm text-muted">Loading the exam…</p>;
   if (!meta) return <p className="py-24 text-center text-sm text-red-500">{error || "Unable to load the exam."}</p>;
 
@@ -666,6 +683,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   }
 
   /* ---------- exam and review ---------- */
+  const goTo = (i: number) => {
+    setIndex(i);
+    setView("exam");
+    setPanel(false);
+  };
   const navigator = (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5">
       {questions.map((q, i) => {
@@ -675,10 +697,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           <button
             key={q.id}
             type="button"
-            onClick={() => {
-              setIndex(i);
-              setView("exam");
-            }}
+            onClick={() => goTo(i)}
             aria-label={`Question ${i + 1}${isAnswered ? ", answered" : ", not answered"}${isFlagged ? ", flagged" : ""}`}
             className={`relative h-9 rounded border font-mono text-xs transition ${
               i === index && view === "exam"
@@ -700,10 +719,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           <button
             key={lab.id}
             type="button"
-            onClick={() => {
-              setIndex(itemIndex);
-              setView("exam");
-            }}
+            onClick={() => goTo(itemIndex)}
             aria-label={`Lab ${i + 1}${worked ? ", started" : ", not started"}`}
             className={`col-span-2 h-9 rounded border font-mono text-xs transition ${
               itemIndex === index && view === "exam"
@@ -720,151 +736,186 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     </div>
   );
 
+  const last = index >= itemCount - 1;
+  const flaggedNow = current && !currentLab ? flagged.includes(current.id) : false;
+
+  // Exam mode: a full-window screen with a fixed top bar and bottom bar, so a question
+  // fits on screen with little or no scrolling, like a test centre.
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="sticky top-16 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground" role="dialog" aria-modal="true" aria-label={meta.title}>
+      <header className="flex shrink-0 items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-2 sm:gap-x-5 sm:px-5">
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{meta.title}</p>
-        <span className="font-mono text-xs text-muted">
-          {answered}/{questions.length} answered{labs.length ? ` · labs ${labsTouched}/${labs.length}` : ""}
-        </span>
-        <span role="status" title={saveStatusText(saveState)} className="flex max-w-[16rem] items-center gap-1.5 text-xs text-muted">
+        {view === "exam" && !currentLab && (
+          // The question list is open beside the question on wide screens, so the count sits here instead of in its button.
+          <span className="hidden font-mono text-xs text-muted lg:inline">
+            {answered}/{questions.length} answered{labs.length ? ` · labs ${labsTouched}/${labs.length}` : ""}
+          </span>
+        )}
+        <span role="status" title={saveStatusText(saveState)} className="flex items-center gap-1.5 text-xs text-muted">
           <span
             aria-hidden
             className={`h-1.5 w-1.5 shrink-0 rounded-full ${saveState === "offline" ? "bg-amber-500" : saveState === "saving" ? "animate-pulse bg-emerald-500" : "bg-emerald-500"}`}
           />
-          <span className={`hidden sm:inline ${saveState === "offline" ? "text-amber-600 dark:text-amber-400" : ""}`}>
-            {saveState === "offline" ? "Offline: answers kept on this device" : saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : "Saves as you go"}
+          <span className={`hidden md:inline ${saveState === "offline" ? "text-amber-600 dark:text-amber-400" : ""}`}>
+            {saveState === "offline" ? "Offline: answers kept on this device" : saveState === "saving" ? "Saving…" : "Saved"}
           </span>
-          {/* Phones: just the dot, plus a word when the connection is lost. */}
-          <span className="sm:hidden">{saveState === "offline" ? <span className="text-amber-600 dark:text-amber-400">Offline</span> : <span className="sr-only">{saveStatusText(saveState)}</span>}</span>
+          <span className="md:hidden">{saveState === "offline" ? <span className="text-amber-600 dark:text-amber-400">Offline</span> : <span className="sr-only">{saveStatusText(saveState)}</span>}</span>
         </span>
         {secondsLeft !== null && (
           <span
             role="timer"
             aria-label="Time left"
-            className={`rounded px-2.5 py-1 font-mono text-sm font-semibold tabular-nums ${lowTime ? "bg-red-500/10 text-red-500" : "bg-surface-secondary"}`}
+            className={`rounded px-2 py-1 font-mono text-sm font-semibold tabular-nums ${lowTime ? "bg-red-500/10 text-red-500" : "bg-surface-secondary"}`}
           >
             {clock(secondsLeft)}
           </span>
         )}
-        {view === "exam" && (
-          <button type="button" onClick={() => setView("review")} className="rounded-md border border-foreground/70 px-4 py-2 text-sm font-medium transition hover:border-emerald-500 hover:bg-emerald-500 hover:text-white">
-            Review &amp; submit
+        <button
+          type="button"
+          onClick={() => setPanel(true)}
+          className={`rounded-md border border-border px-2.5 py-1.5 text-xs font-medium transition hover:border-emerald-500/60 ${view === "exam" && !currentLab ? "lg:hidden" : ""}`}
+        >
+          {answered}/{questions.length}
+          <span className="hidden sm:inline"> answered · All questions</span>
+        </button>
+        {view === "exam" ? (
+          <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 sm:text-sm">
+            <span className="sm:hidden">Submit</span>
+            <span className="hidden sm:inline">Review &amp; submit</span>
+          </button>
+        ) : (
+          <button type="button" onClick={() => setView("exam")} className="rounded-md border border-border px-3 py-1.5 text-xs font-medium sm:text-sm">
+            Back
           </button>
         )}
-      </div>
+      </header>
 
-      {view === "review" ? (
-        <section className="mx-auto max-w-3xl">
-          <p className="kicker">Before you submit</p>
-          <h1 className="mt-3 text-3xl font-semibold">Check your exam</h1>
-          <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
-            {[
-              ["Answered", answered],
-              ["Not answered", unanswered],
-              ["Flagged", flagged.length],
-            ].map(([label, value]) => (
-              <div key={label} className="bg-surface px-5 py-4">
-                <dt className="text-xs text-muted">{label}</dt>
-                <dd className={`mt-1 font-display text-2xl ${label === "Not answered" && unanswered ? "text-amber-600" : ""}`}>{value}</dd>
+      <div className="flex min-h-0 flex-1">
+        <main ref={scroller} className={`min-w-0 flex-1 overflow-y-auto ${view === "exam" && currentLab ? "lg:overflow-hidden" : ""}`}>
+          {view === "review" ? (
+            <section className="mx-auto max-w-3xl px-4 py-6 sm:px-8">
+              <p className="kicker">Before you submit</p>
+              <h1 className="mt-2 text-2xl font-semibold">Check your exam</h1>
+              <dl className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
+                {[
+                  ["Answered", answered],
+                  ["Not answered", unanswered],
+                  ["Flagged", flagged.length],
+                ].map(([label, value]) => (
+                  <div key={label} className="bg-surface px-4 py-3">
+                    <dt className="text-xs text-muted">{label}</dt>
+                    <dd className={`mt-1 font-display text-2xl ${label === "Not answered" && unanswered ? "text-amber-600" : ""}`}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-5 text-sm text-muted">Pick a number to go back to that question. Flagged questions have an amber dot.</p>
+              <div className="mt-3">{navigator}</div>
+              {labs.length > labsTouched && (
+                <p className="mt-5 rounded-md bg-amber-500/10 p-3.5 text-sm text-amber-700 dark:text-amber-400">
+                  You haven&apos;t started {labs.length - labsTouched === 1 ? "1 lab" : `${labs.length - labsTouched} labs`}. Lab tasks you don&apos;t complete earn no marks.
+                </p>
+              )}
+              {unanswered > 0 && <p className="mt-4 rounded-md bg-amber-500/10 p-3.5 text-sm text-amber-700 dark:text-amber-400">{unanswered} {unanswered === 1 ? "question isn't" : "questions aren't"} answered. Unanswered questions count as wrong.</p>}
+              {error && <p className="mt-4 rounded-md bg-red-500/10 p-3.5 text-sm text-red-500">{error}</p>}
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button type="button" onClick={() => setView("exam")} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium hover:border-emerald-500/40">
+                  Back to the questions
+                </button>
+                <button type="button" onClick={submit} disabled={busy} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                  {busy ? "Marking…" : "Submit exam"}
+                </button>
               </div>
-            ))}
-          </dl>
-          <p className="mt-6 text-sm text-muted">Pick a number to go back to that question. Flagged questions have an amber dot.</p>
-          <div className="mt-4">{navigator}</div>
-          {labs.length > labsTouched && (
-            <p className="mt-6 rounded-md bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">
-              You haven&apos;t started {labs.length - labsTouched === 1 ? "1 lab" : `${labs.length - labsTouched} labs`}. Lab tasks you don&apos;t complete earn no marks.
-            </p>
-          )}
-          {unanswered > 0 && <p className="mt-6 rounded-md bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">{unanswered} {unanswered === 1 ? "question isn't" : "questions aren't"} answered. Unanswered questions count as wrong.</p>}
-          {error && <p className="mt-5 rounded-md bg-red-500/10 p-4 text-sm text-red-500">{error}</p>}
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" onClick={() => setView("exam")} className="rounded-md border border-border px-6 py-3 text-sm font-medium hover:border-emerald-500/40">
-              Back to the questions
-            </button>
-            <button type="button" onClick={submit} disabled={busy} className="rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
-              {busy ? "Marking…" : "Submit exam"}
-            </button>
-          </div>
-        </section>
-      ) : currentLab ? (
-        <div>
-          <ExamLab
-            key={currentLab.id}
-            view={currentLab}
-            number={index - questions.length + 1}
-            labs={liveLabs}
-            saved={labWork[currentLab.id]}
-            onWork={recordLab}
-          />
-          <div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-5">
-            <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium">
-              ← Previous
-            </button>
-            {index < itemCount - 1 ? (
-              <button type="button" onClick={() => setIndex((i) => i + 1)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                Next →
-              </button>
-            ) : (
-              <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                Review &amp; submit →
-              </button>
-            )}
-          </div>
-          <div className="mt-6">
-            <p className="text-xs font-semibold text-muted">All questions</p>
-            <div className="mt-3">{navigator}</div>
-          </div>
-        </div>
-      ) : current ? (
-        <div className="grid gap-8 lg:grid-cols-[1fr_15rem]">
-          <section>
-            <div className="flex items-center justify-between gap-4">
+            </section>
+          ) : currentLab ? (
+            <div className="px-4 py-4 sm:px-6 lg:h-full">
+              <ExamLab key={currentLab.id} view={currentLab} number={index - questions.length + 1} labs={liveLabs} saved={labWork[currentLab.id]} onWork={recordLab} />
+            </div>
+          ) : current ? (
+            // min-w-0: a wide exhibit scrolls inside its box instead of widening the screen on phones.
+            <section key={current.id} className="rise mx-auto min-w-0 max-w-3xl px-4 py-5 sm:px-8 sm:py-6">
               <p className="font-mono text-xs uppercase tracking-wide text-muted">
                 Question {index + 1} of {questions.length}
                 {labs.length ? ` · then ${labs.length} ${labs.length === 1 ? "lab" : "labs"}` : ""}
               </p>
-              <button
-                type="button"
-                onClick={() => toggleFlag(current.id)}
-                aria-pressed={flagged.includes(current.id)}
-                className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition ${
-                  flagged.includes(current.id) ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-border text-muted hover:border-amber-500/60"
-                }`}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
-                  <path d="M5 21V4h11l-2 4 2 4H5" />
-                </svg>
-                {flagged.includes(current.id) ? "Flagged" : "Flag for review"}
-              </button>
-            </div>
-            <div key={current.id} className="rise">
-              <QuestionText text={current.text} className="mt-5 text-lg font-medium leading-8" />
+              <QuestionText text={current.text} className="mt-3 text-base font-medium leading-7 sm:text-[1.0625rem]" />
               <ExamAnswers question={current} answer={answers[current.id]} onAnswer={(value) => choose(current.id, value)} />
-            </div>
-            <div className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-5">
-              <button type="button" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0} className="rounded-md border border-border px-5 py-2.5 text-sm font-medium disabled:opacity-40">
-                ← Previous
-              </button>
-              {index < itemCount - 1 ? (
-                <button type="button" onClick={() => setIndex((i) => i + 1)} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                  {index === questions.length - 1 ? "Go to the labs →" : "Next →"}
-                </button>
-              ) : (
-                <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                  Review &amp; submit →
-                </button>
-              )}
-            </div>
-            <p className="mt-4 hidden text-xs text-muted sm:block">{current.kind === "single" ? "Keys: A–D or 1–4 to answer, ← → to move." : "Keys: ← → to move."}</p>
-          </section>
-          <aside className="lg:sticky lg:top-36 lg:self-start">
+              <p className="mt-4 hidden text-xs text-muted lg:block">{current.kind === "single" ? "Keys: A–D or 1–4 to answer, ← → to move." : "Keys: ← → to move."}</p>
+            </section>
+          ) : null}
+        </main>
+        {view === "exam" && !currentLab && (
+          <aside className="hidden w-60 shrink-0 overflow-y-auto border-l border-border bg-surface/50 p-4 lg:block">
             <p className="text-xs font-semibold text-muted">All questions</p>
             <div className="mt-3">{navigator}</div>
           </aside>
+        )}
+      </div>
+
+      {view === "exam" && (
+        <footer className="flex shrink-0 items-center gap-2 border-t border-border bg-surface px-3 py-2 sm:px-5">
+          <button
+            type="button"
+            onClick={() => setIndex((i) => Math.max(0, i - 1))}
+            disabled={index === 0}
+            className="rounded-md border border-border px-3 py-2 text-sm font-medium disabled:opacity-40 sm:px-4"
+          >
+            ←<span className="hidden sm:inline"> Previous</span>
+          </button>
+          {current && !currentLab && (
+            <button
+              type="button"
+              onClick={() => toggleFlag(current.id)}
+              aria-pressed={flaggedNow}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-2 text-sm font-medium transition ${
+                flaggedNow ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-border text-muted hover:border-amber-500/60"
+              }`}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+                <path d="M5 21V4h11l-2 4 2 4H5" />
+              </svg>
+              {flaggedNow ? "Flagged" : "Flag"}
+            </button>
+          )}
+          <span className="mx-auto font-mono text-xs text-muted">
+            {currentLab ? `Lab ${index - questions.length + 1} of ${labs.length}` : `${index + 1} / ${questions.length}`}
+          </span>
+          {!last ? (
+            <button type="button" onClick={() => setIndex((i) => i + 1)} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
+              {index === questions.length - 1 ? (
+                <>
+                  <span className="sm:hidden">Labs →</span>
+                  <span className="hidden sm:inline">Go to the labs →</span>
+                </>
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Next </span>→
+                </>
+              )}
+            </button>
+          ) : (
+            <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
+              Review →
+            </button>
+          )}
+        </footer>
+      )}
+
+      {panel && (
+        <div className="absolute inset-0 z-10 flex justify-end bg-black/40" onClick={() => setPanel(false)}>
+          <div className="h-full w-full max-w-sm overflow-y-auto bg-background p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">All questions</p>
+              <button type="button" onClick={() => setPanel(false)} className="rounded-md border border-border px-2.5 py-1 text-xs">
+                Close
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {answered} of {questions.length} answered · flagged ones have an amber dot.
+            </p>
+            <div className="mt-4">{navigator}</div>
+          </div>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

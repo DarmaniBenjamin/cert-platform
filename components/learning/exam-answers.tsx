@@ -6,11 +6,11 @@ import { kindInstruction, matchPairs, splitAnswer, writeMatch, type PresentedQue
 const LETTERS = "ABCDEFGH";
 
 const choiceClass = (on: boolean) =>
-  `flex w-full items-start gap-4 rounded-md border p-4 text-left text-base leading-7 transition ${
+  `flex w-full items-start gap-3 rounded-md border px-3.5 py-2.5 text-left text-[0.9375rem] leading-6 transition sm:gap-4 sm:px-4 sm:py-3 sm:text-base ${
     on ? "border-emerald-500 bg-emerald-500/10" : "border-border bg-surface hover:border-emerald-500/50"
   }`;
 const badgeClass = (on: boolean) =>
-  `flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold ${
+  `flex h-6 w-6 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold ${
     on ? "border-emerald-500 bg-emerald-500 text-white" : "border-border text-muted"
   }`;
 const chipClass =
@@ -26,7 +26,7 @@ export function ExamAnswers({ question, answer, onAnswer }: { question: Presente
   // "Choose two." is skipped when the question already says it.
   const instruction = question.kind === "multi" && /\(choose \w+\.?\)/i.test(question.text) ? null : kindInstruction(question);
   return (
-    <div className="mt-6">
+    <div className="mt-4">
       {instruction && <p className="mb-4 text-sm font-medium text-muted">{instruction}</p>}
       {question.kind === "multi" ? (
         <MultiAnswers question={question} answer={answer} onAnswer={onAnswer} />
@@ -35,7 +35,7 @@ export function ExamAnswers({ question, answer, onAnswer }: { question: Presente
       ) : question.kind === "match" ? (
         <MatchAnswers question={question} answer={answer} onAnswer={onAnswer} />
       ) : (
-        <div className="space-y-3" role="radiogroup" aria-label="Answers">
+        <div className="space-y-2" role="radiogroup" aria-label="Answers">
           {question.options.map((option, i) => {
             const selected = answer === option.id;
             return (
@@ -63,7 +63,7 @@ function MultiAnswers({ question, answer, onAnswer }: Props) {
     else if (!full) onAnswer([...chosen, id].join(","));
   }
   return (
-    <div className="space-y-3" role="group" aria-label="Answers">
+    <div className="space-y-2" role="group" aria-label="Answers">
       {question.options.map((option, i) => {
         const selected = chosen.includes(option.id);
         return (

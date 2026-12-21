@@ -52,6 +52,7 @@ function lineBlock(cfg: IosConfig, line: LineConfig) {
   if (line.loggingSync) out.push(" logging synchronous");
   if (line.login === "password") out.push(" login");
   if (line.login === "local") out.push(" login local");
+  if (line.accessClass) out.push(` access-class ${line.accessClass} in`);
   if (line.transportInput) out.push(` transport input ${line.transportInput}`);
   return out;
 }
@@ -110,6 +111,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
 
   if (!cfg.domainLookup) out.push("no ip domain-lookup");
   if (cfg.domainName) out.push(`ip domain-name ${cfg.domainName}`);
+  for (const [name, ip] of Object.entries(cfg.hosts ?? {})) out.push(`ip host ${name} ${ip}`);
+  if (cfg.dnsServer) out.push("ip dns server");
   if (cfg.sshVersion) out.push(`ip ssh version ${cfg.sshVersion}`);
   if (cfg.cdpRun === false) out.push("no cdp run");
   if (cfg.lldpRun) out.push("lldp run");
@@ -141,6 +144,8 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
   for (const ifc of cfg.ifaces) {
     out.push(`interface ${ifc.name}`);
     if (ifc.description) out.push(` description ${ifc.description}`);
+    if (ifc.bandwidthCfg) out.push(` bandwidth ${ifc.bandwidthCfg}`);
+    if (ifc.mtu) out.push(` ip mtu ${ifc.mtu}`);
 
     if (ifc.switchport) {
       const sp = ifc.switchport;
@@ -159,7 +164,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       if (sp.snoopTrust) out.push(" ip dhcp snooping trust");
       if (sp.snoopRate) out.push(` ip dhcp snooping limit rate ${sp.snoopRate}`);
       if (sp.daiTrust) out.push(" ip arp inspection trust");
-      if (sp.portfast) out.push(" spanning-tree portfast");
+      if (sp.portfast) out.push(sp.portfastTrunk ? " spanning-tree portfast trunk" : " spanning-tree portfast");
       if (sp.bpduGuard) out.push(" spanning-tree bpduguard enable");
       if (sp.bpduFilter) out.push(" spanning-tree bpdufilter enable");
       if (sp.guard) out.push(` spanning-tree guard ${sp.guard}`);
@@ -212,6 +217,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
     out.push(`router ospf ${ospf.pid}`);
     if (ospf.routerId) out.push(` router-id ${ospf.routerId}`);
     out.push(" log-adjacency-changes");
+    if (ospf.refBw) out.push(` auto-cost reference-bandwidth ${ospf.refBw}`);
     for (const range of ospf.ranges ?? []) out.push(` area ${range.area} range ${ospfRangeText(range)}${range.advertise ? "" : " not-advertise"}`);
     for (const filter of ospf.filters ?? []) out.push(` area ${filter.area} filter-list prefix ${filter.list} ${filter.dir}`);
     if (ospf.passiveDefault) {
@@ -219,7 +225,7 @@ export function renderConfig(dev: Device, cfg: IosConfig): string[] {
       for (const name of ospf.nonPassive ?? []) out.push(` no passive-interface ${name}`);
     } else for (const passive of ospf.passive) out.push(` passive-interface ${passive}`);
     for (const net of ospf.networks) out.push(` network ${net.address} ${net.wildcard} area ${net.area}`);
-    if (ospf.defaultOriginate) out.push(" default-information originate");
+    if (ospf.defaultOriginate) out.push(` default-information originate${ospf.defaultAlways ? " always" : ""}`);
     if (ospf.distributeIn) out.push(` distribute-list prefix ${ospf.distributeIn} in`);
     out.push("!");
   }

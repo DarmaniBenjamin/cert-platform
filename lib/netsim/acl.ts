@@ -62,19 +62,20 @@ export function parseEntry(kind: "standard" | "extended", action: "permit" | "de
   if (!proto || !["ip", "icmp", "tcp", "udp"].includes(proto)) return { ok: false, at: 0 };
   const src = parseAddress(tokens, 1, false);
   if (!src) return { ok: false, at: 1 };
-  const dst = parseAddress(tokens, src.next, false);
-  if (!dst) return { ok: false, at: src.next };
+  const srcPort = parsePort(tokens, src.next, proto);
+  if (srcPort === null) return { ok: false, at: src.next + 1 };
+  const dstAt = srcPort ? srcPort.next : src.next;
+  const dst = parseAddress(tokens, dstAt, false);
+  if (!dst) return { ok: false, at: dstAt };
 
   let next = dst.next;
-  let port: AclEntry["port"];
-  const op = tokens[next]?.toLowerCase();
-  if (op && ["eq", "neq", "gt", "lt"].includes(op)) {
-    if (proto !== "tcp" && proto !== "udp") return { ok: false, at: next };
-    const raw = tokens[next + 1]?.toLowerCase();
-    const value = raw === undefined ? NaN : /^\d+$/.test(raw) ? Number(raw) : PORT_NAMES[raw] ?? NaN;
-    if (!Number.isInteger(value) || value < 0 || value > 65535) return { ok: false, at: next + 1 };
-    port = { op: op as "eq", value };
-    next += 2;
+  const port = parsePort(tokens, next, proto);
+  if (port === null) return { ok: false, at: next + 1 };
+  if (port) next = port.next;
+  let established = false;
+  if (proto === "tcp" && tokens[next]?.toLowerCase() === "established") {
+    established = true;
+    next += 1;
   }
   let icmpType: AclEntry["icmpType"];
   const type = tokens[next]?.toLowerCase();
@@ -83,7 +84,36 @@ export function parseEntry(kind: "standard" | "extended", action: "permit" | "de
     next += 1;
   }
   if (tokens[next] && tokens[next].toLowerCase() !== "log") return { ok: false, at: next };
-  return { ok: true, entry: { action, proto: proto as "ip", src: src.addr, dst: dst.addr, port, ...(icmpType ? { icmpType } : {}) } };
+  return {
+    ok: true,
+    entry: {
+      action,
+      proto: proto as "ip",
+      src: src.addr,
+      dst: dst.addr,
+      ...(port ? { port: port.test } : {}),
+      ...(srcPort ? { srcPort: srcPort.test } : {}),
+      ...(established ? { established } : {}),
+      ...(icmpType ? { icmpType } : {}),
+    },
+  };
+}
+
+/** A port test (eq/neq/gt/lt N, range A B) at tokens[index]: undefined when there isn't one, null when it's malformed. */
+function parsePort(tokens: string[], index: number, proto: string): { test: NonNullable<AclEntry["port"]>; next: number } | null | undefined {
+  const op = tokens[index]?.toLowerCase();
+  if (!op || !["eq", "neq", "gt", "lt", "range"].includes(op)) return undefined;
+  if (proto !== "tcp" && proto !== "udp") return null;
+  const value = (raw: string | undefined) => (raw === undefined ? NaN : /^\d+$/.test(raw) ? Number(raw) : PORT_NAMES[raw.toLowerCase()] ?? NaN);
+  const valid = (n: number) => Number.isInteger(n) && n >= 0 && n <= 65535;
+  const first = value(tokens[index + 1]);
+  if (!valid(first)) return null;
+  if (op === "range") {
+    const last = value(tokens[index + 2]);
+    if (!valid(last) || last < first) return null;
+    return { test: { op: "range", value: first, to: last }, next: index + 3 };
+  }
+  return { test: { op: op as "eq", value: first }, next: index + 2 };
 }
 
 export function findAcl(cfg: IosConfig, name: string) {
@@ -107,9 +137,23 @@ export interface Packet {
   src: string;
   dst: string;
   proto: "icmp" | "tcp" | "udp";
+  /** tcp/udp: destination and source ports. */
   port?: number;
+  sport?: number;
+  /** tcp: part of an existing connection (a reply), so "established" matches it. */
+  reply?: boolean;
   /** For ICMP: a ping's request is an echo, its answer an echo-reply. */
   icmp?: "echo" | "echo-reply";
+}
+
+function portMatches(test: NonNullable<AclEntry["port"]>, port: number | undefined) {
+  if (port === undefined) return false;
+  const { op, value, to } = test;
+  if (op === "eq") return port === value;
+  if (op === "neq") return port !== value;
+  if (op === "gt") return port > value;
+  if (op === "lt") return port < value;
+  return port >= value && port <= (to ?? value);
 }
 
 /** First match wins; a missing ACL permits everything; an existing ACL ends with an implicit deny. */
@@ -125,12 +169,9 @@ export function aclPermits(cfg: IosConfig, name: string | undefined, packet: Pac
       if (entry.proto !== "ip" && entry.proto !== packet.proto) continue;
       if (!inRange(entry.dst!, packet.dst)) continue;
       if (entry.icmpType && (packet.proto !== "icmp" || (packet.icmp ?? "echo") !== entry.icmpType)) continue;
-      if (entry.port) {
-        if (packet.port === undefined) continue;
-        const { op, value } = entry.port;
-        const ok = op === "eq" ? packet.port === value : op === "neq" ? packet.port !== value : op === "gt" ? packet.port > value : packet.port < value;
-        if (!ok) continue;
-      }
+      if (entry.port && !portMatches(entry.port, packet.port)) continue;
+      if (entry.srcPort && !portMatches(entry.srcPort, packet.sport)) continue;
+      if (entry.established && !(packet.proto === "tcp" && packet.reply)) continue;
     }
     if (count) entry.hits++;
     return entry.action === "permit";
@@ -146,7 +187,8 @@ function addressText(address: AclAddress, standardShow: boolean) {
 
 function portText(port: AclEntry["port"]) {
   if (!port) return "";
-  return ` ${port.op} ${PORT_LABEL[port.value] ?? port.value}`;
+  const label = (value: number) => PORT_LABEL[value] ?? value;
+  return port.op === "range" ? ` range ${label(port.value)} ${label(port.to ?? port.value)}` : ` ${port.op} ${label(port.value)}`;
 }
 
 /** Body of an entry as it appears in the running configuration. */
@@ -157,7 +199,7 @@ export function entryConfig(acl: Acl, entry: AclEntry) {
     const text = src.any ? "any" : src.wild === "0.0.0.0" ? src.addr : `${src.addr} ${src.wild}`;
     return `${entry.action} ${text}`;
   }
-  return `${entry.action} ${entry.proto} ${addressText(entry.src!, false)} ${addressText(entry.dst!, false)}${portText(entry.port)}${entry.icmpType ? ` ${entry.icmpType}` : ""}`;
+  return `${entry.action} ${entry.proto} ${addressText(entry.src!, false)}${portText(entry.srcPort)} ${addressText(entry.dst!, false)}${portText(entry.port)}${entry.established ? " established" : ""}${entry.icmpType ? ` ${entry.icmpType}` : ""}`;
 }
 
 export function showAccessLists(cfg: IosConfig, name?: string) {

@@ -31,7 +31,7 @@ import { parseIfaceName } from "./parser";
 import { defaultSwitchport, supportsIsl, trunkEncap } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
 import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
-import { members, poName, showEtherchannelLoadBalance, showEtherchannelSummary, showInconsistentPorts, showMstRegion, showSpanningTree, showSpanningTreeMst, showSpanningTreeRoot } from "../l2proto";
+import { members, poName, showEtherchannelLoadBalance, showEtherchannelSummary, showInconsistentPorts, showMstRegion, showSpanningTree, showSpanningTreeMst, showSpanningTreeRoot, showSpanningTreeSummary } from "../l2proto";
 import {
   format6,
   kindOf6,
@@ -1329,7 +1329,11 @@ const showNode: Node = k("show", "Show running system information", {
           children: [k("switchport", "Show interface switchport information", { only: "switch", run: (c) => c.out.push(...showSwitchport(c.t, c.dev, c.args[0])) })],
         }),
         k("description", "Show interface description", { run: (c) => c.out.push(...showInterfacesDescription(c.t, c.dev)) }),
-        k("status", "Show interface line status", { only: "switch", run: (c) => c.out.push(...showInterfacesStatus(c.t, c.dev)) }),
+        k("status", "Show interface line status", {
+          only: "switch",
+          run: (c) => c.out.push(...showInterfacesStatus(c.t, c.dev)),
+          children: [k("err-disabled", "Show interfaces in err-disabled state", { run: (c) => c.out.push(...showErrDisabled(c.dev)) })],
+        }),
         k("switchport", "Show interface switchport information", { only: "switch", run: (c) => c.out.push(...showSwitchport(c.t, c.dev)) }),
         k("trunk", "Show interface trunk information", { only: "switch", run: (c) => c.out.push(...showInterfacesTrunk(c.t, c.dev)) }),
       ],
@@ -1499,6 +1503,7 @@ const showNode: Node = k("show", "Show running system information", {
       run: (c) => c.out.push(...showSpanningTree(c.dev)),
       children: [
         k("inconsistentports", "Show inconsistent port state", { run: (c) => c.out.push(...showInconsistentPorts(c.dev)) }),
+        k("summary", "Summary of port states", { run: (c) => c.out.push(...showSpanningTreeSummary(c.dev)) }),
         k("mst", "Multiple spanning trees", {
           run: (c) => c.out.push(...showSpanningTreeMst(c.dev)),
           children: [
@@ -2052,6 +2057,27 @@ function namedEntry(c: Ctx, action: "permit" | "deny", seq?: number) {
   addEntry(acl, parsed.entry, seq);
 }
 
+/** ip nat inside source static tcp|udp LOCAL PORT (GLOBAL | interface IF) PORT */
+/** show interfaces status err-disabled */
+function showErrDisabled(dev: Device) {
+  const out = ["Port      Name               Status       Reason               Err-disabled Vlans"];
+  for (const ifc of dev.ios!.cfg.ifaces.filter((item) => item.errDisabled)) {
+    out.push(`${shortName(ifc.name).padEnd(10)}${(ifc.description ?? "").slice(0, 18).padEnd(19)}${"err-disabled".padEnd(13)}${(ifc.errReason ?? "bpduguard").padEnd(21)}`);
+  }
+  return out;
+}
+
+function setStaticPat(c: Ctx, proto: "tcp" | "udp", global: string | undefined, iface: string | undefined) {
+  const nat = natConfig(c.cfg);
+  const local = c.args[0];
+  const localPort = Number(c.args[1]);
+  const globalPort = Number(c.args[3]);
+  const ifaceName = iface ? findIface(c.dev, iface)?.name ?? iface : undefined;
+  nat.statics = nat.statics.filter((item) => !(item.proto === proto && item.local === local && item.localPort === localPort));
+  if (c.neg) return;
+  nat.statics.push({ local, global: global ?? "", proto, localPort, globalPort, ...(ifaceName ? { iface: ifaceName } : {}) });
+}
+
 function setDynamicNat(c: Ctx, rule: { acl: string; iface?: string; pool?: string; overload: boolean }) {
   const nat = natConfig(c.cfg);
   nat.dynamics = nat.dynamics.filter((item) => item.acl !== rule.acl);
@@ -2564,6 +2590,30 @@ const globalRoots: Node[] = [
                   }),
                   k("static", "Specify static local->global mapping", {
                     children: [
+                      ...(["tcp", "udp"] as const).map((proto) =>
+                        k(proto, `${proto === "tcp" ? "Transmission Control" : "User Datagram"} Protocol`, {
+                          children: [
+                            p(IP, "Inside local IP address", {
+                              children: [
+                                p(num(1, 65535), "Local UDP/TCP port", {
+                                  children: [
+                                    p(IP, "Inside global IP address", {
+                                      children: [p(num(1, 65535), "Global UDP/TCP port", { run: (c) => setStaticPat(c, proto, c.args[2], undefined) })],
+                                    }),
+                                    k("interface", "Specify interface for global address", {
+                                      children: [
+                                        p(IFACE, "", {
+                                          children: [p(num(1, 65535), "Global UDP/TCP port", { run: (c) => setStaticPat(c, proto, undefined, c.args[2]) })],
+                                        }),
+                                      ],
+                                    }),
+                                  ],
+                                }),
+                              ],
+                            }),
+                          ],
+                        })
+                      ),
                       p(IP, "Inside local IP address", {
                         children: [
                           p(IP, "Inside global IP address", {
@@ -2667,6 +2717,30 @@ const globalRoots: Node[] = [
       }),
       k("domain-lookup", "Enable IP Domain Name System hostname translation", {
         run: (c) => { c.cfg.domainLookup = !c.neg; },
+      }),
+      k("dns", "Configure DNS server for a zone", {
+        children: [k("server", "Enable DNS server", { run: (c) => { c.cfg.dnsServer = c.neg ? undefined : true; } })],
+      }),
+      k("host", "Add an entry to the ip hostname table", {
+        children: [
+          p(WORD, "Name of host", {
+            runNo: (c) => {
+              if (c.cfg.hosts) delete c.cfg.hosts[c.args[0].toLowerCase()];
+            },
+            children: [
+              p(IP, "Host IP address", {
+                run: (c) => {
+                  const name = c.args[0].toLowerCase();
+                  if (c.neg) {
+                    if (c.cfg.hosts) delete c.cfg.hosts[name];
+                    return;
+                  }
+                  c.cfg.hosts = { ...(c.cfg.hosts ?? {}), [name]: c.args[1] };
+                },
+              }),
+            ],
+          }),
+        ],
       }),
       k("domain-name", "Define the default domain name", {
         runNo: (c) => { c.cfg.domainName = undefined; },
@@ -3044,6 +3118,10 @@ const ifaceRoots: Node[] = [
     runNo: (c) => { for (const ifc of selected(c)) ifc.description = undefined; },
     children: [p(LINE, "Up to 240 characters describing this interface", { run: (c) => { for (const ifc of selected(c)) ifc.description = c.args[0]; } })],
   }),
+  k("bandwidth", "Set bandwidth informational parameter", {
+    runNo: (c) => { for (const ifc of selected(c)) ifc.bandwidthCfg = undefined; },
+    children: [p(num(1, 10000000), "Bandwidth in kilobits", { run: (c) => { for (const ifc of selected(c)) ifc.bandwidthCfg = c.neg ? undefined : Number(c.args[0]); } })],
+  }),
   k("duplex", "Configure duplex operation.", {
     avail: isEthernet,
     runNo: (c) => { for (const ifc of selected(c)) ifc.duplex = "auto"; },
@@ -3075,6 +3153,10 @@ const ifaceRoots: Node[] = [
   k("ip", "Interface Internet Protocol config commands", {
     avail: (dev, s) => isL3(dev, s) || isSwitchport(dev, s) || (dev.ios!.family === "l3switch" && isEthernet(dev, s)),
     children: [
+      k("mtu", "Set IP Maximum Transmission Unit", {
+        runNo: (c) => { for (const ifc of selected(c)) ifc.mtu = undefined; },
+        children: [p(num(68, 1500), "MTU (bytes)", { run: (c) => { for (const ifc of selected(c)) ifc.mtu = c.neg || Number(c.args[0]) === 1500 ? undefined : Number(c.args[0]); } })],
+      }),
       k("ospf", "OSPF interface commands", {
         only: "routing",
         children: [
@@ -3330,6 +3412,25 @@ const ifaceRoots: Node[] = [
         ],
       }),
       k("portfast", "Enable an interface to move directly to forwarding on link up", {
+        children: [
+          k("trunk", "Enable portfast on the interface even in trunk mode", {
+            run: (c) => {
+              for (const ifc of selected(c)) {
+                ifc.switchport!.portfast = !c.neg;
+                ifc.switchport!.portfastTrunk = c.neg ? undefined : true;
+              }
+              if (!c.neg) c.out.push("%Warning: portfast should only be enabled on ports connected to a single", " host. Connecting hubs, concentrators, switches, bridges, etc... to this", " interface  when portfast is enabled, can cause temporary bridging loops.", " Use with CAUTION", "");
+            },
+          }),
+          k("disable", "Disable portfast for this interface", {
+            run: (c) => {
+              for (const ifc of selected(c)) {
+                ifc.switchport!.portfast = false;
+                ifc.switchport!.portfastTrunk = undefined;
+              }
+            },
+          }),
+        ],
         run: (c) => {
           for (const ifc of selected(c)) {
             ifc.switchport!.portfast = !c.neg;
@@ -3554,6 +3655,23 @@ const lineRoots: Node[] = [
       p(LINE, "The UNENCRYPTED (cleartext) line password", { run: (c) => { currentLine(c).password = c.args[0]; } }),
     ],
   }),
+  k("access-class", "Filter connections based on an IP access list", {
+    runNo: (c) => {
+      currentLine(c).accessClass = undefined;
+    },
+    children: [
+      p(WORD, "IP access list", {
+        children: [
+          k("in", "Filter incoming connections", {
+            run: (c) => {
+              if (c.s.lineSel === "con") return void c.out.push("% access-class is only used on VTY lines");
+              currentLine(c).accessClass = c.neg ? undefined : c.args[0];
+            },
+          }),
+        ],
+      }),
+    ],
+  }),
   k("transport", "Define transport protocols for line", {
     avail: (_, s) => s.lineSel === "vty",
     children: [
@@ -3608,7 +3726,33 @@ const routerRoots: Node[] = [
   k("default-information", "Control distribution of default information", {
     children: [
       k("originate", "Distribute a default route", {
-        run: (c) => { currentOspf(c).defaultOriginate = !c.neg; },
+        run: (c) => {
+          currentOspf(c).defaultOriginate = !c.neg;
+          currentOspf(c).defaultAlways = undefined;
+        },
+        children: [
+          k("always", "Always advertise default route", {
+            run: (c) => {
+              currentOspf(c).defaultOriginate = !c.neg;
+              currentOspf(c).defaultAlways = c.neg ? undefined : true;
+            },
+          }),
+        ],
+      }),
+    ],
+  }),
+  k("auto-cost", "Calculate OSPF interface cost according to bandwidth", {
+    children: [
+      k("reference-bandwidth", "Use reference bandwidth method to assign OSPF cost", {
+        runNo: (c) => { currentOspf(c).refBw = undefined; },
+        children: [
+          p(num(1, 4294967), "The reference bandwidth in terms of Mbits per second", {
+            run: (c) => {
+              currentOspf(c).refBw = c.neg || Number(c.args[0]) === 100 ? undefined : Number(c.args[0]);
+              if (!c.neg) c.out.push("% OSPF: Reference bandwidth is changed.", "        Please ensure reference bandwidth is consistent across all routers.");
+            },
+          }),
+        ],
       }),
     ],
   }),
@@ -3831,7 +3975,12 @@ function aclModeRoots(): Node[] {
         const acl = findAcl(c.cfg, c.s.aclSel!)!;
         acl.entries = acl.entries.filter((entry) => entry.seq !== Number(c.args[0]));
       },
-      children: actions(true),
+      children: [
+        ...actions(true),
+        k("remark", "Access list entry comment", {
+          children: [p(LINE, "Comment up to 100 characters", { run: (c) => addEntry(findAcl(c.cfg, c.s.aclSel!)!, { action: "remark", remark: c.args[1] }, Number(c.args[0])) })],
+        }),
+      ],
     }),
     k("remark", "Access list entry comment", {
       children: [p(LINE, "Comment up to 100 characters", { run: (c) => addEntry(findAcl(c.cfg, c.s.aclSel!)!, { action: "remark", remark: c.args[0] }) })],

@@ -1,7 +1,8 @@
 import type { Device, IosSession, Pending, Topology } from "./types";
 import { iosComplete, iosHelp, iosPrompt, iosSubmit } from "./ios/engine";
-import { ownerOf, ping } from "./net";
-import { isIp } from "./util";
+import { connect as tcpConnect } from "./net";
+import { isIp, noteProof } from "./util";
+import { lookupName, resolve } from "./dns";
 
 /*
  * SSH and Telnet from a PC to a router or switch. The PC's console becomes a
@@ -107,20 +108,19 @@ function open(pc: Device, target: Device, address: string, proto: "ssh" | "telne
   return banner !== undefined ? ["", ...banner.split("\n"), ""] : [""];
 }
 
-/** Find and reach the device that owns address, or explain why the connection fails. */
-function connect(t: Topology, pc: Device, address: string, port: number) {
-  if (!isIp(address)) return { error: [`ssh: Could not resolve hostname ${address}: No such host is known.`] };
-  const owner = ownerOf(t, address);
-  if (!owner?.dev.ios || !ping(t, pc, address).ok) {
-    return { error: port === 22 ? [`ssh: connect to host ${address} port 22: Connection timed out`] : ["Connecting To " + address + "...Could not open connection to the host, on port 23: Connect failed"] };
+/** Open a TCP session to address (through ACLs, NAT and access-class), or explain why it fails. */
+function connect(t: Topology, pc: Device, name: string, port: number) {
+  const found = resolve(t, pc, name);
+  if (!found.ok) return { error: port === 22 ? [`ssh: Could not resolve hostname ${name}: No such host is known.`] : [`Connecting To ${name}...Could not open connection to the host, on port ${port}: Connect failed`] };
+  const address = found.ip;
+  const failed = port === 22 ? `ssh: connect to host ${address} port 22: ` : `Connecting To ${address}...Could not open connection to the host, on port ${port}: Connect failed`;
+  const result = tcpConnect(t, pc, address, "tcp", port);
+  if (result.ok) noteProof(pc, `tcp:${address}:${port}`);
+  if (!result.ok || !result.target?.dev.ios) {
+    if (result.reason === "refused") return { error: [port === 22 ? `${failed}Connection refused` : failed] };
+    return { error: [port === 22 ? `${failed}Connection timed out` : failed] };
   }
-  const vty = owner.dev.ios.cfg.vty;
-  const allowed = vty.transportInput ?? "all";
-  const refused = allowed === "none" || (port === 22 ? allowed === "telnet" : allowed === "ssh");
-  if (refused || (port === 22 && !owner.dev.ios.cfg.rsaBits)) {
-    return { error: port === 22 ? [`ssh: connect to host ${address} port 22: Connection refused`] : ["Connecting To " + address + "...Could not open connection to the host, on port 23: Connect failed"] };
-  }
-  return { target: owner.dev };
+  return { target: result.target.dev };
 }
 
 /** ssh -l user host, or ssh user@host */
@@ -159,8 +159,19 @@ export function pcSsh(t: Topology, pc: Device, args: string[]): string[] {
 
 /** telnet host */
 export function pcTelnet(t: Topology, pc: Device, args: string[]): string[] {
-  const host = args.find((arg) => !arg.startsWith("-"));
+  const [host, portArg] = args.filter((arg) => !arg.startsWith("-"));
   if (!host) return ["Usage: telnet [host [port]]"];
+  // telnet host port: the classic way to test whether a TCP port is reachable.
+  if (portArg !== undefined && portArg !== "23") {
+    const port = Number(portArg);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return [`Connecting To ${host}...Could not open connection to the host, on port ${portArg}: Connect failed`];
+    const found = resolve(t, pc, host);
+    if (!found.ok) return [`Connecting To ${host}...Could not open connection to the host, on port ${port}: Connect failed`];
+    const result = tcpConnect(t, pc, found.ip, "tcp", port);
+    if (result.ok) noteProof(pc, `tcp:${found.ip}:${port}`);
+    if (!result.ok) return [`Connecting To ${host}...Could not open connection to the host, on port ${port}: Connect failed`];
+    return [`Connecting To ${host}...`, `Connected to ${host} on port ${port}. (Press Enter to close the connection.)`, ""];
+  }
   const reached = connect(t, pc, host, 23);
   if (!reached.target) return reached.error!;
   const target = reached.target;
@@ -200,4 +211,57 @@ export function pcTelnet(t: Topology, pc: Device, args: string[]): string[] {
   });
   pc.pending = cfg.vty.login === "local" ? askUser() : askPassword();
   return head.concat(["", "User Access Verification", ""]);
+}
+
+/** curl http(s)://host[:port]/ : fetch a web page (TCP 80 or 443). */
+export function pcCurl(t: Topology, pc: Device, args: string[]): string[] {
+  const url = args.find((arg) => !arg.startsWith("-"));
+  if (!url) return ["curl: try 'curl --help' for more information"];
+  const match = /^(?:(https?):\/\/)?([^/:]+)(?::(\d+))?(\/.*)?$/i.exec(url);
+  if (!match) return [`curl: (3) URL rejected: Malformed input to a URL function`];
+  const scheme = (match[1] ?? "http").toLowerCase();
+  const host = match[2];
+  const port = match[3] ? Number(match[3]) : scheme === "https" ? 443 : 80;
+  const found = resolve(t, pc, host);
+  if (!found.ok) return [`curl: (6) Could not resolve host: ${host}`];
+  const result = tcpConnect(t, pc, found.ip, "tcp", port);
+  if (result.ok) {
+    noteProof(pc, `tcp:${found.ip}:${port}`);
+    const name = result.target?.dev.label ?? host;
+    return [`<html><head><title>${name}</title></head><body><h1>It works!</h1><p>${name} answered on ${scheme.toUpperCase()} port ${port}.</p></body></html>`];
+  }
+  if (result.reason === "refused") return [`curl: (7) Failed to connect to ${host} port ${port} after 2 ms: Connection refused`];
+  return [`curl: (28) Failed to connect to ${host} port ${port} after 21036 ms: Timed out`];
+}
+
+/** nslookup name [server] : a DNS query (UDP 53) to the given server, or the PC's own DNS server. */
+export function pcNslookup(t: Topology, pc: Device, args: string[]): string[] {
+  const [name, server = pc.pc!.dns] = args;
+  if (!name) return ["Usage: nslookup name [server]"];
+  if (!server || !isIp(server)) return ["*** Default servers are not available", `*** Can't find ${name}: No response from server`];
+  const result = tcpConnect(t, pc, server, "udp", 53);
+  if (!result.ok || !result.target) return ["DNS request timed out.", "    timeout was 2 seconds.", `Server:  UnKnown`, `Address:  ${server}`, "", `*** Request to UnKnown timed-out`];
+  noteProof(pc, `udp:${server}:53`);
+  const target = result.target.dev;
+  // A router answers from its ip host table; a DNS server PC knows the internet's names.
+  const ip = lookupName(target, name) ?? (target.pc ? "93.184.216.34" : undefined);
+  const head = [`Server:  ${target.label.toLowerCase()}`, `Address:  ${server}`, ""];
+  if (!ip) return [...head, `*** ${target.label.toLowerCase()} can't find ${name}: Non-existent domain`];
+  if (!isIp(name)) noteProof(pc, `dns:${name.toLowerCase()}`);
+  return [...head, ...(target.pc ? ["Non-authoritative answer:"] : []), `Name:    ${name}`, `Address:  ${ip}`];
+}
+
+/** ftp host : log in and list the files in passive mode (control on TCP 21, data on a high port the server picks). */
+export function pcFtp(t: Topology, pc: Device, args: string[]): string[] {
+  const host = args.find((arg) => !arg.startsWith("-"));
+  if (!host) return ["Usage: ftp host (logs in anonymously and lists the files in passive mode)"];
+  const found = resolve(t, pc, host);
+  if (!found.ok) return [`Unknown host ${host}.`];
+  const control = tcpConnect(t, pc, found.ip, "tcp", 21);
+  if (!control.ok) return [control.reason === "refused" ? "> ftp: connect :Connection refused" : "> ftp: connect :Connection timed out"];
+  const out = [`Connected to ${host}.`, "220 FTP server ready.", `User (${host}:(none)): anonymous`, "331 Please specify the password.", "Password:", "230 Login successful.", "ftp> quote PASV", "227 Entering Passive Mode (data port 50001)."];
+  const data = tcpConnect(t, pc, found.ip, "tcp", 50001);
+  if (!data.ok) return [...out, "ftp> ls", "425 Can't open data connection.", "ftp> bye", "221 Goodbye."];
+  noteProof(pc, `ftp:${found.ip}`);
+  return [...out, "ftp> ls", "150 Here comes the directory listing.", "drawings", "price-list.pdf", "readme.txt", "226 Directory send OK.", "ftp> bye", "221 Goodbye."];
 }

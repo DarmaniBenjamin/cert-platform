@@ -1,0 +1,56 @@
+[
+  {"id": "sm5-q01", "lesson": "5.1", "topic": "Sizing", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.1"],
+   "question": "A LAN needs 120 hosts. Which is the smallest subnet that fits?",
+   "options": [
+     {"text": "/25", "correct": true},
+     {"text": "/26", "correct": false, "why": "A /26 has only 62 usable hosts."},
+     {"text": "/24", "correct": false, "why": "It fits, but a /25 (126 hosts) is smaller and also fits."},
+     {"text": "/27", "correct": false, "why": "A /27 has 30 usable hosts."}
+   ],
+   "explanation": "120 + 2 = 122, and the first power of 2 at least 122 is 128 = 2^7: 7 host bits, /25, 126 usable hosts."},
+  {"id": "sm5-q02", "lesson": "5.2", "topic": "Borrowing bits", "difficulty": "Beginner", "domain": "5.0", "objectives": ["5.2"],
+   "question": "172.20.0.0/16 is divided into /22 subnets. How many subnets are there, and how many usable hosts does each have?",
+   "options": [
+     {"text": "64 subnets of 1022 hosts", "correct": true},
+     {"text": "6 subnets of 1024 hosts", "correct": false, "why": "6 is the number of borrowed bits; 2^6 = 64 subnets. And subtract 2 for usable hosts."},
+     {"text": "32 subnets of 2046 hosts", "correct": false, "why": "That would be /21."},
+     {"text": "64 subnets of 1024 hosts", "correct": false, "why": "The network and broadcast addresses aren't usable: 1024 − 2 = 1022."}
+   ],
+   "explanation": "22 − 16 = 6 borrowed bits: 2^6 = 64 subnets. 32 − 22 = 10 host bits: 2^10 − 2 = 1022 hosts."},
+  {"id": "sm5-q03", "lesson": "5.2", "topic": "Nth subnet", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.2"],
+   "question": "10.10.10.0/24 is divided into /28 subnets. What is the network address of the 7th subnet, counting the first as number 1?",
+   "options": [
+     {"text": "10.10.10.96", "correct": true},
+     {"text": "10.10.10.112", "correct": false, "why": "That's the 8th subnet: (8 − 1) × 16 = 112."},
+     {"text": "10.10.10.7", "correct": false, "why": "Subnets go up in block sizes, not by one."},
+     {"text": "10.10.10.84", "correct": false, "why": "84 isn't a multiple of 16."}
+   ],
+   "explanation": "Block size 16. Subnet 7 starts at (7 − 1) × 16 = 96."},
+  {"id": "sm5-q04", "lesson": "5.3", "topic": "VLSM", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.3"],
+   "question": "Using 192.168.70.0/24 and placing the largest first, LAN A needs 60 hosts and LAN B needs 28 hosts. Which subnet does LAN B get?",
+   "options": [
+     {"text": "192.168.70.64/27", "correct": true},
+     {"text": "192.168.70.32/27", "correct": false, "why": "LAN A (/26) uses .0 to .63, so .32 is inside LAN A."},
+     {"text": "192.168.70.64/26", "correct": false, "why": "28 hosts fit in a /27; a /26 wastes 32 addresses."},
+     {"text": "192.168.70.60/27", "correct": false, "why": "A /27 must start on a multiple of 32."}
+   ],
+   "explanation": "LAN A: 62 → /26, 192.168.70.0 to .63. LAN B: 30 → /27, starting right after at .64."},
+  {"id": "sm5-q05", "lesson": "5.4", "topic": "Summarization", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.4"],
+   "question": "Which summary route exactly covers 10.20.16.0/24 through 10.20.23.0/24?",
+   "options": [
+     {"text": "10.20.16.0/21", "correct": true},
+     {"text": "10.20.16.0/22", "correct": false, "why": "A /22 covers only four /24s (16 to 19)."},
+     {"text": "10.20.0.0/19", "correct": false, "why": "That covers 10.20.0.0 to 10.20.31.255, much more than asked."},
+     {"text": "10.20.16.0/20", "correct": false, "why": "A /20 covers sixteen /24s (16 to 31)."}
+   ],
+   "explanation": "16 to 23 is eight /24s: shorten by 3 bits to /21. 16 is a multiple of 8, so 10.20.16.0/21 covers exactly 10.20.16.0 to 10.20.23.255."},
+  {"id": "sm5-q06", "lesson": "5.3", "topic": "VLSM", "difficulty": "Intermediate", "domain": "5.0", "objectives": ["5.3"],
+   "question": "Why is VLSM planned largest subnet first?",
+   "options": [
+     {"text": "So every subnet starts on a multiple of its own block size without leaving gaps", "correct": true},
+     {"text": "Because routers read the largest subnet first", "correct": false, "why": "Routers use longest prefix match; the order you plan in doesn't affect them."},
+     {"text": "Because small subnets must use the end of the block", "correct": false, "why": "Small subnets can go anywhere on their own boundary; largest first just avoids gaps."},
+     {"text": "Because IOS rejects a small subnet before a large one", "correct": false, "why": "IOS doesn't check planning order."}
+   ],
+   "explanation": "Each subnet must start on a multiple of its block size. Placing bigger blocks first keeps every following start address on a valid boundary, so the plan packs tightly."}
+]

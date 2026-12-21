@@ -1,0 +1,56 @@
+[
+  {"id": "sm6-q01", "lesson": "6.1", "topic": "Same subnet", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.1"],
+   "question": "Two PCs use mask 255.255.255.240. Which pair can communicate without a router?",
+   "options": [
+     {"text": "192.168.1.17 and 192.168.1.30", "correct": true},
+     {"text": "192.168.1.14 and 192.168.1.17", "correct": false, "why": ".14 is in .0/28 (.0–.15) and .17 in .16/28."},
+     {"text": "192.168.1.30 and 192.168.1.33", "correct": false, "why": ".30 is in .16/28 and .33 in .32/28."},
+     {"text": "192.168.1.47 and 192.168.1.49", "correct": false, "why": ".47 is the broadcast of .32/28, and .49 is in .48/28."}
+   ],
+   "explanation": "Block size 16: .16 to .31 is one subnet, and both .17 and .30 are inside it."},
+  {"id": "sm6-q02", "lesson": "6.1", "topic": "Longest prefix match", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.1"],
+   "question": "A router has routes to 172.16.0.0/16 via A, 172.16.32.0/20 via B and 172.16.40.0/24 via C. Which is used for a packet to 172.16.47.9?",
+   "options": [
+     {"text": "Via B, the /20", "correct": true},
+     {"text": "Via C, the /24", "correct": false, "why": "172.16.40.0/24 only covers 172.16.40.x; 47 isn't 40."},
+     {"text": "Via A, the /16", "correct": false, "why": "The /16 matches, but the /20 also matches and is longer."},
+     {"text": "All three, load-balanced", "correct": false, "why": "Only the longest match is used."}
+   ],
+   "explanation": "The /20 covers 172.16.32.0 to 172.16.47.255, so it matches 47.9. The /24 doesn't. The /20 is the longest match."},
+  {"id": "sm6-q03", "lesson": "6.2", "topic": "Private addresses", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.2"],
+   "question": "Which address is a private (RFC 1918) address?",
+   "options": [
+     {"text": "172.20.5.5", "correct": true},
+     {"text": "172.32.5.5", "correct": false, "why": "The private 172 range is only 172.16 to 172.31."},
+     {"text": "192.169.1.1", "correct": false, "why": "The private range is 192.168.x.x only."},
+     {"text": "11.0.0.1", "correct": false, "why": "Only 10.x.x.x is private in the first range."}
+   ],
+   "explanation": "172.16.0.0/12 covers 172.16.0.0 to 172.31.255.255, and 172.20 is inside it."},
+  {"id": "sm6-q04", "lesson": "6.2", "topic": "Special addresses", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.2"],
+   "question": "A user's PC shows IP address 169.254.12.9 and can't reach anything. What is the most likely cause?",
+   "options": [
+     {"text": "The PC couldn't get an address from a DHCP server", "correct": true},
+     {"text": "The PC was given a public address by mistake", "correct": false, "why": "169.254.x.x is link-local (APIPA), not a public assignment."},
+     {"text": "The default gateway is wrong", "correct": false, "why": "A wrong gateway doesn't change the PC's own address."},
+     {"text": "DNS is down", "correct": false, "why": "DNS failure doesn't give a PC a 169.254 address."}
+   ],
+   "explanation": "Windows assigns itself a 169.254.0.0/16 (APIPA) address when DHCP fails."},
+  {"id": "sm6-q05", "lesson": "6.4", "topic": "Troubleshooting", "difficulty": "Intermediate", "domain": "6.0", "objectives": ["6.3"],
+   "question": "R1 is 10.0.0.5/30 and R2 is 10.0.0.9/30 on the same link. Both interfaces are up/up but they can't ping each other. Why?",
+   "options": [
+     {"text": "They are in different /30 subnets (10.0.0.4/30 and 10.0.0.8/30)", "correct": true},
+     {"text": "A /30 only has one usable address", "correct": false, "why": "A /30 has two usable addresses."},
+     {"text": "Routers can't use /30 masks", "correct": false, "why": "/30 is the classic mask for router links."},
+     {"text": "The cable must be faulty", "correct": false, "why": "Up/up means layer 1 and 2 are fine."}
+   ],
+   "explanation": "Block size 4: 10.0.0.5 is in .4–.7, 10.0.0.9 is in .8–.11. The two ends must share one /30, for example .5 and .6."},
+  {"id": "sm6-q06", "lesson": "6.2", "topic": "Address classes", "difficulty": "Beginner", "domain": "6.0", "objectives": ["6.2"],
+   "question": "Which first-octet range is class C?",
+   "options": [
+     {"text": "192 to 223", "correct": true},
+     {"text": "128 to 191", "correct": false, "why": "That's class B."},
+     {"text": "1 to 126", "correct": false, "why": "That's class A."},
+     {"text": "224 to 239", "correct": false, "why": "That's class D, multicast."}
+   ],
+   "explanation": "Class C addresses start 192 to 223 and have a default mask of /24."}
+]

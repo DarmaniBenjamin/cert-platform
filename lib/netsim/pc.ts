@@ -2,7 +2,8 @@ import type { Device, Topology } from "./types";
 import { dhcpLease, findIface, peerOf, physUp, ping } from "./net";
 import { isIp, maskToPrefix, noteProof } from "./util";
 import { format6, kindOf6, linkLocalFor, parse6, pcIpv6, ping6 } from "./ipv6";
-import { pcSsh, pcTelnet, remoteOf, remoteSubmit } from "./remote";
+import { pcCurl, pcFtp, pcNslookup, pcSsh, pcTelnet, remoteOf, remoteSubmit } from "./remote";
+import { resolve } from "./dns";
 import { apSubmit } from "./ap";
 
 export const PC_PROMPT = "C:\\>";
@@ -130,11 +131,17 @@ function windowsPing(t: Topology, dev: Device, args: string[]) {
 
   // Windows accepts a zone index on link-local addresses: fe80::1%12.
   if (parse6(host.replace(/%\d+$/, "")) !== null) return windowsPing6(t, dev, host.replace(/%\d+$/, ""), count);
+  // A name is looked up through the PC's DNS server first.
+  let label = host;
   if (!isIp(host)) {
-    return [`Ping request could not find host ${host}. Please check the name and try again.`];
+    const found = resolve(t, dev, host);
+    if (!found.ok) return [`Ping request could not find host ${host}. Please check the name and try again.`];
+    noteProof(dev, `dns:${host.toLowerCase()}`);
+    label = `${host} [${found.ip}]`;
+    host = found.ip;
   }
 
-  const out = ["", `Pinging ${host} with 32 bytes of data:`];
+  const out = ["", `Pinging ${label} with 32 bytes of data:`];
   const stats = (received: number) => {
     const lost = count - received;
     return [
@@ -229,13 +236,19 @@ function tracert(t: Topology, dev: Device, host?: string) {
     out.push("", "Trace complete.");
     return out;
   }
-  if (!isIp(host)) return [`Unable to resolve target system name ${host}.`];
+  let label = host;
+  if (!isIp(host)) {
+    const found = resolve(t, dev, host);
+    if (!found.ok) return [`Unable to resolve target system name ${host}.`];
+    label = `${host} [${found.ip}]`;
+    host = found.ip;
+  }
   if (!mediaConnected(t, dev) || !dev.pc!.ip) return ["Unable to contact IP driver. General failure."];
 
   const result = ping(t, dev, host);
   if (result.reason === "noroute") return ["Unable to contact IP driver. General failure."];
 
-  const out = ["", `Tracing route to ${host} over a maximum of 30 hops`, ""];
+  const out = ["", `Tracing route to ${label} over a maximum of 30 hops`, ""];
   if (result.reason === "firsthop") {
     out.push(`  1  ${dev.pc!.ip}  reports: Destination host unreachable.`, "", "Trace complete.");
     return out;
@@ -498,6 +511,15 @@ export function pcSubmit(t: Topology, dev: Device, line: string, now = 0) {
     case "telnet":
       out = pcTelnet(t, dev, args);
       break;
+    case "curl":
+      out = pcCurl(t, dev, args);
+      break;
+    case "nslookup":
+      out = pcNslookup(t, dev, args);
+      break;
+    case "ftp":
+      out = pcFtp(t, dev, args);
+      break;
     case "tracert":
       out = tracert(t, dev, args.find((arg) => !arg.startsWith("-")));
       break;
@@ -529,11 +551,16 @@ export function pcSubmit(t: Topology, dev: Device, line: string, now = 0) {
         "For more information on a specific command, type HELP command-name",
         "ARP            Displays and modifies the IP-to-Physical address translation tables.",
         "CLS            Clears the screen.",
+        "CURL           Fetches a web page: curl http://10.1.1.10 (TCP 80) or https:// (TCP 443).",
+        "FTP            Logs in to an FTP server in passive mode and lists its files: ftp 10.1.1.21.",
         "GETMAC         Displays the MAC address of each network adapter.",
         "HOSTNAME       Prints the name of the current host.",
         "IPCONFIG       Displays IP network configuration values.",
         "NETSH          Configures the IP address (netsh interface ip set address ...).",
+        "NSLOOKUP       Asks a DNS server (UDP 53) for a name: nslookup www.example.com 10.1.1.53.",
         "PING           Sends ICMP echo requests to a network host.",
+        "SSH            Opens an encrypted session to a router or switch: ssh -l admin 10.1.1.1.",
+        "TELNET         Opens a Telnet session, or tests any TCP port: telnet 10.1.1.10 80.",
         "TRACERT        Traces the route to a network host.",
         "VER            Displays the Windows version.",
       ];

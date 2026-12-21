@@ -1,0 +1,56 @@
+[
+  {"id": "sm2-q01", "lesson": "2.1", "topic": "Subnet masks", "difficulty": "Beginner", "domain": "2.0", "objectives": ["2.1"],
+   "question": "A PC is 10.1.1.50 with mask 255.255.255.0. It sends a packet to 10.1.2.20. What does the PC do?",
+   "options": [
+     {"text": "Sends it to its default gateway, because 10.1.2.20 is on a different subnet", "correct": true},
+     {"text": "Delivers it directly, because both addresses start with 10", "correct": false, "why": "With a /24 the first three octets must match. 10.1.1 and 10.1.2 differ."},
+     {"text": "Drops it, because the destination is unreachable", "correct": false, "why": "The PC doesn't drop it; anything off-subnet goes to the gateway."},
+     {"text": "Broadcasts it to every host", "correct": false, "why": "Unicast traffic for another subnet is sent to the gateway, not broadcast."}
+   ],
+   "explanation": "ANDed with 255.255.255.0, the PC is on 10.1.1.0 and the destination on 10.1.2.0. Different networks, so the packet goes to the default gateway."},
+  {"id": "sm2-q02", "lesson": "2.1", "topic": "Subnet masks", "difficulty": "Beginner", "domain": "2.0", "objectives": ["2.1"],
+   "question": "What is the network address of 172.16.5.200 with mask 255.255.255.128?",
+   "options": [
+     {"text": "172.16.5.128", "correct": true},
+     {"text": "172.16.5.0", "correct": false, "why": "That subnet runs from .0 to .127. 200 is above 127."},
+     {"text": "172.16.5.200", "correct": false, "why": "That's the address itself; the host bits must be set to 0."},
+     {"text": "172.16.0.0", "correct": false, "why": "The third octet's mask is 255, so the 5 is copied down."}
+   ],
+   "explanation": "The fourth octet's mask is 128 (one bit). 200 is 11001000; keeping only the 128 bit gives 128. Network: 172.16.5.128."},
+  {"id": "sm2-q03", "lesson": "2.2", "topic": "Prefix length", "difficulty": "Beginner", "domain": "2.0", "objectives": ["2.2"],
+   "question": "Which mask is the same as /21?",
+   "options": [
+     {"text": "255.255.248.0", "correct": true},
+     {"text": "255.255.255.248", "correct": false, "why": "That's /29: 8 + 8 + 8 + 5."},
+     {"text": "255.255.240.0", "correct": false, "why": "That's /20."},
+     {"text": "255.255.252.0", "correct": false, "why": "That's /22."}
+   ],
+   "explanation": "21 = 8 + 8 + 5. Two octets of 255, then five ones = 248, then 0."},
+  {"id": "sm2-q04", "lesson": "2.2", "topic": "Host count", "difficulty": "Beginner", "domain": "2.0", "objectives": ["2.2"],
+   "question": "How many usable host addresses does a /28 subnet provide?",
+   "options": [
+     {"text": "14", "correct": true},
+     {"text": "16", "correct": false, "why": "16 is the total number of addresses; the network and broadcast can't be used."},
+     {"text": "28", "correct": false, "why": "28 is the prefix length, not the host count."},
+     {"text": "30", "correct": false, "why": "30 is for a /27."}
+   ],
+   "explanation": "32 − 28 = 4 host bits. 2^4 = 16 addresses, minus 2 = 14 usable."},
+  {"id": "sm2-q05", "lesson": "2.3", "topic": "Wildcard masks", "difficulty": "Beginner", "domain": "2.0", "objectives": ["2.3"],
+   "question": "An ACL must match every host in 10.20.32.0/19. Which wildcard mask is correct?",
+   "options": [
+     {"text": "0.0.31.255", "correct": true},
+     {"text": "0.0.32.255", "correct": false, "why": "The wildcard is block size minus one: 32 − 1 = 31."},
+     {"text": "255.255.224.0", "correct": false, "why": "That's the subnet mask, not the wildcard."},
+     {"text": "0.0.0.31", "correct": false, "why": "The interesting octet of a /19 is the third, not the fourth."}
+   ],
+   "explanation": "/19 = 255.255.224.0. 255 − 224 = 31 in the third octet and 255 − 0 = 255 in the fourth: 0.0.31.255."},
+  {"id": "sm2-q06", "lesson": "2.2", "topic": "Special prefixes", "difficulty": "Intermediate", "domain": "2.0", "objectives": ["2.2"],
+   "question": "Where is a /31 prefix normally used?",
+   "options": [
+     {"text": "On point-to-point links between two routers", "correct": true},
+     {"text": "On user LANs with two PCs", "correct": false, "why": "A /31 has no broadcast address, which LANs need. Use a /30 or larger."},
+     {"text": "For loopback interfaces", "correct": false, "why": "Loopbacks normally use /32: a single address."},
+     {"text": "For the default route", "correct": false, "why": "The default route is 0.0.0.0/0."}
+   ],
+   "explanation": "A /31 has just two addresses and no network or broadcast address, which suits a link with exactly two routers on it."}
+]

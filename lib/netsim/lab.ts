@@ -75,7 +75,12 @@ export class Lab implements Topology {
   constructor(spec: LabSpec = LABS[0], now = typeof performance === "undefined" ? 0 : performance.now()) {
     this.spec = spec;
     const devices = spec.devices.map((item, index) => {
-      if (item.model === "pc") return pcDevice(item.id, item.label, item.ip, item.mask, item.gateway, index + 1, now, item.dhcp);
+      if (item.model === "pc") {
+        const dev = pcDevice(item.id, item.label, item.ip, item.mask, item.gateway, index + 1, now, item.dhcp);
+        if (item.services?.length) dev.pc!.services = [...item.services];
+        if (item.dns) dev.pc!.dns = item.dns;
+        return dev;
+      }
       if (item.model === "ap") {
         const ap = pcDevice(item.id, item.label, "", "", "", index + 1, now, true);
         Object.assign(ap.pc!, { role: "ap", ifaceName: "GigabitEthernet0" });

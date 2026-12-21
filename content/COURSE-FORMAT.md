@@ -103,6 +103,13 @@ labObjectives:
 - `[drill mask, subnet-facts 5]` practice drill with freshly generated questions; 5 correct completes it.
   Kinds: `binary`, `mask`, `subnet-facts`, `hosts-needed`, `same-subnet`, `borrow-bits`, `eui64`,
   `link-local`, `compress`, `expand`, `ipv6-type`, or the groups `subnetting` and `ipv6`. Goal 1–20 (default 5).
+- `[interactive NAME]` an interactive explainer or practice tool:
+  `binary` (bit switches and target numbers), `anding` (address AND mask, bit by bit),
+  `block-size` (step-by-step block-size walkthrough), `cheat-sheet` (the subnetting table, then
+  writing it from memory), `guided` (subnet an address one step at a time with hints),
+  `vlsm` (visual VLSM planner), `ipv6-prefix` (/48 into /64 subnets), and
+  `speed` (timed rounds of 10 with a personal best). `speed` takes drill types:
+  `[interactive speed mask, subnet-facts]`; with none it uses `subnetting`.
 
 Knowledge checks:
 

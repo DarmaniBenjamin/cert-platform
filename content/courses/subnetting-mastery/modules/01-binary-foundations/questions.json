@@ -1,0 +1,56 @@
+[
+  {"id": "sm1-q01", "lesson": "1.1", "topic": "Binary", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1"],
+   "question": "Why is 192.168.256.1 not a valid IPv4 address?",
+   "options": [
+     {"text": "256 does not fit in one 8-bit octet, whose largest value is 255", "correct": true},
+     {"text": "Addresses starting with 192 can't have a third octet above 100", "correct": false, "why": "There's no such rule. Any octet can be 0 to 255."},
+     {"text": "The last octet can't be 1", "correct": false, "why": "A last octet of 1 is very common, often a router's address."},
+     {"text": "It has too many octets", "correct": false, "why": "It has four octets, which is correct for IPv4."}
+   ],
+   "explanation": "Each octet is 8 bits, which can only make the values 0 to 255. 256 would need a ninth bit."},
+  {"id": "sm1-q02", "lesson": "1.1", "topic": "Binary", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1"],
+   "question": "What decimal value is the binary octet 01001101?",
+   "options": [
+     {"text": "77", "correct": true},
+     {"text": "154", "correct": false, "why": "That's 10011010. Check the place values from the left: 0×128, 1×64, 0×32, 0×16, 1×8, 1×4, 0×2, 1×1."},
+     {"text": "45", "correct": false, "why": "45 is 00101101; the 64 bit is on here, not the 32 bit."},
+     {"text": "101", "correct": false, "why": "101 is 01100101."}
+   ],
+   "explanation": "64 + 8 + 4 + 1 = 77."},
+  {"id": "sm1-q03", "lesson": "1.2", "topic": "Binary", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2"],
+   "question": "What is 172 in binary?",
+   "options": [
+     {"text": "10101100", "correct": true},
+     {"text": "10110100", "correct": false, "why": "That is 128 + 32 + 16 + 4 = 180."},
+     {"text": "11001100", "correct": false, "why": "That is 128 + 64 + 8 + 4 = 204."},
+     {"text": "10101010", "correct": false, "why": "That is 128 + 32 + 8 + 2 = 170."}
+   ],
+   "explanation": "172 − 128 = 44, 44 − 32 = 12, 12 − 8 = 4, 4 − 4 = 0: the 128, 32, 8 and 4 bits are on, giving 10101100."},
+  {"id": "sm1-q04", "lesson": "1.2", "topic": "Mask values", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.2"],
+   "question": "A mask octet has its first five bits on (11111000). What is its decimal value?",
+   "options": [
+     {"text": "248", "correct": true},
+     {"text": "240", "correct": false, "why": "240 is four bits on (11110000)."},
+     {"text": "252", "correct": false, "why": "252 is six bits on (11111100)."},
+     {"text": "31", "correct": false, "why": "31 is the five rightmost bits (00011111), not the five leftmost."}
+   ],
+   "explanation": "128 + 64 + 32 + 16 + 8 = 248. Mask values are running totals: 128, 192, 224, 240, 248, 252, 254, 255."},
+  {"id": "sm1-q05", "lesson": "1.2", "topic": "Mask values", "difficulty": "Intermediate", "domain": "1.0", "objectives": ["1.2"],
+   "question": "Which list contains only values that can appear in a subnet mask octet?",
+   "options": [
+     {"text": "0, 128, 192, 252", "correct": true},
+     {"text": "0, 64, 128, 255", "correct": false, "why": "64 is 01000000: a mask can't have a 0 before a 1."},
+     {"text": "128, 192, 200, 255", "correct": false, "why": "200 is 11001000, which has a 0 before a 1."},
+     {"text": "224, 240, 250, 255", "correct": false, "why": "250 is 11111010, which isn't a run of ones followed by zeros."}
+   ],
+   "explanation": "Mask bits are all the ones first, then all the zeros, so an octet can only be 0, 128, 192, 224, 240, 248, 252, 254 or 255."},
+  {"id": "sm1-q06", "lesson": "1.1", "topic": "Binary", "difficulty": "Beginner", "domain": "1.0", "objectives": ["1.1"],
+   "question": "Which statement about the bits in an octet is true?",
+   "options": [
+     {"text": "An odd number always has its rightmost (1) bit on", "correct": true},
+     {"text": "Any number above 100 has its 128 bit on", "correct": false, "why": "Only numbers of 128 or more have the 128 bit on. 100 to 127 don't."},
+     {"text": "Each place value is three times the one to its right", "correct": false, "why": "Each place value is double the one to its right."},
+     {"text": "An octet has 16 bits", "correct": false, "why": "An octet is 8 bits."}
+   ],
+   "explanation": "Every place value except the rightmost is even, so only the 1 bit can make a number odd."}
+]

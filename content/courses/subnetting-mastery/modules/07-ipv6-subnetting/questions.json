@@ -1,0 +1,56 @@
+[
+  {"id": "sm7-q01", "lesson": "7.1", "topic": "IPv6 compression", "difficulty": "Beginner", "domain": "7.0", "objectives": ["7.1"],
+   "question": "Which is the correct shortest form of 2001:0db8:0000:0000:0000:ff00:0042:8329?",
+   "options": [
+     {"text": "2001:db8::ff00:42:8329", "correct": true},
+     {"text": "2001:db8::ff:42:8329", "correct": false, "why": "Only leading zeros can be dropped; ff00 keeps its trailing zeros."},
+     {"text": "2001:db8:0::ff00:42:8329", "correct": false, "why": "The :: should replace all three zero groups."},
+     {"text": "2001:db8::ff00::42:8329", "correct": false, "why": ":: can only appear once."}
+   ],
+   "explanation": "Drop leading zeros (0db8 → db8, 0042 → 42) and replace the run of three zero groups with ::."},
+  {"id": "sm7-q02", "lesson": "7.2", "topic": "IPv6 subnetting", "difficulty": "Intermediate", "domain": "7.0", "objectives": ["7.2"],
+   "question": "A company has 2001:db8:5::/48. What is the prefix of its 32nd subnet if subnets are numbered from 0 (so the 32nd is subnet number 31)?",
+   "options": [
+     {"text": "2001:db8:5:1f::/64", "correct": true},
+     {"text": "2001:db8:5:31::/64", "correct": false, "why": "The subnet ID is hex: 31 in decimal is 1f."},
+     {"text": "2001:db8:5:20::/64", "correct": false, "why": "20 hex is 32 decimal, but subnet number 31 is wanted."},
+     {"text": "2001:db8:5::31/64", "correct": false, "why": "The subnet ID goes in the 4th group, not the interface ID."}
+   ],
+   "explanation": "31 = 1 × 16 + 15 = 1f in hex. It goes in the 4th group: 2001:db8:5:1f::/64."},
+  {"id": "sm7-q03", "lesson": "7.3", "topic": "EUI-64", "difficulty": "Intermediate", "domain": "7.0", "objectives": ["7.3"],
+   "question": "An interface has MAC 0011.2233.4455 and uses EUI-64 with prefix 2001:db8:1:1::/64. What is its address?",
+   "options": [
+     {"text": "2001:db8:1:1:211:22ff:fe33:4455", "correct": true},
+     {"text": "2001:db8:1:1:11:22ff:fe33:4455", "correct": false, "why": "The 7th bit must be flipped: 00 becomes 02."},
+     {"text": "2001:db8:1:1:211:2233:fffe:4455", "correct": false, "why": "FFFE goes exactly in the middle of the MAC, after the first 24 bits."},
+     {"text": "2001:db8:1:1:0011:2233:4455:fffe", "correct": false, "why": "FFFE is inserted in the middle, not added to the end."}
+   ],
+   "explanation": "001122 | fffe | 334455, then flip the 7th bit: 00 → 02. Interface ID 0211:22ff:fe33:4455."},
+  {"id": "sm7-q04", "lesson": "7.3", "topic": "IPv6 address types", "difficulty": "Beginner", "domain": "7.0", "objectives": ["7.3"],
+   "question": "Which IPv6 address type starts with FE80?",
+   "options": [
+     {"text": "Link-local", "correct": true},
+     {"text": "Global unicast", "correct": false, "why": "Global unicast is 2000::/3."},
+     {"text": "Unique local", "correct": false, "why": "Unique local is FC00::/7 (FD in practice)."},
+     {"text": "Multicast", "correct": false, "why": "Multicast starts with FF."}
+   ],
+   "explanation": "FE80::/10 is link-local: automatic on every IPv6 interface and never routed."},
+  {"id": "sm7-q05", "lesson": "7.2", "topic": "IPv6 subnetting", "difficulty": "Beginner", "domain": "7.0", "objectives": ["7.2"],
+   "question": "Why are IPv6 LANs normally /64?",
+   "options": [
+     {"text": "SLAAC and EUI-64 build a 64-bit interface ID, so the prefix must be 64 bits", "correct": true},
+     {"text": "Routers can't route anything longer than /64", "correct": false, "why": "Routers handle longer prefixes, such as /127 links and /128 host routes."},
+     {"text": "Because a /48 can only be split in two", "correct": false, "why": "A /48 holds 65,536 /64s."},
+     {"text": "Because IPv6 has no subnet masks", "correct": false, "why": "IPv6 uses prefix lengths, which do the same job."}
+   ],
+   "explanation": "SLAAC needs a 64-bit interface ID, which leaves 64 bits of prefix."},
+  {"id": "sm7-q06", "lesson": "7.1", "topic": "IPv6 expansion", "difficulty": "Beginner", "domain": "7.0", "objectives": ["7.1"],
+   "question": "How many all-zero groups does :: represent in 2001:db8::1:0:0:1?",
+   "options": [
+     {"text": "2", "correct": true},
+     {"text": "3", "correct": false, "why": "Six groups are shown, so :: is 8 − 6 = 2 groups."},
+     {"text": "4", "correct": false, "why": "Count the groups shown: 2001, db8, 1, 0, 0, 1 = six."},
+     {"text": "It can't be worked out", "correct": false, "why": "With only one :: you can always work it out."}
+   ],
+   "explanation": "Six groups are written out, so :: stands for 8 − 6 = 2 groups of 0000."}
+]

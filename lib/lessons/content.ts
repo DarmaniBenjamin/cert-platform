@@ -40,8 +40,10 @@
  *   ```
  *   [task 2]                  live status card for task 2 of the lesson's lab
  *   [drill mask, subnet-facts 5]  practice drill; 5 correct answers completes it
+ *   [interactive block-size]      an interactive explainer or practice tool (see lib/interactive.ts)
  */
 
+import { parseInteractive, type InteractiveName } from "@/lib/interactive";
 import { GLOSSARY, glossaryTermsIn, type GlossaryEntry } from "@/lib/glossary";
 
 export type Inline = { kind: "text" | "bold" | "code"; text: string };
@@ -58,6 +60,7 @@ export type Block =
   | { type: "choice"; id: string; question: string; options: { text: string; correct: boolean }[] }
   | { type: "task"; index: number }
   | { type: "drill"; kinds: string[]; goal: number }
+  | { type: "interactive"; name: InteractiveName; kinds: string[] }
   | { type: "table"; header: Inline[][]; rows: Inline[][][] }
   | { type: "python"; title: string; code: string; lab: string | null; expect: string[] }
   | { type: "walkthrough"; title: string; devices: string[]; steps: WalkStep[] };
@@ -204,6 +207,14 @@ export function parseLesson(content: string): Section[] {
       flush();
       const goal = Math.min(20, Math.max(1, Number(drill[2] ?? 5)));
       current().blocks.push({ type: "drill", kinds: drill[1].split(",").map((kind) => kind.trim().toLowerCase()), goal });
+      continue;
+    }
+
+    // "[interactive speed subnetting]": an interactive explainer or practice tool.
+    const interactive = parseInteractive(line);
+    if (interactive) {
+      flush();
+      current().blocks.push({ type: "interactive", ...interactive });
       continue;
     }
 

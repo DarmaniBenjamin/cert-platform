@@ -1,0 +1,56 @@
+[
+  {"id": "sm3-q01", "lesson": "3.1", "topic": "Block size", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.1"],
+   "question": "What is the network address of 192.168.50.99/27?",
+   "options": [
+     {"text": "192.168.50.96", "correct": true},
+     {"text": "192.168.50.64", "correct": false, "why": "The block size is 32, not 64: subnets start at 64 and 96, and 99 is past 96."},
+     {"text": "192.168.50.98", "correct": false, "why": "98 isn't a multiple of 32."},
+     {"text": "192.168.50.0", "correct": false, "why": "That would be the network for a /24."}
+   ],
+   "explanation": "/27 = 255.255.255.224, block size 32. Multiples: 0, 32, 64, 96, 128. 99 is in the block starting at 96."},
+  {"id": "sm3-q02", "lesson": "3.2", "topic": "Broadcast address", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.2"],
+   "question": "What is the broadcast address of the subnet that contains 10.0.0.70/26?",
+   "options": [
+     {"text": "10.0.0.127", "correct": true},
+     {"text": "10.0.0.255", "correct": false, "why": "That's the broadcast of the /24, not the /26."},
+     {"text": "10.0.0.128", "correct": false, "why": "That's the next network. The broadcast is one less."},
+     {"text": "10.0.0.63", "correct": false, "why": "That's the broadcast of the subnet before (10.0.0.0/26)."}
+   ],
+   "explanation": "Block size 64: 70 is in the subnet starting at 64. Next network 128, so the broadcast is 127."},
+  {"id": "sm3-q03", "lesson": "3.2", "topic": "Host range", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.2"],
+   "question": "What is the usable host range of 172.20.1.40/29?",
+   "options": [
+     {"text": "172.20.1.41 to 172.20.1.46", "correct": true},
+     {"text": "172.20.1.40 to 172.20.1.47", "correct": false, "why": "40 is the network address and 47 the broadcast; neither can be given to a host."},
+     {"text": "172.20.1.33 to 172.20.1.38", "correct": false, "why": "40 is a multiple of 8, so it starts its own subnet."},
+     {"text": "172.20.1.41 to 172.20.1.48", "correct": false, "why": "48 is the next subnet's network address."}
+   ],
+   "explanation": "/29, block 8. 40 is a multiple of 8, so the network is .40, the broadcast .47 and the hosts .41 to .46."},
+  {"id": "sm3-q04", "lesson": "3.3", "topic": "Third octet", "difficulty": "Intermediate", "domain": "3.0", "objectives": ["3.3"],
+   "question": "What is the broadcast address of 10.50.130.7/18?",
+   "options": [
+     {"text": "10.50.191.255", "correct": true},
+     {"text": "10.50.130.255", "correct": false, "why": "The interesting octet is the third, so the subnet spans several values of it."},
+     {"text": "10.50.192.255", "correct": false, "why": "192.0 is the next network; one less is 191.255."},
+     {"text": "10.50.127.255", "correct": false, "why": "That's the broadcast of the subnet before (10.50.64.0/18)."}
+   ],
+   "explanation": "/18 = 255.255.192.0, block size 64 in the third octet. 130 is in the block starting at 128: network 10.50.128.0, next network 10.50.192.0, broadcast 10.50.191.255."},
+  {"id": "sm3-q05", "lesson": "3.3", "topic": "Host addresses", "difficulty": "Intermediate", "domain": "3.0", "objectives": ["3.3"],
+   "question": "Which address can be assigned to a host in 192.168.0.0/22?",
+   "options": [
+     {"text": "192.168.2.255", "correct": true},
+     {"text": "192.168.0.0", "correct": false, "why": "That's the network address of the /22."},
+     {"text": "192.168.3.255", "correct": false, "why": "That's the broadcast address of the /22."},
+     {"text": "192.168.4.1", "correct": false, "why": "The /22 runs from 192.168.0.0 to 192.168.3.255, so .4.1 is in the next subnet."}
+   ],
+   "explanation": "/22 has block size 4 in the third octet: 192.168.0.0 to 192.168.3.255. 192.168.2.255 is in the middle of that range, so it's an ordinary host."},
+  {"id": "sm3-q06", "lesson": "3.2", "topic": "Host count", "difficulty": "Beginner", "domain": "3.0", "objectives": ["3.2"],
+   "question": "How many usable hosts are in 172.16.0.0/23?",
+   "options": [
+     {"text": "510", "correct": true},
+     {"text": "512", "correct": false, "why": "512 is the total; subtract the network and broadcast addresses."},
+     {"text": "254", "correct": false, "why": "That's a /24."},
+     {"text": "1022", "correct": false, "why": "That's a /22."}
+   ],
+   "explanation": "32 − 23 = 9 host bits. 2^9 = 512, minus 2 = 510."}
+]

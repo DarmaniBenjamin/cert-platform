@@ -1,4 +1,5 @@
 import { isDrillName } from "@/lib/drills/questions";
+import { interactiveError } from "@/lib/interactive";
 
 /**
  * Strict checks for lesson content written by people or AI tools.
@@ -135,6 +136,12 @@ export function lintLesson(content: string, options: LintOptions): { issues: Les
         }
         if (drill[2] && (Number(drill[2]) < 1 || Number(drill[2]) > 20)) error(n, "A drill's goal must be between 1 and 20 correct answers.");
       }
+      continue;
+    }
+
+    if (/^\[interactive\b/i.test(line)) {
+      const problem = interactiveError(line);
+      if (problem) error(n, problem);
       continue;
     }
 

@@ -568,6 +568,43 @@ export function showSpanningTreeMst(dev: Device, only?: number) {
   return out;
 }
 
+/** show spanning-tree summary: the mode, global defaults and a count of port states per tree. */
+export function showSpanningTreeSummary(dev: Device) {
+  const cfg = dev.ios!.cfg;
+  const mode = isMst(dev) ? "mst" : cfg.stpMode === "rapid-pvst" ? "rapid-pvst" : "pvst";
+  const rootFor = trees(dev)
+    .filter(({ record }) => record.rootMac === record.mac && record.rootPriority === record.priority)
+    .map(({ label }) => label);
+  const yes = (on: unknown) => (on ? "enabled" : "disabled");
+  const out = [
+    `Switch is in ${mode} mode`,
+    `Root bridge for: ${rootFor.length ? rootFor.join(", ") : "none"}`,
+    `EtherChannel misconfig guard            is enabled`,
+    `Extended system ID                      is enabled`,
+    `Portfast Default                        is ${yes(cfg.portfastDefault)}`,
+    `PortFast BPDU Guard Default             is ${yes(cfg.bpduGuardDefault)}`,
+    `Portfast BPDU Filter Default            is disabled`,
+    `Loopguard Default                       is disabled`,
+    `UplinkFast                              is disabled`,
+    `BackboneFast                            is disabled`,
+    `Pathcost method used                    is short`,
+    "",
+    "Name                   Blocking Listening Learning Forwarding STP Active",
+    "---------------------- -------- --------- -------- ---------- ----------",
+  ];
+  let totals = [0, 0, 0, 0];
+  for (const { label, record } of trees(dev)) {
+    const ports = Object.values(record.ports);
+    // The simulator converges instantly, so ports are only ever blocking or forwarding.
+    const count = [ports.filter((port) => port.state !== "FWD").length, 0, 0, ports.filter((port) => port.state === "FWD").length];
+    totals = totals.map((value, index) => value + count[index]);
+    out.push(`${label.padEnd(23)}${String(count[0]).padStart(8)}${String(count[1]).padStart(10)}${String(count[2]).padStart(9)}${String(count[3]).padStart(11)}${String(ports.length).padStart(11)}`);
+  }
+  out.push("---------------------- -------- --------- -------- ---------- ----------");
+  out.push(`${`${trees(dev).length} vlans`.padEnd(23)}${String(totals[0]).padStart(8)}${String(totals[1]).padStart(10)}${String(totals[2]).padStart(9)}${String(totals[3]).padStart(11)}${String(totals.reduce((a, b) => a + b, 0)).padStart(11)}`);
+  return out;
+}
+
 export function showInconsistentPorts(dev: Device) {
   const out = [
     "Name                 Interface                Inconsistency",

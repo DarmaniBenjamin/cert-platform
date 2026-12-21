@@ -34,6 +34,8 @@ export interface Switchport {
   allowed: string; // "all" or a VLAN list such as "10,20,30-40"
   nonegotiate: boolean;
   portfast: boolean;
+  /** spanning-tree portfast trunk */
+  portfastTrunk?: boolean;
   /**
    * switchport trunk encapsulation, on switches that also support ISL (Catalyst 3560). Unset
    * means the model's default: "negotiate" there, 802.1Q on dot1q-only switches.
@@ -134,6 +136,10 @@ export interface Iface {
   mac: string;
   hardware: string;
   bandwidth: number; // Kbit/sec
+  /** "bandwidth N" (Kbit/sec): what routing protocols use instead of the interface's speed. */
+  bandwidthCfg?: number;
+  /** "ip mtu N": the IP MTU (1500 when unset). OSPF neighbors must agree on it. */
+  mtu?: number;
   shutdown: boolean;
   description?: string;
   ip?: string;
@@ -221,7 +227,11 @@ export interface AclEntry {
   proto?: "ip" | "icmp" | "tcp" | "udp";
   src?: AclAddress;
   dst?: AclAddress;
-  port?: { op: "eq" | "neq" | "gt" | "lt"; value: number };
+  port?: { op: "eq" | "neq" | "gt" | "lt" | "range"; value: number; to?: number };
+  /** tcp/udp entries: the source port test (written after the source address). */
+  srcPort?: { op: "eq" | "neq" | "gt" | "lt" | "range"; value: number; to?: number };
+  /** tcp entries: match only replies in an existing connection (ACK or RST set). */
+  established?: boolean;
   /** icmp entries: match only this ICMP message type. */
   icmpType?: "echo" | "echo-reply" | "unreachable";
   hits: number;
@@ -252,6 +262,8 @@ export interface LineConfig {
   loggingSync: boolean;
   execTimeout?: [number, number];
   transportInput?: string;
+  /** access-class N in: which sources may open a VTY session. */
+  accessClass?: string;
 }
 
 export interface StaticRoute {
@@ -268,6 +280,10 @@ export interface OspfProcess {
   networks: { address: string; wildcard: string; area: string }[];
   passive: string[];
   defaultOriginate?: boolean;
+  /** "default-information originate always": advertise a default even without one in the routing table. */
+  defaultAlways?: boolean;
+  /** "auto-cost reference-bandwidth N" in Mbit/s (100 when unset). */
+  refBw?: number;
   /** "passive-interface default": every interface is passive except those in nonPassive. */
   passiveDefault?: boolean;
   nonPassive?: string[];
@@ -355,6 +371,10 @@ export interface IosConfig {
   servicePasswordEncryption: boolean;
   domainLookup: boolean;
   domainName?: string;
+  /** ip dns server: the router answers DNS queries from its ip host table. */
+  dnsServer?: boolean;
+  /** ip host NAME ADDRESS entries. */
+  hosts?: Record<string, string>;
   bannerMotd?: string;
   /** type: how the secret is stored (5 = MD5, the default; 8 = SHA-256; 9 = scrypt). */
   users: { name: string; privilege?: number; secret?: string; type?: 5 | 8 | 9; password?: string }[];
@@ -464,6 +484,8 @@ export interface PcConfig {
   option43?: string[];
   /** Wi-Fi clients: switched off with netsh wlan disconnect until connect. */
   wifiOff?: boolean;
+  /** Servers: the TCP/UDP ports they answer on (80 web, 443 HTTPS, 53 DNS...). */
+  services?: number[];
 }
 
 export interface MacEntry {

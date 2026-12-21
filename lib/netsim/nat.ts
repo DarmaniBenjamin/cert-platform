@@ -4,8 +4,17 @@ import { intToIp, ipToInt } from "./util";
 
 export interface NatStatic {
   local: string;
+  /** The global address; with `iface`, the interface's own address is used instead. */
   global: string;
+  /** Static PAT (port forwarding): only this protocol and port are translated. */
+  proto?: "tcp" | "udp";
+  localPort?: number;
+  globalPort?: number;
+  iface?: string;
 }
+
+/** A TCP or UDP packet's ports (absent for ICMP). */
+export type L4 = { proto: "tcp" | "udp"; sport: number; dport: number; reply?: boolean };
 
 export interface NatDynamic {
   acl: string;
@@ -28,7 +37,7 @@ export interface NatConfig {
 }
 
 export interface NatEntry {
-  proto: "icmp" | "---";
+  proto: "icmp" | "tcp" | "udp" | "---";
   insideGlobal: string;
   insideLocal: string;
   outside?: string;
@@ -50,17 +59,29 @@ function poolAddresses(pool: NatPool) {
   return out;
 }
 
-/** Inside -> outside: return the source address the packet leaves with (or null if no NAT rule applies). */
-export function translateSource(dev: Device, src: string, dst: string, egressIp: string): string | null {
+function staticGlobal(dev: Device, item: NatStatic) {
+  if (!item.iface) return item.global;
+  return dev.ios!.cfg.ifaces.find((ifc) => ifc.name === item.iface)?.ip ?? "";
+}
+
+/**
+ * Inside -> outside: the source address (and, for static PAT, source port) the packet leaves
+ * with, or null if no NAT rule applies.
+ */
+export function translateSource(dev: Device, src: string, dst: string, egressIp: string, l4?: L4): { ip: string; sport?: number } | null {
   const cfg = dev.ios!.cfg;
   const nat = natConfig(cfg);
   const entries = table(dev);
 
-  const fixed = nat.statics.find((item) => item.local === src);
-  if (fixed) return fixed.global;
+  // Static PAT: the server's replies from its forwarded port.
+  const forwarded = l4 && nat.statics.find((item) => item.proto === l4.proto && item.local === src && item.localPort === l4.sport);
+  if (forwarded) return { ip: staticGlobal(dev, forwarded), sport: forwarded.globalPort };
+  const fixed = nat.statics.find((item) => !item.proto && item.local === src);
+  if (fixed) return { ip: fixed.global };
 
-  const existing = entries.find((entry) => entry.insideLocal === src && entry.outside === dst && entry.proto === "icmp");
-  if (existing) return existing.insideGlobal;
+  const proto = l4?.proto ?? "icmp";
+  const existing = entries.find((entry) => entry.insideLocal === src && entry.outside === dst && entry.proto === proto);
+  if (existing) return { ip: existing.insideGlobal };
 
   for (const rule of nat.dynamics) {
     if (!aclPermits(cfg, rule.acl, { src, dst, proto: "icmp" }, false)) continue;
@@ -71,33 +92,38 @@ export function translateSource(dev: Device, src: string, dst: string, egressIp:
     } else if (rule.pool) {
       const pool = nat.pools.find((item) => item.name === rule.pool);
       if (!pool) continue;
-      const bound = entries.find((entry) => entry.insideLocal === src && entry.proto === "icmp");
+      const bound = entries.find((entry) => entry.insideLocal === src);
       const used = new Set(entries.filter((entry) => entry.insideLocal !== src).map((entry) => entry.insideGlobal));
       global = bound?.insideGlobal ?? (rule.overload ? poolAddresses(pool)[0] : poolAddresses(pool).find((ip) => !used.has(ip)));
     }
     if (!global) return null;
 
     dev.natId = (dev.natId ?? 0) + 1;
-    entries.push({ proto: "icmp", insideGlobal: global, insideLocal: src, outside: dst, id: dev.natId });
-    return global;
+    entries.push({ proto, insideGlobal: global, insideLocal: src, outside: dst, id: dev.natId });
+    return { ip: global };
   }
   return null;
 }
 
-/** Outside -> inside: map a global destination back to the inside host, for statics or existing flows. */
-export function translateDestination(dev: Device, dst: string, src: string): string | null {
+/**
+ * Outside -> inside: map a global destination (and, for static PAT, port) back to the inside
+ * host, for statics or existing flows.
+ */
+export function translateDestination(dev: Device, dst: string, src: string, l4?: L4): { ip: string; dport?: number } | null {
   const nat = natConfig(dev.ios!.cfg);
-  const fixed = nat.statics.find((item) => item.global === dst);
-  if (fixed) return fixed.local;
+  const forwarded = l4 && nat.statics.find((item) => item.proto === l4.proto && staticGlobal(dev, item) === dst && item.globalPort === l4.dport);
+  if (forwarded) return { ip: forwarded.local, dport: forwarded.localPort };
+  const fixed = nat.statics.find((item) => !item.proto && item.global === dst);
+  if (fixed) return { ip: fixed.local };
   const flow = table(dev).find((entry) => entry.insideGlobal === dst && entry.outside === src);
-  return flow ? flow.insideLocal : null;
+  return flow ? { ip: flow.insideLocal } : null;
 }
 
 /** True when this router answers for a global address (static NAT or a pool address) that is not on any interface. */
 export function ownsGlobal(dev: Device, ip: string) {
   if (!dev.ios || !dev.ios.cfg.nat) return false;
   const nat = dev.ios.cfg.nat;
-  return nat.statics.some((item) => item.global === ip) || nat.pools.some((pool) => poolAddresses(pool).includes(ip));
+  return nat.statics.some((item) => !item.iface && item.global === ip) || nat.pools.some((pool) => poolAddresses(pool).includes(ip));
 }
 
 export function showNatTranslations(dev: Device) {
@@ -106,11 +132,12 @@ export function showNatTranslations(dev: Device) {
   for (const entry of table(dev)) {
     const id = `:${entry.id}`;
     out.push(
-      `${"icmp".padEnd(5)}${(entry.insideGlobal + id).padEnd(22)}${(entry.insideLocal + id).padEnd(22)}${(entry.outside + id).padEnd(22)}${entry.outside}${id}`
+      `${entry.proto.padEnd(5)}${(entry.insideGlobal + id).padEnd(22)}${(entry.insideLocal + id).padEnd(22)}${(entry.outside + id).padEnd(22)}${entry.outside}${id}`
     );
   }
   for (const item of nat.statics) {
-    out.push(`${"---".padEnd(5)}${item.global.padEnd(22)}${item.local.padEnd(22)}${"---".padEnd(22)}---`);
+    if (item.proto) out.push(`${item.proto.padEnd(5)}${`${staticGlobal(dev, item)}:${item.globalPort}`.padEnd(22)}${`${item.local}:${item.localPort}`.padEnd(22)}${"---".padEnd(22)}---`);
+    else out.push(`${"---".padEnd(5)}${item.global.padEnd(22)}${item.local.padEnd(22)}${"---".padEnd(22)}---`);
   }
   return out.length > 1 ? out : [];
 }
@@ -143,6 +170,9 @@ export function natConfigLines(cfg: IosConfig) {
   for (const rule of nat.dynamics) {
     out.push(`ip nat inside source list ${rule.acl} ${rule.iface ? `interface ${rule.iface}` : `pool ${rule.pool}`}${rule.overload ? " overload" : ""}`);
   }
-  for (const item of nat.statics) out.push(`ip nat inside source static ${item.local} ${item.global}`);
+  for (const item of nat.statics) {
+    if (item.proto) out.push(`ip nat inside source static ${item.proto} ${item.local} ${item.localPort} ${item.iface ? `interface ${item.iface}` : item.global} ${item.globalPort}`);
+    else out.push(`ip nat inside source static ${item.local} ${item.global}`);
+  }
   return out;
 }
