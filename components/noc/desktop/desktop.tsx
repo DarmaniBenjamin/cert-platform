@@ -10,6 +10,7 @@ import { Browser, type BrowserTab } from "./browser";
 import { SshClient, type SshSession } from "./ssh-client";
 import { CodeEditor, type CodeFile } from "./code-editor";
 import { Vault } from "./vault";
+import { GuidePanel } from "./guide";
 import { BellIcon, BrowserIcon, CodeIcon, MailIcon, SshIcon, StartIcon, TerminalIcon, VaultIcon } from "./icons";
 
 type AppId = "browser" | "terminal" | "ssh" | "code" | "vault";
@@ -41,7 +42,7 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
   const compact = useCompact();
   const domain = scenario.domain;
   const [windows, setWindows] = useState<Record<string, WindowState>>(() => ({
-    browser: { id: "browser", title: "Browser", x: 120, y: 36, w: APPS.browser.w, h: APPS.browser.h, z: 2, minimized: false, maximized: false },
+    browser: { id: "browser", title: "Browser", x: 120, y: 36, w: scenario.guide ? 880 : APPS.browser.w, h: APPS.browser.h, z: 2, minimized: false, maximized: false },
   }));
   const [focus, setFocus] = useState<string>("browser");
   const [z, setZ] = useState(3);
@@ -63,6 +64,7 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
 
   const openApp = (app: AppId) => {
     setStart(false);
+    shift.mark(`app:${app}`);
     const top = z + 1;
     setZ(top);
     setFocus(app);
@@ -72,7 +74,8 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
       const count = Object.keys(current).length;
       return {
         ...current,
-        [app]: { id: app, title: APPS[app].title, x: 140 + count * 36, y: 50 + count * 30, w: Math.min(APPS[app].w, window.innerWidth - 120), h: Math.min(APPS[app].h, window.innerHeight - 130), z: top, minimized: false, maximized: false },
+        // On guided shifts, leave room on the right for Marcus's notes.
+        [app]: { id: app, title: APPS[app].title, x: 140 + count * 36, y: 50 + count * 30, w: Math.min(APPS[app].w, window.innerWidth - (scenario.guide ? 620 : 120)), h: Math.min(APPS[app].h, window.innerHeight - 130), z: top, minimized: false, maximized: false },
       };
     });
   };
@@ -112,6 +115,9 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
   const unreadMail = state.messages.length - readMail;
   const unacknowledged = state.tickets.filter((ticket) => ticket.ackAt === null && ticket.status !== "resolved").length;
   const activeAlerts = state.alerts.filter((alert) => alert.clearedAt === null).length;
+  // The desktop icon Marcus is pointing at on a guided shift.
+  const target = shift.guideStep()?.target;
+  const glow = (id: string) => (target === id ? "ring-2 ring-amber-300 animate-pulse" : "");
   const idle = !state.tickets.some((ticket) => ticket.status !== "resolved") && shift.nextEventAt() !== null && !state.complete;
 
   const update = (id: string, patch: Partial<WindowState>) => setWindows((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
@@ -179,7 +185,7 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
             ["wiki", "Runbook", () => openUrl(`wiki.${domain}/noc-runbook`)],
           ] as [string, string, () => void][]
         ).map(([id, label, action]) => (
-          <button key={id} type="button" onDoubleClick={action} onClick={compact ? action : undefined} className="flex w-20 flex-col items-center gap-1 rounded-md p-2 text-[0.6875rem] text-white/90 hover:bg-white/10">
+          <button key={id} type="button" onDoubleClick={action} onClick={compact ? action : undefined} className={`flex w-20 flex-col items-center gap-1 rounded-md p-2 text-[0.6875rem] text-white/90 hover:bg-white/10 ${glow(id)}`}>
             {id === "mail" ? (
               <MailIcon className="h-9 w-9" />
             ) : id === "wiki" ? (
@@ -217,6 +223,8 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
           </WindowFrame>
         ))}
       </div>
+
+      <GuidePanel shift={shift} />
 
       {/* Notifications */}
       <div className="absolute bottom-14 right-3 z-[9998] flex w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2">
@@ -268,11 +276,11 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
               type="button"
               onClick={() => {
                 setStart(false);
-                if (state.complete || window.confirm("End the shift now? Open tickets will count as not resolved.")) shift.end();
+                openUrl(`helpdesk.${domain}/handover`);
               }}
               className="block w-full rounded px-2 py-1.5 text-left text-red-200 hover:bg-white/10"
             >
-              ⏻ End shift and see the debrief
+              ⏻ End shift: write your handover
             </button>
           </div>
           <p className="mt-3 border-t border-white/10 pt-3 text-[0.6875rem] text-white/45">Signed in as NOC technician · {scenario.company}</p>
@@ -297,7 +305,7 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
                 type="button"
                 onClick={() => (win && !win.minimized && focus === app ? update(app, { minimized: true }) : openApp(app))}
                 aria-label={APPS[app].title}
-                className={`relative rounded-md p-2 hover:bg-white/10 ${win && !win.minimized && focus === app ? "bg-white/10" : ""}`}
+                className={`relative rounded-md p-2 hover:bg-white/10 ${win && !win.minimized && focus === app ? "bg-white/10" : ""} ${glow(app)}`}
               >
                 {APPS[app].icon("h-6 w-6")}
                 {win && <span className={`absolute bottom-0.5 left-1/2 h-[3px] -translate-x-1/2 rounded-full bg-sky-400 ${focus === app && !win.minimized ? "w-4" : "w-1.5 bg-white/50"}`} />}

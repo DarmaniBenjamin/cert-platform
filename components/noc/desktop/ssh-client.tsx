@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ownerOf } from "@/lib/netsim/net";
 import type { NocShift } from "@/lib/noc/engine";
 import { LabConsole } from "@/components/labs/lab-console";
 import { MONO } from "../noc-parts";
@@ -74,6 +75,7 @@ export function SshClient({
           : ["", `${session.user}@OOB-CS1's password:`, `Connected to port ${scenario.oob.indexOf(session.device) + 1}. Press Enter to get the router's console.`, ""];
       // The session starts on a fresh screen: the login above, then the device.
       lab.clearScreen(session.device);
+      shift.mark(`${session.via}:${session.device}`);
       lab.print(session.device, [...session.log, ...intro]);
       update({ stage: "open" });
       onChange();
@@ -92,7 +94,9 @@ export function SshClient({
     // "ssh noc@10.1.10.1", "noc@10.1.10.1" or just "10.1.10.1".
     const typed = host.trim().replace(/^ssh\s+/i, "");
     const [user, target] = typed.includes("@") ? [typed.split("@")[0], typed.split("@").slice(1).join("@")] : ["", typed];
-    const device = managed.find((id) => scenario.management[id] === target || lab.displayName(id).toLowerCase() === target.toLowerCase());
+    // Any of a device's addresses works, like the real thing (a router's WAN address, say).
+    const owner = /^\d+\.\d+\.\d+\.\d+$/.test(target) ? ownerOf(lab, target)?.dev.id : undefined;
+    const device = managed.find((id) => scenario.management[id] === target || id === owner || lab.displayName(id).toLowerCase() === target.toLowerCase());
     if (!device) {
       setError(`Network error: Connection timed out (${target || "no host"}). No managed device answers at that address.`);
       return;

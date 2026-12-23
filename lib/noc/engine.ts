@@ -61,6 +61,8 @@ export interface ShiftEvent {
   at: number;
   /** Wait for this incident's ticket to be resolved first (then `delay` more seconds). */
   after?: string;
+  /** Or wait for this flag (a guide step, `guide:<id>`), then `delay` more seconds. */
+  afterFlag?: string;
   delay?: number;
   /** Incidents that open when this event fires. */
   starts?: string[];
@@ -84,9 +86,32 @@ export interface Change {
   by: string;
 }
 
+/**
+ * One step of a guided shift: Marcus sitting next to you. The step is done when `done` is true
+ * (the student really did it), never by clicking Next.
+ */
+export interface GuideStep {
+  id: string;
+  title: string;
+  text: string;
+  /** "Show me how": the exact commands or clicks, hidden until asked for. */
+  how?: string[];
+  /** The desktop icon to highlight: browser, mail, wiki, ssh, vault, code or terminal. */
+  target?: string;
+  done: (shift: NocShift) => boolean;
+}
+
 export interface ShiftScenario {
   id: string;
   title: string;
+  /** Where the shift sits in the week: day number, its name, how much help there is. */
+  series?: { day: number; label: string; help: string; blurb: string };
+  /** Guided shifts: the steps Marcus walks you through. */
+  guide?: GuideStep[];
+  /** The end-of-shift handover the student writes, and a model answer for the debrief. */
+  handover: { prompt: string; example: string };
+  /** Commands the shift practised, recapped in the debrief. */
+  learn: { command: string; what: string }[];
   company: string;
   /** Shift clock at the start, in minutes after midnight, and the day shown. */
   clockStart: number;
@@ -173,6 +198,9 @@ export interface ShiftState {
   messages: ChatMessage[];
   pending: { at: number; action: string; message?: Message }[];
   linksDown: [string, string][];
+  /** When each flag was first set (guide steps, what the student has opened). */
+  flagAt?: Record<string, number>;
+  handover?: string | null;
   ended: boolean;
   complete: boolean;
 }
@@ -263,6 +291,7 @@ export class NocShift {
       }
     }
     if (this.state.time - this.lastPoll >= 2) this.poll();
+    this.guideStep();
     this.changed();
   }
 
@@ -286,6 +315,10 @@ export class NocShift {
   }
 
   private dueAt(event: ShiftEvent): number | null {
+    if (event.afterFlag) {
+      const at = this.state.flagAt?.[event.afterFlag];
+      return at === undefined ? null : Math.max(event.at, at + (event.delay ?? 0));
+    }
     if (!event.after) return event.at;
     const ticket = this.ticketFor(event.after);
     if (!ticket?.resolvedAt) return null;
@@ -325,7 +358,42 @@ export class NocShift {
   }
 
   flag(name: string) {
-    if (!this.state.flags.includes(name)) this.state.flags.push(name);
+    if (this.state.flags.includes(name)) return false;
+    this.state.flags.push(name);
+    this.state.flagAt = { ...this.state.flagAt, [name]: this.state.time };
+    return true;
+  }
+
+  /** Something the student did on the desktop: opened an app or a page, logged in somewhere. */
+  mark(name: string) {
+    if (this.flag(name)) this.changed();
+  }
+
+  /** Has the student done something starting with this, e.g. seen("url:wiki.")? */
+  seen(prefix: string) {
+    return this.state.flags.some((flag) => flag.startsWith(prefix));
+  }
+
+  /** Has this command been typed on the device (in any abbreviation the pattern allows)? */
+  ran(device: string, pattern: RegExp) {
+    return !!this.lab.devices[device]?.ios?.session.history.some((line) => pattern.test(line.trim()));
+  }
+
+  /** The guide step the student is on, or null when there is no guide or it's finished. */
+  guideStep(): GuideStep | null {
+    for (const step of this.scenario.guide ?? []) {
+      if (this.hasFlag(`guide:${step.id}`)) continue;
+      if (step.done(this)) {
+        this.flag(`guide:${step.id}`);
+        continue;
+      }
+      return step;
+    }
+    return null;
+  }
+
+  guideIndex(step: GuideStep) {
+    return (this.scenario.guide ?? []).indexOf(step);
   }
 
   hasFlag(name: string) {
@@ -488,6 +556,12 @@ export class NocShift {
     return null;
   }
 
+  /** The end-of-shift handover. It ends the shift. */
+  submitHandover(text: string) {
+    this.state.handover = text.trim();
+    this.end();
+  }
+
   end() {
     this.state.ended = true;
     this.poll();
@@ -507,7 +581,11 @@ export class NocShift {
       const askedForHelp = ticket.escalations.some((item) => item.to === "oncall") && incident?.escalateTo !== "oncall";
       const documented = notes.trim().length >= 40;
       const checks = [
-        { label: `Acknowledged within ${Math.round((this.scenario.ackTarget * this.scenario.speed) / 60)} minutes`, ok: quick },
+        {
+          // The early, untimed nights only check that it was acknowledged at all.
+          label: this.scenario.ackTarget >= 600 ? "Acknowledged it" : `Acknowledged within ${Math.round((this.scenario.ackTarget * this.scenario.speed) / 60)} minutes`,
+          ok: quick,
+        },
         { label: "Right root cause", ok: rightCause && resolved },
         { label: incident?.escalateTo === "carrier" ? "Escalated to the carrier" : "Fixed and closed", ok: resolved && escalatedRight },
         { label: "Clear notes for the next shift", ok: documented },

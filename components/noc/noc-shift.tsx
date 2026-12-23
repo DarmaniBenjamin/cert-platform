@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { NocShift, type SavedShift } from "@/lib/noc/engine";
-import { findShift } from "@/lib/noc/shifts";
+import { NOC_SHIFTS, findShift, nextShift } from "@/lib/noc/shifts";
 import { MONO } from "./noc-parts";
 import { Desktop } from "./desktop/desktop";
 
@@ -52,7 +52,9 @@ function Intro({ id, onStart }: { id: string; onStart: () => void }) {
   const scenario = findShift(id)!;
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
-      <p className="text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">NOC shift simulator · {scenario.company}</p>
+      <p className="text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">
+        {scenario.series ? `Week 1 · Day ${scenario.series.day} of ${NOC_SHIFTS.length} · ${scenario.series.help}` : "NOC shift simulator"} · {scenario.company}
+      </p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{scenario.title}</h1>
       <div className="mt-6 space-y-4 text-[0.9375rem] leading-7 text-foreground/85">
         {scenario.intro.story.map((paragraph) => (
@@ -80,7 +82,8 @@ function Intro({ id, onStart }: { id: string; onStart: () => void }) {
           ))}
         </ul>
         <p className="mt-3 text-xs text-muted">
-          The shift clock runs {scenario.speed}× faster than real time. Your progress is saved in this browser, so you can leave and come back. Best on a laptop or tablet.
+          The shift clock runs {scenario.speed}× faster than real time. At the end you write a short handover for the next shift. Your progress is saved in this browser, so you can leave and
+          come back. Best on a laptop or tablet.
         </p>
       </div>
 
@@ -137,12 +140,15 @@ function Debrief({ shift, onRestart }: { shift: NocShift; onRestart: () => void 
   const total = report.reduce((sum, row) => sum + row.score, 0);
   const max = report.length * 4;
   const share = max ? total / max : 0;
+  const next = nextShift(shift.scenario.id);
   const verdict =
     share >= 0.9
-      ? "Renee's verdict: you're ready for the rotation. Calm, quick and your notes were clear."
+      ? next
+        ? `Marcus: "Really good. Calm, careful and your notes were clear. Same again tomorrow, with a bit more to do."`
+        : "Renee's verdict: you're ready for the rotation. Calm, quick and your notes were clear."
       : share >= 0.7
-        ? "Renee's verdict: a solid first shift. Tighten up the points below and you'll be running nights on your own."
-        : "Renee's verdict: a tough first night, which is normal. Go through each incident below, then take the shift again.";
+        ? `Marcus: "Solid. Tighten up the points below${next ? " before tomorrow" : ""} and you'll be running nights on your own."`
+        : `Marcus: "Not there yet, and that's normal. Read through each ticket below, then take the shift again${next ? " before you move on" : ""}."`;
   const unplanned = report.filter((row) => !row.incident);
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-background text-foreground">
@@ -150,7 +156,7 @@ function Debrief({ shift, onRestart }: { shift: NocShift; onRestart: () => void 
         <p className="text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">Shift debrief · {shift.scenario.company}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">{shift.scenario.title}</h1>
         <p className="mt-2 text-sm text-muted">
-          Ended {shift.clock()} · {report.length} tickets · {total}/{max} checks met
+          Ended {shift.clock()} · {report.length} ticket{report.length === 1 ? "" : "s"} · {total}/{max} checks met
         </p>
         <p className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm leading-6">{verdict}</p>
         {unplanned.length > 0 && (
@@ -208,8 +214,45 @@ function Debrief({ shift, onRestart }: { shift: NocShift; onRestart: () => void 
           ))}
         </div>
 
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <section className="rounded-2xl border border-border bg-surface p-5">
+            <p className="text-sm font-semibold">Your handover</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground/85">{shift.state.handover || "You ended the shift without writing a handover. On a real NOC the next shift would start blind."}</p>
+          </section>
+          <section className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+            <p className="text-sm font-semibold">How Marcus would write it</p>
+            <p className="mt-2 text-sm leading-6 text-foreground/85">{shift.scenario.handover.example}</p>
+            <p className="mt-3 text-xs text-muted">Ticket numbers, what broke, why, what was done, and anything left for the next shift.</p>
+          </section>
+        </div>
+
+        {shift.scenario.learn.length > 0 && (
+          <section className="mt-4 rounded-2xl border border-border bg-surface p-5">
+            <p className="text-sm font-semibold">Commands from tonight</p>
+            <dl className="mt-3 space-y-2.5 text-sm">
+              {shift.scenario.learn.map((item) => (
+                <div key={item.command} className="grid gap-1 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-4">
+                  <dt style={MONO} className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    {item.command}
+                  </dt>
+                  <dd className="leading-6 text-foreground/80">{item.what}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
         <div className="mt-8 flex flex-wrap gap-3">
-          <button type="button" onClick={onRestart} className="rounded-full bg-emerald-500 px-6 py-3 text-sm font-semibold text-black hover:bg-emerald-400">
+          {next && (
+            <Link href={`/noc/${next.id}`} className="rounded-full bg-emerald-500 px-6 py-3 text-sm font-semibold text-black hover:bg-emerald-400">
+              Next: {next.series?.label ?? next.title} →
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={onRestart}
+            className={`rounded-full px-6 py-3 text-sm font-semibold ${next ? "border border-border" : "bg-emerald-500 text-black hover:bg-emerald-400"}`}
+          >
             Take the shift again
           </button>
           <Link href="/noc" className="rounded-full border border-border px-6 py-3 text-sm font-medium">

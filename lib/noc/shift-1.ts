@@ -1,155 +1,21 @@
 import type { ShiftScenario } from "./engine";
-import { HARBOUR_LAB } from "./harbour-network";
-import * as c from "@/lib/netsim/checks";
+import { HARBOUR_BASE, MONITORS } from "./harbour-common";
 
-const POS = "10.0.10.20";
-
-/** Shift 1: a Friday night at Harbour & Pine Market, your first night on the NOC rotation. */
+/** Day 5: Friday night at Harbour & Pine Market, the busiest night of the week, on your own. */
 export const SHIFT_1: ShiftScenario = {
   id: "harbour-friday",
-  title: "Your first night on the NOC",
-  company: "Harbour & Pine Market",
+  title: "Friday night: the real deal",
+  series: { day: 5, label: "Friday", help: "on-call only", blurb: "The busiest night of the week, five incidents, and Marcus only on the phone. Everything from Monday to Thursday, under pressure." },
   clockStart: 17 * 60,
   day: "Fri",
   speed: 10,
-  lab: HARBOUR_LAB,
   ackTarget: 60,
-  people: {
-    renee: { name: "Renee Alleyne", role: "IT Manager" },
-    marcus: { name: "Marcus Joseph", role: "Senior Network Engineer (on call)" },
-    tasha: { name: "Tasha Mitchell", role: "Store Manager, Bayside" },
-    devon: { name: "Devon Greaves", role: "Store Manager, Harbourfront" },
-    carib: { name: "Carib Fibre NOC", role: "Carrier" },
-    vendor: { name: "ScanRight Support", role: "Handheld vendor" },
-  },
-  sites: [
-    { id: "hq", name: "Head office", devices: ["hqr", "hqsw", "possrv", "nms"] },
-    { id: "bayside", name: "Bayside (Store 1)", devices: ["s1r", "s1sw", "t11", "t12", "t13", "hh1", "hh2", "hh3"] },
-    { id: "harbourfront", name: "Harbourfront (Store 2)", devices: ["s2r", "s2sw", "t21", "t22"] },
-  ],
-  consoleDevices: ["hqr", "s1r", "s2r", "hqsw", "s1sw", "s2sw", "nms", "t11", "hh3", "t21"],
-  poweredOn: ["t11", "t12", "t13"],
-  workstation: "nms",
-  management: { hqr: "10.0.10.1", hqsw: "10.0.10.2", s1r: "10.1.10.1", s1sw: "10.1.10.2", s2r: "10.2.10.1", s2sw: "10.2.10.2" },
-  oob: ["hqr", "s1r", "s2r"],
-  login: { user: "noc", password: "Noc-Shift-2026" },
-  oobServer: { address: "10.0.10.60", user: "oob", password: "Cons0le-4G!" },
-  vault: [
-    { name: "Network devices (SSH)", url: "Routers and switches at every site", user: "noc", secret: "Noc-Shift-2026", note: "Privilege 15. Every change goes in the ticket notes." },
-    { name: "Console server OOB-CS1", url: "10.0.10.60 (4G console server)", user: "oob", secret: "Cons0le-4G!", note: "Port 1 HQ-R1, port 2 S1-R1, port 3 S2-R1. Use it when SSH can't reach a router." },
-    { name: "Carib Fibre carrier portal", url: "Account HP-20417", user: "harbourpine-noc", secret: "Ask Renee", note: "Circuits: CIR-1104 (Bayside), CIR-2210 (Harbourfront). Escalate from the ticket." },
-    { name: "ServiceDesk", url: "helpdesk.harbourpine.local", user: "you", secret: "Single sign-on", note: "You're already signed in on this workstation." },
-  ],
-  runbook: [
-    {
-      title: "Your first shift",
-      lines: [
-        "1. Read the handover email from the last engineer and check the change calendar for tonight's changes.",
-        "2. Open Netwatch (monitoring) and keep it on screen. Every alert opens a ticket in ServiceDesk.",
-        "3. When a ticket opens: acknowledge it straight away, so the team and the stores know someone has it.",
-        "4. Investigate, fix or escalate, write notes as you go, then resolve with the real root cause.",
-        "5. Not sure? It's fine to call Marcus (on call), but try the runbook first.",
-      ],
-    },
-    {
-      title: "Logging in to the network",
-      lines: [
-        "Credentials are in the Vault app on your desktop. Never paste them into tickets or emails.",
-        "SSH: open the SSH Client, double-click a saved session (or type noc@<address> in Quick connect), then log in as noc.",
-        "From the Terminal you can also type: ssh noc@10.1.10.1",
-        "If SSH times out, the device is cut off from HQ. Use its out-of-band console session (console server OOB-CS1, login oob).",
-      ],
-    },
-    {
-      title: "Where to look",
-      lines: [
-        "Interface down?           show ip interface brief · show interfaces description (circuit IDs are in the descriptions)",
-        "Store unreachable?        show ip ospf neighbor · show ip route · show ip ospf interface brief",
-        "DHCP problems?            show ip dhcp pool · show ip dhcp binding · show running-config | include dhcp",
-        "App fails but ping works? show access-lists · show ip interface <interface> (look for an access list applied)",
-        "Something changed?        check the change calendar, then show running-config on that device",
-      ],
-    },
-    {
-      title: "Who fixes what",
-      lines: [
-        "We fix: anything configured on our routers and switches.",
-        "Carib Fibre (carrier) fixes: the circuits between sites. Interface down/down with no change on our side = call the carrier with the circuit ID.",
-        "ScanRight fixes: the handheld scanners themselves.",
-        "Informational alerts (UPS self-tests, scheduled jobs): acknowledge, note it and close as informational.",
-      ],
-    },
-    {
-      title: "Automation",
-      lines: [
-        "Scripts are in the Code app (noc-scripts). site_check.py gives a quick picture of every router.",
-        "Put the noc password from the Vault into PASSWORD at the top of a script before you run it. Don't save it in shared files.",
-      ],
-    },
-  ],
-  domain: "harbourpine.local",
-  files: [
-    {
-      name: "site_check.py",
-      content: `# Quick health check of every router: interfaces and OSPF neighbours.
-# Run it at the start of a shift, or whenever you want a fast picture of the network.
-from netmiko import ConnectHandler
-
-USERNAME = "noc"
-PASSWORD = ""  # the noc password from the Vault (Network devices)
-
-if not PASSWORD:
-    raise SystemExit("Set PASSWORD first: open the Vault, copy the Network devices password and paste it between the quotes.")
-
-ROUTERS = {
-    "HQ-R1": "10.0.10.1",
-    "S1-R1": "10.1.10.1",
-    "S2-R1": "10.2.10.1",
-}
-
-for name, host in ROUTERS.items():
-    print(f"===== {name} ({host}) =====")
-    try:
-        conn = ConnectHandler(device_type="cisco_ios", host=host, username=USERNAME, password=PASSWORD)
-    except Exception as error:
-        print(f"  UNREACHABLE: {error}")
-        continue
-    print(conn.send_command("show ip interface brief"))
-    print(conn.send_command("show ip ospf neighbor"))
-    conn.disconnect()
-`,
-    },
-    {
-      name: "dhcp_usage.py",
-      content: `# How full is each store's DHCP pool?
-from netmiko import ConnectHandler
-
-USERNAME = "noc"
-PASSWORD = ""  # the noc password from the Vault (Network devices)
-
-conn = ConnectHandler(device_type="cisco_ios", host="10.1.10.1", username=USERNAME, password=PASSWORD)
-print(conn.send_command("show ip dhcp pool"))
-print(conn.send_command("show ip dhcp binding"))
-conn.disconnect()
-`,
-    },
-    {
-      name: "README.md",
-      content: `# NOC scripts
-
-Python 3 with netmiko. Every router and switch accepts SSH as user noc
-(password in the Vault: never commit it to a shared file).
-Select a file and press Run (or Ctrl+Enter). Edit them, or write your own.
-`,
-    },
-  ],
-
+  ...HARBOUR_BASE,
   intro: {
     story: [
-      "You've spent eight months on the Harbour & Pine helpdesk: password resets, printers, the odd till that won't turn on.",
-      "Three weeks ago, on a busy Saturday, Harbourfront's tills went offline while the network team was at a conference. You didn't wait for a callback. You logged into the store router, found the uplink someone had shut down during a cleanup, brought it back and had the store trading again in twenty minutes.",
-      "You've since passed your CCNA. On Monday, Renee Alleyne, the IT manager, asked if you'd like to join the network team's night rotation in the NOC. You said yes.",
-      "Tonight is your first shift: Friday evening, from 5 pm until the stores close, the busiest night of the week. Marcus Joseph, the senior network engineer, is on call if you really need him, but he's at his daughter's recital, so try to handle what you can yourself.",
+      "It's Friday, the last night of your first week on the NOC rotation. Monday Marcus sat next to you. By Thursday you were working tickets on your own.",
+      "Tonight is the real thing: Friday evening, from 5 pm until the stores close, the busiest night of the week. Marcus is on call but at his daughter's recital, so try to handle what you can yourself.",
+      "There's no guide tonight. Use the runbook, the Vault, the change calendar and what you practised this week.",
     ],
     tips: [
       "Alerts come from the monitoring system and open tickets. Acknowledge new tickets quickly so the team knows someone is on it.",
@@ -162,27 +28,7 @@ Select a file and press Run (or Ctrl+Enter). Edit them, or write your own.
     ],
   },
 
-  monitors: [
-    { id: "s1-reach", source: "S1-R1", site: "bayside", severity: "critical", message: "Bayside store router not responding to ping", failing: (_, s) => !s.reaches("nms", "10.1.10.1") },
-    { id: "s2-reach", source: "S2-R1", site: "harbourfront", severity: "critical", message: "Harbourfront store router not responding to ping", failing: (_, s) => !s.reaches("nms", "10.2.10.1") },
-    { id: "wan1", source: "HQ-R1 Gi0/1", site: "bayside", severity: "major", message: "Interface down (CIR-1104 to Bayside)", failing: (lab) => !c.ifaceUp("hqr", "GigabitEthernet0/1")(lab) },
-    { id: "wan2", source: "HQ-R1 Gi0/2", site: "harbourfront", severity: "major", message: "Interface down (CIR-2210 to Harbourfront)", failing: (lab) => !c.ifaceUp("hqr", "GigabitEthernet0/2")(lab) },
-    { id: "ospf", source: "HQ-R1", site: "hq", severity: "major", message: "OSPF neighbor count below 2", failing: (lab) => !c.ospfFull("hqr", 2)(lab) },
-    { id: "pos-b", source: "TILL-B1", site: "bayside", severity: "critical", message: "POS transaction test failed (POS-SRV tcp/8443)", failing: (_, s) => !s.tcp("t11", POS, 8443) },
-    { id: "pos-h", source: "TILL-H1", site: "harbourfront", severity: "critical", message: "POS transaction test failed (POS-SRV tcp/8443)", failing: (_, s) => !s.tcp("t21", POS, 8443) },
-    {
-      id: "scan3",
-      source: "SCAN-B3",
-      site: "bayside",
-      severity: "minor",
-      message: "Handheld has no IP address (DHCP failed)",
-      failing: (lab, s) => {
-        const ip = lab.devices.hh3.pc!.ip;
-        return s.hasFlag("scanners") && (!ip || ip.startsWith("169.254."));
-      },
-    },
-    { id: "ups", source: "HQ-UPS1", site: "hq", severity: "info", message: "Battery self-test started (scheduled monthly test)", failing: (_, s) => s.hasFlag("ups") && !s.ticketFor("ups")?.resolvedAt },
-  ],
+  monitors: ["s1-reach", "s2-reach", "wan1", "wan2", "ospf", "pos-b", "pos-h", "scan3", "ups"].map((id) => MONITORS[id]),
 
   incidents: [
     {
@@ -341,38 +187,26 @@ Select a file and press Run (or Ctrl+Enter). Edit them, or write your own.
       ]),
   },
 
-  causes: [
-    { id: "carrier", label: "Carrier circuit outage" },
-    { id: "dhcp", label: "DHCP pool exhausted / excluded range too large" },
-    { id: "ospf", label: "OSPF misconfiguration" },
-    { id: "acl", label: "ACL blocking application traffic" },
-    { id: "noise", label: "Informational: no action needed" },
-    { id: "power", label: "Power or UPS failure" },
-    { id: "hardware", label: "Faulty device, port or cable on our side" },
-    { id: "self", label: "A change I made during this shift" },
-    { id: "other", label: "Other" },
-  ],
-
   changes: [
     { id: "CHG-2207", at: 330, event: "ospf-change", device: "S2-R1", title: "OSPF hardening: stop OSPF hellos on store LAN interfaces (passive-interface)", by: "K. Baptiste (day shift)" },
     { id: "CHG-2209", at: 480, event: "acl-change", device: "S1-R1", title: "Security: restrict Bayside LAN to POS traffic only (inbound ACL STORE1-LAN)", by: "Security team" },
   ],
 
-  escalations: [
-    { id: "carrier", label: "Carrier: Carib Fibre NOC", who: "carib" },
-    { id: "vendor", label: "Vendor: ScanRight Support", who: "vendor" },
-    { id: "oncall", label: "On-call: Marcus Joseph", who: "marcus" },
-    { id: "manager", label: "Inform: Renee Alleyne (IT Manager)", who: "renee" },
-  ],
-  noHelp: {
-    carrier: "Carib Fibre NOC: We've checked your circuits CIR-1104 and CIR-2210 and both are clean on our side. Nothing for us here.",
-    vendor: "ScanRight Support: That's not one of our devices, sorry. We only support the handheld scanners.",
-    oncall: "Marcus: Have a good look first: what does the alert say, what changed tonight, and what does the router show? You can do this.",
-    manager: "Renee: Thanks for keeping me posted.",
-  },
   closing: {
     from: "renee",
-    subject: "Great first shift",
-    text: "Quiet at last. Great first shift, thank you. Finish your notes and hit End shift when you're ready for the debrief.",
+    subject: "Great first week",
+    text: "Quiet at last. That was a proper Friday and you handled it. Finish your notes, then write your handover in ServiceDesk (Shift handover) to end the shift.",
   },
+  handover: {
+    prompt: "Five tickets tonight. List each one: what broke, why, what you did (or who you escalated to), and anything the weekend shift should keep an eye on.",
+    example:
+      "#4101 SCAN-B3 no IP: BAYSIDE pool excluded .1-.249, narrowed to .1-.20, scanner leased. #4102 UPS self-test, informational. #4103 Harbourfront down: CIR-2210 fibre cut, escalated to Carib Fibre (CF-88231), restored and confirmed. #4104 Harbourfront down again: CHG-2207 made S2-R1 Gi0/1 OSPF-passive, removed passive on Gi0/1, neighbour up; K. Baptiste to redo the change. #4105 Bayside cards failing: CHG-2209 ACL STORE1-LAN missed tcp/8443, added line 25. Watch Bayside payments tomorrow morning.",
+  },
+  learn: [
+    { command: "show ip dhcp pool / show ip dhcp binding", what: "How many addresses a pool has left, and who has them." },
+    { command: "show interfaces description", what: "Which circuit an interface is, and who to call." },
+    { command: "show ip ospf interface brief", what: "Which interfaces are passive (no OSPF hellos)." },
+    { command: "show access-lists", what: "Which ACL lines match and which are dropping traffic." },
+    { command: "ip access-list extended NAME / 25 permit ...", what: "Insert one line into an ACL without rewriting it." },
+  ],
 };

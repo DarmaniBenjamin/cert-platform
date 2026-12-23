@@ -22,6 +22,7 @@ export function CodeEditor({ shift, files, setFiles }: { shift: NocShift; files:
     setRunning(true);
     setOutput(`$ python ${file.name}\n`);
     try {
+      shift.mark("python");
       const result = await runPython(file.content, shift.lab, (text) => setOutput((previous) => previous + text));
       setOutput((previous) => previous + (result.ok ? "\n[done]\n" : "\n[exited with an error]\n"));
     } catch (error) {

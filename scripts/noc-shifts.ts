@@ -1,23 +1,69 @@
 /**
  * Plays every NOC shift start to finish in the simulator, the way a good student would:
  * check that each incident raises the alerts it should, that the fix (or escalation) really
- * clears them, and that nothing unplanned fires along the way.
+ * clears them, that nothing unplanned fires along the way and, on guided shifts, that the
+ * guide follows along and finishes.
  *
  *   npx tsx scripts/noc-shifts.ts
  */
 import { NocShift } from "../lib/noc/engine";
-import { SHIFT_1 } from "../lib/noc/shift-1";
+import { NOC_SHIFTS } from "../lib/noc/shifts";
 
-type Step = { incident: string; console?: [string, string[]][]; escalate?: "carrier" | "oncall" | "vendor" | "manager"; cause: string; wait?: number };
+type Step = {
+  incident: string;
+  /** Things the student opens first: pages ("url:..."), apps ("app:vault"), logins ("ssh:s1sw"). */
+  marks?: (string | ((shift: NocShift) => string))[];
+  console?: [string, string[]][];
+  escalate?: "carrier" | "oncall" | "vendor" | "manager";
+  note?: string;
+  cause: string;
+  wait?: number;
+};
 
-const PLAYS: Record<string, Step[]> = {
-  "harbour-friday": [
-    { incident: "dhcp", console: [["s1r", ["enable", "configure terminal", "no ip dhcp excluded-address 10.1.10.1 10.1.10.249", "ip dhcp excluded-address 10.1.10.1 10.1.10.20", "end"]]], cause: "dhcp", wait: 15 },
-    { incident: "ups", cause: "noise" },
-    { incident: "circuit", escalate: "carrier", cause: "carrier", wait: 45 },
-    { incident: "ospf", console: [["s2r", ["enable", "configure terminal", "router ospf 1", "no passive-interface gigabitethernet0/1", "end"]]], cause: "ospf" },
-    { incident: "acl", console: [["s1r", ["enable", "configure terminal", "ip access-list extended STORE1-LAN", "25 permit tcp 10.1.10.0 0.0.0.255 host 10.0.10.20 eq 8443", "end"]]], cause: "acl" },
-  ],
+const D = "harbourpine.local";
+const viewTicket = (incident: string) => (shift: NocShift) => `url:helpdesk.${D}/ticket/${shift.ticketFor(incident)?.id}`;
+
+const PLAYS: Record<string, { before?: string[]; steps: Step[]; after?: string[] }> = {
+  "week1-mon": {
+    before: [`url:mail.${D}`, "read:marcus", `url:wiki.${D}/noc-runbook`, "app:vault"],
+    steps: [
+      {
+        incident: "port",
+        marks: [viewTicket("port"), `url:nms.${D}`, `url:helpdesk.${D}/changes`, "ssh:s1sw"],
+        console: [["s1sw", ["", "enable", "show ip interface brief", "show interfaces status", "configure terminal", "interface fastethernet0/2", "no shutdown", "end"]]],
+        note: "S1-SW1 Fa0/2 administratively down after CHG-2181, no shutdown, up/up.",
+        cause: "port-shut",
+        wait: 15,
+      },
+    ],
+  },
+  "week1-tue": {
+    before: [`url:mail.${D}`, `url:helpdesk.${D}/changes`],
+    steps: [
+      { incident: "ups", cause: "noise" },
+      { incident: "vlan", console: [["s2sw", ["", "enable", "show vlan brief", "configure terminal", "interface fastethernet0/2", "switchport access vlan 1", "end"]]], cause: "vlan" },
+    ],
+  },
+  "week1-wed": {
+    before: [`url:mail.${D}`],
+    steps: [{ incident: "circuit", console: [["hqr", ["", "enable", "show interfaces description"]]], escalate: "carrier", cause: "carrier", wait: 45 }],
+    after: ["python"],
+  },
+  "week1-thu": {
+    steps: [
+      { incident: "port", console: [["s1sw", ["", "enable", "configure terminal", "interface fastethernet0/3", "no shutdown", "end"]]], cause: "port-shut", wait: 15 },
+      { incident: "route", console: [["s1r", ["", "enable", "configure terminal", "router ospf 1", "network 10.1.10.0 0.0.0.255 area 0", "end"]]], cause: "routing", wait: 10 },
+    ],
+  },
+  "harbour-friday": {
+    steps: [
+      { incident: "dhcp", console: [["s1r", ["enable", "configure terminal", "no ip dhcp excluded-address 10.1.10.1 10.1.10.249", "ip dhcp excluded-address 10.1.10.1 10.1.10.20", "end"]]], cause: "dhcp", wait: 15 },
+      { incident: "ups", cause: "noise" },
+      { incident: "circuit", escalate: "carrier", cause: "carrier", wait: 45 },
+      { incident: "ospf", console: [["s2r", ["enable", "configure terminal", "router ospf 1", "no passive-interface gigabitethernet0/1", "end"]]], cause: "ospf" },
+      { incident: "acl", console: [["s1r", ["enable", "configure terminal", "ip access-list extended STORE1-LAN", "25 permit tcp 10.1.10.0 0.0.0.255 host 10.0.10.20 eq 8443", "end"]]], cause: "acl" },
+    ],
+  },
 };
 
 let failed = 0;
@@ -26,35 +72,51 @@ const fail = (message: string) => {
   console.log(`  ✗ ${message}`);
 };
 
-for (const scenario of [SHIFT_1]) {
+for (const scenario of NOC_SHIFTS) {
   console.log(scenario.title);
+  const play = PLAYS[scenario.id];
+  if (!play) {
+    fail("no playthrough written for this shift");
+    continue;
+  }
   const shift = new NocShift(scenario);
   shift.advance(1);
   if (shift.state.tickets.length) fail(`tickets before anything happened: ${shift.state.tickets.map((t) => t.title).join("; ")}`);
-  for (const step of PLAYS[scenario.id]) {
+  for (const mark of play.before ?? []) shift.mark(mark);
+  for (const step of play.steps) {
     // Run the clock until this incident's ticket appears.
     for (let i = 0; i < 1200 && !shift.ticketFor(step.incident); i++) shift.advance(1);
     const ticket = shift.ticketFor(step.incident);
     if (!ticket) {
-      fail(`${step.incident}: no ticket opened`);
+      fail(`${step.incident}: no ticket opened (guide on: ${shift.guideStep()?.id ?? "none"})`);
       continue;
     }
     const alerts = shift.alertsFor(ticket).map((alert) => alert.monitor);
     console.log(`  ${step.incident}: ticket #${ticket.id} "${ticket.title}" (alerts: ${alerts.join(", ")})`);
+    for (const mark of step.marks ?? []) shift.mark(typeof mark === "string" ? mark : mark(shift));
     shift.acknowledge(ticket.id);
     for (const [device, lines] of step.console ?? []) for (const line of lines) shift.lab.submit(device, line);
     if (step.escalate) shift.escalate(ticket.id, step.escalate);
     for (let i = 0; i < (step.wait ?? 3); i++) shift.advance(1);
+    shift.note(ticket.id, step.note ?? `Investigated ${step.incident} and fixed it during the test run.`);
     const error = shift.resolve(ticket.id, step.cause, `Root cause found and fixed during the test run for ${step.incident}.`);
     if (error) fail(`${step.incident}: ${error} (active: ${shift.alertsFor(ticket).filter((a) => a.clearedAt === null).map((a) => a.monitor).join(", ")})`);
     else console.log(`    resolved at ${shift.clock()}`);
   }
+  for (const mark of play.after ?? []) shift.mark(mark);
   for (let i = 0; i < 60; i++) shift.advance(1);
   const unplanned = shift.state.tickets.filter((ticket) => ticket.incident.startsWith("unplanned:"));
   if (unplanned.length) fail(`unplanned tickets: ${unplanned.map((t) => t.title).join("; ")}`);
   const open = shift.state.alerts.filter((alert) => alert.clearedAt === null);
   if (open.length) fail(`alerts still active at the end: ${open.map((a) => a.monitor).join(", ")}`);
   if (!shift.state.complete) fail("the shift never completed");
+  if (scenario.guide) {
+    const waiting = shift.guideStep();
+    if (waiting?.id !== "handover") fail(`guide stuck on "${waiting?.id ?? "nothing"}" (expected the handover step)`);
+  }
+  shift.submitHandover("Test run handover: every ticket fixed and closed, nothing open for the next shift.");
+  if (scenario.guide && shift.guideStep()) fail("guide not finished after the handover");
+  if (!shift.state.ended) fail("handover didn't end the shift");
   const report = shift.report();
   console.log(`  debrief: ${report.map((row) => `${row.ticket.incident} ${row.score}/4`).join(", ")}`);
 }

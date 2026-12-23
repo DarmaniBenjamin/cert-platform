@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { NocShift } from "@/lib/noc/engine";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
 import { AlertFeed, Changes, MONO, SiteBoard, TicketDetail, TicketList } from "../noc-parts";
@@ -10,7 +10,7 @@ export function siteTitle(url: string, shift: NocShift) {
   const host = url.split("/")[0];
   const domain = shift.scenario.domain;
   if (host === `nms.${domain}`) return "Netwatch · Monitoring";
-  if (host === `helpdesk.${domain}`) return url.includes("/changes") ? "ServiceDesk · Change calendar" : "ServiceDesk · Tickets";
+  if (host === `helpdesk.${domain}`) return url.includes("/changes") ? "ServiceDesk · Change calendar" : url.includes("/handover") ? "ServiceDesk · Shift handover" : "ServiceDesk · Tickets";
   if (host === `mail.${domain}`) return "Mail · Inbox";
   if (host === `wiki.${domain}`) return "Wiki · NOC runbook";
   if (host === "start") return "New tab";
@@ -29,6 +29,8 @@ function AppBar({ name, tone, children }: { name: string; tone: string; children
 export function Site({ url, shift, go, readMail }: { url: string; shift: NocShift; go: (url: string) => void; readMail: (count: number) => void }) {
   const domain = shift.scenario.domain;
   const host = url.split("/")[0];
+  // What the student has looked at (the guided shifts wait for some of it).
+  useEffect(() => shift.mark(`url:${url}`), [shift, url]);
   if (host === "start") return <StartPage shift={shift} go={go} />;
   if (host === `nms.${domain}`) return <Nms shift={shift} />;
   if (host === `helpdesk.${domain}`) return <Helpdesk shift={shift} url={url} go={go} />;
@@ -108,21 +110,27 @@ function Helpdesk({ shift, url, go }: { shift: NocShift; url: string; go: (url: 
   const domain = shift.scenario.domain;
   const match = url.match(/\/ticket\/(\d+)/);
   const changes = url.includes("/changes");
+  const handover = url.includes("/handover");
   const open = shift.state.tickets.filter((ticket) => ticket.status !== "resolved").length;
   return (
     <div className="flex h-full flex-col bg-[#12111a] text-white">
       <AppBar name="ServiceDesk" tone="bg-violet-800">
-        <button type="button" onClick={() => go(`helpdesk.${domain}`)} className={`text-xs font-semibold ${!changes ? "text-white" : "text-white/60 hover:text-white"}`}>
+        <button type="button" onClick={() => go(`helpdesk.${domain}`)} className={`text-xs font-semibold ${!changes && !handover ? "text-white" : "text-white/60 hover:text-white"}`}>
           Tickets ({open} open)
         </button>
         <button type="button" onClick={() => go(`helpdesk.${domain}/changes`)} className={`text-xs font-semibold ${changes ? "text-white" : "text-white/60 hover:text-white"}`}>
           Change calendar
         </button>
+        <button type="button" onClick={() => go(`helpdesk.${domain}/handover`)} className={`text-xs font-semibold ${handover ? "text-white" : "text-white/60 hover:text-white"}`}>
+          Shift handover
+        </button>
         <span className="ml-auto text-xs text-white/70">Signed in as NOC technician</span>
       </AppBar>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="mx-auto max-w-3xl">
-          {changes ? (
+          {handover ? (
+            <Handover shift={shift} />
+          ) : changes ? (
             <Changes shift={shift} />
           ) : match && shift.ticket(Number(match[1])) ? (
             <TicketDetail key={match[1]} shift={shift} id={Number(match[1])} onBack={() => go(`helpdesk.${domain}`)} />
@@ -148,6 +156,10 @@ function Webmail({ shift, readMail }: { shift: NocShift; readMail: (count: numbe
   const shown = open ?? messages[0]?.index ?? null;
   const current = shown !== null ? shift.state.messages[shown] : null;
   const person = current ? shift.scenario.people[current.from] : null;
+  // Whose email the student has actually had open (Monday's guide waits for Marcus's).
+  useEffect(() => {
+    if (current) shift.mark(`read:${current.from}`);
+  }, [shift, current]);
   return (
     <div className="flex h-full flex-col bg-[#f3f4f6] text-slate-900">
       <AppBar name="Mail" tone="bg-blue-700">
@@ -221,6 +233,59 @@ function Wiki({ shift }: { shift: NocShift }) {
             </section>
           ))}
         </article>
+      </div>
+    </div>
+  );
+}
+
+/** The end-of-shift handover: a few lines for the next shift. Submitting it ends the shift. */
+function Handover({ shift }: { shift: NocShift }) {
+  const [text, setText] = useState("");
+  const open = shift.state.tickets.filter((ticket) => ticket.status !== "resolved");
+  const ready = text.trim().length >= 40;
+  return (
+    <div className="space-y-3 text-sm">
+      <div>
+        <p className="text-base font-semibold">Shift handover</p>
+        <p className="mt-1 text-xs leading-5 text-white/60">{shift.scenario.handover.prompt}</p>
+      </div>
+      <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-xs leading-5 text-white/70">
+        <p className="font-semibold text-white/85">Tonight&apos;s tickets</p>
+        {shift.state.tickets.length ? (
+          <ul className="mt-1 space-y-0.5">
+            {shift.state.tickets.map((ticket) => (
+              <li key={ticket.id} style={MONO}>
+                #{ticket.id} {ticket.title} · {ticket.status}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1">None yet.</p>
+        )}
+      </div>
+      {open.length > 0 && (
+        <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-xs leading-5 text-amber-100">
+          {open.length === 1 ? "One ticket is" : `${open.length} tickets are`} still open. You can still hand over (say who has them and what&apos;s left to do), but they&apos;ll count as not
+          resolved in the debrief.
+        </p>
+      )}
+      <textarea
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        rows={7}
+        placeholder="#4101 ... what broke, why, what you did. Anything still open, and who has it."
+        className="w-full resize-y rounded-lg border border-white/15 bg-black/30 p-3 text-sm leading-6 text-white outline-none placeholder:text-white/30 focus:border-violet-400"
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => shift.submitHandover(text)}
+          className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Submit handover and end shift
+        </button>
+        {!ready && <span className="text-xs text-white/45">A few lines, at least a sentence or two.</span>}
       </div>
     </div>
   );
