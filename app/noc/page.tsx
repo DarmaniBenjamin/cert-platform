@@ -6,6 +6,7 @@ import { getStudent } from "@/lib/student-auth";
 import { StudentShell } from "@/components/student/student-shell";
 import { billingNotice, getAccess } from "@/lib/billing/access";
 import { NOC_SHIFTS } from "@/lib/noc/shifts";
+import { NocIcon } from "@/components/noc/noc-icon";
 
 export const metadata = { title: "NOC shifts" };
 
@@ -18,7 +19,12 @@ export default async function NocPage() {
         <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[0.625rem] font-semibold tracking-widest text-emerald-600 dark:text-emerald-300">
           JOB-READY
         </span>
-        <h1 className="mt-5 text-4xl font-semibold tracking-tight">NOC shift simulator</h1>
+        <h1 className="mt-5 flex items-center gap-3 text-4xl font-semibold tracking-tight">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm">
+            <NocIcon className="h-7 w-7" />
+          </span>
+          NOC shift simulator
+        </h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-muted sm:text-base">
           Labs teach you to build a network. A shift teaches you to keep one running. Watch live monitoring, work the tickets that alerts open, investigate and fix from the
           console, escalate what isn&apos;t yours to fix, and get a debrief at the end, the way a real network operations centre works.
