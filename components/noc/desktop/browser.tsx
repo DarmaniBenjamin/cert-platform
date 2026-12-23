@@ -30,6 +30,7 @@ export function Browser({
     ["Helpdesk", `helpdesk.${domain}`],
     ["Changes", `helpdesk.${domain}/changes`],
     ["Mail", `mail.${domain}`],
+    ["Runbook (wiki)", `wiki.${domain}/noc-runbook`],
   ];
 
   const go = (url: string) => {

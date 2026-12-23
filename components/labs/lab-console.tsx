@@ -132,10 +132,14 @@ export function LabConsole({
     lab.stopPing();
   }
 
+  // Follow new output only while the student is at the bottom (or has just run a command), so
+  // scrolling back through a long show run, or selecting text to copy, isn't yanked away.
+  const stick = useRef(true);
+  const lastLine = screen[screen.length - 1] ?? "";
   useEffect(() => {
     const element = screenRef.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  });
+    if (element && stick.current) element.scrollTop = element.scrollHeight;
+  }, [screen.length, lastLine, current, prompt, input]);
 
   useEffect(() => {
     if (started) inputRef.current?.focus();
@@ -176,6 +180,7 @@ export function LabConsole({
       onChange();
       return;
     }
+    stick.current = true;
     const before = device.screen.length;
     const command = input;
     const pingBefore = lab.lastPing?.seq ?? 0;
@@ -417,8 +422,12 @@ export function LabConsole({
           style={TERMINAL_FONT}
           aria-hidden={!started || !!overlay}
           className={`${screenHeight} overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[0.8125rem] ${
-            started && !overlay ? "" : "pointer-events-none select-none blur-[3px]"
+            started && !overlay ? "cursor-text select-text" : "pointer-events-none select-none blur-[3px]"
           }`}
+          onScroll={(event) => {
+            const element = event.currentTarget;
+            stick.current = element.scrollHeight - element.scrollTop - element.clientHeight < 24;
+          }}
           onClick={() => {
             if (!window.getSelection()?.toString()) inputRef.current?.focus();
           }}
@@ -439,7 +448,11 @@ export function LabConsole({
             <input
               ref={inputRef}
               value={input}
-              onChange={(event) => setInput(event.target.value)}
+              onChange={(event) => {
+                // Typing brings the prompt back into view, like a real terminal.
+                stick.current = true;
+                setInput(event.target.value);
+              }}
               onKeyDown={handleKeyDown}
               onFocus={() => setTyping(true)}
               onBlur={() => setTyping(false)}

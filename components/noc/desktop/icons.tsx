@@ -77,3 +77,15 @@ export function BellIcon({ className = "h-4 w-4" }: IconProps) {
     </svg>
   );
 }
+
+export function VaultIcon({ className = "h-7 w-7" }: IconProps) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+      <rect x="4" y="5" width="24" height="22" rx="4" fill="#0f766e" />
+      <circle cx="16" cy="16" r="6" fill="none" stroke="#ccfbf1" strokeWidth="2" />
+      <path d="M16 12.5v3.5l2.5 1.5" fill="none" stroke="#ccfbf1" strokeWidth="2" strokeLinecap="round" />
+      <rect x="6.5" y="9" width="2" height="3" rx="1" fill="#ccfbf1" />
+      <rect x="6.5" y="20" width="2" height="3" rx="1" fill="#ccfbf1" />
+    </svg>
+  );
+}

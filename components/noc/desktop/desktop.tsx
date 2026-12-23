@@ -9,15 +9,17 @@ import { WindowFrame, type WindowState } from "./window-frame";
 import { Browser, type BrowserTab } from "./browser";
 import { SshClient, type SshSession } from "./ssh-client";
 import { CodeEditor, type CodeFile } from "./code-editor";
-import { BellIcon, BrowserIcon, CodeIcon, MailIcon, SshIcon, StartIcon, TerminalIcon } from "./icons";
+import { Vault } from "./vault";
+import { BellIcon, BrowserIcon, CodeIcon, MailIcon, SshIcon, StartIcon, TerminalIcon, VaultIcon } from "./icons";
 
-type AppId = "browser" | "terminal" | "ssh" | "code";
+type AppId = "browser" | "terminal" | "ssh" | "code" | "vault";
 
 const APPS: Record<AppId, { title: string; icon: (size?: string) => ReactNode; w: number; h: number }> = {
   browser: { title: "Browser", icon: (size) => <BrowserIcon className={size} />, w: 980, h: 620 },
   terminal: { title: "Terminal", icon: (size) => <TerminalIcon className={size} />, w: 720, h: 440 },
   ssh: { title: "SSH Client", icon: (size) => <SshIcon className={size} />, w: 900, h: 560 },
   code: { title: "Code", icon: (size) => <CodeIcon className={size} />, w: 900, h: 600 },
+  vault: { title: "Vault", icon: (size) => <VaultIcon className={size} />, w: 520, h: 560 },
 };
 
 type Toast = { id: number; title: string; body: string; open: () => void };
@@ -48,9 +50,10 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
   const [tabs, setTabs] = useState<BrowserTab[]>([
     { id: 1, url: `nms.${domain}` },
     { id: 2, url: `helpdesk.${domain}` },
-    { id: 3, url: `mail.${domain}` },
+    { id: 3, url: `wiki.${domain}/noc-runbook` },
+    { id: 4, url: `mail.${domain}` },
   ]);
-  const [tab, setTab] = useState(3);
+  const [tab, setTab] = useState(4);
   const [sessions, setSessions] = useState<SshSession[]>([]);
   const [session, setSession] = useState<number | null>(null);
   const [files, setFiles] = useState<CodeFile[]>(() => scenario.files.map((file) => ({ ...file })));
@@ -142,6 +145,8 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
         return <SshClient shift={shift} sessions={sessions} setSessions={setSessions} active={session} setActive={setSession} onChange={() => setLabVersion((value) => value + 1)} />;
       case "code":
         return <CodeEditor shift={shift} files={files} setFiles={setFiles} />;
+      case "vault":
+        return <Vault shift={shift} />;
     }
   };
 
@@ -152,11 +157,12 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
       return current ? `SSH Client · ${shift.lab.displayName(current.device)}${current.via === "oob" ? " (console server)" : ""}` : "SSH Client";
     }
     if (app === "code") return "Code · noc-scripts";
+    if (app === "vault") return "Vault · Network operations";
     return "Browser";
   };
 
   return (
-    <div className="fixed inset-0 z-[70] select-none overflow-hidden text-white" role="dialog" aria-modal="true" aria-label={`${scenario.company} NOC workstation`}>
+    <div className="fixed inset-0 z-[70] overflow-hidden text-white" role="dialog" aria-modal="true" aria-label={`${scenario.company} NOC workstation`}>
       {/* Wallpaper */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,#1d4e63_0%,transparent_55%),radial-gradient(ellipse_at_85%_80%,#3b2a6b_0%,transparent_50%),linear-gradient(160deg,#0b1d2a,#101828_60%,#0d1220)]" />
 
@@ -169,10 +175,18 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
             ["terminal", "Terminal", () => openApp("terminal")],
             ["ssh", "SSH Client", () => openApp("ssh")],
             ["code", "Code", () => openApp("code")],
+            ["vault", "Vault", () => openApp("vault")],
+            ["wiki", "Runbook", () => openUrl(`wiki.${domain}/noc-runbook`)],
           ] as [string, string, () => void][]
         ).map(([id, label, action]) => (
           <button key={id} type="button" onDoubleClick={action} onClick={compact ? action : undefined} className="flex w-20 flex-col items-center gap-1 rounded-md p-2 text-[0.6875rem] text-white/90 hover:bg-white/10">
-            {id === "mail" ? <MailIcon className="h-9 w-9" /> : APPS[id as AppId].icon("h-9 w-9")}
+            {id === "mail" ? (
+              <MailIcon className="h-9 w-9" />
+            ) : id === "wiki" ? (
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold">W</span>
+            ) : (
+              APPS[id as AppId].icon("h-9 w-9")
+            )}
             <span className="drop-shadow">{label}</span>
           </button>
         ))}
@@ -226,8 +240,8 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
       {start && (
         <div className="absolute bottom-14 left-1/2 z-[9999] w-[22rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#202024]/95 p-4 shadow-2xl backdrop-blur">
           <p className="text-xs font-semibold text-white/60">Pinned</p>
-          <div className="mt-3 grid grid-cols-4 gap-2">
-            {(["browser", "terminal", "ssh", "code"] as AppId[]).map((app) => (
+          <div className="mt-3 grid grid-cols-5 gap-2">
+            {(["browser", "terminal", "ssh", "code", "vault"] as AppId[]).map((app) => (
               <button key={app} type="button" onClick={() => openApp(app)} className="flex flex-col items-center gap-1.5 rounded-md p-2 text-[0.6875rem] hover:bg-white/10">
                 {APPS[app].icon("h-8 w-8")}
                 {APPS[app].title}
@@ -266,7 +280,7 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
       )}
 
       {/* Taskbar */}
-      <div className="absolute inset-x-0 bottom-0 z-[9999] flex h-12 items-center border-t border-white/10 bg-[#1c1c20]/90 px-2 backdrop-blur-xl">
+      <div className="absolute inset-x-0 bottom-0 z-[9999] flex h-12 select-none items-center border-t border-white/10 bg-[#1c1c20]/90 px-2 backdrop-blur-xl">
         <div className="hidden flex-1 items-center gap-2 pl-2 text-[0.6875rem] text-white/60 sm:flex">
           <span className={`h-2 w-2 rounded-full ${activeAlerts ? "animate-pulse bg-red-500" : "bg-emerald-500"}`} />
           {activeAlerts ? `${activeAlerts} active alert${activeAlerts === 1 ? "" : "s"}` : "All checks passing"}
@@ -275,7 +289,7 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
           <button type="button" onClick={() => setStart(!start)} aria-label="Start" className={`rounded-md p-2 hover:bg-white/10 ${start ? "bg-white/10" : ""}`}>
             <StartIcon />
           </button>
-          {(["browser", "terminal", "ssh", "code"] as AppId[]).map((app) => {
+          {(["browser", "terminal", "ssh", "code", "vault"] as AppId[]).map((app) => {
             const win = windows[app];
             return (
               <button

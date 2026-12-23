@@ -104,8 +104,14 @@ export interface ShiftScenario {
   management: Record<string, string>;
   /** Devices also reachable through the out-of-band console server, whatever the network's state. */
   oob: string[];
-  /** SSH login for the managed devices. */
+  /** SSH login for the managed devices (the student finds it in the team vault). */
   login: { user: string; password: string };
+  /** The out-of-band console server and its own login. */
+  oobServer: { address: string; user: string; password: string };
+  /** The team password manager: what the student has been given access to. */
+  vault: { name: string; url: string; user: string; secret: string; note: string }[];
+  /** The team wiki's NOC runbook: sections of plain text lines. */
+  runbook: { title: string; lines: string[] }[];
   /** Files in the code editor's workspace. */
   files: { name: string; content: string }[];
   /** Internal websites: shown in the browser's bookmarks. */

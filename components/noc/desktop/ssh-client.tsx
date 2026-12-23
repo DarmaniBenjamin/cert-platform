@@ -1,11 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { NocShift } from "@/lib/noc/engine";
 import { LabConsole } from "@/components/labs/lab-console";
 import { MONO } from "../noc-parts";
 
-export type SshSession = { key: number; device: string; via: "ssh" | "oob" };
+export type SshSession = {
+  key: number;
+  device: string;
+  via: "ssh" | "oob";
+  /** The address it connected to. */
+  address: string;
+  /** Logging in: asking for the username, then the password; then the device's CLI. */
+  stage: "user" | "password" | "open" | "closed";
+  user: string;
+  tries: number;
+  log: string[];
+};
 
 /**
  * An SSH client: saved sessions on the left, open sessions as tabs. SSH only connects to what
@@ -32,38 +43,61 @@ export function SshClient({
   const [error, setError] = useState<string | null>(null);
   const managed = Object.keys(scenario.management);
 
-  function open(device: string, via: "ssh" | "oob", address = scenario.management[device], user = scenario.login.user) {
+  function open(device: string, via: "ssh" | "oob", address = scenario.management[device], user = "") {
     setError(null);
     if (via === "ssh" && !shift.reaches(scenario.workstation, address)) {
       setError(`Network error: Connection timed out (${address}, port 22). The workstation can't reach this device. If it's cut off, try its out-of-band console session.`);
       return;
     }
-    if (via === "ssh" && user !== scenario.login.user) {
-      setError(`${user}@${address}: Access denied. Only the NOC account (${scenario.login.user}) can log in to the network devices.`);
+    const key = Math.max(0, ...sessions.map((item) => item.key)) + 1;
+    const port = scenario.oob.indexOf(device) + 1;
+    const log =
+      via === "ssh"
+        ? [`Connecting to ${address} port 22...`, `Authorized access only. ${scenario.company} network.`, ""]
+        : [`Connecting to ${scenario.oobServer.address} (console server OOB-CS1) over 4G...`, `Port ${port}: ${lab.displayName(device)} console`, ""];
+    setSessions([...sessions, { key, device, via, address: via === "ssh" ? address : scenario.oobServer.address, stage: user ? "password" : "user", user, tries: 0, log }]);
+    setActive(key);
+  }
+
+  /** The login prompts: username, then password, checked against the device (or console server) accounts. */
+  function answer(session: SshSession, value: string) {
+    const account = session.via === "ssh" ? scenario.login : scenario.oobServer;
+    const update = (patch: Partial<SshSession>) => setSessions(sessions.map((item) => (item.key === session.key ? { ...item, ...patch } : item)));
+    if (session.stage === "user") {
+      update({ stage: "password", user: value.trim(), log: [...session.log, `login as: ${value.trim()}`] });
       return;
     }
-    // What the session shows when it opens, like a real SSH client.
-    lab.print(
-      device,
-      via === "ssh"
-        ? [`login as: ${user}`, `Keyboard-interactive authentication prompts from server:`, `| Password: ********`, `End of keyboard-interactive prompts from server`, `Authorized access only. ${scenario.company} network.`, ""]
-        : [`Connected to OOB-CS1 port ${scenario.oob.indexOf(device) + 1} (${lab.displayName(device)} console) over 4G.`, ""]
-    );
-    const key = Math.max(0, ...sessions.map((item) => item.key)) + 1;
-    setSessions([...sessions, { key, device, via }]);
-    setActive(key);
+    if (session.user === account.user && value === account.password) {
+      const intro =
+        session.via === "ssh"
+          ? ["", `${session.user}@${session.address}'s password:`, ""]
+          : ["", `${session.user}@OOB-CS1's password:`, `Connected to port ${scenario.oob.indexOf(session.device) + 1}. Press Enter to get the router's console.`, ""];
+      // The session starts on a fresh screen: the login above, then the device.
+      lab.clearScreen(session.device);
+      lab.print(session.device, [...session.log, ...intro]);
+      update({ stage: "open" });
+      onChange();
+      return;
+    }
+    const tries = session.tries + 1;
+    update({
+      stage: tries >= 3 ? "closed" : "user",
+      tries,
+      user: "",
+      log: [...session.log, `${session.user}@${session.via === "ssh" ? session.address : "OOB-CS1"}'s password:`, "Access denied", ...(tries >= 3 ? ["Server refused our login after 3 attempts. Session closed."] : [""])],
+    });
   }
 
   function quick() {
     // "ssh noc@10.1.10.1", "noc@10.1.10.1" or just "10.1.10.1".
     const typed = host.trim().replace(/^ssh\s+/i, "");
-    const [user, target] = typed.includes("@") ? [typed.split("@")[0], typed.split("@").slice(1).join("@")] : [scenario.login.user, typed];
+    const [user, target] = typed.includes("@") ? [typed.split("@")[0], typed.split("@").slice(1).join("@")] : ["", typed];
     const device = managed.find((id) => scenario.management[id] === target || lab.displayName(id).toLowerCase() === target.toLowerCase());
     if (!device) {
       setError(`Network error: Connection timed out (${target || "no host"}). No managed device answers at that address.`);
       return;
     }
-    open(device, "ssh", /^\d+\.\d+\.\d+\.\d+$/.test(target) ? target : scenario.management[device], user);
+    open(device, "ssh", /^\d+\.\d+\.\d+\.\d+$/.test(target) ? target : scenario.management[device], typed.includes("@") ? user : "");
   }
 
   const current = sessions.find((item) => item.key === active) ?? null;
@@ -107,7 +141,9 @@ export function SshClient({
               </span>
             </button>
           ))}
-          <p className="px-2 pt-3 text-[0.625rem] leading-4 text-white/35">The console server reaches each router&apos;s console port over 4G, even when its network link is down.</p>
+          <p className="px-2 pt-3 text-[0.625rem] leading-4 text-white/35">
+            The console server reaches each router&apos;s console port over 4G, even when its network link is down. It has its own login (see the Vault).
+          </p>
         </div>
       </aside>
 
@@ -157,7 +193,9 @@ export function SshClient({
         </div>
         {error && <p className="shrink-0 bg-red-600/20 px-3 py-2 text-xs leading-5 text-red-100">{error}</p>}
         <div className="min-h-0 flex-1">
-          {current ? (
+          {current && current.stage !== "open" ? (
+            <LoginPrompt session={current} onAnswer={(value) => answer(current, value)} />
+          ) : current ? (
             <LabConsole key={current.key} lab={lab} device={current.device} tabs={[current.device]} bare started onStart={() => undefined} onReset={() => undefined} onChange={onChange} screenHeight="h-full" />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-white/50">
@@ -167,6 +205,45 @@ export function SshClient({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A session that is still logging in: "login as:" then a password prompt that echoes nothing. */
+function LoginPrompt({ session, onAnswer }: { session: SshSession; onAnswer: (value: string) => void }) {
+  const [value, setValue] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), [session.stage, session.tries]);
+  const prompt = session.stage === "user" ? "login as: " : `${session.user}@${session.via === "ssh" ? session.address : "OOB-CS1"}'s password: `;
+  return (
+    <div style={MONO} className="h-full cursor-text select-text overflow-y-auto bg-[#0c0c0c] p-5 text-[0.8125rem] leading-5 text-emerald-100/90" onClick={() => input.current?.focus()}>
+      {session.log.map((line, index) => (
+        <div key={index} className="min-h-5 whitespace-pre-wrap">
+          {line}
+        </div>
+      ))}
+      {session.stage === "closed" ? null : (
+        <form
+          className="flex"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onAnswer(value);
+            setValue("");
+          }}
+        >
+          <span className="whitespace-pre text-emerald-300">{prompt}</span>
+          <input
+            ref={input}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            type={session.stage === "password" ? "password" : "text"}
+            autoComplete="off"
+            spellCheck={false}
+            aria-label={session.stage === "user" ? "Username" : "Password"}
+            className={`min-w-0 flex-1 bg-transparent text-emerald-100 outline-none ${session.stage === "password" ? "text-transparent caret-emerald-300" : ""}`}
+          />
+        </form>
+      )}
     </div>
   );
 }

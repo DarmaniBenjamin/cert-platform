@@ -33,6 +33,60 @@ export const SHIFT_1: ShiftScenario = {
   management: { hqr: "10.0.10.1", hqsw: "10.0.10.2", s1r: "10.1.10.1", s1sw: "10.1.10.2", s2r: "10.2.10.1", s2sw: "10.2.10.2" },
   oob: ["hqr", "s1r", "s2r"],
   login: { user: "noc", password: "Noc-Shift-2026" },
+  oobServer: { address: "10.0.10.60", user: "oob", password: "Cons0le-4G!" },
+  vault: [
+    { name: "Network devices (SSH)", url: "Routers and switches at every site", user: "noc", secret: "Noc-Shift-2026", note: "Privilege 15. Every change goes in the ticket notes." },
+    { name: "Console server OOB-CS1", url: "10.0.10.60 (4G console server)", user: "oob", secret: "Cons0le-4G!", note: "Port 1 HQ-R1, port 2 S1-R1, port 3 S2-R1. Use it when SSH can't reach a router." },
+    { name: "Carib Fibre carrier portal", url: "Account HP-20417", user: "harbourpine-noc", secret: "Ask Renee", note: "Circuits: CIR-1104 (Bayside), CIR-2210 (Harbourfront). Escalate from the ticket." },
+    { name: "ServiceDesk", url: "helpdesk.harbourpine.local", user: "you", secret: "Single sign-on", note: "You're already signed in on this workstation." },
+  ],
+  runbook: [
+    {
+      title: "Your first shift",
+      lines: [
+        "1. Read the handover email from the last engineer and check the change calendar for tonight's changes.",
+        "2. Open Netwatch (monitoring) and keep it on screen. Every alert opens a ticket in ServiceDesk.",
+        "3. When a ticket opens: acknowledge it straight away, so the team and the stores know someone has it.",
+        "4. Investigate, fix or escalate, write notes as you go, then resolve with the real root cause.",
+        "5. Not sure? It's fine to call Marcus (on call), but try the runbook first.",
+      ],
+    },
+    {
+      title: "Logging in to the network",
+      lines: [
+        "Credentials are in the Vault app on your desktop. Never paste them into tickets or emails.",
+        "SSH: open the SSH Client, double-click a saved session (or type noc@<address> in Quick connect), then log in as noc.",
+        "From the Terminal you can also type: ssh noc@10.1.10.1",
+        "If SSH times out, the device is cut off from HQ. Use its out-of-band console session (console server OOB-CS1, login oob).",
+      ],
+    },
+    {
+      title: "Where to look",
+      lines: [
+        "Interface down?           show ip interface brief · show interfaces description (circuit IDs are in the descriptions)",
+        "Store unreachable?        show ip ospf neighbor · show ip route · show ip ospf interface brief",
+        "DHCP problems?            show ip dhcp pool · show ip dhcp binding · show running-config | include dhcp",
+        "App fails but ping works? show access-lists · show ip interface <interface> (look for an access list applied)",
+        "Something changed?        check the change calendar, then show running-config on that device",
+      ],
+    },
+    {
+      title: "Who fixes what",
+      lines: [
+        "We fix: anything configured on our routers and switches.",
+        "Carib Fibre (carrier) fixes: the circuits between sites. Interface down/down with no change on our side = call the carrier with the circuit ID.",
+        "ScanRight fixes: the handheld scanners themselves.",
+        "Informational alerts (UPS self-tests, scheduled jobs): acknowledge, note it and close as informational.",
+      ],
+    },
+    {
+      title: "Automation",
+      lines: [
+        "Scripts are in the Code app (noc-scripts). site_check.py gives a quick picture of every router.",
+        "Put the noc password from the Vault into PASSWORD at the top of a script before you run it. Don't save it in shared files.",
+      ],
+    },
+  ],
   domain: "harbourpine.local",
   files: [
     {
@@ -40,6 +94,12 @@ export const SHIFT_1: ShiftScenario = {
       content: `# Quick health check of every router: interfaces and OSPF neighbours.
 # Run it at the start of a shift, or whenever you want a fast picture of the network.
 from netmiko import ConnectHandler
+
+USERNAME = "noc"
+PASSWORD = ""  # the noc password from the Vault (Network devices)
+
+if not PASSWORD:
+    raise SystemExit("Set PASSWORD first: open the Vault, copy the Network devices password and paste it between the quotes.")
 
 ROUTERS = {
     "HQ-R1": "10.0.10.1",
@@ -50,7 +110,7 @@ ROUTERS = {
 for name, host in ROUTERS.items():
     print(f"===== {name} ({host}) =====")
     try:
-        conn = ConnectHandler(device_type="cisco_ios", host=host, username="noc", password="Noc-Shift-2026")
+        conn = ConnectHandler(device_type="cisco_ios", host=host, username=USERNAME, password=PASSWORD)
     except Exception as error:
         print(f"  UNREACHABLE: {error}")
         continue
@@ -64,7 +124,10 @@ for name, host in ROUTERS.items():
       content: `# How full is each store's DHCP pool?
 from netmiko import ConnectHandler
 
-conn = ConnectHandler(device_type="cisco_ios", host="10.1.10.1", username="noc", password="Noc-Shift-2026")
+USERNAME = "noc"
+PASSWORD = ""  # the noc password from the Vault (Network devices)
+
+conn = ConnectHandler(device_type="cisco_ios", host="10.1.10.1", username=USERNAME, password=PASSWORD)
 print(conn.send_command("show ip dhcp pool"))
 print(conn.send_command("show ip dhcp binding"))
 conn.disconnect()
@@ -74,7 +137,8 @@ conn.disconnect()
       name: "README.md",
       content: `# NOC scripts
 
-Python 3 with netmiko. Every router and switch accepts SSH as user noc.
+Python 3 with netmiko. Every router and switch accepts SSH as user noc
+(password in the Vault: never commit it to a shared file).
 Select a file and press Run (or Ctrl+Enter). Edit them, or write your own.
 `,
     },
@@ -89,7 +153,8 @@ Select a file and press Run (or Ctrl+Enter). Edit them, or write your own.
     ],
     tips: [
       "Alerts come from the monitoring system and open tickets. Acknowledge new tickets quickly so the team knows someone is on it.",
-      "Your workstation is a desktop like the one at work: the browser has the monitoring system, the helpdesk, the change calendar and your email. Terminal, the SSH client and the code editor are on the taskbar.",
+      "You're new to the network side, so you've been given a runbook on the team wiki and access to the team Vault (where the router logins live). Read the runbook first: it's in the browser's bookmarks.",
+      "Your workstation is a desktop like the one at work: the browser has the monitoring system, the helpdesk, the change calendar, the wiki and your email. Terminal, the SSH client, the code editor and the Vault are on the taskbar.",
       "Investigate over SSH: show ip interface brief, show ip ospf neighbor, show ip route, show running-config, show ip dhcp binding, show access-lists, ping. If a store is cut off, SSH can't reach it either: use its out-of-band console session.",
       "Fix what you can. Escalate what isn't yours to fix: the carrier owns the circuits between the sites.",
       "Check the change calendar. A lot of night-time problems start with a day-time change.",
@@ -206,11 +271,15 @@ Select a file and press Run (or Ctrl+Enter). Edit them, or write your own.
       id: "welcome",
       at: 2,
       messages: [
-        { from: "renee", subject: "Welcome to the NOC rotation", text: "Welcome to the NOC! Everything's green at the moment. Shout if you need anything, but I trust you. That's why you're here." },
+        {
+          from: "renee",
+          subject: "Welcome to the NOC rotation",
+          text: "Welcome to the NOC! I've added you to the team Vault: the router logins and the console server are in there. Before anything breaks, read the NOC runbook on the wiki (it's bookmarked in your browser). Everything's green at the moment. Shout if you need anything, but I trust you. That's why you're here.",
+        },
         {
           from: "marcus",
           subject: "Handover: Friday night shift",
-          text: "Handover from day shift: all three sites are up. Bayside gets three new handheld scanners tonight from ScanRight. Two changes are scheduled tonight, see the change calendar. I'm on call but at my daughter's recital till about 9, so only call if you're stuck.",
+          text: "Handover from day shift: all three sites are up. Bayside gets three new handheld scanners tonight from ScanRight. Two changes are scheduled tonight, see the change calendar. The runbook on the wiki tells you who fixes what and which commands to start with. I'm on call but at my daughter's recital till about 9, so only call if you're stuck.",
         },
       ],
     },

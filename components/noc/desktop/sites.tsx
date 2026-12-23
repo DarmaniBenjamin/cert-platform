@@ -12,6 +12,7 @@ export function siteTitle(url: string, shift: NocShift) {
   if (host === `nms.${domain}`) return "Netwatch · Monitoring";
   if (host === `helpdesk.${domain}`) return url.includes("/changes") ? "ServiceDesk · Change calendar" : "ServiceDesk · Tickets";
   if (host === `mail.${domain}`) return "Mail · Inbox";
+  if (host === `wiki.${domain}`) return "Wiki · NOC runbook";
   if (host === "start") return "New tab";
   return "Site can't be reached";
 }
@@ -32,6 +33,7 @@ export function Site({ url, shift, go, readMail }: { url: string; shift: NocShif
   if (host === `nms.${domain}`) return <Nms shift={shift} />;
   if (host === `helpdesk.${domain}`) return <Helpdesk shift={shift} url={url} go={go} />;
   if (host === `mail.${domain}`) return <Webmail shift={shift} readMail={readMail} />;
+  if (host === `wiki.${domain}`) return <Wiki shift={shift} />;
   return (
     <div className="flex h-full flex-col items-center justify-center bg-[#202124] p-6 text-center text-white/80">
       <p className="text-2xl">This site can&apos;t be reached</p>
@@ -50,11 +52,12 @@ function StartPage({ shift, go }: { shift: NocShift; go: (url: string) => void }
     ["Helpdesk", `helpdesk.${domain}`, "bg-violet-600"],
     ["Change calendar", `helpdesk.${domain}/changes`, "bg-amber-600"],
     ["Mail", `mail.${domain}`, "bg-blue-600"],
+    ["Wiki", `wiki.${domain}/noc-runbook`, "bg-emerald-600"],
   ];
   return (
     <div className="flex h-full flex-col items-center justify-center gap-6 bg-[#202124] p-6">
       <p className="text-xl font-semibold text-white/85">{shift.scenario.company}</p>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         {tiles.map(([label, target, tone]) => (
           <button key={label} type="button" onClick={() => go(target)} className="flex w-28 flex-col items-center gap-2 rounded-xl p-3 text-xs text-white/80 hover:bg-white/10">
             <span className={`flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold text-white ${tone}`}>{label[0]}</span>
@@ -190,6 +193,34 @@ function Webmail({ shift, readMail }: { shift: NocShift; readMail: (count: numbe
             <p className="text-sm text-slate-500">Select a message.</p>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function Wiki({ shift }: { shift: NocShift }) {
+  return (
+    <div className="flex h-full flex-col bg-white text-slate-900">
+      <AppBar name="Team Wiki" tone="bg-emerald-700">
+        <span className="text-xs text-white/85">Network › Operations › NOC runbook</span>
+      </AppBar>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
+        <article className="mx-auto max-w-3xl">
+          <h1 className="text-2xl font-semibold">NOC runbook</h1>
+          <p className="mt-1 text-xs text-slate-500">Maintained by Marcus Joseph · read this before your first shift</p>
+          {shift.scenario.runbook.map((section) => (
+            <section key={section.title} className="mt-6">
+              <h2 className="border-b border-slate-200 pb-1 text-base font-semibold">{section.title}</h2>
+              <ul className="mt-2 space-y-1.5 text-sm leading-6 text-slate-700">
+                {section.lines.map((line) => (
+                  <li key={line} style={/\s{3,}/.test(line) ? MONO : undefined} className={/\s{3,}/.test(line) ? "whitespace-pre-wrap text-xs" : ""}>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </article>
       </div>
     </div>
   );
