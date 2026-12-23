@@ -63,6 +63,8 @@ export interface ShiftEvent {
   after?: string;
   /** Or wait for this flag (a guide step, `guide:<id>`), then `delay` more seconds. */
   afterFlag?: string;
+  /** When it falls due, skip it quietly if this is true (e.g. "the queue is growing" once it's already fixed). */
+  unless?: (shift: NocShift) => boolean;
   delay?: number;
   /** Incidents that open when this event fires. */
   starts?: string[];
@@ -96,9 +98,39 @@ export interface GuideStep {
   text: string;
   /** "Show me how": the exact commands or clicks, hidden until asked for. */
   how?: string[];
-  /** The desktop icon to highlight: browser, mail, wiki, ssh, vault, code or terminal. */
+  /**
+   * What to highlight, space-separated: desktop/taskbar icons (browser, mail, wiki, ssh, vault,
+   * code, terminal) and elements marked data-guide in the apps (ack, changes, terminal-pane...).
+   */
   target?: string;
+  /** "Stuck?": a small hint, then a bigger one. After those, "how" gives the exact command. */
+  hints?: string[];
+  /** A quick check: the step is done when the right option is picked. Wrong picks explain why. */
+  quiz?: { question: string; options: { id: string; text: string; right?: boolean; why: string }[] };
+  /** Can be skipped (it isn't graded). */
+  optional?: boolean;
   done: (shift: NocShift) => boolean;
+}
+
+/** A story card with its illustration, shown once when `when` becomes true. */
+export interface StoryBeat {
+  id: string;
+  /** Image name under public/noc (lib/noc/art.ts says which ones exist yet). */
+  image: string;
+  alt: string;
+  title: string;
+  text: string;
+  when: (shift: NocShift) => boolean;
+}
+
+/** A line from a coworker that appears in the guide when `when` becomes true: jokes and friendly catches. */
+export interface CoachLine {
+  id: string;
+  from?: string;
+  text: string;
+  /** "catch": a friendly correction, shown in amber. */
+  kind?: "joke" | "catch";
+  when: (shift: NocShift) => boolean;
 }
 
 export interface ShiftScenario {
@@ -112,6 +144,15 @@ export interface ShiftScenario {
   handover: { prompt: string; example: string };
   /** Commands the shift practised, recapped in the debrief. */
   learn: { command: string; what: string }[];
+  /** Illustrated story cards, jokes and catches (guided shifts). */
+  story?: StoryBeat[];
+  coach?: CoachLine[];
+  /** A link to show live beside the terminal: red while it's down, animating to green when it comes back. */
+  linkWatch?: { device: string; port: string; peer: string; show: (shift: NocShift) => boolean; reveal: (shift: NocShift) => boolean };
+  /** The picture at the top of the intro. */
+  cover?: { image: string; alt: string };
+  /** The ending: final picture, thank-you lines. */
+  ending?: { image: string; alt: string; title: string; lines: { from: string; text: string }[] };
   company: string;
   /** Shift clock at the start, in minutes after midnight, and the day shown. */
   clockStart: number;
@@ -200,6 +241,10 @@ export interface ShiftState {
   linksDown: [string, string][];
   /** When each flag was first set (guide steps, what the student has opened). */
   flagAt?: Record<string, number>;
+  /** Coach lines shown so far, newest last. */
+  coach?: { id: string; from: string; text: string; kind: "joke" | "catch"; at: number }[];
+  /** How long each device's command history was when each guide step finished. */
+  histMark?: Record<string, Record<string, number>>;
   handover?: string | null;
   ended: boolean;
   complete: boolean;
@@ -247,6 +292,9 @@ export class NocShift {
       // A console you've just connected to, not a lab that was "preconfigured for you".
       for (const dev of Object.values(this.lab.devices)) if (dev.ios) dev.screen = ["", `${dev.ios.cfg.hostname} con0 is now available`, "", "Press RETURN to get started.", ""];
     }
+    // Progress saved by an older version of this shift (before story cards and coach lines):
+    // carry on from where it was, without replaying what already happened.
+    if (saved?.version === 1 && saved.state.coach === undefined) this.migrate();
     this.lab.subscribe(() => this.changed());
     // Python's ConnectHandler (and the SSH client) can only reach what the workstation can reach.
     this.lab.managementReach = (_deviceId, host) => this.reaches(scenario.workstation, /^\d+\.\d+\.\d+\.\d+$/.test(host) ? host : scenario.management[_deviceId] ?? host);
@@ -292,6 +340,7 @@ export class NocShift {
     }
     if (this.state.time - this.lastPoll >= 2) this.poll();
     this.guideStep();
+    this.updateCoach();
     this.changed();
   }
 
@@ -331,6 +380,7 @@ export class NocShift {
       const due = this.dueAt(event);
       if (due === null || due > this.state.time) continue;
       this.state.fired.push(event.id);
+      if (event.unless?.(this)) continue;
       for (const message of event.messages ?? []) this.say(message);
       for (const action of event.actions ?? []) this.scenario.actions[action]?.(this.lab, this);
       for (const incident of event.starts ?? []) this.state.flags.push(`open:${incident}`);
@@ -366,7 +416,10 @@ export class NocShift {
 
   /** Something the student did on the desktop: opened an app or a page, logged in somewhere. */
   mark(name: string) {
-    if (this.flag(name)) this.changed();
+    if (!this.flag(name)) return;
+    this.guideStep();
+    this.updateCoach();
+    this.changed();
   }
 
   /** Has the student done something starting with this, e.g. seen("url:wiki.")? */
@@ -381,15 +434,78 @@ export class NocShift {
 
   /** The guide step the student is on, or null when there is no guide or it's finished. */
   guideStep(): GuideStep | null {
-    for (const step of this.scenario.guide ?? []) {
+    const steps = this.scenario.guide ?? [];
+    // Steps are finished in order, so a finished step after this one means this step was added
+    // to the shift later than the save was made: count it as done rather than rewinding.
+    const lastDone = steps.reduce((last, step, index) => (this.hasFlag(`guide:${step.id}`) ? index : last), -1);
+    for (const [index, step] of steps.entries()) {
       if (this.hasFlag(`guide:${step.id}`)) continue;
+      if (index < lastDone) {
+        this.flag(`guide:${step.id}`);
+        this.flag(`added-later:${step.id}`);
+        continue;
+      }
       if (step.done(this)) {
         this.flag(`guide:${step.id}`);
+        this.state.histMark = { ...this.state.histMark, [step.id]: this.histories() };
         continue;
       }
       return step;
     }
     return null;
+  }
+
+  private migrate() {
+    this.state.coach = [];
+    this.guideStep();
+    for (const beat of this.scenario.story ?? []) if (beat.when(this)) this.flag(`story:${beat.id}`);
+    for (const line of this.scenario.coach ?? []) if (line.when(this)) this.flag(`coach:${line.id}`);
+  }
+
+  private histories() {
+    return Object.fromEntries(Object.values(this.lab.devices).flatMap((device) => (device.ios ? [[device.id, device.ios.session.history.length]] : [])));
+  }
+
+  /** Was this command typed on the device after a guide step finished? */
+  ranAfter(stepId: string, device: string, pattern: RegExp) {
+    // Saves from before histMark existed: the step is done, so count the whole history.
+    const from = this.state.histMark?.[stepId]?.[device] ?? (this.hasFlag(`guide:${stepId}`) ? 0 : undefined);
+    if (from === undefined) return false;
+    return !!this.lab.devices[device]?.ios?.session.history.slice(from).some((line) => pattern.test(line.trim()));
+  }
+
+  /** A quick-check answer. The right one finishes the step; any answer returns its explanation. */
+  answer(stepId: string, optionId: string) {
+    const option = this.scenario.guide?.find((step) => step.id === stepId)?.quiz?.options.find((item) => item.id === optionId);
+    if (!option) return null;
+    this.flag(`quiz:${stepId}:${optionId}`);
+    if (option.right) this.flag(`quiz:${stepId}`);
+    this.guideStep();
+    this.changed();
+    return option;
+  }
+
+  /** Skip an optional step. */
+  skipStep(stepId: string) {
+    const step = this.scenario.guide?.find((item) => item.id === stepId);
+    if (!step?.optional) return;
+    this.flag(`guide:${step.id}`);
+    this.flag(`skipped:${step.id}`);
+    this.guideStep();
+    this.changed();
+  }
+
+  /** The next story card waiting to be shown, if any. */
+  pendingStory(): StoryBeat | null {
+    return this.scenario.story?.find((beat) => !this.hasFlag(`story:${beat.id}`) && beat.when(this)) ?? null;
+  }
+
+  private updateCoach() {
+    for (const line of this.scenario.coach ?? []) {
+      if (this.hasFlag(`coach:${line.id}`) || !line.when(this)) continue;
+      this.flag(`coach:${line.id}`);
+      this.state.coach = [...(this.state.coach ?? []), { id: line.id, from: line.from ?? "marcus", text: line.text, kind: line.kind ?? "joke", at: this.state.time }];
+    }
   }
 
   guideIndex(step: GuideStep) {

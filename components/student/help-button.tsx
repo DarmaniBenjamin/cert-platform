@@ -44,6 +44,7 @@ export function HelpButton() {
     <div
       ref={box}
       data-tour="help"
+      data-site-chrome
       className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6"
     >
       {open && (

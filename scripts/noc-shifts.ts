@@ -15,6 +15,12 @@ type Step = {
   marks?: (string | ((shift: NocShift) => string))[];
   console?: [string, string[]][];
   escalate?: "carrier" | "oncall" | "vendor" | "manager";
+  /** Before the console commands (quick-check answers, for example). */
+  before?: (shift: NocShift) => void;
+  /** After the console commands and a couple of seconds (proving the fix, saving). */
+  after?: (shift: NocShift) => void;
+  /** After the wait, before the notes (reading the store's confirmation). */
+  final?: (shift: NocShift) => void;
   note?: string;
   cause: string;
   wait?: number;
@@ -30,10 +36,31 @@ const PLAYS: Record<string, { before?: string[]; steps: Step[]; after?: string[]
       {
         incident: "port",
         marks: [viewTicket("port"), `url:nms.${D}`, `url:helpdesk.${D}/changes`, "ssh:s1sw"],
+        before: (shift) => {
+          // A wrong answer first: it must explain, and not finish the step.
+          const wrong = shift.answer("meaning", "cable");
+          if (!wrong || wrong.right || shift.hasFlag("quiz:meaning")) throw new Error("a wrong quick-check answer finished the step");
+          shift.answer("meaning", "shut");
+          shift.answer("safe", "always");
+          shift.answer("safe", "yes");
+        },
         console: [["s1sw", ["", "enable", "show ip interface brief", "show interfaces status", "configure terminal", "interface fastethernet0/2", "no shutdown", "end"]]],
-        note: "S1-SW1 Fa0/2 administratively down after CHG-2181, no shutdown, up/up.",
+        after: (shift) => {
+          for (const line of ["show ip interface brief", "copy running-config startup-config", ""]) shift.lab.submit("s1sw", line);
+        },
+        final: (shift) => {
+          shift.mark("linkup-seen");
+          const index = shift.state.messages.findIndex((message) => message.subject === "Counter 2 is back!");
+          if (index < 0) throw new Error("Tasha's confirmation never arrived");
+          shift.mark(`readmsg:${index}`);
+          for (const id of ["problem", "investigation", "discovery", "fix"]) {
+            if (shift.pendingStory()?.id !== id) throw new Error(`story card ${id} isn't the next one waiting (got ${shift.pendingStory()?.id ?? "none"})`);
+            shift.mark(`story:${id}`);
+          }
+        },
+        note: "S1-SW1 Fa0/2 administratively down after CHG-2181, no shutdown, up/up, Tasha confirmed.",
         cause: "port-shut",
-        wait: 15,
+        wait: 20,
       },
     ],
   },
@@ -95,9 +122,20 @@ for (const scenario of NOC_SHIFTS) {
     console.log(`  ${step.incident}: ticket #${ticket.id} "${ticket.title}" (alerts: ${alerts.join(", ")})`);
     for (const mark of step.marks ?? []) shift.mark(typeof mark === "string" ? mark : mark(shift));
     shift.acknowledge(ticket.id);
+    step.before?.(shift);
     for (const [device, lines] of step.console ?? []) for (const line of lines) shift.lab.submit(device, line);
+    if (step.after) {
+      shift.advance(1);
+      shift.advance(1);
+      step.after(shift);
+    }
     if (step.escalate) shift.escalate(ticket.id, step.escalate);
     for (let i = 0; i < (step.wait ?? 3); i++) shift.advance(1);
+    try {
+      step.final?.(shift);
+    } catch (problem) {
+      fail(`${step.incident}: ${(problem as Error).message}`);
+    }
     shift.note(ticket.id, step.note ?? `Investigated ${step.incident} and fixed it during the test run.`);
     const error = shift.resolve(ticket.id, step.cause, `Root cause found and fixed during the test run for ${step.incident}.`);
     if (error) fail(`${step.incident}: ${error} (active: ${shift.alertsFor(ticket).filter((a) => a.clearedAt === null).map((a) => a.monitor).join(", ")})`);
@@ -113,6 +151,8 @@ for (const scenario of NOC_SHIFTS) {
   if (scenario.guide) {
     const waiting = shift.guideStep();
     if (waiting?.id !== "handover") fail(`guide stuck on "${waiting?.id ?? "nothing"}" (expected the handover step)`);
+    const catches = (shift.state.coach ?? []).filter((line) => line.kind === "catch");
+    if (catches.length) fail(`friendly catches fired on a clean run: ${catches.map((line) => line.id).join(", ")}`);
   }
   shift.submitHandover("Test run handover: every ticket fixed and closed, nothing open for the next shift.");
   if (scenario.guide && shift.guideStep()) fail("guide not finished after the handover");

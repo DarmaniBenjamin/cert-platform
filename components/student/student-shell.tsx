@@ -64,7 +64,7 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
     <div className="skin min-h-screen bg-background text-foreground" style={{ "--shell-bar": `${headerHeight}px` } as React.CSSProperties}>
       <Backdrop />
       <SiteFx />
-      <header ref={header} className="app-bar z-40">
+      <header ref={header} data-site-chrome className="app-bar z-40">
         <div className={`flex items-stretch justify-between gap-x-4 px-4 ${bare ? "sm:px-6 lg:px-7" : "mx-auto max-w-[83.3333rem] min-[2400px]:max-w-[120rem] sm:px-8"}`}>
           <Link href="/dashboard" aria-label="PassPath dashboard" className="inline-flex min-w-0 items-center py-3.5 text-xl sm:text-[1.4rem]">
             <Logo />
@@ -128,6 +128,7 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
       <main className="mx-auto min-w-0 max-w-[83.3333rem] min-[2400px]:max-w-[120rem] px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
         {billing && pathname !== "/dashboard/billing" && (
           <div
+            data-site-chrome
             className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border-l-4 px-4 py-3 text-sm ${
               billing.tone === "warn"
                 ? "border-red-500 bg-red-500/10 text-red-700 dark:text-red-300"
@@ -143,7 +144,7 @@ export function StudentShell({ name, emailVerified, billing = null, showTour = f
         {children}
       </main>
 
-      <footer className="border-t border-border px-4 pb-24 pt-6 sm:px-8 sm:pb-6 lg:px-10">
+      <footer data-site-chrome className="border-t border-border px-4 pb-24 pt-6 sm:px-8 sm:pb-6 lg:px-10">
         <div className="mx-auto flex max-w-[83.3333rem] min-[2400px]:max-w-[120rem] flex-col gap-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <nav aria-label="Help and policies" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href={`/contact?type=problem&from=${encodeURIComponent(pathname)}`} className="font-semibold text-foreground transition hover:text-emerald-500">

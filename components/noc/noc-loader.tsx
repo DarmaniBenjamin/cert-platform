@@ -8,6 +8,6 @@ const NocShiftView = dynamic(() => import("./noc-shift").then((module) => module
   loading: () => <p className="py-24 text-center text-sm text-muted">Setting up the network…</p>,
 });
 
-export function NocLoader({ id }: { id: string }) {
-  return <NocShiftView id={id} />;
+export function NocLoader({ id, canRecord = false }: { id: string; canRecord?: boolean }) {
+  return <NocShiftView id={id} canRecord={canRecord} />;
 }

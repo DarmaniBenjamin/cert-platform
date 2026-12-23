@@ -1,0 +1,45 @@
+/*
+ * The NOC illustrations. Each one is saved in public/noc/<name>.webp (1600×900 for scenes,
+ * 512×512 for people) with a half-size <name>-sm.webp beside it. An image shows only once it's
+ * listed in READY, so until then the shift uses a clean placeholder and never requests a
+ * missing file.
+ *
+ * READY maps each image to a short fingerprint of its two files. The fingerprint goes on the
+ * image's address (?v=...), so when a picture is replaced under the same filename, its
+ * fingerprint changes and returning visitors fetch the new one instead of a cached copy.
+ * Replace a picture → update its fingerprint (first 8 hex characters of the SHA-256 of the
+ * large file's bytes followed by the small file's bytes).
+ */
+
+export type ArtName =
+  | "people/marcus"
+  | "people/renee"
+  | "people/tasha"
+  | "week1-mon/01-opening"
+  | "week1-mon/02-problem"
+  | "week1-mon/03-investigation"
+  | "week1-mon/04-discovery"
+  | "week1-mon/05-fix"
+  | "week1-mon/06-ending";
+
+const READY: Record<string, string> = {
+  "people/marcus": "8be9413f",
+  "people/renee": "4aef540a",
+  "people/tasha": "d52f8383",
+  "week1-mon/01-opening": "18d3e7ee",
+  "week1-mon/02-problem": "dcc07e23",
+  "week1-mon/03-investigation": "3aef43df",
+  "week1-mon/04-discovery": "2f40db56",
+  "week1-mon/05-fix": "97061a4a",
+  "week1-mon/06-ending": "aa940cfb",
+};
+
+/** The image's two sizes, or null while it's still a placeholder. */
+export function artSrc(name: string) {
+  const version = READY[name];
+  if (!version) return null;
+  return { full: `/noc/${name}.webp?v=${version}`, small: `/noc/${name}-sm.webp?v=${version}` };
+}
+
+/** People who have a portrait (used as their avatar in mail, chat and the guide). */
+export const portraitOf = (person: string) => artSrc(`people/${person}`);

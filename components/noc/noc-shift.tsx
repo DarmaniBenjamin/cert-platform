@@ -4,54 +4,126 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { NocShift, type SavedShift } from "@/lib/noc/engine";
 import { NOC_SHIFTS, findShift, nextShift } from "@/lib/noc/shifts";
+import { playSound } from "@/components/ui/sounds";
 import { MONO } from "./noc-parts";
-import { Desktop } from "./desktop/desktop";
+import { Avatar, StoryImage } from "./art";
+import { Desktop, type Recording } from "./desktop/desktop";
 
-const storageKey = (id: string) => `passpath-noc:${id}`;
+/*
+ * Progress is kept in this browser only. Recording mode (admins) uses its own key, so a take
+ * never touches the admin's own run of the shift, and no student's progress is anywhere near
+ * it (theirs lives in their own browsers).
+ */
+const storageKey = (id: string, recording: boolean) => (recording ? `passpath-noc-rec:${id}` : `passpath-noc:${id}`);
+const RECORDING_KEY = "passpath-noc-recording";
 
-function load(id: string): SavedShift | null {
+function load(id: string, recording: boolean): SavedShift | null {
   try {
-    const raw = localStorage.getItem(storageKey(id));
+    const raw = localStorage.getItem(storageKey(id, recording));
     return raw ? (JSON.parse(raw) as SavedShift) : null;
   } catch {
     return null;
   }
 }
 
-function store(id: string, shift: NocShift | null) {
+function store(id: string, shift: NocShift | null, recording: boolean) {
   try {
-    if (shift) localStorage.setItem(storageKey(id), JSON.stringify(shift.save()));
-    else localStorage.removeItem(storageKey(id));
+    if (shift) localStorage.setItem(storageKey(id, recording), JSON.stringify(shift.save()));
+    else localStorage.removeItem(storageKey(id, recording));
   } catch {
     // Private browsing: the shift just isn't kept between visits.
   }
 }
 
+function recordingStored() {
+  try {
+    return localStorage.getItem(RECORDING_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
 /** A NOC shift: the intro, the live shift, then the debrief. Rendered on the client only. */
-export function NocShiftView({ id }: { id: string }) {
+export function NocShiftView({ id, canRecord = false }: { id: string; canRecord?: boolean }) {
   const scenario = findShift(id)!;
+  const [recording, setRecording] = useState(() => canRecord && recordingStored());
+  const [take, setTake] = useState(0);
   const [shift, setShift] = useState<NocShift | null>(() => {
-    const saved = load(id);
+    const saved = load(id, recording);
     return saved ? new NocShift(scenario, saved) : null;
   });
 
-  if (!shift) return <Intro id={id} onStart={() => setShift(new NocShift(scenario))} />;
+  // Recording mode hides the site's own header, menus, banners and help button.
+  useEffect(() => {
+    document.documentElement.classList.toggle("noc-recording", recording);
+    return () => document.documentElement.classList.remove("noc-recording");
+  }, [recording]);
+
+  const switchRecording = (on: boolean) => {
+    try {
+      localStorage.setItem(RECORDING_KEY, on ? "on" : "off");
+    } catch {
+      // The choice just won't be remembered.
+    }
+    const saved = load(id, on);
+    setRecording(on);
+    setShift(saved ? new NocShift(scenario, saved) : null);
+    setTake((value) => value + 1);
+  };
+  const persist = (current: NocShift | null) => store(id, current, recording);
+  const controls: Recording | undefined = recording
+    ? {
+        onNewTake: () => {
+          persist(null);
+          setShift(new NocShift(scenario));
+          setTake((value) => value + 1);
+        },
+        onExit: () => switchRecording(false),
+      }
+    : undefined;
+
+  const chrome = recording ? <style>{".noc-recording [data-site-chrome]{display:none!important}"}</style> : null;
+  if (!shift)
+    return (
+      <>
+        {chrome}
+        <Intro id={id} onStart={() => setShift(new NocShift(scenario))} canRecord={canRecord} recording={recording} setRecording={switchRecording} />
+      </>
+    );
   return (
-    <Running
-      key={shift.state.time === 0 ? "new" : "resumed"}
-      shift={shift}
-      onRestart={() => {
-        store(id, null);
-        setShift(null);
-      }}
-    />
+    <>
+      {chrome}
+      <Running
+        key={`${take}-${shift.state.time === 0 ? "new" : "resumed"}`}
+        shift={shift}
+        persist={persist}
+        recording={controls}
+        onRestart={() => {
+          persist(null);
+          setShift(null);
+        }}
+      />
+    </>
   );
 }
 
-function Intro({ id, onStart }: { id: string; onStart: () => void }) {
+function Intro({
+  id,
+  onStart,
+  canRecord,
+  recording,
+  setRecording,
+}: {
+  id: string;
+  onStart: () => void;
+  canRecord: boolean;
+  recording: boolean;
+  setRecording: (on: boolean) => void;
+}) {
   const scenario = findShift(id)!;
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
+    <div className={`mx-auto max-w-3xl px-4 py-10 sm:py-14 ${recording ? "text-lg" : ""}`}>
+      {scenario.cover && <StoryImage name={scenario.cover.image} alt={scenario.cover.alt} title="Your first shift" eager className="mb-8 shadow-xl" />}
       <p className="text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">
         {scenario.series ? `Week 1 · Day ${scenario.series.day} of ${NOC_SHIFTS.length} · ${scenario.series.help}` : "NOC shift simulator"} · {scenario.company}
       </p>
@@ -63,10 +135,13 @@ function Intro({ id, onStart }: { id: string; onStart: () => void }) {
       </div>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2">
-        {Object.values(scenario.people).map((person) => (
-          <div key={person.name} className="rounded-xl border border-border bg-surface px-4 py-3">
-            <p className="text-sm font-semibold">{person.name}</p>
-            <p className="text-xs text-muted">{person.role}</p>
+        {Object.entries(scenario.people).map(([key, person]) => (
+          <div key={person.name} className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+            <Avatar person={key} name={person.name} size="h-10 w-10" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{person.name}</p>
+              <p className="text-xs text-muted">{person.role}</p>
+            </div>
           </div>
         ))}
       </div>
@@ -87,6 +162,26 @@ function Intro({ id, onStart }: { id: string; onStart: () => void }) {
         </p>
       </div>
 
+      {canRecord && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-amber-500/50 bg-amber-500/5 p-4">
+          <div className="min-w-0 text-sm">
+            <p className="font-semibold">Recording mode {recording ? "is on" : "(admins only)"}</p>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              Large text and a centred 9:16 layout, with your name, email, menus and site notices hidden. It uses its own copy of the shift, and &quot;New take&quot; in the
+              Start menu resets it instantly. Students never see this.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRecording(!recording)}
+            aria-pressed={recording}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${recording ? "bg-amber-500 text-black" : "border border-border"}`}
+          >
+            {recording ? "Turn off" : "Turn on"}
+          </button>
+        </div>
+      )}
+
       <div className="mt-8 flex flex-wrap gap-3">
         <button type="button" onClick={onStart} className="rounded-full bg-emerald-500 px-7 py-3 text-sm font-semibold text-black transition hover:bg-emerald-400">
           Start my shift
@@ -99,13 +194,13 @@ function Intro({ id, onStart }: { id: string; onStart: () => void }) {
   );
 }
 
-function Running({ shift, onRestart }: { shift: NocShift; onRestart: () => void }) {
+function Running({ shift, onRestart, persist, recording }: { shift: NocShift; onRestart: () => void; persist: (shift: NocShift | null) => void; recording?: Recording }) {
   useSyncExternalStore(
     (notify) => shift.subscribe(notify),
     () => shift.version,
     () => shift.version
   );
-  const { scenario, state } = shift;
+  const { state } = shift;
   const [paused, setPaused] = useState(false);
 
   // The shift clock: one real second at a time, saved as it goes.
@@ -114,13 +209,14 @@ function Running({ shift, onRestart }: { shift: NocShift; onRestart: () => void 
     let ticks = 0;
     const timer = window.setInterval(() => {
       shift.advance(1);
-      if (++ticks % 5 === 0) store(scenario.id, shift);
+      if (++ticks % 5 === 0) persist(shift);
     }, 1000);
     return () => {
       window.clearInterval(timer);
-      store(scenario.id, shift);
+      persist(shift);
     };
-  }, [shift, paused, state.ended, scenario.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shift, paused, state.ended]);
 
   // The workstation fills the window: the page behind doesn't scroll.
   useEffect(() => {
@@ -131,11 +227,44 @@ function Running({ shift, onRestart }: { shift: NocShift; onRestart: () => void 
     };
   }, []);
 
-  if (state.ended) return <Debrief shift={shift} onRestart={onRestart} />;
-  return <Desktop shift={shift} paused={paused} setPaused={setPaused} />;
+  if (state.ended) return <Debrief shift={shift} onRestart={onRestart} persist={persist} />;
+  return <Desktop shift={shift} paused={paused} setPaused={setPaused} recording={recording} />;
 }
 
-function Debrief({ shift, onRestart }: { shift: NocShift; onRestart: () => void }) {
+/** The ending: the final picture, a success sound and a thank-you, once, before the debrief. */
+function Ending({ shift, onClose }: { shift: NocShift; onClose: () => void }) {
+  const ending = shift.scenario.ending!;
+  useEffect(() => playSound("complete"), []);
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+      <style>{"@keyframes noc-end-in{from{opacity:0;transform:scale(.97)}}"}</style>
+      <div role="dialog" aria-modal="true" aria-label={ending.title} className="w-full max-w-2xl animate-[noc-end-in_.6s_ease-out] overflow-hidden rounded-2xl border border-white/15 bg-[#16181d] text-white shadow-2xl">
+        <StoryImage name={ending.image} alt={ending.alt} title={ending.title} eager className="rounded-none" />
+        <div className="space-y-4 p-6">
+          <p className="text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-amber-300">{ending.title}</p>
+          {ending.lines.map((line) => {
+            const person = shift.scenario.people[line.from];
+            return (
+              <div key={line.from} className="flex gap-3">
+                <Avatar person={line.from} name={person?.name ?? line.from} size="h-10 w-10" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white/60">{person?.name}</p>
+                  <p className="mt-0.5 text-sm leading-6 text-white/90">{line.text}</p>
+                </div>
+              </div>
+            );
+          })}
+          <button type="button" autoFocus onClick={onClose} className="rounded-full bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-black hover:bg-emerald-400">
+            See your debrief
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Debrief({ shift, onRestart, persist }: { shift: NocShift; onRestart: () => void; persist: (shift: NocShift | null) => void }) {
+  const [ending, setEnding] = useState(() => !!shift.scenario.ending && !shift.hasFlag("ending-seen"));
   const report = shift.report();
   const total = report.reduce((sum, row) => sum + row.score, 0);
   const max = report.length * 4;
@@ -152,7 +281,18 @@ function Debrief({ shift, onRestart }: { shift: NocShift; onRestart: () => void 
   const unplanned = report.filter((row) => !row.incident);
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-background text-foreground">
+      {ending && (
+        <Ending
+          shift={shift}
+          onClose={() => {
+            shift.mark("ending-seen");
+            persist(shift);
+            setEnding(false);
+          }}
+        />
+      )}
       <div className="mx-auto max-w-3xl px-4 py-10">
+        {shift.scenario.ending && <StoryImage name={shift.scenario.ending.image} alt={shift.scenario.ending.alt} title={shift.scenario.ending.title} className="mb-8" />}
         <p className="text-[0.625rem] font-semibold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">Shift debrief · {shift.scenario.company}</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">{shift.scenario.title}</h1>
         <p className="mt-2 text-sm text-muted">

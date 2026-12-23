@@ -5,6 +5,7 @@ import { ownerOf } from "@/lib/netsim/net";
 import type { NocShift } from "@/lib/noc/engine";
 import { LabConsole } from "@/components/labs/lab-console";
 import { MONO } from "../noc-parts";
+import { LinkView } from "./link-view";
 
 export type SshSession = {
   key: number;
@@ -31,6 +32,7 @@ export function SshClient({
   active,
   setActive,
   onChange,
+  stacked,
 }: {
   shift: NocShift;
   sessions: SshSession[];
@@ -38,10 +40,16 @@ export function SshClient({
   active: number | null;
   setActive: (key: number | null) => void;
   onChange: () => void;
+  /** Recording mode: the live link view sits above the terminal, both in the middle column. */
+  stacked?: boolean;
 }) {
   const { scenario, lab } = shift;
+  const watching = !!scenario.linkWatch?.show(shift);
   const [host, setHost] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // The saved-sessions list folds away once you're connected on a smaller screen, so the
+  // terminal (and the live link view) get the room. The Sessions button brings it back.
+  const [list, setList] = useState(true);
   const managed = Object.keys(scenario.management);
 
   function open(device: string, via: "ssh" | "oob", address = scenario.management[device], user = "") {
@@ -58,6 +66,7 @@ export function SshClient({
         : [`Connecting to ${scenario.oobServer.address} (console server OOB-CS1) over 4G...`, `Port ${port}: ${lab.displayName(device)} console`, ""];
     setSessions([...sessions, { key, device, via, address: via === "ssh" ? address : scenario.oobServer.address, stage: user ? "password" : "user", user, tries: 0, log }]);
     setActive(key);
+    if (window.innerWidth < 1700) setList(false);
   }
 
   /** The login prompts: username, then password, checked against the device (or console server) accounts. */
@@ -108,7 +117,7 @@ export function SshClient({
 
   return (
     <div className="flex h-full bg-[#1e1e1e] text-white">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-white/10 bg-[#252526] max-md:hidden">
+      <aside className={`flex w-56 shrink-0 flex-col border-r border-white/10 bg-[#252526] max-md:hidden ${stacked || !list ? "hidden" : ""}`}>
         <form
           className="space-y-1.5 border-b border-white/10 p-3"
           onSubmit={(event) => {
@@ -129,7 +138,7 @@ export function SshClient({
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           <p className="px-1 pb-1 pt-1 text-[0.625rem] font-semibold uppercase tracking-wider text-white/50">Saved sessions · SSH</p>
           {managed.map((id) => (
-            <button key={id} type="button" onDoubleClick={() => open(id, "ssh")} onClick={() => open(id, "ssh")} className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs hover:bg-white/10">
+            <button key={id} type="button" data-guide={`ssh-${id}`} onClick={() => open(id, "ssh")} className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs hover:bg-white/10">
               <span>{lab.displayName(id)}</span>
               <span style={MONO} className="text-[0.625rem] text-white/40">
                 {scenario.management[id]}
@@ -153,6 +162,16 @@ export function SshClient({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-[#2d2d2d] px-1.5 pt-1">
+          {!stacked && (
+            <button
+              type="button"
+              onClick={() => setList(!list)}
+              aria-pressed={list}
+              className="mb-1 rounded px-2 py-1 text-[0.6875rem] text-white/60 hover:bg-white/10 hover:text-white max-md:hidden"
+            >
+              {list ? "◂ Hide sessions" : "▸ Sessions"}
+            </button>
+          )}
           {sessions.map((item) => (
             <div key={item.key} className={`flex items-center gap-2 rounded-t px-3 py-1.5 text-xs ${item.key === active ? "bg-[#0c0c0c] text-white" : "text-white/55 hover:bg-white/5"}`}>
               <button type="button" onClick={() => setActive(item.key)}>
@@ -180,7 +199,7 @@ export function SshClient({
               const [via, id] = event.target.value.split(":");
               if (id) open(id, via as "ssh" | "oob");
             }}
-            className="ml-auto rounded bg-[#3c3c3c] px-2 py-1 text-xs text-white md:hidden"
+            className={`ml-auto rounded bg-[#3c3c3c] px-2 py-1 text-xs text-white ${stacked ? "" : "md:hidden"}`}
           >
             <option value="">+ Session</option>
             {managed.map((id) => (
@@ -196,7 +215,9 @@ export function SshClient({
           </select>
         </div>
         {error && <p className="shrink-0 bg-red-600/20 px-3 py-2 text-xs leading-5 text-red-100">{error}</p>}
-        <div className="min-h-0 flex-1">
+        <div className={`flex min-h-0 flex-1 ${stacked ? "flex-col" : ""}`}>
+          {watching && stacked && <LinkView shift={shift} stacked />}
+          <div data-guide="terminal-pane" className="min-h-0 min-w-0 flex-1">
           {current && current.stage !== "open" ? (
             <LoginPrompt session={current} onAnswer={(value) => answer(current, value)} />
           ) : current ? (
@@ -205,6 +226,12 @@ export function SshClient({
             <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-white/50">
               <p>No open sessions.</p>
               <p className="text-xs">Pick a saved session on the left, or type an address in Quick connect.</p>
+            </div>
+          )}
+          </div>
+          {watching && !stacked && (
+            <div className="w-44 shrink-0 max-sm:hidden">
+              <LinkView shift={shift} />
             </div>
           )}
         </div>

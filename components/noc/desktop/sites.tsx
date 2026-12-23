@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { Avatar } from "../art";
 import type { NocShift } from "@/lib/noc/engine";
 import { TopologyDiagram } from "@/components/labs/topology-diagram";
 import { AlertFeed, Changes, MONO, SiteBoard, TicketDetail, TicketList } from "../noc-parts";
@@ -118,10 +119,10 @@ function Helpdesk({ shift, url, go }: { shift: NocShift; url: string; go: (url: 
         <button type="button" onClick={() => go(`helpdesk.${domain}`)} className={`text-xs font-semibold ${!changes && !handover ? "text-white" : "text-white/60 hover:text-white"}`}>
           Tickets ({open} open)
         </button>
-        <button type="button" onClick={() => go(`helpdesk.${domain}/changes`)} className={`text-xs font-semibold ${changes ? "text-white" : "text-white/60 hover:text-white"}`}>
+        <button type="button" data-guide="changes" onClick={() => go(`helpdesk.${domain}/changes`)} className={`text-xs font-semibold ${changes ? "text-white" : "text-white/60 hover:text-white"}`}>
           Change calendar
         </button>
-        <button type="button" onClick={() => go(`helpdesk.${domain}/handover`)} className={`text-xs font-semibold ${handover ? "text-white" : "text-white/60 hover:text-white"}`}>
+        <button type="button" data-guide="handover" onClick={() => go(`helpdesk.${domain}/handover`)} className={`text-xs font-semibold ${handover ? "text-white" : "text-white/60 hover:text-white"}`}>
           Shift handover
         </button>
         <span className="ml-auto text-xs text-white/70">Signed in as NOC technician</span>
@@ -158,8 +159,10 @@ function Webmail({ shift, readMail }: { shift: NocShift; readMail: (count: numbe
   const person = current ? shift.scenario.people[current.from] : null;
   // Whose email the student has actually had open (Monday's guide waits for Marcus's).
   useEffect(() => {
-    if (current) shift.mark(`read:${current.from}`);
-  }, [shift, current]);
+    if (current === null || shown === null) return;
+    shift.mark(`read:${current.from}`);
+    shift.mark(`readmsg:${shown}`);
+  }, [shift, current, shown]);
   return (
     <div className="flex h-full flex-col bg-[#f3f4f6] text-slate-900">
       <AppBar name="Mail" tone="bg-blue-700">
@@ -173,19 +176,23 @@ function Webmail({ shift, readMail }: { shift: NocShift; readMail: (count: numbe
               <li key={message.index}>
                 <button
                   type="button"
+                  data-guide={`mail-${message.from}`}
                   onClick={() => {
                     setOpen(message.index);
                     readMail(shift.state.messages.length);
                   }}
-                  className={`w-full border-b border-slate-100 px-3 py-2.5 text-left ${shown === message.index ? "bg-blue-50" : "hover:bg-slate-50"}`}
+                  className={`flex w-full items-center gap-2.5 border-b border-slate-100 px-3 py-2.5 text-left ${shown === message.index ? "bg-blue-50" : "hover:bg-slate-50"}`}
                 >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-xs font-semibold">{from?.name ?? message.from}</span>
-                    <span style={MONO} className="shrink-0 text-[0.625rem] text-slate-500">
-                      {shift.clock(message.at).slice(4)}
+                  <Avatar person={message.from} name={from?.name ?? message.from} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-xs font-semibold">{from?.name ?? message.from}</span>
+                      <span style={MONO} className="shrink-0 text-[0.625rem] text-slate-500">
+                        {shift.clock(message.at).slice(4)}
+                      </span>
                     </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-slate-600">{subjectOf(message)}</p>
+                    <span className="mt-0.5 block truncate text-xs text-slate-600">{subjectOf(message)}</span>
+                  </span>
                 </button>
               </li>
             );
@@ -196,9 +203,14 @@ function Webmail({ shift, readMail }: { shift: NocShift; readMail: (count: numbe
           {current ? (
             <article className="mx-auto max-w-2xl rounded-lg bg-white p-5 shadow-sm">
               <h2 className="text-base font-semibold">{subjectOf(current)}</h2>
-              <p className="mt-2 text-xs text-slate-500">
-                From <span className="font-semibold text-slate-700">{person?.name ?? current.from}</span> ({person?.role}) · to noc@{shift.scenario.domain} · {shift.clock(current.at)}
-              </p>
+              <div className="mt-3 flex items-center gap-3">
+                <Avatar person={current.from} name={person?.name ?? current.from} size="h-10 w-10" />
+                <p className="text-xs text-slate-500">
+                  From <span className="font-semibold text-slate-700">{person?.name ?? current.from}</span> ({person?.role})
+                  <br />
+                  to noc@{shift.scenario.domain} · {shift.clock(current.at)}
+                </p>
+              </div>
               <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-800">{current.text.replace(/^[^:]{2,40}: /, "")}</p>
             </article>
           ) : (

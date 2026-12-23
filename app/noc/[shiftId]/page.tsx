@@ -7,6 +7,7 @@ import { billingNotice, getAccess, lockFor } from "@/lib/billing/access";
 import { LockedPanel } from "@/components/billing/locked-panel";
 import { findShift, NOC_SHIFTS } from "@/lib/noc/shifts";
 import { NocLoader } from "@/components/noc/noc-loader";
+import { getAdmin } from "@/lib/admin-auth";
 
 type PageProps = { params: Promise<{ shiftId: string }> };
 
@@ -26,6 +27,8 @@ export default async function NocShiftPage({ params }: PageProps) {
   const shift = findShift(shiftId);
   if (!shift) notFound();
   const access = await getAccess(student.id);
+  // Recording mode (for making videos) is offered to signed-in admins only.
+  const canRecord = !!(await getAdmin());
   return (
     <StudentShell name={student.name} emailVerified={student.emailVerified} billing={billingNotice(access)}>
       {access.level === "none" ? (
@@ -33,7 +36,7 @@ export default async function NocShiftPage({ params }: PageProps) {
           <LockedPanel lock={lockFor(access, true)} title={shift.title} />
         </div>
       ) : (
-        <NocLoader id={shift.id} />
+        <NocLoader id={shift.id} canRecord={canRecord} />
       )}
     </StudentShell>
   );

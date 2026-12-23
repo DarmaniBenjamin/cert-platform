@@ -25,7 +25,7 @@ export function Vault({ shift }: { shift: NocShift }) {
         {shift.scenario.vault.map((item) => {
           const visible = shown.includes(item.name);
           return (
-            <li key={item.name} className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-xs">
+            <li key={item.name} data-guide={item.name.startsWith("Network devices") ? "vault-net" : undefined} className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-xs">
               <p className="font-semibold text-white">{item.name}</p>
               <p className="mt-0.5 text-white/45">{item.url}</p>
               <div className="mt-2 grid gap-1.5 sm:grid-cols-[5.5rem_1fr]">

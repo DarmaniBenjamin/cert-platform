@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { NocShift } from "@/lib/noc/engine";
 import { LabConsole } from "@/components/labs/lab-console";
-import { playSound } from "@/components/ui/sounds";
+import { playSound, setSoundEnabled, useSoundEnabled } from "@/components/ui/sounds";
 import { MONO } from "../noc-parts";
 import { WindowFrame, type WindowState } from "./window-frame";
 import { Browser, type BrowserTab } from "./browser";
@@ -11,6 +11,7 @@ import { SshClient, type SshSession } from "./ssh-client";
 import { CodeEditor, type CodeFile } from "./code-editor";
 import { Vault } from "./vault";
 import { GuidePanel } from "./guide";
+import { StoryCard } from "./story-card";
 import { BellIcon, BrowserIcon, CodeIcon, MailIcon, SshIcon, StartIcon, TerminalIcon, VaultIcon } from "./icons";
 
 type AppId = "browser" | "terminal" | "ssh" | "code" | "vault";
@@ -36,10 +37,34 @@ function useCompact() {
   );
 }
 
+/** Recording mode makes everything this much bigger, so it stays readable in a 9:16 crop. */
+const RECORD_ZOOM = 1.25;
+
+export type Recording = { onNewTake: () => void; onExit: () => void };
+
 /** The NOC workstation: a desktop with a taskbar, windows, notifications and the shift clock. */
-export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused: boolean; setPaused: (value: boolean) => void }) {
+export function Desktop({ shift, paused, setPaused, recording }: { shift: NocShift; paused: boolean; setPaused: (value: boolean) => void; recording?: Recording }) {
   const { scenario, state } = shift;
-  const compact = useCompact();
+  const narrow = useCompact();
+  const compact = narrow && !recording;
+  const sound = useSoundEnabled();
+  const size = useSyncExternalStore(
+    (notify) => {
+      window.addEventListener("resize", notify);
+      return () => window.removeEventListener("resize", notify);
+    },
+    () => `${window.innerWidth}x${window.innerHeight}`,
+    () => "1280x800"
+  );
+  // Recording mode: one centred 9:16 column (in zoomed pixels) holds the windows, the guide and
+  // the notifications; the guide takes the bottom of the column, the window the rest.
+  const [vw, vh] = size.split("x").map(Number);
+  const zoomW = vw / RECORD_ZOOM;
+  const zoomH = vh / RECORD_ZOOM;
+  const columnW = Math.min(zoomW, Math.round((zoomH * 9) / 16));
+  const columnX = Math.round((zoomW - columnW) / 2);
+  const guideH = Math.round(zoomH * 0.3);
+  const column = { x: columnX, y: 8, w: columnW, h: Math.max(240, zoomH - 48 - guideH - 20) };
   const domain = scenario.domain;
   const [windows, setWindows] = useState<Record<string, WindowState>>(() => ({
     browser: { id: "browser", title: "Browser", x: 120, y: 36, w: scenario.guide ? 880 : APPS.browser.w, h: APPS.browser.h, z: 2, minimized: false, maximized: false },
@@ -59,6 +84,9 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
   const [session, setSession] = useState<number | null>(null);
   const [files, setFiles] = useState<CodeFile[]>(() => scenario.files.map((file) => ({ ...file })));
   const [readMail, setReadMail] = useState(0);
+  const [guideHidden, setGuideHidden] = useState(false);
+  // Small screens: the guide is a bottom sheet, and the windows sit above it.
+  const docked = compact && !guideHidden && !!shift.guideStep();
   const [, setLabVersion] = useState(0);
   const seen = useRef({ tickets: state.tickets.length, messages: state.messages.length });
 
@@ -75,7 +103,18 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
       return {
         ...current,
         // On guided shifts, leave room on the right for Marcus's notes.
-        [app]: { id: app, title: APPS[app].title, x: 140 + count * 36, y: 50 + count * 30, w: Math.min(APPS[app].w, window.innerWidth - (scenario.guide ? 620 : 120)), h: Math.min(APPS[app].h, window.innerHeight - 130), z: top, minimized: false, maximized: false },
+        // The right-hand edge stays clear of Marcus's panel (about 24rem) on guided shifts.
+        [app]: {
+          id: app,
+          title: APPS[app].title,
+          x: 120 + count * 24,
+          y: 44 + count * 26,
+          w: Math.max(420, Math.min(APPS[app].w, window.innerWidth - (120 + count * 24) - (scenario.guide ? 400 : 20))),
+          h: Math.min(APPS[app].h, window.innerHeight - 130),
+          z: top,
+          minimized: false,
+          maximized: false,
+        },
       };
     });
   };
@@ -115,9 +154,6 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
   const unreadMail = state.messages.length - readMail;
   const unacknowledged = state.tickets.filter((ticket) => ticket.ackAt === null && ticket.status !== "resolved").length;
   const activeAlerts = state.alerts.filter((alert) => alert.clearedAt === null).length;
-  // The desktop icon Marcus is pointing at on a guided shift.
-  const target = shift.guideStep()?.target;
-  const glow = (id: string) => (target === id ? "ring-2 ring-amber-300 animate-pulse" : "");
   const idle = !state.tickets.some((ticket) => ticket.status !== "resolved") && shift.nextEventAt() !== null && !state.complete;
 
   const update = (id: string, patch: Partial<WindowState>) => setWindows((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
@@ -148,7 +184,17 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
           />
         );
       case "ssh":
-        return <SshClient shift={shift} sessions={sessions} setSessions={setSessions} active={session} setActive={setSession} onChange={() => setLabVersion((value) => value + 1)} />;
+        return (
+          <SshClient
+            shift={shift}
+            sessions={sessions}
+            setSessions={setSessions}
+            active={session}
+            setActive={setSession}
+            onChange={() => setLabVersion((value) => value + 1)}
+            stacked={!!recording || vw < 640}
+          />
+        );
       case "code":
         return <CodeEditor shift={shift} files={files} setFiles={setFiles} />;
       case "vault":
@@ -168,7 +214,13 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
   };
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-hidden text-white" role="dialog" aria-modal="true" aria-label={`${scenario.company} NOC workstation`}>
+    <div
+      className="fixed inset-0 z-[70] overflow-hidden text-white"
+      style={recording ? { zoom: RECORD_ZOOM } : undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${scenario.company} NOC workstation`}
+    >
       {/* Wallpaper */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,#1d4e63_0%,transparent_55%),radial-gradient(ellipse_at_85%_80%,#3b2a6b_0%,transparent_50%),linear-gradient(160deg,#0b1d2a,#101828_60%,#0d1220)]" />
 
@@ -185,7 +237,14 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
             ["wiki", "Runbook", () => openUrl(`wiki.${domain}/noc-runbook`)],
           ] as [string, string, () => void][]
         ).map(([id, label, action]) => (
-          <button key={id} type="button" onDoubleClick={action} onClick={compact ? action : undefined} className={`flex w-20 flex-col items-center gap-1 rounded-md p-2 text-[0.6875rem] text-white/90 hover:bg-white/10 ${glow(id)}`}>
+          <button
+            key={id}
+            type="button"
+            data-guide={id}
+            onDoubleClick={action}
+            onClick={compact ? action : undefined}
+            className="flex w-20 flex-col items-center gap-1 rounded-md p-2 text-[0.6875rem] text-white/90 hover:bg-white/10"
+          >
             {id === "mail" ? (
               <MailIcon className="h-9 w-9" />
             ) : id === "wiki" ? (
@@ -199,11 +258,11 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
       </div>
 
       {/* Windows */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 bottom-12">
+      <div className="pointer-events-none absolute inset-x-0 top-0 bottom-12" style={docked ? { bottom: "42%" } : undefined}>
         {(Object.keys(windows) as AppId[]).map((app) => (
           <WindowFrame
             key={app}
-            win={{ ...windows[app], title: titleOf(app) }}
+            win={recording ? { ...windows[app], ...column, maximized: false, title: titleOf(app) } : { ...windows[app], title: titleOf(app) }}
             icon={APPS[app].icon("h-4 w-4")}
             active={focus === app}
             compact={compact}
@@ -224,14 +283,26 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
         ))}
       </div>
 
-      <GuidePanel shift={shift} />
+      {recording ? (
+        <div className="absolute z-[9997]" style={{ left: column.x, width: column.w, bottom: 56, height: guideH }}>
+          <GuidePanel shift={shift} compact hidden={guideHidden} setHidden={setGuideHidden} />
+        </div>
+      ) : (
+        <GuidePanel shift={shift} dock={compact} hidden={guideHidden} setHidden={setGuideHidden} />
+      )}
+
+      <StoryCard shift={shift} large={!!recording} />
 
       {/* Notifications */}
-      <div className="absolute bottom-14 right-3 z-[9998] flex w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2">
-        {toasts.map((toast) => (
+      <div
+        className={`absolute z-[9998] flex flex-col gap-2 ${recording ? "" : docked ? "right-3 top-3 w-80 max-w-[calc(100vw-1.5rem)]" : "bottom-14 right-3 w-80 max-w-[calc(100vw-1.5rem)]"}`}
+        style={recording ? { left: column.x + 12, width: column.w - 24, top: 60 } : undefined}
+      >
+        {(recording ? toasts.slice(-1) : toasts).map((toast) => (
           <button
             key={toast.id}
             type="button"
+            data-guide="toast"
             onClick={() => {
               toast.open();
               setToasts((current) => current.filter((item) => item.id !== toast.id));
@@ -272,6 +343,23 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
                 ⏩ Nothing open: skip ahead to the next event
               </button>
             )}
+            {recording && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStart(false);
+                    recording.onNewTake();
+                  }}
+                  className="block w-full rounded px-2 py-1.5 text-left text-amber-200 hover:bg-white/10"
+                >
+                  ⟲ New take (reset this recording)
+                </button>
+                <button type="button" onClick={recording.onExit} className="block w-full rounded px-2 py-1.5 text-left hover:bg-white/10">
+                  ⏺ Leave recording mode
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -305,7 +393,8 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
                 type="button"
                 onClick={() => (win && !win.minimized && focus === app ? update(app, { minimized: true }) : openApp(app))}
                 aria-label={APPS[app].title}
-                className={`relative rounded-md p-2 hover:bg-white/10 ${win && !win.minimized && focus === app ? "bg-white/10" : ""} ${glow(app)}`}
+                data-guide={app}
+                className={`relative rounded-md p-2 hover:bg-white/10 ${win && !win.minimized && focus === app ? "bg-white/10" : ""}`}
               >
                 {APPS[app].icon("h-6 w-6")}
                 {win && <span className={`absolute bottom-0.5 left-1/2 h-[3px] -translate-x-1/2 rounded-full bg-sky-400 ${focus === app && !win.minimized ? "w-4" : "w-1.5 bg-white/50"}`} />}
@@ -317,7 +406,17 @@ export function Desktop({ shift, paused, setPaused }: { shift: NocShift; paused:
           })}
         </div>
         <div className="flex flex-1 items-center justify-end gap-3 pr-2 text-xs">
-          <button type="button" onClick={() => openUrl(`helpdesk.${domain}`)} className="relative rounded p-1.5 hover:bg-white/10" aria-label="Tickets">
+          <button
+            type="button"
+            onClick={() => setSoundEnabled(!sound)}
+            aria-label={sound ? "Mute sounds" : "Turn sounds on"}
+            aria-pressed={!sound}
+            title={sound ? "Mute" : "Unmute"}
+            className="rounded p-1.5 text-base leading-none hover:bg-white/10"
+          >
+            {sound ? "🔊" : "🔇"}
+          </button>
+          <button type="button" onClick={() => openUrl(`helpdesk.${domain}`)} className="relative rounded p-1.5 hover:bg-white/10 max-sm:hidden" aria-label="Tickets">
             <BellIcon />
             {unacknowledged > 0 && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-400" />}
           </button>

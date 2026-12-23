@@ -58,7 +58,7 @@ export function Browser({
             key={item.id}
             className={`group flex max-w-[13rem] min-w-[7rem] items-center gap-2 rounded-t-lg px-3 py-1.5 text-xs ${item.id === tab.id ? "bg-[#3c3c40] text-white" : "text-white/60 hover:bg-white/5"}`}
           >
-            <button type="button" onClick={() => setActive(item.id)} className="min-w-0 flex-1 truncate text-left">
+            <button type="button" data-guide={`url-${item.url.split(".")[0]}`} onClick={() => setActive(item.id)} className="min-w-0 flex-1 truncate text-left">
               {siteTitle(item.url, shift)}
             </button>
             <button type="button" onClick={() => closeTab(item.id)} aria-label="Close tab" className="rounded px-1 text-white/40 hover:bg-white/10 hover:text-white">
@@ -93,7 +93,7 @@ export function Browser({
       </div>
       <div className="flex shrink-0 flex-wrap gap-1 border-b border-black/40 bg-[#3c3c40] px-2 pb-1.5">
         {bookmarks.map(([label, url]) => (
-          <button key={label} type="button" onClick={() => go(url)} className="rounded-full px-2.5 py-0.5 text-[0.6875rem] text-white/75 hover:bg-white/10">
+          <button key={label} type="button" data-guide={`url-${url.split(".")[0]}`} onClick={() => go(url)} className="rounded-full px-2.5 py-0.5 text-[0.6875rem] text-white/75 hover:bg-white/10">
             ★ {label}
           </button>
         ))}

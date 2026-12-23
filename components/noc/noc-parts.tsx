@@ -101,6 +101,7 @@ export function TicketList({ shift, onOpen }: { shift: NocShift; onOpen: (id: nu
         <li key={ticket.id}>
           <button
             type="button"
+            data-guide="ticket-row"
             onClick={() => onOpen(ticket.id)}
             className="w-full rounded-lg border border-white/10 bg-white/[0.03] p-3 text-left transition hover:border-emerald-400/50"
           >
@@ -129,6 +130,8 @@ export function TicketDetail({ shift, id, onBack }: { shift: NocShift; id: numbe
   const [cause, setCause] = useState("");
   const [resolution, setResolution] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Guided shifts: a wrong root cause gets a friendly second look (and can still be submitted).
+  const [check, setCheck] = useState<string | null>(null);
   const alerts = shift.alertsFor(ticket);
   const active = alerts.filter((alert) => alert.clearedAt === null).length;
   const closed = ticket.status === "resolved";
@@ -155,7 +158,7 @@ export function TicketDetail({ shift, id, onBack }: { shift: NocShift; id: numbe
       </div>
 
       {ticket.ackAt === null && !closed && (
-        <button type="button" onClick={() => shift.acknowledge(id)} className="w-full rounded-md bg-amber-400 py-2 text-xs font-semibold text-black hover:bg-amber-300">
+        <button type="button" data-guide="ack" onClick={() => shift.acknowledge(id)} className="w-full rounded-md bg-amber-400 py-2 text-xs font-semibold text-black hover:bg-amber-300">
           Acknowledge: I&apos;m on it
         </button>
       )}
@@ -208,7 +211,7 @@ export function TicketDetail({ shift, id, onBack }: { shift: NocShift; id: numbe
               setNote("");
             }}
           >
-            <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="What did you check or find?" className={input} />
+            <input data-guide="note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="What did you check or find?" className={input} />
             <button type="submit" disabled={!note.trim()} className="shrink-0 rounded-md border border-white/20 px-3 text-white disabled:opacity-40">
               Add
             </button>
@@ -252,14 +255,30 @@ export function TicketDetail({ shift, id, onBack }: { shift: NocShift; id: numbe
         </div>
       ) : (
         <form
+          data-guide="resolve"
           className="space-y-2 rounded-lg border border-white/10 p-3"
           onSubmit={(event) => {
             event.preventDefault();
+            const incident = shift.scenario.incidents.find((item) => item.id === ticket.incident);
+            if (shift.scenario.guide && incident && cause && cause !== incident.cause && check !== cause) {
+              const label = shift.scenario.causes.find((item) => item.id === cause)?.label ?? cause;
+              setCheck(cause);
+              const tip = shift.scenario.guide?.find((step) => step.id === "resolve")?.hints?.[0] ?? incident.replies?.oncall?.replace(/^[^:]+: /, "") ?? "";
+              setError(`Marcus: "Hmm, ${label.toLowerCase()}? The cause is why it broke, not what you did. ${tip}" Change the cause if you like, or press Resolve again to keep yours.`);
+              return;
+            }
             setError(shift.resolve(id, cause, resolution));
           }}
         >
           <p className="font-semibold text-white/70">Resolve</p>
-          <select value={cause} onChange={(event) => setCause(event.target.value)} className={input}>
+          <select
+            value={cause}
+            onChange={(event) => {
+              setCause(event.target.value);
+              setError(null);
+            }}
+            className={input}
+          >
             <option value="">Root cause…</option>
             {shift.scenario.causes.map((item) => (
               <option key={item.id} value={item.id}>
@@ -274,7 +293,7 @@ export function TicketDetail({ shift, id, onBack }: { shift: NocShift; id: numbe
             placeholder="What was wrong and what fixed it (for the next shift)"
             className={input}
           />
-          {error && <p className="rounded-md bg-red-500/15 px-2.5 py-2 leading-5 text-red-200">{error}</p>}
+          {error && <p className={`rounded-md px-2.5 py-2 leading-5 ${check ? "bg-amber-400/15 text-amber-100" : "bg-red-500/15 text-red-200"}`}>{error}</p>}
           <button type="submit" className="w-full rounded-md bg-emerald-500 py-2 text-xs font-semibold text-black hover:bg-emerald-400">
             Resolve ticket
           </button>
@@ -317,7 +336,7 @@ export function Changes({ shift }: { shift: NocShift }) {
       {shift.scenario.changes.map((change) => {
         const done = shift.state.fired.includes(change.event);
         return (
-          <div key={change.id} className="rounded-lg border border-white/10 bg-white/[0.03] p-3 leading-5">
+          <div key={change.id} data-guide="chg" className="rounded-lg border border-white/10 bg-white/[0.03] p-3 leading-5">
             <div className="flex items-center justify-between gap-2 text-[0.625rem]">
               <span style={MONO} className="font-semibold text-white">
                 {change.id} · {change.device}
