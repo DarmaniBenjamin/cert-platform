@@ -64,7 +64,9 @@ function runLines(lab: Lab, dev: Device, lines: string[], mode: "priv" | "config
 
 export function connect(lab: Lab, host: string, username: string, password: string) {
   const dev = findDevice(lab, host);
-  if (!dev) throw new DeviceError(`TCP connection to device failed. Device: ${host}, port 22. Common causes: wrong address, device not reachable.`, "connect");
+  if (!dev || (lab.managementReach && !lab.managementReach(dev.id, host))) {
+    throw new DeviceError(`TCP connection to device failed. Device: ${host}, port 22. Common causes: wrong address, device not reachable.`, "connect");
+  }
   // Local accounts, when the device has any, must match; with none configured any login works.
   const users = dev.ios!.cfg.users ?? [];
   if (users.length && !users.some((user) => user.name === username && (user.secret === password || user.password === password))) {

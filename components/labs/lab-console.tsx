@@ -51,12 +51,24 @@ export function LabConsole({
   corner = null,
   onFinish,
   screenHeight = "h-[31.1111rem]",
+  tabs,
+  device: fixedDevice,
+  bare = false,
 }: {
   lab: Lab;
   onChange: () => void;
   started: boolean;
   onStart: () => void;
   onReset: () => void;
+  /** Only these devices get a tab (the NOC shift hides most PCs). Defaults to every device. */
+  tabs?: string[];
+  /** The device the console opens on (and, when bare, the only one it shows). */
+  device?: string;
+  /**
+   * Just the terminal, filling its parent, with no frame, device tabs or buttons: a window of
+   * the NOC desktop (its terminal app or one SSH session).
+   */
+  bare?: boolean;
   /** Height classes for the terminal screen (the exam shrinks it to fit a short window). */
   screenHeight?: string;
   /** A card shown in the middle of the blurred terminal after starting (the "lab complete" card). */
@@ -69,7 +81,7 @@ export function LabConsole({
    */
   onFinish?: (device: string) => string[];
 }) {
-  const [active, setActive] = useState(lab.startDevice);
+  const [active, setActive] = useState(fixedDevice ?? lab.startDevice);
   const [input, setInput] = useState("");
   const [histories, setHistories] = useState<Record<string, string[]>>({});
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -331,7 +343,9 @@ export function LabConsole({
       : null;
 
   return (
-    <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-[#0b1110] shadow-xl">
+    <section className={bare ? "flex h-full min-w-0 flex-col overflow-hidden bg-[#0c0c0c]" : "min-w-0 overflow-hidden rounded-2xl border border-border bg-[#0b1110] shadow-xl"}>
+      {!bare && (
+      <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#111a17] px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="flex gap-1.5">
@@ -345,7 +359,7 @@ export function LabConsole({
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-white/10 bg-[#0e1714] px-5 py-3">
-        {lab.order.map((id) => (
+        {(tabs ?? lab.order).map((id) => (
           <button
             key={id}
             type="button"
@@ -389,7 +403,10 @@ export function LabConsole({
         </span>
       </div>
 
-      <div className="relative">
+      </>
+      )}
+
+      <div className={bare ? "relative min-h-0 flex-1" : "relative"}>
         {gui && started && (
           <div className={`absolute inset-0 z-10 ${screenHeight}`}>
             {wlc ? <WlcGui lab={lab} deviceId={current} onChange={onChange} /> : <PcIpSettings key={current} lab={lab} deviceId={current} onChange={onChange} />}
@@ -469,6 +486,7 @@ export function LabConsole({
         )}
       </div>
 
+      {!bare && (
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#111a17] px-5 py-3">
         <span className="text-[0.625rem] text-white/40">
           {playing
@@ -512,6 +530,7 @@ export function LabConsole({
           </button>
         </div>
       </div>
+      )}
       {keyBar}
     </section>
   );

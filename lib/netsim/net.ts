@@ -25,6 +25,7 @@ export function findIface(dev: Device, name: string): Iface | undefined {
 
 export function peerOf(t: Topology, deviceId: string, iface: string): LinkEnd | null {
   for (const link of t.links) {
+    if (link.down) continue;
     if (link.a.device === deviceId && link.a.iface === iface) return link.b;
     if (link.b.device === deviceId && link.b.iface === iface) return link.a;
   }

@@ -551,6 +551,8 @@ export interface Link {
   b: LinkEnd;
   /** A Wi-Fi association (client to controller), rebuilt whenever the network changes. */
   wireless?: boolean;
+  /** The cable or circuit has failed (a carrier outage in the NOC shifts): both ends go down/down. */
+  down?: boolean;
 }
 
 export interface Topology {

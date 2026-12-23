@@ -14,9 +14,9 @@ const PREF = "passpath:live-map";
 /** How long the map stays up after a ping finishes on the terminal. */
 const POP_SECONDS = 4;
 
-export function LiveMap({ lab }: { lab: Lab }) {
+export function LiveMap({ lab, defaultOpen = true }: { lab: Lab; defaultOpen?: boolean }) {
   useSyncExternalStore(lab.subscribe, () => lab.version, () => lab.version);
-  const [pinned, setPinned] = useState(true);
+  const [pinned, setPinned] = useState(defaultOpen);
   const [popUntil, setPopUntil] = useState(0);
   const seq = lab.lastPing?.seq ?? 0;
   // When the ping's last echo is printed (the console sends this just after the ping runs).
@@ -24,6 +24,8 @@ export function LiveMap({ lab }: { lab: Lab }) {
   const lastEcho = echoes?.length ? Math.min(echoes[echoes.length - 1].end, lab.lastPing?.stoppedAt ?? Infinity) : 0;
 
   useEffect(() => {
+    // The NOC shift has its own monitoring, so its map starts hidden and only pops up for pings.
+    if (!defaultOpen) return;
     // Remembered choice; on small screens the map starts hidden so it doesn't cover the terminal.
     try {
       const saved = window.localStorage.getItem(PREF);
@@ -32,7 +34,7 @@ export function LiveMap({ lab }: { lab: Lab }) {
     } catch {
       setPinned(window.innerWidth >= 1024);
     }
-  }, []);
+  }, [defaultOpen]);
 
   useEffect(() => {
     if (!seq) return;

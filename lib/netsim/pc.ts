@@ -596,7 +596,7 @@ export function pcSubmit(t: Topology, dev: Device, line: string, now = 0) {
         "NETSH          Configures the IP address (netsh interface ip set address ...).",
         "NSLOOKUP       Asks a DNS server (UDP 53) for a name: nslookup www.example.com 10.1.1.53.",
         "PING           Sends ICMP echo requests to a network host.",
-        "SSH            Opens an encrypted session to a router or switch: ssh -l admin 10.1.1.1.",
+        "SSH            Opens an encrypted session to a router or switch: ssh admin@10.1.1.1 (or ssh -l admin 10.1.1.1).",
         "TELNET         Opens a Telnet session, or tests any TCP port: telnet 10.1.1.10 80.",
         "TRACERT        Traces the route to a network host.",
         "VER            Displays the Windows version.",

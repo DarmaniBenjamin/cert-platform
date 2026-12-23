@@ -155,6 +155,11 @@ export class Lab implements Topology {
 
   /** The last ping a student ran, for the live diagram: the devices it crossed and how it ended. */
   lastPing: { path: string[]; ok: boolean; seq: number; echoes?: Echo[]; stoppedAt?: number } | null = null;
+  /**
+   * When set (the NOC shift), whether the management workstation can reach a device right now.
+   * Python's ConnectHandler checks it, so a script can't log into a router that's cut off.
+   */
+  managementReach?: (deviceId: string, host: string) => boolean;
   /** Goes up after every command, so the diagram knows to redraw. */
   version = 0;
   private listeners = new Set<() => void>();
@@ -241,6 +246,16 @@ export class Lab implements Topology {
     this.version++;
     for (const listener of this.listeners) listener();
     return errors;
+  }
+
+  /** A cable or circuit fails (down) or comes back, as if it were cut or repaired. */
+  setLinkDown(device: string, iface: string, down: boolean) {
+    const link = this.links.find((item) => (item.a.device === device && item.a.iface === iface) || (item.b.device === device && item.b.iface === iface));
+    if (!link || !!link.down === down) return;
+    link.down = down;
+    converge(this);
+    this.version++;
+    for (const listener of this.listeners) listener();
   }
 
   /** The PC's IP settings window. Returns an error to show, or null when saved. */
