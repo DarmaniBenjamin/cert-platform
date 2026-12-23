@@ -5,7 +5,7 @@ import { LABS, type LabSpec } from "./labs";
 import { proofDone, proofsOf, sandbox } from "./checks";
 import { shortName } from "./net";
 import { converge } from "./converge";
-import { PC_PROMPT, pcSubmit } from "./pc";
+import { PC_PROMPT, applyIpSettings, pcSubmit, type IpSettings } from "./pc";
 import { apPrompt } from "./ap";
 import { remoteComplete, remoteHelp, remoteOf, remotePrompt, remoteSecret } from "./remote";
 import { clone } from "./util";
@@ -243,6 +243,18 @@ export class Lab implements Topology {
     return errors;
   }
 
+  /** The PC's IP settings window. Returns an error to show, or null when saved. */
+  setIpSettings(id: string, settings: IpSettings): string | null {
+    const dev = this.devices[id];
+    if (!dev?.pc) return "Not a PC";
+    const error = applyIpSettings(this, dev, settings);
+    if (error) return error;
+    converge(this);
+    this.version++;
+    for (const listener of this.listeners) listener();
+    return null;
+  }
+
   /** IOS "?" help. Returns false for devices without context help. */
   help(id: string, input: string) {
     const dev = this.devices[id];
@@ -352,7 +364,14 @@ export class Lab implements Topology {
         dev.ios.cfg = item.cfg;
         dev.ios.startup = item.startup ?? null;
       } else if (dev.pc && item.pc) {
-        dev.pc = { ...dev.pc, ip: String(item.pc.ip ?? ""), mask: String(item.pc.mask ?? ""), gateway: String(item.pc.gateway ?? ""), dhcp: !!item.pc.dhcp };
+        dev.pc = {
+          ...dev.pc,
+          ip: String(item.pc.ip ?? ""),
+          mask: String(item.pc.mask ?? ""),
+          gateway: String(item.pc.gateway ?? ""),
+          dhcp: !!item.pc.dhcp,
+          ...(typeof item.pc.dns === "string" ? { dns: item.pc.dns } : {}),
+        };
       }
       if (Array.isArray(item.ran)) dev.ran = item.ran.filter((cmd): cmd is string => typeof cmd === "string").slice(-300).map((cmd) => cmd.slice(0, 200));
       if (Array.isArray(item.proved)) dev.proved = item.proved.filter((ip): ip is string => typeof ip === "string").slice(-100).map((ip) => ip.slice(0, 60).toLowerCase());

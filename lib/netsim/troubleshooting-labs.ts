@@ -200,7 +200,7 @@ export const TROUBLESHOOTING_LABS: LabSpec[] = [
       },
       {
         title: "Fix PC2's settings",
-        detail: "On PC2, run ipconfig and compare its default gateway with R1's VLAN 20 address. Fix it (for example: netsh interface ip set address \"Ethernet\" static 192.168.20.10 255.255.255.0 192.168.20.1).",
+        detail: "On PC2, run ipconfig and compare its default gateway with R1's VLAN 20 address. Fix it on PC2's IP settings tab (next to Command Prompt above the terminal).",
         check: pcGatewayIs("pc2", "192.168.20.1"),
       },
       {
@@ -1005,7 +1005,7 @@ export const TROUBLESHOOTING_LABS: LabSpec[] = [
       },
       {
         title: "Fix PC2's gateway",
-        detail: "PC2 works only because it points at R2's own address, so it would lose its gateway if R2 failed. Point it at the virtual IP.",
+        detail: "PC2 works only because it points at R2's own address, so it would lose its gateway if R2 failed. Point it at the virtual IP on PC2's IP settings tab.",
         check: pcGatewayIs("pc2", "192.168.1.254"),
       },
       {
@@ -1488,7 +1488,7 @@ const HINTS: Record<string, Hint[]> = {
     [["R1(config)#", "interface gigabitethernet0/0"], ["R1(config-if)#", "no shutdown"]],
     [["S1#", "show interfaces gi0/1 switchport"], ["S1(config)#", "interface gigabitethernet0/1"], ["S1(config-if)#", "switchport mode trunk"]],
     [["R1(config)#", "interface gigabitethernet0/0.20"], ["R1(config-subif)#", "encapsulation dot1Q 20"]],
-    [["C:\\>", "ipconfig"], ["C:\\>", 'netsh interface ip set address "Ethernet" static 192.168.20.10 255.255.255.0 192.168.20.1']],
+    [["C:\\>", "ipconfig"], look("on PC2: the gateway should be R1's VLAN 20 address"), look("PC2 → IP settings tab: default gateway 192.168.20.1, then Save")],
     [["C:\\>", "ping 192.168.20.10"], look("on PC1")],
   ],
   "ts-l3-switch": [
@@ -1551,7 +1551,7 @@ const HINTS: Record<string, Hint[]> = {
     [["R1(config)#", "interface gigabitethernet0/0"], ["R1(config-if)#", "no shutdown"]],
     [["R2(config)#", "interface gigabitethernet0/0"], ["R2(config-if)#", "standby 1 ip 192.168.1.254"]],
     [["R1(config-if)#", "standby 1 preempt"], ["R1#", "show standby brief"], look("P next to the priority, state Active")],
-    [["C:\\>", 'netsh interface ip set address "Ethernet" static 192.168.1.11 255.255.255.0 192.168.1.254']],
+    [look("PC2 → IP settings tab: default gateway 192.168.1.254 (the HSRP virtual IP), then Save")],
     [["C:\\>", "ping 10.10.10.10"]],
   ],
   "ts-ipv6": [

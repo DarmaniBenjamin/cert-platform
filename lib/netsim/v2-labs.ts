@@ -306,8 +306,8 @@ const HINTS: Record<string, Hint[]> = {
   ],
   "ts-ipv4-addressing": [
     [["C:\\>", "ipconfig"], look("on each PC: read the mask and the gateway"), ["R1#", "show ip interface brief"], ["R1#", "show running-config interface gigabitethernet0/1"], look("compare the mask")],
-    [["C:\\>", 'netsh interface ip set address "Ethernet" static 192.168.10.11 255.255.255.0 192.168.10.1'], look("on PC1")],
-    [["C:\\>", 'netsh interface ip set address "Ethernet" static 192.168.10.12 255.255.255.0 192.168.10.1'], look("on PC2")],
+    [look("PC1 → IP settings tab: 192.168.10.11, mask 255.255.255.0, gateway 192.168.10.1, then Save")],
+    [look("PC2 → IP settings tab: 192.168.10.12, mask 255.255.255.0, gateway 192.168.10.1, then Save")],
     [["R1(config)#", "interface gigabitethernet0/1"], ["R1(config-if)#", "ip address 192.168.20.1 255.255.255.0"]],
     [["C:\\>", "ping 192.168.20.13"], look("on PC1, then on PC2")],
   ],

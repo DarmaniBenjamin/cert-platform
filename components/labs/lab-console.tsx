@@ -7,6 +7,7 @@ import type { Lab } from "@/lib/netsim/lab";
 import { buildFrames, echoSchedule, replyTime, type Frame } from "@/components/labs/terminal-playback";
 import { MODELS } from "@/lib/netsim/catalog";
 import { WlcGui } from "@/components/labs/wlc-gui";
+import { PcIpSettings } from "@/components/labs/pc-ip-settings";
 import { GlossaryText } from "@/components/ui/glossary-term";
 
 /** Phones and tablets: a touch screen with no physical keyboard keys like Tab and the arrows. */
@@ -86,6 +87,9 @@ export function LabConsole({
   const [view, setView] = useState<"cli" | "gui">("cli");
   const wlc = lab.devices[current]?.ios?.modelId === "9800";
   const device = lab.device(current);
+  // A PC's address is set in its IP settings window, like a real PC (no Windows commands needed).
+  const pcSettings = device.kind === "pc" && device.pc?.role !== "ap";
+  const gui = (wlc || pcSettings) && view === "gui";
   const prompt = lab.prompt(current);
   const secret = lab.isSecret(current);
   const playing = playback && playback.device === current ? playback : null;
@@ -356,21 +360,26 @@ export function LabConsole({
           </button>
         ))}
         <span className="ml-auto flex items-center gap-3 self-center text-[0.625rem] text-white/40">
-          {wlc && (
+          {(wlc || pcSettings) && (
             <span className="inline-flex overflow-hidden rounded-lg border border-white/15">
               {(["cli", "gui"] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setView(mode)}
+                  onClick={() => {
+                    setView(mode);
+                    if (mode === "cli") requestAnimationFrame(() => inputRef.current?.focus());
+                  }}
                   className={`px-3 py-1 text-[0.625rem] font-semibold transition ${view === mode ? "bg-sky-500 text-black" : "text-white/60 hover:text-white"}`}
                 >
-                  {mode === "cli" ? "CLI" : "Web GUI"}
+                  {mode === "cli" ? (wlc ? "CLI" : "Command Prompt") : wlc ? "Web GUI" : "IP settings"}
                 </button>
               ))}
             </span>
           )}
-          {device.pc?.role === "ap"
+          {pcSettings
+            ? null
+            : device.pc?.role === "ap"
             ? "Catalyst 9120 lightweight AP (configured from the controller)"
             : device.pc?.role === "wifi"
               ? "Windows Command Prompt · Wi-Fi"
@@ -381,9 +390,9 @@ export function LabConsole({
       </div>
 
       <div className="relative">
-        {wlc && view === "gui" && started && (
+        {gui && started && (
           <div className={`absolute inset-0 z-10 ${screenHeight}`}>
-            <WlcGui lab={lab} deviceId={current} onChange={onChange} />
+            {wlc ? <WlcGui lab={lab} deviceId={current} onChange={onChange} /> : <PcIpSettings key={current} lab={lab} deviceId={current} onChange={onChange} />}
           </div>
         )}
         <div
@@ -431,7 +440,7 @@ export function LabConsole({
           </div>
         </div>
 
-        {started && !overlay && !(wlc && view === "gui") && corner}
+        {started && !overlay && !gui && corner}
         {started && overlay && <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-[#0b1110]/60 p-6">{overlay}</div>}
 
         {!started && (

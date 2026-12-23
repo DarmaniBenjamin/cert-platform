@@ -74,7 +74,7 @@ export const CAFE: Draft[] = [
       },
       {
         title: "Clients on the air",
-        detail: "STAFF-LAPTOP and GUEST-PHONE connect on their own once their SSIDs are up. Each must be associated and have an address from its own VLAN (check netsh wlan show interfaces and ipconfig on them, and show wireless client summary on WLC).",
+        detail: "STAFF-LAPTOP and GUEST-PHONE connect on their own once their SSIDs are up. Each must be associated and have an address from its own VLAN (check ipconfig on them, and show wireless client summary on WLC).",
         check: c.all(c.wifiAssociated("laptop", "STAFF"), c.wifiAssociated("phone", "GUEST"), c.dhcpLeased("laptop", "10.20.10.0", MASK24), c.dhcpLeased("phone", "10.20.20.0", MASK24)),
       },
       {
@@ -105,8 +105,8 @@ export const CAFE: Draft[] = [
     tasks: [
       {
         title: "Look first",
-        detail: "On WLC: show ap summary, show wlan summary, show ap tag summary and show wireless client summary. On STAFF-LAPTOP: netsh wlan show interfaces.",
-        check: c.all(c.ran("wlc", /^show ap summary$/), c.ran("wlc", /^show wlan summary$/), c.ran("wlc", /^show ap tag summary$/), c.ran("wlc", /^show wireless client summary$/), c.ran("laptop", /^netsh wlan show interfaces?$/)),
+        detail: "On WLC: show ap summary, show wlan summary, show ap tag summary and show wireless client summary. On STAFF-LAPTOP: ipconfig.",
+        check: c.all(c.ran("wlc", /^show ap summary$/), c.ran("wlc", /^show wlan summary$/), c.ran("wlc", /^show ap tag summary$/), c.ran("wlc", /^show wireless client summary$/), c.ran("laptop", /^ipconfig/)),
       },
       {
         title: "The GUI login fails",

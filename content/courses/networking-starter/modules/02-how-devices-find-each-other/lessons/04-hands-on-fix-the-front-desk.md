@@ -7,7 +7,7 @@ labTasks: all
 objectives: 2.4
 labObjectives:
 - Troubleshoot a PC step by step with ipconfig and ping
-- Set a PC's IP settings with netsh
+- Change a PC's IP settings
 - Switch a PC to DHCP and check the address it receives
 ---
 
@@ -42,21 +42,14 @@ When a PC can't reach its gateway, `ping` often prints **Reply from** *its own a
 
 ## Changing a PC's Settings
 
-### netsh
+### The IP settings window
 
-In the lab you change a PC's IP settings with `netsh`, the Windows command-line tool for network settings. To set a static address, mask and gateway:
+On a real Windows PC you change these settings in **Settings > Network > Edit IP settings** (or the older adapter properties window). In the lab, each PC has the same thing: select the PC, then the **IP settings** tab next to **Command Prompt** above the terminal.
 
-```cli
-C:\> netsh interface ip set address "Ethernet" static 192.168.1.10 255.255.255.0 192.168.1.1
-```
+- **Obtain an IP address automatically** hands the PC to DHCP.
+- **Use the following IP address** lets you type a static **IPv4 address**, **subnet mask**, **default gateway** and **DNS server**.
 
-Read it left to right: on the adapter named **Ethernet**, set a **static** address of `192.168.1.10`, mask `255.255.255.0`, gateway `192.168.1.1`. To hand the PC back to DHCP instead:
-
-```cli
-C:\> netsh interface ip set address "Ethernet" dhcp
-```
-
-> Note: On a real PC you can also change these settings in Windows Settings or the Control Panel. Technicians learn the command because it is faster, works over a remote connection and can be put in scripts.
+Press **Save**, then switch back to **Command Prompt** and run `ipconfig` to check the PC really has the new settings. Checking with `ipconfig` is the part that matters: it's how you verify a PC's settings on the job and on the exam.
 
 ## The Job
 
@@ -114,5 +107,5 @@ C:\> ping 192.168.2.10
 
 - Troubleshoot from the PC outwards: **settings**, then **gateway**, then **another network**, then **names**. The first failing step points to the problem.
 - "Destination host unreachable" from your own address is a failure, even though Windows counts it as a reply.
-- `netsh interface ip set address "Ethernet" static <address> <mask> <gateway>` sets a static address; `... "Ethernet" dhcp` switches back to DHCP.
+- Change a PC's address, mask and gateway in its IP settings (static), or set it to obtain an address automatically (DHCP); then confirm with `ipconfig`.
 - Always test the fix: the job is done when the user's traffic gets through.

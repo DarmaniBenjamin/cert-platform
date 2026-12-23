@@ -6926,10 +6926,6 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
   [
    [
     "C:\\>",
-    "netsh wlan show interfaces"
-   ],
-   [
-    "C:\\>",
     "ipconfig"
    ],
    [
@@ -7014,7 +7010,7 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
    ],
    [
     "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ]
   ],
   [
@@ -7042,7 +7038,7 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
    ],
    [
     "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ]
   ],
   [
@@ -7065,10 +7061,6 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
    [
     "WLC(config-wlan)#",
     "no shutdown"
-   ],
-   [
-    "C:\\>",
-    "netsh wlan show interfaces"
    ],
    [
     "C:\\>",
@@ -7698,10 +7690,6 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
   [
    [
     "C:\\>",
-    "netsh wlan show interfaces"
-   ],
-   [
-    "C:\\>",
     "ipconfig"
    ],
    [
@@ -7826,7 +7814,7 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
    ],
    [
     "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ]
   ],
   [
@@ -7856,7 +7844,7 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
    ],
    [
     "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ]
   ],
   [
@@ -9672,15 +9660,11 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
   [
    [
     "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ],
    [
     "C:\\>",
-    "netsh wlan show networks"
-   ],
-   [
-    "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ],
    [
     "WLC#",
@@ -9816,7 +9800,7 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
    ],
    [
     "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ]
   ],
   [
@@ -14544,11 +14528,7 @@ export const MEGA_HINTS: Record<string, [string, string][][]> = {
   [
    [
     "C:\\>",
-    "netsh wlan show interfaces"
-   ],
-   [
-    "C:\\>",
-    "netsh wlan show interfaces"
+    "ipconfig"
    ],
    [
     "C:\\>",

@@ -416,6 +416,43 @@ function netsh(t: Topology, dev: Device, line: string) {
   return [];
 }
 
+/** What the PC's IP settings window saves: automatic (DHCP) or a static address. */
+export interface IpSettings {
+  dhcp: boolean;
+  ip: string;
+  mask: string;
+  gateway: string;
+  dns: string;
+}
+
+/**
+ * The PC's "IPv4 Properties" window, as in Windows or Packet Tracer: the way students set a
+ * PC's address without Windows commands, which the CCNA doesn't test. Returns an error to show,
+ * or null when the settings were saved.
+ */
+export function applyIpSettings(t: Topology, dev: Device, settings: IpSettings): string | null {
+  const pc = dev.pc!;
+  if (settings.dhcp) {
+    applyLease(t, dev);
+    return null;
+  }
+  const ip = settings.ip.trim();
+  const mask = settings.mask.trim();
+  const gateway = settings.gateway.trim();
+  const dns = settings.dns.trim();
+  if (!isIp(ip)) return "Enter a valid IPv4 address, such as 192.168.1.10.";
+  if (!isIp(mask) || maskToPrefix(mask) === null) return "Enter a valid subnet mask, such as 255.255.255.0.";
+  if (gateway && !isIp(gateway)) return "The default gateway isn't a valid IPv4 address.";
+  if (dns && !isIp(dns)) return "The DNS server isn't a valid IPv4 address.";
+  pc.ip = ip;
+  pc.mask = mask;
+  pc.gateway = gateway;
+  pc.dns = dns;
+  pc.dhcp = false;
+  pc.dhcpServer = undefined;
+  return null;
+}
+
 /** Ask for a DHCP address now (ipconfig /renew, an AP booting, a Wi-Fi client joining). */
 export function applyLease(t: Topology, dev: Device) {
   const pc = dev.pc!;

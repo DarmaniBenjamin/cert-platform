@@ -67,22 +67,9 @@ The opposite mistake causes a different symptom. A mask that is **too long** (sa
 
 > Note: Many routers answer ARP requests on behalf of remote hosts (**proxy ARP**, on by default in Cisco IOS), which can hide a mask that is too short: traffic still works, through the router. That's why the lab's R1 has proxy ARP turned off. Don't rely on it in real networks.
 
-Fix PC1's mask. In the simulator, as on a real Windows PC, `netsh` sets the address, mask and gateway in one command:
+Fix PC1's mask. On a real Windows PC you'd open **Settings > Network > Edit IP settings**; in the lab, select PC1 and open its **IP settings** tab (next to **Command Prompt** above the terminal). Keep the address `192.168.10.11` and the gateway `192.168.10.1`, change the subnet mask to `255.255.255.0` (a /24, the same as the rest of the LAN), and press **Save**.
 
-```cli
-C:\> netsh interface ip set address "Ethernet" static 192.168.10.11 255.255.255.0 192.168.10.1
-```
-
-**What each part does:**
-
-- `netsh interface ip set address`: Windows' command for changing an adapter's IPv4 settings ("netsh" is short for network shell).
-- `"Ethernet"`: the name of the adapter to change, as shown by `ipconfig`.
-- `static`: type the settings in by hand, instead of getting them from DHCP.
-- `192.168.10.11`: the PC's address (unchanged).
-- `255.255.255.0`: the corrected mask, a /24, the same as the rest of the LAN.
-- `192.168.10.1`: the default gateway, the router.
-
-On a normal Windows PC you would usually do the same thing in **Settings > Network > Edit IP settings**; the command is quicker when you know it.
+Then go back to **Command Prompt** and run `ipconfig` to confirm the new mask. Reading `ipconfig` and spotting what's wrong is what the CCNA tests; how the setting is changed is not.
 
 [task 2]
 
@@ -116,11 +103,7 @@ PING: transmit failed. General failure.
 
 `192.168.1.1` isn't in PC2's subnet (it starts `192.168.1.`, not `192.168.10.`), so PC2 has no way to reach it, and Windows refuses to send at all. A gateway that is in the right subnet but is the **wrong address** (a typo such as `.10.2` when the router is `.10.1`) gives **Request timed out** instead, because the PC ARPs for an address nobody owns.
 
-Fix it with the same `netsh` command, keeping PC2's own address and mask and changing only the last value, the gateway, to `192.168.10.1`:
-
-```cli
-C:\> netsh interface ip set address "Ethernet" static 192.168.10.12 255.255.255.0 192.168.10.1
-```
+Fix it on PC2's **IP settings** tab: keep its address and mask, change the default gateway to `192.168.10.1`, press **Save**, and check with `ipconfig`.
 
 [task 3]
 

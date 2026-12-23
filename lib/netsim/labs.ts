@@ -1054,7 +1054,7 @@ export const LABS: LabSpec[] = [
       },
       {
         title: "Fix PC-A's default gateway",
-        detail: 'Keep PC-A\'s address (192.168.1.10/24) and set its default gateway to 192.168.1.1 with netsh interface ip set address "Ethernet" static 192.168.1.10 255.255.255.0 192.168.1.1',
+        detail: 'Keep PC-A\'s address (192.168.1.10/24) and set its default gateway to 192.168.1.1. On PC-A, open the IP settings tab (next to Command Prompt above the terminal), keep the address and mask, change the default gateway and press Save.',
         check: all(pcIpIs("pca", "192.168.1.10", "255.255.255.0"), pcGatewayIs("pca", "192.168.1.1")),
       },
       {
@@ -1064,7 +1064,7 @@ export const LABS: LabSpec[] = [
       },
       {
         title: "Let DHCP set up PC-D",
-        detail: 'Switch PC-D to automatic addressing with netsh interface ip set address "Ethernet" dhcp, then check its new settings with ipconfig.',
+        detail: "On PC-D's IP settings tab, choose \"Obtain an IP address automatically\" and press Save, then check its new settings with ipconfig in the Command Prompt.",
         check: dhcpLeased("pcd", "192.168.1.0", "255.255.255.0"),
       },
       {
