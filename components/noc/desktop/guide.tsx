@@ -179,6 +179,14 @@ export function GuidePanel({
               </div>
             )}
 
+            {step.examples && (
+              <div className="mt-3 space-y-2">
+                {step.examples.map((example) => (
+                  <CopyText key={example.label} label={example.label} text={example.text} pick={example.pick} />
+                ))}
+              </div>
+            )}
+
             {/* The hint ladder: small hint, bigger hint, then the exact commands. */}
             {level > 0 && (
               <div className="mt-3 space-y-1.5">
@@ -223,6 +231,43 @@ export function GuidePanel({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A piece of text to copy (or type out), with a Copy button. */
+function CopyText({ label, text, pick }: { label: string; text: string; pick?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // No clipboard access: select the text so Ctrl+C works.
+      const range = document.createRange();
+      const node = document.getElementById(`copy-${label}`);
+      if (node) {
+        range.selectNodeContents(node);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  }
+  return (
+    <div className="rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-emerald-300">{label}</p>
+        {!pick && (
+          <button type="button" onClick={copy} className="rounded-md bg-emerald-500 px-2.5 py-1 text-[0.6875rem] font-semibold text-black hover:bg-emerald-400">
+            {copied ? "Copied ✓" : "Copy"}
+          </button>
+        )}
+      </div>
+      <p id={`copy-${label}`} className="mt-1.5 select-text text-xs leading-5 text-white/90">
+        {text}
+      </p>
     </div>
   );
 }

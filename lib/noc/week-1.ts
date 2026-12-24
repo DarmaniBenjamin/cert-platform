@@ -270,21 +270,40 @@ export const WEEK1_MON: ShiftScenario = {
     {
       id: "note",
       title: "Write a note on the ticket",
-      text: "Back to the ticket. Add a note: what you found and what you did. Someone reading it tomorrow should understand it without having to ask you.",
+      text: "Back to the ticket. Add a note: what you found and what you did. Someone reading it tomorrow should understand it without having to ask you. Here's how I'd write it: copy it into the Work notes box (or type it out), then press Add. Next time you'll write your own.",
       hints: ["The \"Work notes\" box is on the ticket, under the alerts."],
-      how: ["Example: S1-SW1 Fa0/2 was administratively down after CHG-2181 (cable swap). no shutdown, port up/up, Tasha confirmed cards OK."],
+      examples: [
+        {
+          label: "Work note",
+          text: "S1-SW1 Fa0/2 (TILL-B2) was administratively down: it was shut during CHG-2181 (cable swap) and never re-enabled. Ran no shutdown, port is up/up, saved the config. Tasha confirmed counter 2 is taking cards again.",
+        },
+      ],
       target: "note",
       done: (s) => (ticketOf(s, "port")?.notes.length ?? 0) > 0,
     },
     {
       id: "resolve",
       title: "Resolve the ticket",
-      text: "Pick the root cause, the reason it broke (not what you did), and write a one-line resolution, then press Resolve ticket.",
+      text: "Now close it. The root cause is why it broke, not what you did: pick \"Switch port shut down (administratively down)\" from the list. Then copy the resolution into the box (or type it out) and press Resolve ticket.",
       hints: ["The port was switched off. Which cause in the list says that?"],
+      examples: [
+        { label: "Root cause: pick this in the list", text: "Switch port shut down (administratively down)", pick: true },
+        { label: "Resolution", text: "S1-SW1 Fa0/2 was left shut after CHG-2181. Re-enabled it with no shutdown and saved the config. TILL-B2 is trading again." },
+      ],
       target: "resolve",
       done: (s) => resolved(s, "port"),
     },
-    { ...HANDOVER_STEP, target: "handover url-helpdesk" },
+    {
+      ...HANDOVER_STEP,
+      text: "Last job of every shift: tell the next person what happened. Open ServiceDesk → Shift handover. Here's a good handover for tonight: copy it into the box (or type it out), then press Submit handover. That ends the shift. From tomorrow you'll write your own.",
+      examples: [
+        {
+          label: "Handover",
+          text: "#4101 TILL-B2 at Bayside couldn't take cards. Cause: S1-SW1 Fa0/2 was left shut after CHG-2181 (cable swap). Fix: no shutdown, port up/up, config saved, Tasha confirmed cards working. Nothing open for the next shift.",
+        },
+      ],
+      target: "handover url-helpdesk",
+    },
   ],
   cover: {
     image: "week1-mon/01-opening",

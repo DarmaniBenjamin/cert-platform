@@ -109,6 +109,8 @@ export interface GuideStep {
   quiz?: { question: string; options: { id: string; text: string; right?: boolean; why: string }[] };
   /** Can be skipped (it isn't graded). */
   optional?: boolean;
+  /** Text to copy or type (first shift only): what a good note, resolution or handover looks like. */
+  examples?: { label: string; text: string; pick?: boolean }[];
   done: (shift: NocShift) => boolean;
 }
 
