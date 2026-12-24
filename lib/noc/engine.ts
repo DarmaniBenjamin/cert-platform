@@ -150,7 +150,22 @@ export interface ShiftScenario {
   story?: StoryBeat[];
   coach?: CoachLine[];
   /** A link to show live beside the terminal: red while it's down, animating to green when it comes back. */
-  linkWatch?: { device: string; port: string; peer: string; show: (shift: NocShift) => boolean; reveal: (shift: NocShift) => boolean };
+  linkWatch?: {
+    device: string;
+    port: string;
+    peer: string;
+    show: (shift: NocShift) => boolean;
+    /** When the port's name (and `detail`) may appear: only once the student has found it. */
+    reveal: (shift: NocShift) => boolean;
+    /** Heading, e.g. "Bayside link". */
+    title?: string;
+    /** Is it working? Default: the port is up/up. (A port can be up and still wrong, e.g. in the wrong VLAN.) */
+    healthy?: (shift: NocShift) => boolean;
+    /** The status line under the picture, before/after `reveal`. Default: link up / no link. */
+    status?: (shift: NocShift, healthy: boolean, revealed: boolean) => string;
+    /** A short tag on the link once revealed, e.g. "VLAN 20". Default: the port name. */
+    tag?: (shift: NocShift) => string;
+  };
   /** The picture at the top of the intro. */
   cover?: { image: string; alt: string };
   /** The ending: final picture, thank-you lines. */
@@ -287,6 +302,7 @@ export class NocShift {
         messages: [],
         pending: [],
         linksDown: [],
+        coach: [],
         ended: false,
         complete: false,
       };

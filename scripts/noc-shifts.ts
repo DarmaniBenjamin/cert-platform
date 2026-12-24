@@ -68,7 +68,36 @@ const PLAYS: Record<string, { before?: string[]; steps: Step[]; after?: string[]
     before: [`url:mail.${D}`, `url:helpdesk.${D}/changes`],
     steps: [
       { incident: "ups", cause: "noise" },
-      { incident: "vlan", console: [["s2sw", ["", "enable", "show vlan brief", "configure terminal", "interface fastethernet0/2", "switchport access vlan 1", "end"]]], cause: "vlan" },
+      {
+        incident: "vlan",
+        marks: ["app:ssh", "ssh:s2sw"],
+        before: (shift) => {
+          const wrong = shift.answer("meaning", "cable");
+          if (!wrong || wrong.right || shift.hasFlag("quiz:meaning")) throw new Error("a wrong quick-check answer finished the step");
+          shift.answer("meaning", "vlan");
+          shift.answer("safe", "yes");
+          shift.answer("safe", "no");
+        },
+        // Monday's fix first (it must only get a friendly catch), then the real one, the other correct way.
+        console: [["s2sw", ["", "enable", "show interfaces status", "show vlan brief", "configure terminal", "interface fastethernet0/2", "no shutdown", "no switchport access vlan", "end"]]],
+        after: (shift) => {
+          for (const line of ["show vlan brief", "copy running-config startup-config", ""]) shift.lab.submit("s2sw", line);
+        },
+        final: (shift) => {
+          shift.mark("linkup-seen");
+          const index = shift.state.messages.findIndex((message) => message.subject === "TILL-H2 is back!");
+          if (index < 0) throw new Error("Devon's confirmation never arrived");
+          shift.mark(`readmsg:${index}`);
+          for (const id of ["problem", "investigation", "discovery", "fix"]) {
+            if (shift.pendingStory()?.id !== id) throw new Error(`story card ${id} isn't the next one waiting (got ${shift.pendingStory()?.id ?? "none"})`);
+            shift.mark(`story:${id}`);
+          }
+          if (!(shift.state.coach ?? []).some((line) => line.id === "noshut")) throw new Error("no friendly catch for no shutdown");
+        },
+        note: "S2-SW1 Fa0/2 was in VLAN 20 after CHG-2190 (meant for Fa0/3). Back in VLAN 1, proved, Devon confirmed.",
+        cause: "vlan",
+        wait: 20,
+      },
     ],
   },
   "week1-wed": {
@@ -151,7 +180,7 @@ for (const scenario of NOC_SHIFTS) {
   if (scenario.guide) {
     const waiting = shift.guideStep();
     if (waiting?.id !== "handover") fail(`guide stuck on "${waiting?.id ?? "nothing"}" (expected the handover step)`);
-    const catches = (shift.state.coach ?? []).filter((line) => line.kind === "catch");
+    const catches = (shift.state.coach ?? []).filter((line) => line.kind === "catch" && !(scenario.id === "week1-tue" && line.id === "noshut"));
     if (catches.length) fail(`friendly catches fired on a clean run: ${catches.map((line) => line.id).join(", ")}`);
   }
   shift.submitHandover("Test run handover: every ticket fixed and closed, nothing open for the next shift.");

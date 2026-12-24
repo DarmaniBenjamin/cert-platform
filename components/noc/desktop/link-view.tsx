@@ -15,7 +15,7 @@ import { MONO } from "../noc-parts";
  */
 export function LinkView({ shift, stacked }: { shift: NocShift; stacked?: boolean }) {
   const watch = shift.scenario.linkWatch!;
-  const up = c.ifaceUp(watch.device, watch.port)(shift.lab);
+  const up = watch.healthy ? watch.healthy(shift) : c.ifaceUp(watch.device, watch.port)(shift.lab);
   const reveal = watch.reveal(shift);
   const previous = useRef(up);
   const [celebrate, setCelebrate] = useState(false);
@@ -71,14 +71,14 @@ export function LinkView({ shift, stacked }: { shift: NocShift; stacked?: boolea
       />
       {reveal && (
         <text x="110" y="40" textAnchor="middle" fontSize="9" fill="#9ca3af" style={MONO}>
-          {port}
+          {watch.tag ? watch.tag(shift) : port}
         </text>
       )}
     </svg>
   );
   const status = (
     <p className={`text-xs font-semibold transition-colors ${stacked ? "" : "text-center"} ${up ? "text-emerald-300" : "text-red-300"}`} aria-live="polite">
-      {up ? (celebrate ? "Link up! Till reconnecting…" : "Link up") : "No link to the till"}
+      {watch.status ? watch.status(shift, up, reveal) : up ? (celebrate ? "Link up! Till reconnecting…" : "Link up") : "No link to the till"}
     </p>
   );
 
@@ -91,14 +91,14 @@ export function LinkView({ shift, stacked }: { shift: NocShift; stacked?: boolea
       {stacked ? (
         <>
           <div className="min-w-0">
-            <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-white/45">Live · Bayside link</p>
+            <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-white/45">Live · {watch.title ?? "Bayside link"}</p>
             {status}
           </div>
           {picture}
         </>
       ) : (
         <>
-          <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-white/45">Live · Bayside link</p>
+          <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-white/45">Live · {watch.title ?? "Bayside link"}</p>
           {picture}
           {status}
         </>
