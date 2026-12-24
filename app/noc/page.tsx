@@ -6,7 +6,7 @@ import { getStudent } from "@/lib/student-auth";
 import { StudentShell } from "@/components/student/student-shell";
 import { billingNotice, getAccess } from "@/lib/billing/access";
 import { NOC_SHIFTS } from "@/lib/noc/shifts";
-import { NocIcon } from "@/components/noc/noc-icon";
+import { NocBadge } from "@/components/noc/noc-icon";
 
 export const metadata = { title: "NOC shifts" };
 
@@ -20,9 +20,7 @@ export default async function NocPage() {
           JOB-READY
         </span>
         <h1 className="mt-5 flex items-center gap-3 text-4xl font-semibold tracking-tight">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm">
-            <NocIcon className="h-7 w-7" />
-          </span>
+          <NocBadge size="lg" ring={false} />
           NOC shift simulator
         </h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-muted sm:text-base">

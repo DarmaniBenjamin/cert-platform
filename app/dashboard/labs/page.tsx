@@ -1,6 +1,6 @@
 export const instant = false;
 
-import { NocIcon } from "@/components/noc/noc-icon";
+import { NocBadge } from "@/components/noc/noc-icon";
 import Link from "next/link";
 import { getStudent } from "@/lib/student-auth";
 import { prisma } from "@/lib/prisma";
@@ -77,9 +77,7 @@ export default async function StudentLabsPage() {
           className="mb-8 -mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-500/30 bg-violet-500/5 p-5 transition hover:border-violet-500"
         >
           <div className="flex min-w-0 flex-1 basis-72 items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm">
-              <NocIcon className="h-7 w-7" />
-            </span>
+            <NocBadge />
             <div className="min-w-0">
               <p className="text-[0.625rem] font-semibold tracking-widest text-violet-500">NEW · NOC SHIFT SIMULATOR</p>
               <p className="mt-1 text-base font-semibold">Work a real night in a network operations centre</p>
