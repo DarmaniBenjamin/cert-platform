@@ -7,6 +7,7 @@ import { NOC_SHIFTS, findShift, nextShift } from "@/lib/noc/shifts";
 import { playSound } from "@/components/ui/sounds";
 import { MONO } from "./noc-parts";
 import { Avatar, StoryImage } from "./art";
+import { doneKey, type ShiftDone } from "./shift-status";
 import { Desktop, type Recording } from "./desktop/desktop";
 
 /*
@@ -28,6 +29,13 @@ function load(id: string, recording: boolean): SavedShift | null {
 
 function store(id: string, shift: NocShift | null, recording: boolean) {
   try {
+    // A finished shift is remembered on its own, so the shift list can show it as completed
+    // even after the student starts it again. (Recording takes don't count.)
+    if (shift?.state.ended && !recording && !localStorage.getItem(doneKey(id))) {
+      const report = shift.report();
+      const done: ShiftDone = { at: Date.now(), score: report.reduce((sum, item) => sum + item.score, 0), of: report.reduce((sum, item) => sum + item.checks.length, 0) };
+      localStorage.setItem(doneKey(id), JSON.stringify(done));
+    }
     if (shift) localStorage.setItem(storageKey(id, recording), JSON.stringify(shift.save()));
     else localStorage.removeItem(storageKey(id, recording));
   } catch {

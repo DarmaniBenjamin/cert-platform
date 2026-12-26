@@ -7,6 +7,7 @@ import { StudentShell } from "@/components/student/student-shell";
 import { billingNotice, getAccess } from "@/lib/billing/access";
 import { NOC_SHIFTS } from "@/lib/noc/shifts";
 import { NocBadge } from "@/components/noc/noc-icon";
+import { ShiftStatus } from "@/components/noc/shift-status";
 
 export const metadata = { title: "NOC shifts" };
 
@@ -47,8 +48,11 @@ export default async function NocPage() {
                   <p className="font-semibold first-letter:uppercase">{shift.title.replace(/^[A-Za-z]+( night)?: /, "")}</p>
                   <p className="mt-1 text-sm leading-6 text-muted">{shift.series?.blurb}</p>
                 </div>
-                <div className="flex items-center gap-3 sm:flex-col sm:items-end">
-                  <span className="rounded-full border border-border px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted">{shift.series?.help}</span>
+                <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
+                  <span className="flex flex-wrap items-center gap-2 sm:justify-end">
+                    <ShiftStatus id={shift.id} />
+                    <span className="rounded-full border border-border px-2.5 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted">{shift.series?.help}</span>
+                  </span>
                   <span className="text-sm font-semibold text-emerald-600 group-hover:underline dark:text-emerald-300">
                     {index === 0 ? "Start here →" : `${shift.incidents.length} ticket${shift.incidents.length === 1 ? "" : "s"} →`}
                   </span>
