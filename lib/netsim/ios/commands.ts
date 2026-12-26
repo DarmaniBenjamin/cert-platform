@@ -27,9 +27,11 @@ import {
   noteProof,
 } from "../util";
 import type { Ctx, Node, Param } from "./parser";
-import { parseIfaceName } from "./parser";
+import { ifaceNumberRows, ifaceTypes, parseIfaceName } from "./parser";
+import type { LineHelp } from "./acl-help";
 import { defaultSwitchport, supportsIsl, trunkEncap } from "../catalog";
 import { aclKind, addEntry, entryConfig, findAcl, parseEntry, showAccessLists } from "../acl";
+import { aclHelp } from "./acl-help";
 import { natConfig, showNatStatistics, showNatTranslations } from "../nat";
 import { members, poName, showEtherchannelLoadBalance, showEtherchannelSummary, showInconsistentPorts, showMstRegion, showSpanningTree, showSpanningTreeMst, showSpanningTreeRoot, showSpanningTreeSummary } from "../l2proto";
 import {
@@ -243,6 +245,7 @@ const routeMapRoots: Node[] = [
                 runNo: (c) => { currentRm(c).matchPrefix = undefined; },
                 children: [
                   p(LINE, "IP prefix-list name", {
+                    helpRows: [["WORD", "IP prefix-list name"]],
                     // A second match of the same type adds to the list (OR), as on IOS.
                     run: (c) => {
                       const entry = currentRm(c);
@@ -254,6 +257,11 @@ const routeMapRoots: Node[] = [
                 ],
               }),
               p(LINE, "IP access-list number or name", {
+                helpRows: [
+                  ["<1-199>", "IP access-list number"],
+                  ["<1300-2699>", "IP access-list number (expanded range)"],
+                  ["WORD", "IP access-list name"],
+                ],
                 run: (c) => {
                   const entry = currentRm(c);
                   const list = words(c.args[0]);
@@ -275,6 +283,8 @@ const routeMapRoots: Node[] = [
             runNo: (c) => { currentRm(c).setPrepend = undefined; },
             children: [
               p(LINE, "AS number", {
+                helpRows: [["<1-4294967295>", "AS number"]],
+                lineHelp: (_dev, _s, _args, list) => (list.every((asn) => /^\d+$/.test(asn)) ? { rows: [["<1-4294967295>", "AS number"]], cr: list.length > 0 } : { bad: list.findIndex((asn) => !/^\d+$/.test(asn)) }),
                 run: (c) => {
                   if (c.neg) {
                     currentRm(c).setPrepend = undefined;
@@ -298,6 +308,7 @@ const routeMapRoots: Node[] = [
             runNo: (c) => { currentRm(c).setNextHop = undefined; },
             children: [
               p(LINE, "IP address of next hop", {
+                helpRows: [["A.B.C.D", "IP address of next hop"]],
                 run: (c) => {
                   if (c.neg) {
                     currentRm(c).setNextHop = undefined;
@@ -2006,6 +2017,35 @@ function enterRange(c: Ctx) {
   c.s.ifSel = names;
 }
 
+/** "?" inside "interface range …": the types, their numbers, then "," or "-", as IOS shows them. */
+function rangeHelp(dev: Device, _s: IosSession, _args: string[], words: string[]): LineHelp {
+  const types = (): LineHelp => ({ rows: ifaceTypes(dev).filter((type) => type.name !== "Loopback").map((type): [string, string] => [type.name, type.help]), cr: false });
+  const last = words[words.length - 1];
+  if (last === undefined || last.endsWith(",")) return types();
+  if (last === "-") {
+    const start = words[words.length - 2] ?? "";
+    const parsed = parseIfaceName(dev, start.replace(/,$/, "")) ?? (words.length >= 3 ? parseIfaceName(dev, words[words.length - 3], start) : null);
+    if (!parsed) return { bad: words.length - 1 };
+    const prefix = parsed.name.replace(/\d+$/, "");
+    const top = Math.max(...dev.ios!.cfg.ifaces.filter((ifc) => ifc.name.startsWith(prefix) && /^\d+$/.test(ifc.name.slice(prefix.length))).map((ifc) => Number(ifc.name.slice(prefix.length))));
+    const from = Number(parsed.name.slice(prefix.length));
+    return { rows: [[`<${from}-${top}>`, `${ifaceTypes(dev).find((type) => parsed.name.startsWith(type.name))?.name ?? "Interface"} interface number`]], cr: false };
+  }
+  if (/^[a-z-]+$/i.test(last)) {
+    const rows = ifaceNumberRows(dev, last);
+    return rows ? { rows, cr: false } : { bad: words.length - 1 };
+  }
+  if (/\d$/.test(last))
+    return {
+      rows: [
+        [",", "comma"],
+        ["-", "hyphen"],
+      ],
+      cr: true,
+    };
+  return { bad: words.length - 1 };
+}
+
 function rangeError(c: Ctx) {
   c.out.push("% Invalid input detected at '^' marker.", "");
 }
@@ -2042,6 +2082,9 @@ function numberedEntry(c: Ctx, action: "permit" | "deny") {
   if (acl && acl.kind !== kind) return caretError(c, 1);
   addEntry(ensureAcl(c, name, kind, true), parsed.entry);
 }
+
+/** "?" inside "access-list N permit|deny …": by the list's number, standard or extended. */
+const numberedHelp = (_dev: Device, _s: IosSession, args: string[], words: string[]) => aclHelp(aclKind(args[0]) ?? "standard", words);
 
 /** [seq] permit|deny ... inside ip access-list mode */
 function namedEntry(c: Ctx, action: "permit" | "deny", seq?: number) {
@@ -2413,12 +2456,18 @@ const globalRoots: Node[] = [
     only: "routing",
     children: [
       p(aclNumber, "IP standard access list (1-99, 1300-1999) or extended access list (100-199, 2000-2699)", {
+        helpRows: [
+          ["<1-99>", "IP standard access list"],
+          ["<100-199>", "IP extended access list"],
+          ["<1300-1999>", "IP standard access list (expanded range)"],
+          ["<2000-2699>", "IP extended access list (expanded range)"],
+        ],
         runNo: (c) => {
           c.cfg.acls = c.cfg.acls.filter((acl) => acl.name !== c.args[0]);
         },
         children: [
-          k("deny", "Specify packets to reject", { children: [p(LINE, "Source address / protocol", { run: (c) => numberedEntry(c, "deny") })] }),
-          k("permit", "Specify packets to forward", { children: [p(LINE, "Source address / protocol", { run: (c) => numberedEntry(c, "permit") })] }),
+          k("deny", "Specify packets to reject", { children: [p(LINE, "Source address / protocol", { run: (c) => numberedEntry(c, "deny"), lineHelp: numberedHelp })] }),
+          k("permit", "Specify packets to forward", { children: [p(LINE, "Source address / protocol", { run: (c) => numberedEntry(c, "permit"), lineHelp: numberedHelp })] }),
           k("remark", "Access list entry comment", {
             children: [
               p(LINE, "Comment up to 100 characters", {
@@ -2519,7 +2568,7 @@ const globalRoots: Node[] = [
           changeState(c, () => { c.cfg.ifaces = c.cfg.ifaces.filter((item) => item !== ifc); });
         },
       }),
-      k("range", "interface range command", { children: [p(LINE, "Interface range", { run: enterRange })] }),
+      k("range", "interface range command", { children: [p(LINE, "Interface range", { run: enterRange, lineHelp: rangeHelp })] }),
     ],
   }),
   k("ip", "Global IP configuration subcommands", {
@@ -3134,7 +3183,7 @@ const ifaceRoots: Node[] = [
   k("interface", "Select an interface to configure", {
     children: [
       p({ type: "iface", create: true }, "", { run: enterInterface }),
-      k("range", "interface range command", { children: [p(LINE, "Interface range", { run: enterRange })] }),
+      k("range", "interface range command", { children: [p(LINE, "Interface range", { run: enterRange, lineHelp: rangeHelp })] }),
     ],
   }),
   k("encapsulation", "Set encapsulation type for an interface", {
@@ -3842,6 +3891,7 @@ const dhcpRoots: Node[] = [
   k("option", "Raw DHCP options", {
     children: [
       k("43", "Vendor-specific information (lightweight APs find their controller here)", {
+        helpRows: [["<0-254>", "DHCP option code"]],
         runNo: (c) => { currentPool(c).option43 = undefined; },
         children: [
           k("hex", "Data as a hexadecimal string: f1, the length, then each controller address", {
@@ -3965,7 +4015,12 @@ function aclModeRoots(): Node[] {
   const actions = (seq: boolean) =>
     (["deny", "permit"] as const).map((action) =>
       k(action, action === "deny" ? "Specify packets to reject" : "Specify packets to forward", {
-        children: [p(LINE, "Source address / protocol", { run: (c) => namedEntry(c, action, seq ? Number(c.args[0]) : undefined) })],
+        children: [
+          p(LINE, "Source address / protocol", {
+            run: (c) => namedEntry(c, action, seq ? Number(c.args[0]) : undefined),
+            lineHelp: (dev, s, _args, words) => aclHelp(findAcl(dev.ios!.cfg, s.aclSel!)?.kind ?? "standard", words),
+          }),
+        ],
       })
     );
   return [

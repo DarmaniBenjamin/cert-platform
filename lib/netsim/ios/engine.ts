@@ -384,10 +384,36 @@ export function iosHelp(t: Topology, dev: Device, input: string) {
   const session = dev.ios!.session;
   push(dev, [`${prompt}${input}?`]);
 
+  // After "|": the output modifiers, then the expression.
+  const bar = input.indexOf("|");
+  if (bar >= 0) {
+    const rest = input.slice(bar + 1);
+    const words = rest.trim().split(/\s+/).filter(Boolean);
+    const trailing = /\s$/.test(rest) || rest === "";
+    const rows: Record<string, string> = { begin: "Begin with the line that matches", exclude: "Exclude lines that match", include: "Include lines that match", section: "Filter a section of output" };
+    if (!words.length) push(dev, Object.entries(rows).map(([word, help]) => `  ${word.padEnd(8)}  ${help}`));
+    else if (words.length === 1 && !trailing) {
+      const matches = MODIFIERS.filter((item) => item.startsWith(words[0].toLowerCase()));
+      push(dev, matches.length ? [matches.join("  ")] : ["% Unrecognized command"]);
+    } else push(dev, ["  LINE  Regular Expression"]);
+    return;
+  }
   const viaDo = doSplit(dev, input);
-  const lines = viaDo
+  let lines = viaDo
     ? contextHelp(dev, { ...session, mode: "priv" }, execTree, viaDo.rest, prompt.length + viaDo.prefix.length)
     : contextHelp(dev, session, trees[session.mode], input, prompt.length);
+  // Like IOS, a global command typed in a sub-mode ("interface g0/2" from config-if) still gets its help.
+  const failed = (rows: string[]) => rows.some((row) => /^% (Invalid|Unrecognized)/.test(row));
+  if (!viaDo && input.trim() && SUBMODES.includes(session.mode) && failed(lines)) {
+    const global = contextHelp(dev, { ...session, mode: "config" }, trees.config, input, prompt.length);
+    if (!failed(global)) lines = global;
+  }
+  // A complete show command can be piped: IOS lists "|" just before <cr>.
+  const command = viaDo ? viaDo.rest : input;
+  if (/^\s*sh\w*\s/i.test(command) && /\s$/.test(command) && lines[lines.length - 1]?.trim() === "<cr>") {
+    const width = Math.max(1, ...lines.map((row) => row.match(/^  (\S+)\s{2,}/)?.[1].length ?? 0));
+    lines = [...lines.slice(0, -1), `  ${"|".padEnd(width)}  Output modifiers`, lines[lines.length - 1]];
+  }
   push(dev, lines);
 }
 

@@ -2,6 +2,7 @@ import type { Device, IosConfig, IosDevice, IosSession, Pending, Topology } from
 import { MODELS, capabilities } from "../catalog";
 import { isIp } from "../util";
 import { isIpv6, parsePrefix6 } from "../ipv6";
+import type { LineHelp } from "./acl-help";
 
 export interface Ctx {
   t: Topology;
@@ -52,6 +53,10 @@ export interface Node {
   avail?: (dev: Device, s: IosSession) => boolean;
   /** Capability required for the "no" form of this command. */
   noOnly?: "router" | "switch" | "routing" | "l3switch" | "l2switch";
+  /** A LINE parameter that still has structure (an ACL entry): "?" and Tab inside it, from the words typed so far. */
+  lineHelp?: (dev: Device, s: IosSession, args: string[], words: string[]) => LineHelp;
+  /** "?" rows to show for this parameter instead of its one generic label (e.g. the ACL number ranges). */
+  helpRows?: [string, string][];
 }
 
 export interface Token {
@@ -167,7 +172,7 @@ function usable(node: Node, dev: Device, s: IosSession) {
   return true;
 }
 
-export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[], raw: string): WalkResult {
+export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[], raw: string, forHelp = false): WalkResult {
   let candidates = roots;
   let node: Node | null = null;
   let neg = false;
@@ -208,7 +213,7 @@ export function walk(dev: Device, s: IosSession, roots: Node[], tokens: Token[],
 
   // "noOnly": the negated form of this exact command only exists on some platforms
   // (e.g. "no switchport" on a 2960), while its longer children still work.
-  if (neg && node?.noOnly && !capabilities(dev).includes(node.noOnly)) return { ok: false, kind: "invalid", pos: lastPos };
+  if (!forHelp && neg && node?.noOnly && !capabilities(dev).includes(node.noOnly)) return { ok: false, kind: "invalid", pos: lastPos };
 
   return { ok: true, node, args, neg, path };
 }
@@ -222,6 +227,44 @@ export function runnable(result: Extract<WalkResult, { ok: true }>) {
 
 /* ---------- ? help ---------- */
 
+/** The number range for an interface type ("<1-4094>  Vlan interface number"), as IOS shows it. */
+export function ifaceNumberRows(dev: Device, typeWord: string): [string, string][] | null {
+  if (!/^[a-z-]+$/i.test(typeWord)) return null;
+  const types = ifaceTypes(dev).filter((type) => type.name.toLowerCase().startsWith(typeWord.toLowerCase()));
+  if (types.length !== 1) return null;
+  const type = types[0].name;
+  const fixed: Record<string, string> = { Vlan: "<1-4094>", Loopback: "<0-2147483647>", "Port-channel": "<1-48>", Tunnel: "<0-2147483647>" };
+  if (fixed[type]) return [[fixed[type], `${type} interface number`]];
+  const firsts = dev.ios!.cfg.ifaces.filter((ifc) => ifc.name.startsWith(type) && /^\d/.test(ifc.name.slice(type.length))).map((ifc) => Number(ifc.name.slice(type.length).split("/")[0]));
+  if (!firsts.length) return null;
+  return [[`<${Math.min(...firsts)}-${Math.max(...firsts)}>`, `${type} interface number`]];
+}
+
+function ifaceNumberHelp(dev: Device, s: IosSession, roots: Node[], complete: Token[], input: string) {
+  const last = complete[complete.length - 1];
+  if (!last) return null;
+  const before = walk(dev, s, roots, complete.slice(0, -1), input, true);
+  if (!before.ok) return null;
+  const options = (before.node ? before.node.children ?? [] : roots).filter((item) => usable(item, dev, s));
+  if (!options.some((item) => item.param?.type === "iface")) return null;
+  return ifaceNumberRows(dev, last.text);
+}
+
+/** When the cursor is inside (or right before) a LINE parameter with its own help: that help, and the words so far. */
+function lineInside(dev: Device, s: IosSession, result: Extract<WalkResult, { ok: true }>, options: Node[], partial: boolean) {
+  const node = result.node;
+  if (node?.param?.type === "line") {
+    if (!node.lineHelp) return null;
+    // The LINE soaks up the rest of the input, so a half-typed last word is in it: leave that out.
+    const words = (result.args[result.args.length - 1] ?? "").split(/\s+/).filter(Boolean);
+    if (partial) words.pop();
+    return { help: node.lineHelp(dev, s, result.args.slice(0, -1), words), words };
+  }
+  const child = options.length === 1 && options[0].param?.type === "line" ? options[0] : null;
+  if (!child?.lineHelp) return null;
+  return { help: child.lineHelp(dev, s, result.args, []), words: [] as string[] };
+}
+
 function format(rows: [string, string][]) {
   const width = Math.max(...rows.map(([label]) => label.length));
   return rows.map(([label, help]) => `  ${label.padEnd(width)}  ${help}`.trimEnd());
@@ -233,17 +276,38 @@ export function contextHelp(dev: Device, s: IosSession, roots: Node[], input: st
   const complete = trailingSpace ? tokens : tokens.slice(0, -1);
   const partial = trailingSpace ? null : tokens[tokens.length - 1].text.toLowerCase();
 
-  const result = walk(dev, s, roots, complete, input);
+  const result = walk(dev, s, roots, complete, input, true);
   if (!result.ok) {
+    // "interface vlan ?", "interface gigabitethernet ?": the type is typed, its number isn't yet.
+    const numbers = trailingSpace ? ifaceNumberHelp(dev, s, roots, complete, input) : null;
+    if (numbers) return format(numbers);
     if (result.kind === "ambiguous") return [`% Ambiguous command: "${input.trim()}"`];
     if (result.kind === "unknown") return ["% Unrecognized command"];
     return [`${" ".repeat(offset + result.pos)}^`, "% Invalid input detected at '^' marker.", ""];
   }
 
   const node = result.node;
-  if (node?.param?.type === "line") return ["  LINE    <cr>"];
-
   const options = (node ? node.children ?? [] : roots).filter((item) => usable(item, dev, s));
+
+  // Inside a structured LINE (an ACL entry): help for the next word, like real IOS.
+  const structured = lineInside(dev, s, result, options, partial !== null);
+  if (structured) {
+    const { help, words } = structured;
+    if ("bad" in help) {
+      const token = complete[complete.length - words.length + help.bad];
+      return [`${" ".repeat(offset + (token?.start ?? 0))}^`, "% Invalid input detected at '^' marker.", ""];
+    }
+    if (partial !== null) {
+      const matches = help.rows
+        .map(([label]) => label)
+        .filter((label) => (/^[a-z][\w-]*$/.test(label) ? label.toLowerCase().startsWith(partial) : /^[\d.]+$/.test(partial) && /A\.B\.C\.D|<\d/.test(label)));
+      return matches.length ? [matches.join("  ")] : ["% Unrecognized command"];
+    }
+    const rows = [...help.rows];
+    if (help.cr) rows.push(["<cr>", ""]);
+    return rows.length ? format(rows) : ["  <cr>"];
+  }
+  if (node?.param?.type === "line") return ["  LINE    <cr>"];
 
   if (partial !== null) {
     const words: string[] = [];
@@ -261,7 +325,8 @@ export function contextHelp(dev: Device, s: IosSession, roots: Node[], input: st
 
   const rows: [string, string][] = [];
   for (const item of options) {
-    if (item.kw) rows.push([item.kw, item.help]);
+    if (item.helpRows) rows.push(...item.helpRows);
+    else if (item.kw) rows.push([item.kw, item.help]);
     else if (item.param?.type === "iface") {
       for (const type of ifaceTypes(dev)) rows.push([type.name, type.help]);
     } else if (item.param) rows.push([paramLabel(item.param), item.help]);
@@ -283,11 +348,21 @@ export function tabComplete(dev: Device, s: IosSession, roots: Node[], input: st
   if (!input || /\s$/.test(input)) return input;
   const tokens = tokenize(input);
   const last = tokens[tokens.length - 1];
-  const result = walk(dev, s, roots, tokens.slice(0, -1), input);
+  const result = walk(dev, s, roots, tokens.slice(0, -1), input, true);
   if (!result.ok) return input;
 
   const options = (result.node ? result.node.children ?? [] : roots).filter((item) => usable(item, dev, s));
   const lower = last.text.toLowerCase();
+
+  // Inside an ACL entry: complete its keywords (any, host, eq, established, log …).
+  const structured = lineInside(dev, s, result, options, true);
+  if (structured) {
+    if ("bad" in structured.help) return input;
+    const words = structured.help.rows.map(([label]) => label).filter((label) => /^[a-z][\w-]*$/.test(label) && label.toLowerCase().startsWith(lower));
+    const exactWord = words.find((word) => word.toLowerCase() === lower);
+    return words.length === 1 || exactWord ? input.slice(0, last.start) + (exactWord ?? words[0]) + " " : input;
+  }
+
   const keywords = options.filter((item) => item.kw?.toLowerCase().startsWith(lower)).map((item) => item.kw!);
   const exact = keywords.find((word) => word.toLowerCase() === lower);
 
