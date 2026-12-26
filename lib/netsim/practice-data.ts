@@ -6801,6 +6801,574 @@ export const PRACTICE_HINTS: Record<string, [string, string][][]> = {
     "ping 10.99.99.1"
    ]
   ]
+ ],
+ "p-wlc-first-wlan": [
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy default-policy-profile"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan OFFICE 1 OFFICE"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Office-Wifi-26"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "exit"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.10.1"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ]
+  ]
+ ],
+ "p-wlc-first-wlan-fix": [
+  [
+   [
+    "WLC#",
+    "show wlan summary"
+   ],
+   [
+    "WLC#",
+    "show wireless profile policy summary"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan OFFICE"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan OFFICE"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Office-Wifi-26"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "exit"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy default-policy-profile"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "exit"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.10.1"
+   ]
+  ]
+ ],
+ "p-wlc-two-wlans": [
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy STAFF-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "wireless profile policy GUEST-POL"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 20"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan STAFF 1 STAFF"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa wpa3"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm sae"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security pmf mandatory"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Staff-Wifi-26"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan GUEST 2 GUEST"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Guest-Wifi-26"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "exit"
+   ],
+   [
+    "WLC#",
+    "show wlan summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless tag policy OFFICE-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan STAFF policy STAFF-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan GUEST policy GUEST-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "WLC(config)#",
+    "ap 0060.2f81.4ab1"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag OFFICE-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "ap 0060.2f82.4ab2"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag OFFICE-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "exit"
+   ],
+   [
+    "WLC#",
+    "show ap tag summary"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.10.1"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.20.1"
+   ],
+   [
+    "WLC#",
+    "show wireless client summary"
+   ]
+  ]
+ ],
+ "p-wlc-two-wlans-fix": [
+  [
+   [
+    "WLC#",
+    "show ap tag summary"
+   ],
+   [
+    "WLC#",
+    "show wireless tag policy detailed OFFICE-TAG"
+   ],
+   [
+    "WLC#",
+    "show wlan id 1"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "ap 0060.2f81.4ab1"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "policy-tag OFFICE-TAG"
+   ],
+   [
+    "WLC(config-ap-tag)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless tag policy OFFICE-TAG"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "no wlan GUEST policy STAFF-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "wlan GUEST policy GUEST-POL"
+   ],
+   [
+    "WLC(config-policy-tag)#",
+    "exit"
+   ],
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wlan STAFF"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa wpa2"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa wpa3"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm sae"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security pmf mandatory"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "exit"
+   ],
+   [
+    "C:\\>",
+    "ipconfig"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ping 10.40.10.1"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.20.1"
+   ]
+  ]
+ ],
+ "p-wlc-ap-join": [
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "AP-LOBBY#",
+    "show ip interface brief"
+   ],
+   [
+    "AP-LOBBY#",
+    "show capwap client rcb"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ip dhcp pool APS"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "option 43 hex f104.0a28.6305"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless profile policy default-policy-profile"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "vlan 10"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wireless-policy)#",
+    "exit"
+   ],
+   [
+    "WLC(config)#",
+    "wlan OFFICE 1 OFFICE"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no security wpa akm dot1x"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa akm psk"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "security wpa psk set-key ascii 0 Office-Wifi-26"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "no shutdown"
+   ],
+   [
+    "WLC(config-wlan)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ipconfig"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.10.1"
+   ]
+  ]
+ ],
+ "p-wlc-ap-join-fix": [
+  [
+   [
+    "WLC#",
+    "show ap summary"
+   ],
+   [
+    "WLC#",
+    "show running-config | include wireless management"
+   ],
+   [
+    "R1#",
+    "show running-config | section dhcp"
+   ],
+   [
+    "AP-LOBBY#",
+    "show capwap client rcb"
+   ]
+  ],
+  [
+   [
+    "R1(config)#",
+    "ip dhcp pool APS"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "option 43 hex f104.0a28.6305"
+   ],
+   [
+    "R1(dhcp-config)#",
+    "exit"
+   ]
+  ],
+  [
+   [
+    "WLC(config)#",
+    "wireless management interface vlan 99"
+   ],
+   [
+    "WLC#",
+    "show ap summary"
+   ]
+  ],
+  [
+   [
+    "C:\\>",
+    "ipconfig /renew"
+   ],
+   [
+    "C:\\>",
+    "ping 10.40.10.1"
+   ]
+  ]
  ]
 };
 export const PRACTICE_PRESETS: Record<string, Record<string, string[]>> = {
@@ -9830,6 +10398,203 @@ export const PRACTICE_PRESETS: Record<string, Record<string, string[]>> = {
    "end",
    "configure terminal",
    "do show ip route connected"
+  ]
+ },
+ "p-wlc-first-wlan-fix": {
+  "wlc": [
+   "hostname WLC",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name GUEST",
+   "vlan 99",
+   "name WIRELESS",
+   "exit",
+   "interface twogigabitethernet0/0/0",
+   "switchport mode trunk",
+   "interface vlan 99",
+   "ip address 10.40.99.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.40.99.1",
+   "wireless management interface vlan 99",
+   "username admin privilege 15 secret Wlc-Admin-1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "wireless profile policy default-policy-profile",
+   "vlan 1",
+   "no shutdown",
+   "exit",
+   "end",
+   "configure terminal",
+   "wlan OFFICE 1 OFFICE",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Office-Wifi-26",
+   "no shutdown",
+   "exit",
+   "wlan OFFICE",
+   "shutdown",
+   "security wpa psk set-key ascii 0 Office-Wifi-25",
+   "exit"
+  ]
+ },
+ "p-wlc-two-wlans-fix": {
+  "wlc": [
+   "hostname WLC",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name GUEST",
+   "vlan 99",
+   "name WIRELESS",
+   "exit",
+   "interface twogigabitethernet0/0/0",
+   "switchport mode trunk",
+   "interface vlan 99",
+   "ip address 10.40.99.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.40.99.1",
+   "wireless management interface vlan 99",
+   "username admin privilege 15 secret Wlc-Admin-1",
+   "end",
+   "configure terminal",
+   "wireless profile policy STAFF-POL",
+   "vlan 10",
+   "no shutdown",
+   "wireless profile policy GUEST-POL",
+   "vlan 20",
+   "no shutdown",
+   "exit",
+   "end",
+   "configure terminal",
+   "wlan STAFF 1 STAFF",
+   "no security wpa akm dot1x",
+   "no security wpa wpa2",
+   "security wpa wpa3",
+   "security wpa akm sae",
+   "security pmf mandatory",
+   "security wpa psk set-key ascii 0 Staff-Wifi-26",
+   "no shutdown",
+   "exit",
+   "end",
+   "configure terminal",
+   "wlan GUEST 2 GUEST",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Guest-Wifi-26",
+   "no shutdown",
+   "exit",
+   "end",
+   "configure terminal",
+   "wireless tag policy OFFICE-TAG",
+   "wlan STAFF policy STAFF-POL",
+   "wlan GUEST policy STAFF-POL",
+   "exit",
+   "end",
+   "configure terminal",
+   "ap 0060.2f81.4ab1",
+   "policy-tag OFFICE-TAG",
+   "ap 0060.2f82.4ab2",
+   "policy-tag OFFICE-TAG",
+   "exit",
+   "ap 0060.2f81.4ab1",
+   "no policy-tag",
+   "exit",
+   "wlan STAFF",
+   "shutdown",
+   "no security wpa wpa3",
+   "no security wpa akm sae",
+   "security wpa wpa2",
+   "security wpa akm psk",
+   "no shutdown",
+   "exit"
+  ]
+ },
+ "p-wlc-ap-join-fix": {
+  "r1": [
+   "hostname R1",
+   "no ip domain-lookup",
+   "interface gigabitethernet0/1",
+   "no shutdown",
+   "interface gigabitethernet0/1.10",
+   "encapsulation dot1q 10",
+   "ip address 10.40.10.1 255.255.255.0",
+   "interface gigabitethernet0/1.20",
+   "encapsulation dot1q 20",
+   "ip address 10.40.20.1 255.255.255.0",
+   "interface gigabitethernet0/1.99",
+   "encapsulation dot1q 99",
+   "ip address 10.40.99.1 255.255.255.0",
+   "interface gigabitethernet0/1.50",
+   "encapsulation dot1q 50",
+   "ip address 10.40.50.1 255.255.255.0",
+   "exit",
+   "ip dhcp excluded-address 10.40.10.1 10.40.10.20",
+   "ip dhcp pool STAFF",
+   "network 10.40.10.0 255.255.255.0",
+   "default-router 10.40.10.1",
+   "dns-server 8.8.8.8",
+   "exit",
+   "ip dhcp excluded-address 10.40.20.1 10.40.20.20",
+   "ip dhcp pool GUEST",
+   "network 10.40.20.0 255.255.255.0",
+   "default-router 10.40.20.1",
+   "dns-server 8.8.8.8",
+   "exit",
+   "ip dhcp excluded-address 10.40.50.1 10.40.50.20",
+   "ip dhcp pool APS",
+   "network 10.40.50.0 255.255.255.0",
+   "default-router 10.40.50.1",
+   "dns-server 8.8.8.8",
+   "exit",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "ip dhcp pool APS",
+   "option 43 hex f104.0a28.6306",
+   "exit"
+  ],
+  "wlc": [
+   "hostname WLC",
+   "no ip domain-lookup",
+   "vlan 10",
+   "name STAFF",
+   "vlan 20",
+   "name GUEST",
+   "vlan 99",
+   "name WIRELESS",
+   "vlan 50",
+   "name APS",
+   "exit",
+   "interface twogigabitethernet0/0/0",
+   "switchport mode trunk",
+   "interface vlan 99",
+   "ip address 10.40.99.5 255.255.255.0",
+   "no shutdown",
+   "exit",
+   "ip route 0.0.0.0 0.0.0.0 10.40.99.1",
+   "username admin privilege 15 secret Wlc-Admin-1",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "end",
+   "configure terminal",
+   "configure terminal",
+   "wireless profile policy default-policy-profile",
+   "vlan 10",
+   "no shutdown",
+   "exit",
+   "wlan OFFICE 1 OFFICE",
+   "no security wpa akm dot1x",
+   "security wpa akm psk",
+   "security wpa psk set-key ascii 0 Office-Wifi-26",
+   "no shutdown",
+   "exit"
   ]
  }
 };

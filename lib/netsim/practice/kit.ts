@@ -45,7 +45,7 @@ export const server = (id: string, label: string, ip: string, gateway: string, s
   services,
 });
 
-type Model = "2911" | "4331" | "2960" | "3560" | "3650";
+type Model = "2911" | "4331" | "2960" | "3560" | "3650" | "9800";
 /** A router or switch that already has its basic configuration (the part this lab isn't about). */
 export const dev = (id: string, label: string, model: Model, lines: string[] = []): LabDeviceSpec => ({
   id,

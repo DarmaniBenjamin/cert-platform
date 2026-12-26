@@ -16,12 +16,13 @@ import { L2SEC_PRACTICE } from "./practice/l2sec";
 import { IPV6_PRACTICE } from "./practice/ipv6";
 import { ACCESS_PRACTICE } from "./practice/access";
 import { SUBNET_PRACTICE } from "./practice/subnet";
+import { WIRELESS_PRACTICE } from "./practice/wireless";
 
 /**
  * Practice labs (one technology each, build + troubleshoot). Proven and given their hints and
  * broken networks by scripts/practice-labs.ts; see lib/netsim/practice/kit.ts.
  */
-const PRACTICE: Practice[] = [...ACL_PRACTICE, ...NAT_PRACTICE, ...OSPF_PRACTICE, ...STP_PRACTICE, ...VLAN_PRACTICE, ...APPS_PRACTICE, ...STATIC_PRACTICE, ...ETHERCHANNEL_PRACTICE, ...DHCP_PRACTICE, ...FHRP_PRACTICE, ...L2SEC_PRACTICE, ...IPV6_PRACTICE, ...ACCESS_PRACTICE, ...SUBNET_PRACTICE];
+const PRACTICE: Practice[] = [...ACL_PRACTICE, ...NAT_PRACTICE, ...OSPF_PRACTICE, ...STP_PRACTICE, ...VLAN_PRACTICE, ...APPS_PRACTICE, ...STATIC_PRACTICE, ...ETHERCHANNEL_PRACTICE, ...DHCP_PRACTICE, ...FHRP_PRACTICE, ...L2SEC_PRACTICE, ...IPV6_PRACTICE, ...ACCESS_PRACTICE, ...SUBNET_PRACTICE, ...WIRELESS_PRACTICE];
 
 export const PRACTICE_LABS: LabSpec[] = [];
 export const PRACTICE_SOLUTIONS: Record<string, Step[][]> = {};
