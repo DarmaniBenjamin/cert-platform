@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/admin-auth";
-import { getEmailSettings } from "@/lib/settings";
+import { getEmailSettings, getSignupAlertTo } from "@/lib/settings";
 import { AdminSettings } from "@/components/admin/admin-settings";
 import { EmailSettings } from "@/components/admin/email-settings";
+import { SignupAlerts } from "@/components/admin/signup-alerts";
 import { CaptchaSettings } from "@/components/admin/captcha-settings";
 import { CAPTCHA_FORMS, getCaptchaSettings } from "@/lib/recaptcha";
 
@@ -10,13 +11,14 @@ export const instant = false;
 
 export default async function AdminSettingsPage() {
   const me = await requireAdminPage();
-  const [admins, email, captcha] = await Promise.all([
+  const [admins, email, captcha, signupTo] = await Promise.all([
     prisma.admin.findMany({
       orderBy: { createdAt: "asc" },
       select: { id: true, name: true, email: true, createdAt: true },
     }),
     getEmailSettings(),
     getCaptchaSettings(),
+    getSignupAlertTo(),
   ]);
 
   return (
@@ -39,6 +41,8 @@ export default async function AdminSettingsPage() {
             fromAddress: email.fromAddress,
           }}
         />
+
+        <SignupAlerts initial={signupTo} adminEmail={me.email} mailOn={!!(email.host && email.fromAddress)} />
 
         {/* The secret key never leaves the server; the form only learns whether one is saved. */}
         <CaptchaSettings

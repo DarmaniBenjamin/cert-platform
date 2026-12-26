@@ -7,6 +7,7 @@
  *   npx tsx scripts/noc-shifts.ts
  */
 import { NocShift } from "../lib/noc/engine";
+import * as c from "../lib/netsim/checks";
 import { NOC_SHIFTS } from "../lib/noc/shifts";
 
 type Step = {
@@ -102,7 +103,36 @@ const PLAYS: Record<string, { before?: string[]; steps: Step[]; after?: string[]
   },
   "week1-wed": {
     before: [`url:mail.${D}`],
-    steps: [{ incident: "circuit", console: [["hqr", ["", "enable", "show interfaces description"]]], escalate: "carrier", cause: "carrier", wait: 45 }],
+    steps: [
+      {
+        incident: "circuit",
+        marks: ["ssh:hqr", "oob:s1r"],
+        console: [
+          ["hqr", ["", "enable", "show ip interface brief"]],
+          ["s1r", ["", "enable", "show ip interface brief"]],
+          ["hqr", ["show interfaces description"]],
+        ],
+        after: (shift) => {
+          shift.answer("meaning", "shut");
+          shift.answer("meaning", "signal");
+          shift.answer("safe", "yes");
+          shift.answer("safe", "no");
+        },
+        escalate: "carrier",
+        wait: 30,
+        final: (shift) => {
+          if (!shift.hasFlag("carrier-wait")) throw new Error("the clock never skipped ahead after escalating");
+          if (!c.ifaceUp("hqr", "GigabitEthernet0/1")(shift.lab)) throw new Error("the carrier never restored CIR-1104 (no real waiting expected)");
+          shift.lab.submit("hqr", "show ip ospf neighbor");
+          for (let i = 0; i < 15; i++) shift.advance(1);
+          const index = shift.state.messages.findIndex((message) => message.subject === "Bayside is back!");
+          if (index < 0) throw new Error("Tasha never confirmed");
+          shift.mark(`readmsg:${index}`);
+          for (const line of ["show logging", "configure terminal", "logging buffered", "end", "copy running-config startup-config", ""]) shift.lab.submit("hqr", line);
+        },
+        cause: "carrier",
+      },
+    ],
     after: ["python"],
   },
   "week1-thu": {

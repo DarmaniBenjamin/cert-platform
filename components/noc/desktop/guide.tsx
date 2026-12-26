@@ -46,6 +46,26 @@ export function GuidePanel({
     return () => window.clearTimeout(timer);
   }, [stepId]);
 
+  // A hint pointing at a runbook section scrolls it into view, now or whenever the runbook is opened.
+  const hintSections = (step?.hintTargets ?? []).slice(0, hint.step === step?.id ? hint.level : 0).join(" ").split(" ").filter((name) => name.startsWith("rb-")).join(" ");
+  useEffect(() => {
+    if (!hintSections) return;
+    let last: Element | null = null;
+    const look = () => {
+      const el = document.querySelector(hintSections.split(" ").map((name) => `[data-guide~="${name}"]`).join(","));
+      if (el && el !== last) {
+        // Scroll only the runbook's own scroll area, never the desktop around it.
+        let box = el.parentElement;
+        while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+        box?.scrollTo({ top: el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12, behavior: "smooth" });
+      }
+      last = el;
+    };
+    look();
+    const timer = window.setInterval(look, 500);
+    return () => window.clearInterval(timer);
+  }, [hintSections]);
+
   if (!steps.length || !step) return null;
   const index = shift.guideIndex(step);
   const shown: GuideStep = (view && steps.find((item) => item.id === view)) || step;
@@ -60,9 +80,12 @@ export function GuidePanel({
   const recentCoach = coach && coach.at >= stepStart ? coach : null;
   const answer = picked?.step === step.id ? step.quiz?.options.find((option) => option.id === picked.option) : null;
 
+  // A hint can point at something too (a runbook section, say): it glows once that hint is open.
+  const hintTarget = (step.hintTargets ?? []).slice(0, level).filter(Boolean).join(" ");
+  const glow = [step.target, hintTarget].filter(Boolean).join(" ");
   const highlight =
-    !hidden && !reviewing && step.target ? (
-      <style>{`${step.target
+    !hidden && !reviewing && glow ? (
+      <style>{`${glow
         .split(" ")
         .map((name) => `[data-guide~="${name}"]`)
         .join(",")}{outline:2px solid #fcd34d!important;outline-offset:2px;animation:noc-guide-glow 1.4s ease-in-out infinite}@keyframes noc-guide-glow{50%{outline-color:rgba(252,211,77,.25)}}@media (prefers-reduced-motion:reduce){[data-guide]{animation:none!important}}`}</style>
@@ -125,7 +148,14 @@ export function GuidePanel({
       <div className="min-h-0 overflow-y-auto px-4 pb-4">
         {recentCoach && !reviewing && (
           <p className={`mt-3 rounded-lg px-3 py-2 text-xs leading-5 ${recentCoach.kind === "catch" ? "border border-amber-400/40 bg-amber-400/10 text-amber-100" : "bg-white/5 text-white/80"}`}>
-            <span className="font-semibold">{shift.scenario.people[recentCoach.from]?.name.split(" ")[0] ?? "Marcus"}:</span> {recentCoach.text}
+            {/* "narrator": a time skip or scene note, not someone talking. */}
+            {recentCoach.from === "narrator" ? (
+              <span className="italic">⏩ {recentCoach.text}</span>
+            ) : (
+              <>
+                <span className="font-semibold">{shift.scenario.people[recentCoach.from]?.name.split(" ")[0] ?? "Marcus"}:</span> {recentCoach.text}
+              </>
+            )}
           </p>
         )}
 

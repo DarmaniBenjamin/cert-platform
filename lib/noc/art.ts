@@ -27,7 +27,14 @@ export type ArtName =
   | "week1-tue/03-investigation"
   | "week1-tue/04-discovery"
   | "week1-tue/05-fix"
-  | "week1-tue/06-ending";
+  | "week1-tue/06-ending"
+  | "people/kevin"
+  | "week1-wed/01-opening"
+  | "week1-wed/02-problem"
+  | "week1-wed/03-investigation"
+  | "week1-wed/04-discovery"
+  | "week1-wed/05-fix"
+  | "week1-wed/06-ending";
 
 const READY: Record<string, string> = {
   "people/marcus": "8be9413f",
@@ -46,6 +53,13 @@ const READY: Record<string, string> = {
   "week1-tue/05-fix": "afe83707",
   "week1-tue/06-ending": "66f0fae3",
   "people/devon": "80d4d69c",
+  "week1-wed/01-opening": "8812fb60",
+  "week1-wed/02-problem": "01eebcc0",
+  "week1-wed/03-investigation": "f75cb116",
+  "week1-wed/04-discovery": "8f2db030",
+  "week1-wed/05-fix": "3d5ad8c7",
+  "week1-wed/06-ending": "380a9658",
+  "people/kevin": "f6a3c340",
 };
 
 /** The image's two sizes, or null while it's still a placeholder. */

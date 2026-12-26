@@ -147,7 +147,7 @@ export function SshClient({
           ))}
           <p className="px-1 pb-1 pt-3 text-[0.625rem] font-semibold uppercase tracking-wider text-white/50">Out-of-band console</p>
           {scenario.oob.map((id, index) => (
-            <button key={id} type="button" onClick={() => open(id, "oob")} className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs hover:bg-white/10">
+            <button key={id} type="button" data-guide={`oob-${id}`} onClick={() => open(id, "oob")} className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs hover:bg-white/10">
               <span>{lab.displayName(id)}</span>
               <span style={MONO} className="text-[0.625rem] text-white/40">
                 OOB-CS1:{index + 1}
@@ -167,6 +167,7 @@ export function SshClient({
               type="button"
               onClick={() => setList(!list)}
               aria-pressed={list}
+              data-guide="ssh-sessions"
               className="mb-1 rounded px-2 py-1 text-[0.6875rem] text-white/60 hover:bg-white/10 hover:text-white max-md:hidden"
             >
               {list ? "◂ Hide sessions" : "▸ Sessions"}

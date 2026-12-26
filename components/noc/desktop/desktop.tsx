@@ -103,13 +103,13 @@ export function Desktop({ shift, paused, setPaused, recording }: { shift: NocShi
       return {
         ...current,
         // On guided shifts, leave room on the right for Marcus's notes.
-        // The right-hand edge stays clear of Marcus's panel (about 24rem) on guided shifts.
+        // The right-hand edge stays clear of Marcus's panel (about 26rem with its margin) on guided shifts.
         [app]: {
           id: app,
           title: APPS[app].title,
           x: 120 + count * 24,
           y: 44 + count * 26,
-          w: Math.max(420, Math.min(APPS[app].w, window.innerWidth - (120 + count * 24) - (scenario.guide ? 400 : 20))),
+          w: Math.max(420, Math.min(APPS[app].w, window.innerWidth - (120 + count * 24) - (scenario.guide ? 440 : 20))),
           h: Math.min(APPS[app].h, window.innerHeight - 130),
           z: top,
           minimized: false,

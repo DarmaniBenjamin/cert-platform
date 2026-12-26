@@ -220,7 +220,7 @@ export function TicketDetail({ shift, id, onBack }: { shift: NocShift; id: numbe
       </div>
 
       {!closed && (
-        <div>
+        <div data-guide="escalate">
           <p className="mb-1.5 font-semibold text-white/70">Escalate or inform</p>
           <div className="flex gap-2">
             <select value={to} onChange={(event) => setTo(event.target.value as Escalation)} className={input}>

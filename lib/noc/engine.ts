@@ -105,6 +105,8 @@ export interface GuideStep {
   target?: string;
   /** "Stuck?": a small hint, then a bigger one. After those, "how" gives the exact command. */
   hints?: string[];
+  /** What to highlight once each hint is showing (same order as hints), on top of target. */
+  hintTargets?: (string | undefined)[];
   /** A quick check: the step is done when the right option is picked. Wrong picks explain why. */
   quiz?: { question: string; options: { id: string; text: string; right?: boolean; why: string }[] };
   /** Can be skipped (it isn't graded). */
@@ -310,9 +312,11 @@ export class NocShift {
       // A console you've just connected to, not a lab that was "preconfigured for you".
       for (const dev of Object.values(this.lab.devices)) if (dev.ios) dev.screen = ["", `${dev.ios.cfg.hostname} con0 is now available`, "", "Press RETURN to get started.", ""];
     }
-    // Progress saved by an older version of this shift (before story cards and coach lines):
-    // carry on from where it was, without replaying what already happened.
-    if (saved?.version === 1 && saved.state.coach === undefined) this.migrate();
+    // Progress saved by an older version of this shift (before it had story cards and coach lines,
+    // or from before the engine knew about them): carry on from where it was, without replaying
+    // what already happened.
+    const storyless = !!this.scenario.story?.length && !saved?.state?.flags?.some((flag) => flag.startsWith("story:"));
+    if (saved?.version === 1 && (saved.state.coach === undefined || storyless)) this.migrate();
     this.lab.subscribe(() => this.changed());
     // Python's ConnectHandler (and the SSH client) can only reach what the workstation can reach.
     this.lab.managementReach = (_deviceId, host) => this.reaches(scenario.workstation, /^\d+\.\d+\.\d+\.\d+$/.test(host) ? host : scenario.management[_deviceId] ?? host);
@@ -372,6 +376,11 @@ export class NocShift {
     }
     for (const item of this.state.pending) if (next === null || item.at < next) next = item.at;
     return next;
+  }
+
+  /** "Forty minutes later": move the clock on at once (from a scenario action). Nothing runs in between. */
+  jump(seconds: number) {
+    this.state.time += seconds;
   }
 
   /** Quiet moments: jump to just before the next thing that happens. */

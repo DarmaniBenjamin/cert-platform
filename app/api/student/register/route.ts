@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { STUDENT_PASSWORD_RULE, createStudentSession, hashPassword, studentPasswordOk } from "@/lib/student-auth";
 import { clientAddress, isHttps } from "@/lib/request-security";
 import { countAttempt, isLimited, type Rule } from "@/lib/rate-limit";
 import { sendVerificationEmail } from "@/lib/student-tokens";
 import { captchaError } from "@/lib/recaptcha";
+import { sendSignupAlert } from "@/lib/signup-alert";
 
 export async function POST(request: Request) {
   // At most 10 new accounts per hour from one address.
@@ -56,6 +57,8 @@ export async function POST(request: Request) {
 
     await createStudentSession(student.id, isHttps(request));
     await sendVerificationEmail(request, student, { welcome: true });
+    // Tell the admin, after the student's page has its answer (so sign-up never waits on it).
+    after(() => sendSignupAlert(student));
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Student registration failed", error);

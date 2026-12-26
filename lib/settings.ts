@@ -65,3 +65,15 @@ export async function saveEmailSettings(values: Omit<EmailSettings, "password"> 
     entries.map(([key, value]) => prisma.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } }))
   );
 }
+
+/** Where new sign-up alerts go (Admin → Settings → Sign-up alerts). Empty = no alerts. */
+const SIGNUP_ALERT_KEY = "notify.signupTo";
+
+export async function getSignupAlertTo() {
+  const row = await prisma.siteSetting.findUnique({ where: { key: SIGNUP_ALERT_KEY } });
+  return row?.value ?? "";
+}
+
+export async function saveSignupAlertTo(value: string) {
+  await prisma.siteSetting.upsert({ where: { key: SIGNUP_ALERT_KEY }, create: { key: SIGNUP_ALERT_KEY, value }, update: { value } });
+}

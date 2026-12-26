@@ -233,7 +233,7 @@ function Wiki({ shift }: { shift: NocShift }) {
           <h1 className="text-2xl font-semibold">NOC runbook</h1>
           <p className="mt-1 text-xs text-slate-500">Maintained by Marcus Joseph · read this before your first shift</p>
           {shift.scenario.runbook.map((section) => (
-            <section key={section.title} className="mt-6">
+            <section key={section.title} data-guide={`rb-${section.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="mt-6 rounded-sm">
               <h2 className="border-b border-slate-200 pb-1 text-base font-semibold">{section.title}</h2>
               <ul className="mt-2 space-y-1.5 text-sm leading-6 text-slate-700">
                 {section.lines.map((line) => (
