@@ -7,16 +7,20 @@ import { NocBadge } from "./noc-icon";
 
 /*
  * A slim banner at the very top of the student pages pointing to the NOC shift simulator.
- * Students can close it; that's remembered in this browser. It isn't shown on the NOC pages
- * themselves, and it shows after the page has loaded (so the server-rendered page never
- * disagrees with what's stored in the browser).
+ * Closing it hides it for a week in this browser, and it comes back for everyone when a new
+ * shift is released (bump RELEASE). It isn't shown on the NOC pages themselves, and it shows
+ * after the page has loaded (so the server-rendered page never disagrees with the browser).
  */
 const KEY = "passpath-noc-banner";
+/** The newest shift: a student who closed the banner for an older one sees it again. */
+const RELEASE = "week1-wed";
+const HIDE_FOR = 7 * 24 * 60 * 60 * 1000;
 const listeners = new Set<() => void>();
 
 function dismissed() {
   try {
-    return localStorage.getItem(KEY) === "closed";
+    const [state, release, at] = (localStorage.getItem(KEY) ?? "").split(":");
+    return state === "closed" && release === RELEASE && Date.now() - Number(at) < HIDE_FOR;
   } catch {
     return false;
   }
@@ -24,7 +28,7 @@ function dismissed() {
 
 function close() {
   try {
-    localStorage.setItem(KEY, "closed");
+    localStorage.setItem(KEY, `closed:${RELEASE}:${Date.now()}`);
   } catch {
     // Storage unavailable: it just closes for this page.
   }
@@ -70,7 +74,7 @@ export function NocBanner() {
             </span>
             <span className="font-semibold">The NOC shift simulator</span>
           </p>
-          <p className="text-xs text-muted max-sm:hidden">A till at Bayside just went offline. Marcus is waiting to show you how a real network team fixes it.</p>
+          <p className="text-xs text-muted max-sm:hidden">New: Wednesday’s shift. A whole store can’t pay, and the only one not bothered is the iguana on the card machine.</p>
         </div>
         <Link
           href="/noc/week1-mon"
