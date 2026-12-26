@@ -2585,6 +2585,18 @@ const globalRoots: Node[] = [
           k(kind, kind === "standard" ? "Standard Access List" : "Extended Access List", {
             children: [
               p(WORD, "Access-list name or number", {
+                helpRows:
+                  kind === "standard"
+                    ? [
+                        ["<1-99>", "Standard IP access-list number"],
+                        ["<1300-1999>", "Standard IP access-list number (expanded range)"],
+                        ["WORD", "Access-list name"],
+                      ]
+                    : [
+                        ["<100-199>", "Extended IP access-list number"],
+                        ["<2000-2699>", "Extended IP access-list number (expanded range)"],
+                        ["WORD", "Access-list name"],
+                      ],
                 run: (c) => {
                   const name = c.args[0];
                   const numberedKind = aclKind(name);
