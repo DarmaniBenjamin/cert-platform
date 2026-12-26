@@ -591,4 +591,51 @@ export const EXAM_LAB_REVIEWS: Record<string, TaskReview[]> = {
       verify: [["pc1", "ping 8.8.8.8"], ["pc2", "ping 8.8.8.8"]],
     },
   ],
+  "exam-acl-dns-ftp": [
+    {
+      explain:
+        "Two faults stop names working. DNS queries travel over UDP port 53, but BRANCH-IN entry 10 permitted TCP 53, so every lookup from the branch was dropped by the implicit deny. Replace that entry in place (no 10, then 10 permit udp …) so the sequence number stays the same. The second fault is on R1: its domain name was bluewater.local, so it only answered for www and www.bluewater.local, never www.bluewater.lab. A host entry answers for its FQDN only in the router's own domain.",
+      answer: [
+        conf("r1", "ip domain-name bluewater.lab"),
+        conf("r2", "ip access-list extended BRANCH-IN", "no 10", "10 permit udp 172.20.10.0 0.0.0.255 host 172.20.50.1 eq domain"),
+        pc("sales1", "nslookup www.bluewater.lab"),
+      ],
+      verify: [["r2", "show access-lists"], ["r1", "show running-config | include domain|ip host"]],
+    },
+    {
+      explain:
+        "ping sends ICMP echo requests from the PC and gets echo replies back. Entry 20 permitted echo-reply from the branch, which the branch never sends towards the server, so the requests hit the implicit deny. Change it to echo. The replies coming back from WWW enter R2 on Gi0/1, where no ACL is applied, so they need no entry.",
+      answer: [conf("r2", "ip access-list extended BRANCH-IN", "no 20", "20 permit icmp 172.20.10.0 0.0.0.255 host 172.20.50.10 echo"), pc("acct1", "ping www")],
+      verify: [["r2", "show access-lists"]],
+    },
+    {
+      explain:
+        "HTTP is TCP port 80 (www). Entry 30 permitted port 8080, which the web server doesn't listen on, so the PCs' connections to port 80 were denied. Replace it with eq www (or eq 80).",
+      answer: [conf("r2", "ip access-list extended BRANCH-IN", "no 30", "30 permit tcp 172.20.10.0 0.0.0.255 host 172.20.50.10 eq www"), pc("sales1", "curl http://www")],
+      verify: [["r2", "show access-lists"]],
+    },
+    {
+      explain:
+        "Passive FTP needs two connections from the client: the control connection to TCP 21 (eq ftp) and a data connection to a high port the server picks (gt 1023). Both entries 40 and 50 allowed the whole branch subnet, so Sales and Accounts could use the file server too. Narrow both to host 172.20.10.10 (DESIGN-1). Narrowing only one is enough to block the others, but leaves an entry wider than the policy.",
+      answer: [
+        conf(
+          "r2",
+          "ip access-list extended BRANCH-IN",
+          "no 40",
+          "40 permit tcp host 172.20.10.10 host 172.20.50.21 eq ftp",
+          "no 50",
+          "50 permit tcp host 172.20.10.10 host 172.20.50.21 gt 1023"
+        ),
+        pc("dev1", "ftp 172.20.50.21"),
+        pc("sales1", "ftp 172.20.50.21"),
+      ],
+      verify: [["r2", "show access-lists"]],
+    },
+    {
+      explain:
+        "The rules mattered as much as the fixes: every change replaced an existing entry under its own sequence number (no 20, then 20 permit …), so BRANCH-IN still has exactly entries 10 to 50 and is still applied inbound on R2 Gi0/0. Adding a permit ip any any line, renumbering with ip access-list resequence, or rebuilding the ACL under a new name would all have made the symptoms go away and still failed the task.",
+      answer: [pc("dev1", "! Nothing more to type: the fixes above kept the ACL's five entries and their numbers.")],
+      verify: [["r2", "show access-lists"], ["r2", "show running-config | include access-group"]],
+    },
+  ],
 };

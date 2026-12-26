@@ -45,6 +45,12 @@ import {
   ipRouting,
   ipv6Addr,
   reaches6,
+  resolves,
+  portReaches,
+  ftpWorks,
+  ftpBlocked,
+  aclEntryCount,
+  type Check,
 } from "./checks";
 
 /**
@@ -64,6 +70,139 @@ const dhcpPc = (id: string, label: string): LabDeviceSpec => ({ id, label, model
 
 const MASK24 = "255.255.255.0";
 const ROUTER_LINK = "255.255.255.252";
+
+/* ------------------------------------------------ ACL and DNS troubleshooting */
+
+// Bluewater Freight: HQ (R1, the DNS server, and the server LAN) and a branch (R2) with three
+// departments on one LAN. R2 filters the branch inbound on Gi0/0 with BRANCH-IN. Five faults:
+// R1's domain name, and BRANCH-IN: DNS over the wrong protocol, the wrong web port, ICMP
+// replies instead of requests, and passive FTP (control and data) open to the whole branch.
+const BW_ACL = [
+  "ip access-list extended BRANCH-IN",
+  "10 permit tcp 172.20.10.0 0.0.0.255 host 172.20.50.1 eq domain",
+  "20 permit icmp 172.20.10.0 0.0.0.255 host 172.20.50.10 echo-reply",
+  "30 permit tcp 172.20.10.0 0.0.0.255 host 172.20.50.10 eq 8080",
+  "40 permit tcp 172.20.10.0 0.0.0.255 host 172.20.50.21 eq ftp",
+  "50 permit tcp 172.20.10.0 0.0.0.255 host 172.20.50.21 gt 1023",
+  "exit",
+];
+
+/** BRANCH-IN still has exactly its five entries, numbered 10 to 50 (no new lines, no renumbering). */
+const branchAclIntact: Check = (t) => {
+  const acl = t.devices.r2?.ios?.cfg.acls.find((item) => item.name === "BRANCH-IN");
+  const seqs = acl?.entries.filter((entry) => entry.action !== "remark").map((entry) => entry.seq);
+  return JSON.stringify(seqs) === JSON.stringify([10, 20, 30, 40, 50]);
+};
+
+const BW_PCS = ["dev1", "sales1", "acct1"] as const;
+
+export const EXAM_ACL_TROUBLESHOOT: ExamLabSpec = {
+  id: "exam-acl-dns-ftp",
+  domain: "5.0",
+  title: "Exam lab (hard): DNS, HTTP and FTP through an ACL",
+  level: "CCNA",
+  topic: "Security",
+  difficulty: "Hard",
+  minutes: 18,
+  summary: "Nine devices, one ACL and a DNS server: repair name lookups, ping, web access and passive FTP without adding a single ACL entry.",
+  scenario:
+    "You look after the Bluewater Freight network. R1 at head office is the company's DNS server (domain bluewater.lab) and connects the server LAN 172.20.50.0/24: WWW 172.20.50.10 is the web server (HTTP) and FTP 172.20.50.21 is the file server, which only the Design team may use. R2 connects the branch LAN 172.20.10.0/24 (DESIGN-1 .10, SALES-1 .20, ACCOUNTS-1 .30, all using 172.20.50.1 as their DNS server) and filters it with an extended ACL. Users report that nobody at the branch can reach the web server by name, the full name never works anywhere, the web page never loads, pings fail and the FTP server isn't as private as it should be. Rules: change only what's needed; don't add entries to any ACL, don't remove or renumber entries, and don't rename the ACL (you may replace an entry using its existing sequence number).",
+  flagWord: "exam_acl_dns",
+  tasks: [
+    {
+      title: "Names",
+      detail: "Every branch PC resolves the web server by host name (www) and by FQDN (www.bluewater.lab).",
+      check: all(...BW_PCS.flatMap((id) => [resolves(id, "www", "172.20.50.10"), resolves(id, "www.bluewater.lab", "172.20.50.10")])),
+    },
+    {
+      title: "Ping",
+      detail: "Every branch PC can ping the web server.",
+      check: all(...BW_PCS.map((id) => reaches(id, "172.20.50.10"))),
+    },
+    {
+      title: "The web",
+      detail: "Every branch PC can open the web site over HTTP.",
+      check: all(...BW_PCS.map((id) => portReaches(id, "172.20.50.10", 80))),
+    },
+    {
+      title: "Files",
+      detail: "DESIGN-1 can use passive FTP on the file server. SALES-1 and ACCOUNTS-1 can't.",
+      check: all(ftpWorks("dev1", "172.20.50.21"), ftpBlocked("sales1", "172.20.50.21"), ftpBlocked("acct1", "172.20.50.21")),
+    },
+    {
+      title: "Within the rules",
+      detail: "Everything above works, the ACL is still applied where it was, and it still has exactly its original five entries with their original sequence numbers.",
+      check: all(
+        branchAclIntact,
+        aclEntryCount("r2", "BRANCH-IN", 5),
+        aclApplied("r2", "GigabitEthernet0/0", "in", "BRANCH-IN"),
+        ...BW_PCS.map((id) => portReaches(id, "172.20.50.10", 80)),
+        ftpWorks("dev1", "172.20.50.21"),
+        ftpBlocked("sales1", "172.20.50.21")
+      ),
+    },
+  ],
+  devices: [
+    {
+      id: "r1",
+      label: "R1",
+      model: "2911",
+      preset: [
+        "hostname R1",
+        "interface gigabitethernet0/0",
+        "ip address 172.20.50.1 255.255.255.0",
+        "no shutdown",
+        "interface gigabitethernet0/1",
+        "ip address 10.0.0.1 255.255.255.252",
+        "no shutdown",
+        "exit",
+        "ip route 172.20.10.0 255.255.255.0 10.0.0.2",
+        "ip domain-name bluewater.local",
+        "ip host www 172.20.50.10",
+        "ip host ftp 172.20.50.21",
+        "ip dns server",
+      ],
+    },
+    {
+      id: "r2",
+      label: "R2",
+      model: "2911",
+      preset: [
+        "hostname R2",
+        "interface gigabitethernet0/0",
+        "ip address 172.20.10.1 255.255.255.0",
+        "no shutdown",
+        "interface gigabitethernet0/1",
+        "ip address 10.0.0.2 255.255.255.252",
+        "no shutdown",
+        "exit",
+        "ip route 172.20.50.0 255.255.255.0 10.0.0.1",
+        ...BW_ACL,
+        "interface gigabitethernet0/0",
+        "ip access-group BRANCH-IN in",
+        "exit",
+      ],
+    },
+    { id: "sw1", label: "SW1", model: "2960", preset: ["hostname SW1"] },
+    { id: "sw2", label: "SW2", model: "2960", preset: ["hostname SW2"] },
+    { id: "www", label: "WWW", model: "pc", ip: "172.20.50.10", mask: MASK24, gateway: "172.20.50.1", services: [80] },
+    { id: "ftp", label: "FTP", model: "pc", ip: "172.20.50.21", mask: MASK24, gateway: "172.20.50.1", services: [21] },
+    { id: "dev1", label: "DESIGN-1", model: "pc", ip: "172.20.10.10", mask: MASK24, gateway: "172.20.10.1", dns: "172.20.50.1" },
+    { id: "sales1", label: "SALES-1", model: "pc", ip: "172.20.10.20", mask: MASK24, gateway: "172.20.10.1", dns: "172.20.50.1" },
+    { id: "acct1", label: "ACCOUNTS-1", model: "pc", ip: "172.20.10.30", mask: MASK24, gateway: "172.20.10.1", dns: "172.20.50.1" },
+  ],
+  links: [
+    ["r1", "GigabitEthernet0/1", "r2", "GigabitEthernet0/1"],
+    ["r1", "GigabitEthernet0/0", "sw1", "GigabitEthernet0/1"],
+    ["r2", "GigabitEthernet0/0", "sw2", "GigabitEthernet0/1"],
+    ["www", "FastEthernet0", "sw1", "FastEthernet0/1"],
+    ["ftp", "FastEthernet0", "sw1", "FastEthernet0/2"],
+    ["dev1", "FastEthernet0", "sw2", "FastEthernet0/1"],
+    ["sales1", "FastEthernet0", "sw2", "FastEthernet0/2"],
+    ["acct1", "FastEthernet0", "sw2", "FastEthernet0/3"],
+  ],
+  start: "r2",
+};
 
 export const EXAM_LABS: ExamLabSpec[] = [
   {
@@ -891,6 +1030,7 @@ export const EXAM_LABS: ExamLabSpec[] = [
     ],
     start: "r1",
   },
+  EXAM_ACL_TROUBLESHOOT,
 ];
 
 export function findExamLab(id: string) {

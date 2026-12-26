@@ -24,7 +24,8 @@
       "exam-hard-routing",
       "exam-ip-services",
       "exam-hard-edge",
-      "exam-device-security"
+      "exam-device-security",
+      "exam-acl-dns-ftp"
     ],
     "labCount": 3
   },
@@ -53,7 +54,8 @@
       "exam-hard-routing",
       "exam-ip-services",
       "exam-hard-edge",
-      "exam-device-security"
+      "exam-device-security",
+      "exam-acl-dns-ftp"
     ],
     "labCount": 1
   },
@@ -78,7 +80,8 @@
       "exam-hard-campus",
       "exam-hard-routing",
       "exam-hard-edge",
-      "exam-device-security"
+      "exam-device-security",
+      "exam-acl-dns-ftp"
     ],
     "labCount": 4
   },
@@ -221,7 +224,8 @@
       "5.0": 1
     },
     "labs": [
-      "exam-device-security"
+      "exam-device-security",
+      "exam-acl-dns-ftp"
     ],
     "labCount": 1
   },
