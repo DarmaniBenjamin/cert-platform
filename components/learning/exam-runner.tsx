@@ -12,6 +12,8 @@ import { GlossaryText } from "@/components/ui/glossary-term";
 import { ChoiceReview, type ReviewChoice } from "@/components/learning/choice-review";
 import { ExamAnswers } from "@/components/learning/exam-answers";
 import { isComplete, type PresentedQuestion } from "@/lib/assessments/kinds";
+import { ExamVerdict } from "@/components/learning/exam-verdict";
+import type { Verdict } from "@/lib/assessments/verdict";
 
 /** Every format (one answer, choose several, put in order, match): see lib/assessments/kinds.ts. */
 type Question = PresentedQuestion;
@@ -26,6 +28,8 @@ type Meta = {
   domainWeights: Record<string, number> | null;
   /** Simulations each sitting includes. */
   labCount: number;
+  /** "real": the exam simulator, one way only like the real exam. */
+  mode: "practice" | "real";
 };
 
 type Session = {
@@ -35,6 +39,8 @@ type Session = {
   flagged: string[];
   labs: ExamLabView[];
   labState: Record<string, LabSnapshot>;
+  /** Exam simulator: the furthest item reached. Everything before it is locked. */
+  reached: number;
   startedAt: string;
   expiresAt: string | null;
   serverNow: string;
@@ -48,6 +54,8 @@ type Result = {
   passed: boolean;
   flagged: string[];
   timeTakenSeconds: number;
+  /** Exam simulator only: when to book and what to work on. */
+  verdict?: Verdict | null;
   domainScores: { code: string; correct: number; total: number }[];
   results: {
     questionId: string;
@@ -120,14 +128,14 @@ function LabTaskReview({ review }: { review: TaskReview }) {
  * This browser's copy of an exam in progress, written on every change. If the connection
  * drops, the answers and lab work are still here; `synced` says whether the account has them.
  */
-type LocalExam = { answers: Record<string, string>; flagged: string[]; labState: Record<string, LabSnapshot>; index: number; synced: boolean };
+type LocalExam = { answers: Record<string, string>; flagged: string[]; labState: Record<string, LabSnapshot>; index: number; reached: number; synced: boolean };
 const examKey = (sessionId: string) => `passpath-exam:${sessionId}`;
 
 function readLocalExam(sessionId: string): LocalExam | null {
   try {
     const value = JSON.parse(readStored(examKey(sessionId)) ?? "null");
     if (!value || typeof value.answers !== "object" || !Array.isArray(value.flagged) || typeof value.labState !== "object") return null;
-    return { answers: value.answers, flagged: value.flagged, labState: value.labState, index: Number(value.index) || 0, synced: !!value.synced };
+    return { answers: value.answers, flagged: value.flagged, labState: value.labState, index: Number(value.index) || 0, reached: Number(value.reached) || 0, synced: !!value.synced };
   } catch {
     return null;
   }
@@ -158,6 +166,10 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [labWork, setLabWork] = useState<Record<string, LabSnapshot>>({});
   const [liveLabs, setLiveLabs] = useState(() => new Map<string, Lab>());
   const [index, setIndex] = useState(0);
+  // Exam simulator: the furthest item reached; nothing before it can be opened again.
+  const [reached, setReached] = useState(0);
+  const [confirm, setConfirm] = useState<null | "lab" | "finish" | "end">(null);
+  const [needAnswer, setNeedAnswer] = useState(false);
   const [view, setView] = useState<"intro" | "exam" | "review" | "result">("intro");
   const [result, setResult] = useState<Result | null>(null);
   const [filter, setFilter] = useState<"all" | "wrong" | "flagged">("all");
@@ -177,10 +189,10 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [saveState, setSaveState] = useState<SaveStatus>("idle");
   // An exam already in progress opens straight back where the student was.
   const [autoResume, setAutoResume] = useState(false);
-  const state = useRef({ answers, flagged, session, labWork });
+  const state = useRef({ answers, flagged, session, labWork, reached });
   useEffect(() => {
-    state.current = { answers, flagged, session, labWork };
-  }, [answers, flagged, session, labWork]);
+    state.current = { answers, flagged, session, labWork, reached };
+  }, [answers, flagged, session, labWork, reached]);
   const indexRef = useRef(0);
   useEffect(() => {
     indexRef.current = index;
@@ -197,14 +209,18 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     // This browser's copy: where the student was, and any answers the account never received
     // (the connection dropped or the browser closed before they were sent).
     const local = resume ? readLocalExam(data.id) : null;
+    const serverReached = data.reached ?? 0;
+    setReached(serverReached);
     if (local && !local.synced) {
       setAnswers(local.answers);
       setFlagged(local.flagged);
       setLabWork(local.labState);
       dirty.current = true;
       changes.current += 1;
+      if (local.reached > serverReached && local.reached < itemTotal) setReached(local.reached);
     }
-    if (local && local.index >= 0 && local.index < itemTotal) setIndex(local.index);
+    if (local && local.index >= serverReached && local.index < itemTotal) setIndex(local.index);
+    else if (serverReached > 0) setIndex(serverReached);
     else if (resume) {
       const firstOpen = data.questions.findIndex((q) => !isComplete(q, data.answers[q.id]));
       setIndex(firstOpen < 0 ? 0 : firstOpen);
@@ -239,8 +255,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
 
   const send = useCallback(
     async (action: "start" | "save" | "submit", keepalive = false) => {
-      const { answers: a, flagged: f, session: s, labWork: l } = state.current;
-      const body = JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f, labState: l });
+      const { answers: a, flagged: f, session: s, labWork: l, reached: r } = state.current;
+      const body = JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f, labState: l, reached: r });
       try {
         const response = await fetch(endpoint, {
           method: "POST",
@@ -272,8 +288,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         if (changes.current !== sent) return saveAgain.current();
         dirty.current = false;
         setSaveState("saved");
-        const { answers: a, flagged: f, session: s, labWork: l } = state.current;
-        if (s) writeStored(examKey(s.id), JSON.stringify({ answers: a, flagged: f, labState: l, index: indexRef.current, synced: true }));
+        const { answers: a, flagged: f, session: s, labWork: l, reached: r } = state.current;
+        if (s) writeStored(examKey(s.id), JSON.stringify({ answers: a, flagged: f, labState: l, index: indexRef.current, reached: r, synced: true }));
         return;
       }
       // No connection or a server hiccup: the work stays in this browser; try again shortly.
@@ -334,11 +350,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   // Live save: every change goes into this browser at once and to the account a moment later.
   useEffect(() => {
     if (view !== "exam" && view !== "review") return;
-    if (session) writeStored(examKey(session.id), JSON.stringify({ answers, flagged, labState: labWork, index, synced: !dirty.current }));
+    if (session) writeStored(examKey(session.id), JSON.stringify({ answers, flagged, labState: labWork, index, reached, synced: !dirty.current }));
     if (!dirty.current) return;
     const timer = setTimeout(() => void saveNow(), 1000);
     return () => clearTimeout(timer);
-  }, [answers, flagged, labWork, index, view, session, saveNow]);
+  }, [answers, flagged, labWork, index, reached, view, session, saveNow]);
   // Hiding or closing the tab sends unsaved work straight away; a returning connection retries.
   useEffect(() => {
     const hidden = () => {
@@ -387,12 +403,35 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     dirty.current = true;
     changes.current += 1;
     setAnswers((previous) => ({ ...previous, [questionId]: optionId }));
+    setNeedAnswer(false);
   }, []);
   const toggleFlag = useCallback((questionId: string) => {
     dirty.current = true;
     changes.current += 1;
     setFlagged((previous) => (previous.includes(questionId) ? previous.filter((id) => id !== questionId) : [...previous, questionId]));
   }, []);
+  const real = meta?.mode === "real";
+  /**
+   * Exam simulator: Next moves on for good, like the real exam. A question must be answered first
+   * (the real exam won't let you skip one); leaving a lab, and finishing, ask first.
+   */
+  const advance = useCallback(
+    (confirmed = false) => {
+      const at = indexRef.current;
+      const question = questions[at];
+      if (question && !isComplete(question, state.current.answers[question.id])) return setNeedAnswer(true);
+      if (!confirmed && at >= itemCount - 1) return setConfirm("finish");
+      if (!confirmed && !question) return setConfirm("lab");
+      setNeedAnswer(false);
+      setConfirm(null);
+      if (at >= itemCount - 1) return;
+      dirty.current = true;
+      changes.current += 1;
+      setReached((value) => Math.max(value, at + 1));
+      setIndex(at + 1);
+    },
+    [questions, itemCount]
+  );
   useEffect(() => {
     if (view !== "exam" || !current) return;
     const onKey = (event: KeyboardEvent) => {
@@ -401,12 +440,15 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       const pick = /^[1-8]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
       // Letter and number keys answer single-answer questions only.
       if (pick >= 0 && key.length === 1 && current.kind === "single" && current.options[pick]) choose(current.id, current.options[pick].id);
-      else if (event.key === "ArrowRight") setIndex((i) => Math.min(itemCount - 1, i + 1));
+      else if (real) {
+        // One way only: Enter or → moves on (after an answer); there is no going back.
+        if ((event.key === "ArrowRight" || event.key === "Enter") && !confirm) advance();
+      } else if (event.key === "ArrowRight") setIndex((i) => Math.min(itemCount - 1, i + 1));
       else if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view, current, itemCount, choose]);
+  }, [view, current, itemCount, choose, real, advance, confirm]);
 
   // Exam mode covers the whole window: the page behind it must not scroll.
   const examMode = view === "exam" || view === "review";
@@ -443,7 +485,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         <Link href={`/courses/${slug}/assessments`} className="text-sm text-muted hover:text-primary">
           ← All assessments
         </Link>
-        <p className="kicker mt-8">Mock exam</p>
+        <p className="kicker mt-8">{meta.mode === "real" ? "Exam simulator" : "Mock exam"}</p>
         <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">{meta.title}</h1>
         {meta.description && <p className="mt-4 max-w-2xl text-[0.9375rem] leading-7 text-muted">{meta.description}</p>}
 
@@ -490,8 +532,18 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
               </li>
             )}
             {meta.timeLimitMinutes && <li>The clock starts when you press Start and keeps running if you leave the page. When it reaches zero, the exam is submitted for you.</li>}
-            <li>Move between questions freely and flag any you want to come back to. Your answers are saved as you go.</li>
-            <li>You see your score, your result for each topic and every explanation at the end.</li>
+            {meta.mode === "real" ? (
+              <>
+                <li className="font-medium text-foreground">Like the real CCNA, there is no going back. Once you press Next, that answer is final, and you can&apos;t skip a question without answering it.</li>
+                <li>There are no flags and no review screen. Take your time on each question before you move on.</li>
+                <li>At the end you get a pass or fail, and an honest answer to &quot;should I book?&quot;: when to book the real exam, or when you&apos;ll be ready, and what to work on until then.</li>
+              </>
+            ) : (
+              <>
+                <li>Move between questions freely and flag any you want to come back to. Your answers are saved as you go.</li>
+                <li>You see your score, your result for each topic and every explanation at the end.</li>
+              </>
+            )}
           </ul>
         </section>
 
@@ -526,19 +578,23 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         <section className="mt-8 grid gap-8 border-b border-border pb-10 sm:grid-cols-[auto_1fr] sm:items-center">
           <div className="pop-in flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 border-current text-center" style={{ color: result.passed ? "rgb(16 185 129)" : "rgb(217 119 6)" }}>
             <span className="font-display text-5xl text-foreground">{result.score}%</span>
-            <span className="mt-1 text-xs font-semibold uppercase tracking-widest">{result.passed ? "Passed" : "Not yet"}</span>
+            <span className="mt-1 text-xs font-semibold uppercase tracking-widest">{result.passed ? (result.verdict ? "Pass" : "Passed") : result.verdict ? "Fail" : "Not yet"}</span>
           </div>
           <div>
-            <p className="kicker">Mock exam result</p>
+            <p className="kicker">{meta.mode === "real" ? "Exam simulator result" : "Mock exam result"}</p>
             <h1 className="mt-3 text-3xl font-semibold">{meta.title}</h1>
             <p className="mt-3 text-sm leading-7 text-muted">
               {result.correctCount} of {result.totalQuestions} {result.labResults?.length ? "marks" : "correct"} · pass mark {result.passingScore}% · finished in {duration(result.timeTakenSeconds)}.{" "}
-              {result.passed
-                ? "That's a pass. Keep sitting new mock exams until you pass them comfortably."
-                : "Look at the topics below: the lowest bars show what to go back to before your next attempt."}
+              {result.verdict
+                ? ""
+                : result.passed
+                  ? "That's a pass. Keep sitting new mock exams until you pass them comfortably."
+                  : "Look at the topics below: the lowest bars show what to go back to before your next attempt."}
             </p>
           </div>
         </section>
+
+        {result.verdict && <ExamVerdict verdict={result.verdict} />}
 
         <section className="mt-10">
           <h2 className="text-xl font-semibold">By exam topic</h2>
@@ -617,7 +673,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
               {([
                 ["all", `All ${result.results.length}`],
                 ["wrong", `Incorrect ${result.results.filter((r) => !r.isCorrect).length}`],
-                ["flagged", `Flagged ${result.flagged.length}`],
+                ...(meta.mode === "real" ? [] : ([["flagged", `Flagged ${result.flagged.length}`]] as const)),
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
@@ -770,6 +826,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             {clock(secondsLeft)}
           </span>
         )}
+        {real ? (
+          <button type="button" onClick={() => setConfirm("end")} className="rounded-md border border-border px-3 py-1.5 text-xs font-medium transition hover:border-red-500/60 sm:text-sm">
+            End exam
+          </button>
+        ) : (
         <button
           type="button"
           onClick={() => setPanel(true)}
@@ -778,7 +839,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           {answered}/{questions.length}
           <span className="hidden sm:inline"> answered · All questions</span>
         </button>
-        {view === "exam" ? (
+        )}
+        {real ? null : view === "exam" ? (
           <button type="button" onClick={() => setView("review")} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 sm:text-sm">
             <span className="sm:hidden">Submit</span>
             <span className="hidden sm:inline">Review &amp; submit</span>
@@ -839,11 +901,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
               </p>
               <QuestionText text={current.text} className="mt-3 text-base font-medium leading-7 sm:text-[1.0625rem]" />
               <ExamAnswers question={current} answer={answers[current.id]} onAnswer={(value) => choose(current.id, value)} />
-              <p className="mt-4 hidden text-xs text-muted lg:block">{current.kind === "single" ? "Keys: A–D or 1–4 to answer, ← → to move." : "Keys: ← → to move."}</p>
+              <p className="mt-4 hidden text-xs text-muted lg:block">{real ? (current.kind === "single" ? "Keys: A–D or 1–4 to answer, Enter or → to move on." : "Keys: Enter or → to move on.") : current.kind === "single" ? "Keys: A–D or 1–4 to answer, ← → to move." : "Keys: ← → to move."}</p>
             </section>
           ) : null}
         </main>
-        {view === "exam" && !currentLab && (
+        {view === "exam" && !currentLab && !real && (
           <aside className="hidden w-60 shrink-0 overflow-y-auto border-l border-border bg-surface/50 p-4 lg:block">
             <p className="text-xs font-semibold text-muted">All questions</p>
             <div className="mt-3">{navigator}</div>
@@ -851,7 +913,52 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         )}
       </div>
 
-      {view === "exam" && (
+      {view === "exam" && real && (
+        <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-surface px-3 py-2 sm:px-5">
+          <span className="font-mono text-xs text-muted">
+            {currentLab ? `Lab ${index - questions.length + 1} of ${labs.length}` : `${index + 1} / ${questions.length}`}
+          </span>
+          <span className={`min-w-0 flex-1 text-xs ${needAnswer ? "font-medium text-amber-600 dark:text-amber-400" : "text-muted"}`} role={needAnswer ? "alert" : undefined}>
+            {needAnswer ? "Answer this question to go on. The real exam doesn't let you skip one." : <span className="hidden sm:inline">{currentLab ? "No going back: once you leave this lab, you can't return to it." : "No going back: once you press Next, this answer is final."}</span>}
+          </span>
+          <button type="button" onClick={() => advance()} disabled={busy} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+            {last ? "Finish exam" : index === questions.length - 1 ? "Go to the labs →" : <>Next →</>}
+          </button>
+        </footer>
+      )}
+
+      {confirm && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 p-4" onClick={() => setConfirm(null)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="exam-confirm" className="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <h2 id="exam-confirm" className="text-lg font-semibold">
+              {confirm === "lab" ? "Leave this lab?" : confirm === "finish" ? "Finish the exam?" : "End the exam now?"}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              {confirm === "lab"
+                ? "You can't come back to it. Tasks you haven't completed earn no marks."
+                : confirm === "finish"
+                  ? "Your exam is marked straight away and you'll see whether you passed."
+                  : `Everything you haven't reached yet counts as wrong${itemCount - reached - 1 > 0 ? ` (${itemCount - reached - 1} ${itemCount - reached - 1 === 1 ? "item" : "items"} left after this one)` : ""}. Your exam is marked straight away.`}
+            </p>
+            {error && <p className="mt-3 rounded-md bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
+            <div className="mt-5 flex flex-wrap justify-end gap-3">
+              <button type="button" onClick={() => setConfirm(null)} className="rounded-md border border-border px-4 py-2 text-sm font-medium">
+                {confirm === "lab" ? "Stay in the lab" : "Keep going"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => (confirm === "lab" ? advance(true) : void submit())}
+                className={`rounded-md px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 ${confirm === "end" ? "bg-red-600" : "bg-primary"}`}
+              >
+                {busy ? "Marking…" : confirm === "lab" ? "Leave the lab" : confirm === "finish" ? "Finish and mark" : "End and mark"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {view === "exam" && !real && (
         <footer className="flex shrink-0 items-center gap-2 border-t border-border bg-surface px-3 py-2 sm:px-5">
           <button
             type="button"

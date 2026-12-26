@@ -76,6 +76,8 @@ export type PackageExam = {
   difficulties: string[] | null;
   /** Only questions with these topics (e.g. a routing-decisions drill); null for all. */
   topics: string[] | null;
+  /** "real": the exam simulator (one way only, no flags, a booking verdict at the end); "practice" otherwise. */
+  mode: "practice" | "real";
 };
 
 export type CoursePackage = {
@@ -465,8 +467,10 @@ export async function loadPackage(slug: string): Promise<CoursePackage> {
     const labCount = raw.labCount == null ? labs.length : whole(raw.labCount, 0, 10);
     if (labCount === null) problem(examFile, `${where}: "labCount" must be a whole number from 0 to 10.`);
     else if (labCount > labs.length) problem(examFile, `${where}: "labCount" is ${labCount} but only ${labs.length} exam labs are listed.`);
+    if (raw.mode != null && raw.mode !== "practice" && raw.mode !== "real") problem(examFile, `${where}: "mode" must be "practice" or "real".`);
+    const mode = raw.mode === "real" ? "real" : "practice";
     if (questionCount && passingScore && title && KEY.test(key) && labCount !== null) {
-      pkg.exams.push({ key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights, labs, labCount: Math.min(labCount, labs.length), difficulties: difficulties?.length ? difficulties : null, topics: topics?.length ? topics : null });
+      pkg.exams.push({ mode, key, title, description: text(raw.description, 1000) || null, questionCount, timeLimitMinutes, passingScore, weights, labs, labCount: Math.min(labCount, labs.length), difficulties: difficulties?.length ? difficulties : null, topics: topics?.length ? topics : null });
     }
   }
 

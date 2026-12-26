@@ -30,6 +30,37 @@
     "labCount": 3
   },
   {
+    "key": "ccna-exam-simulator",
+    "mode": "real",
+    "title": "CCNA 200-301 Exam Simulator",
+    "description": "Sit it like the real thing: 100 questions and 3 labs in 120 minutes, weighted like the real CCNA. There is no going back: once you move on, your answer is final. At the end you get a pass or fail and an honest answer to \"should I book?\": when to book the real exam, or when you'll be ready, and what to work on until then.",
+    "questionCount": 100,
+    "timeLimitMinutes": 120,
+    "passingScore": 82,
+    "domains": {
+      "1.0": 20,
+      "2.0": 20,
+      "3.0": 25,
+      "4.0": 10,
+      "5.0": 15,
+      "6.0": 10
+    },
+    "labs": [
+      "exam-addressing",
+      "exam-access-layer",
+      "exam-etherchannel-stp",
+      "exam-hard-campus",
+      "exam-ospf",
+      "exam-static-routing",
+      "exam-hard-routing",
+      "exam-ip-services",
+      "exam-hard-edge",
+      "exam-device-security",
+      "exam-acl-dns-ftp"
+    ],
+    "labCount": 3
+  },
+  {
     "key": "ccna-quick-exam",
     "title": "CCNA Quick Exam",
     "description": "A shorter timed exam for when you have 45 minutes: 25 questions across all six exam topics, weighted like the real exam, plus one lab where you configure devices in the terminal.",

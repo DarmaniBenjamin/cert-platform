@@ -465,6 +465,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
           domainWeights: JSON.stringify(exam.weights),
           examLabs: exam.labs.length ? JSON.stringify(exam.labs) : null,
           labCount: exam.labCount,
+          mode: exam.mode,
           shuffleQuestions: true,
           shuffleAnswers: true,
           isPublished: false,
@@ -478,7 +479,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
     }
     const current = await db.assessment.findUnique({
       where: { id: record.recordId },
-      select: { id: true, examLabs: true, labCount: true, questions: { select: { questionId: true, position: true } } },
+      select: { id: true, examLabs: true, labCount: true, mode: true, questions: { select: { questionId: true, position: true } } },
     });
     if (!current) {
       note({ kind: "exam", key: exam.key, label: exam.title, action: "deleted" });
@@ -498,7 +499,8 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
           .map((q) => q.id);
     // Exam labs come only from the package (there is nothing to edit them in the admin), so they always follow it.
     const labsJson = exam.labs.length ? JSON.stringify(exam.labs) : null;
-    const labsChanged = (current.examLabs ?? null) !== labsJson || current.labCount !== exam.labCount;
+    // The mode (practice or exam simulator) also always follows the package.
+    const labsChanged = (current.examLabs ?? null) !== labsJson || current.labCount !== exam.labCount || current.mode !== exam.mode;
     note({ kind: "exam", key: exam.key, label: exam.title, action: fresh.length || labsChanged ? "update" : "unchanged" });
     if (apply && labsChanged) {
       await db.assessment.update({
@@ -506,6 +508,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
         data: {
           examLabs: labsJson,
           labCount: exam.labCount,
+          mode: exam.mode,
           // The first time an exam gets labs, it also takes the package's question count and time, which allow for them.
           ...(!current.examLabs && labsJson ? { questionCount: exam.questionCount, timeLimitMinutes: exam.timeLimitMinutes } : {}),
         },

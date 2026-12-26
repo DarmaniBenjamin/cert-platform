@@ -133,6 +133,9 @@ model Assessment {
   examLabs         String?
   /// Mock exams: how many exam labs each sitting draws (each lab task is worth one mark).
   labCount         Int      @default(0)
+  /// Mock exams: "practice" (move freely, flag, review) or "real" (exam simulator: one way only,
+  /// no flags, and a booking verdict at the end).
+  mode             String   @default("practice")
   courseId         String
   moduleId         String?
   lessonId         String?
@@ -356,6 +359,8 @@ model ExamSession {
   labIds       String    @default("[]")
   /// JSON {labId: device configuration snapshot}: the student's work in each exam lab.
   labState     String    @default("{}")
+  /// Exam simulator: how far the student has gone (questions, then labs). Everything before it is locked.
+  reached      Int       @default(0)
   startedAt    DateTime  @default(now())
   expiresAt    DateTime?
   submittedAt  DateTime?

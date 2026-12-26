@@ -18,6 +18,7 @@ import {
 import { cleanLabState, drawLabs, examLabPool, gradeLabs, presentLab, type LabResult } from "@/lib/assessments/exam-labs";
 import type { LabSnapshot } from "@/lib/netsim/lab";
 import { lessonsForQuestions, nextAfterModule, studyPlan } from "@/lib/assessments/study";
+import { examVerdict, type VerdictLesson } from "@/lib/assessments/verdict";
 
 type RouteParams = {
   params: Promise<{ slug: string; assessmentId: string }>;
@@ -42,6 +43,7 @@ async function getAssessment(slug: string, assessmentId: string) {
       domainWeights: true,
       examLabs: true,
       labCount: true,
+      mode: true,
       courseId: true,
       moduleId: true,
       module: { select: { freeInTrial: true } },
@@ -53,6 +55,8 @@ async function getAssessment(slug: string, assessmentId: string) {
 type LoadedAssessment = NonNullable<Awaited<ReturnType<typeof getAssessment>>>;
 
 const isExam = (assessment: LoadedAssessment) => assessment.type === "MOCK";
+/** The exam simulator: one way only, like the real exam, with a booking verdict at the end. */
+const isReal = (assessment: LoadedAssessment) => isExam(assessment) && assessment.mode === "real";
 /** Mock exams use every question format; module quizzes ask single-answer questions only. */
 const pool = (assessment: LoadedAssessment) =>
   assessment.questions.map((item) => toGradable(item.question)).filter((q) => isUsable(q) && (isExam(assessment) || q.kind === "single"));
@@ -77,6 +81,7 @@ function meta(assessment: LoadedAssessment, available: number) {
     timeLimitMinutes: assessment.timeLimitMinutes,
     domainWeights: parseWeights(assessment.domainWeights),
     labCount: isExam(assessment) ? Math.min(assessment.labCount, examLabPool(assessment.examLabs).length) : 0,
+    mode: isReal(assessment) ? "real" : "practice",
   };
 }
 
@@ -94,7 +99,7 @@ async function load(params: RouteParams["params"]) {
 
 /* ---------------- mock exam sittings ---------------- */
 
-type Session = { id: string; questionIds: string; answers: string; flagged: string; labIds: string; labState: string; startedAt: Date; expiresAt: Date | null };
+type Session = { id: string; questionIds: string; answers: string; flagged: string; labIds: string; labState: string; reached: number; startedAt: Date; expiresAt: Date | null };
 
 function sessionView(session: Session, questions: GradableQuestion[], shuffleAnswers: boolean) {
   const byId = new Map(questions.map((q) => [q.id, q]));
@@ -106,6 +111,7 @@ function sessionView(session: Session, questions: GradableQuestion[], shuffleAns
     flagged: safeJson<string[]>(session.flagged, []),
     labs: examLabPool(session.labIds).map(presentLab),
     labState: safeJson<Record<string, LabSnapshot>>(session.labState, {}),
+    reached: session.reached,
     startedAt: session.startedAt.toISOString(),
     expiresAt: session.expiresAt?.toISOString() ?? null,
     serverNow: new Date().toISOString(),
@@ -186,6 +192,46 @@ async function finishSession(
   return { attempt, graded, passed };
 }
 
+/** The simulator's verdict for a finished sitting: pass or fail, when to book, and what to work on. */
+async function simulatorVerdict(
+  slug: string,
+  studentId: string,
+  assessment: LoadedAssessment,
+  attemptId: string,
+  graded: ReturnType<typeof combine>
+) {
+  const weights = parseWeights(assessment.domainWeights) ?? {};
+  const weightTotal = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
+  const titles = await domainTitles(assessment.courseId);
+  const previous = await prisma.assessmentAttempt.findMany({
+    where: { studentId, assessmentId: assessment.id, id: { not: attemptId } },
+    orderBy: { createdAt: "asc" },
+    select: { score: true },
+  });
+  // The lessons behind the missed questions, grouped by exam domain.
+  const missed = graded.results.filter((item) => !item.isCorrect);
+  const lessons = await lessonsForQuestions(slug, missed.map((item) => item.questionId));
+  const lessonsByDomain: Record<string, VerdictLesson[]> = {};
+  for (const item of missed) {
+    const lesson = lessons.get(item.questionId);
+    if (!lesson || !item.domain) continue;
+    const list = (lessonsByDomain[item.domain] ??= []);
+    const found = list.find((entry) => entry.href === lesson.href);
+    if (found) found.missed++;
+    else list.push({ title: lesson.title, number: lesson.number, href: lesson.href, missed: 1 });
+  }
+  for (const list of Object.values(lessonsByDomain)) list.sort((a, b) => b.missed - a.missed);
+  const labTasks = graded.labResults.flatMap((lab) => lab.tasks);
+  return examVerdict({
+    score: graded.score,
+    passingScore: assessment.passingScore,
+    domains: graded.domainScores.map((d) => ({ ...d, title: titles[d.code] ?? d.code, weight: Math.round(((weights[d.code] ?? 0) / weightTotal) * 100) })),
+    previous: previous.map((attempt) => attempt.score),
+    lessonsByDomain,
+    labs: { done: labTasks.filter((task) => task.passed).length, total: labTasks.length },
+  });
+}
+
 async function openSession(studentId: string, assessment: LoadedAssessment, questions: GradableQuestion[]) {
   const sessions = await prisma.examSession.findMany({
     where: { studentId, assessmentId: assessment.id, submittedAt: null },
@@ -249,7 +295,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     const { assessment, questions } = loaded;
     const student = await getStudent();
 
-    if (isExam(assessment)) return examAction(body, student?.id ?? null, assessment, questions);
+    if (isExam(assessment)) return examAction((await params).slug, body, student?.id ?? null, assessment, questions);
 
     if (!Array.isArray(body.answers)) return NextResponse.json({ error: "Invalid answers submitted." }, { status: 400 });
     const byId = new Map(questions.map((q) => [q.id, q]));
@@ -294,7 +340,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 }
 
-async function examAction(body: Record<string, unknown>, studentId: string | null, assessment: LoadedAssessment, questions: GradableQuestion[]) {
+async function examAction(slug: string, body: Record<string, unknown>, studentId: string | null, assessment: LoadedAssessment, questions: GradableQuestion[]) {
   if (!studentId) return NextResponse.json({ error: "Sign in to take a mock exam." }, { status: 401 });
 
   if (body.action === "start") {
@@ -323,23 +369,44 @@ async function examAction(body: Record<string, unknown>, studentId: string | nul
   const late = session.expiresAt ? Date.now() > session.expiresAt.getTime() + GRACE_MS : false;
   // After the deadline only what was saved in time counts.
   const answers = late ? safeJson<Record<string, string>>(session.answers, {}) : cleanAnswers(body.answers, questions, ids, session.id);
-  const flagged = Array.isArray(body.flagged) ? (body.flagged as unknown[]).filter((id): id is string => typeof id === "string" && ids.includes(id)) : [];
+  const flagged = isReal(assessment) ? [] : Array.isArray(body.flagged) ? (body.flagged as unknown[]).filter((id): id is string => typeof id === "string" && ids.includes(id)) : [];
   // Lab work: only for this sitting's labs; after the deadline only what was saved in time counts.
   const labIds = safeJson<string[]>(session.labIds, []);
   const saved = safeJson<Record<string, LabSnapshot>>(session.labState, {});
   const labState = late || body.labState === undefined ? saved : { ...saved, ...cleanLabState(body.labState, labIds) };
+  // The simulator is one way only: what was handed in before the furthest point reached is final.
+  let reached = session.reached;
+  if (isReal(assessment)) {
+    const total = ids.length + labIds.length;
+    const asked = typeof body.reached === "number" && Number.isFinite(body.reached) ? Math.floor(body.reached) : reached;
+    const before = session.reached;
+    if (!late) reached = Math.max(before, Math.min(asked, total - 1));
+    const savedAnswers = safeJson<Record<string, string>>(session.answers, {});
+    ids.forEach((id, position) => {
+      if (position >= before) return;
+      if (savedAnswers[id]) answers[id] = savedAnswers[id];
+      else delete answers[id];
+    });
+    labIds.forEach((id, position) => {
+      if (ids.length + position < before) {
+        if (saved[id]) labState[id] = saved[id];
+        else delete labState[id];
+      }
+    });
+  }
 
   if (body.action === "save") {
     if (late) return NextResponse.json({ error: "Time is up.", expired: true }, { status: 409 });
     await prisma.examSession.update({
       where: { id: session.id },
-      data: { answers: JSON.stringify(answers), flagged: JSON.stringify(flagged), labState: JSON.stringify(labState) },
+      data: { answers: JSON.stringify(answers), flagged: JSON.stringify(flagged), labState: JSON.stringify(labState), reached },
     });
     return NextResponse.json({ ok: true });
   }
 
   const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers, labState);
   if (!attempt) return NextResponse.json({ error: "This exam has already been submitted.", submitted: true }, { status: 409 });
+  const verdict = isReal(assessment) ? await simulatorVerdict(slug, studentId, assessment, attempt.id, graded) : null;
   return NextResponse.json({
     result: {
       ...graded,
@@ -347,6 +414,7 @@ async function examAction(body: Record<string, unknown>, studentId: string | nul
       passed,
       flagged,
       timeTakenSeconds: Math.round((Date.now() - session.startedAt.getTime()) / 1000),
+      verdict,
     },
   });
 }
