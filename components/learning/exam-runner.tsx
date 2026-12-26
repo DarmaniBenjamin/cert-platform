@@ -13,6 +13,7 @@ import { ChoiceReview, type ReviewChoice } from "@/components/learning/choice-re
 import { ExamAnswers } from "@/components/learning/exam-answers";
 import { isComplete, type PresentedQuestion } from "@/lib/assessments/kinds";
 import { ExamVerdict } from "@/components/learning/exam-verdict";
+import { MAX_STRIKES, ProctorCheckIn, ProctorPause, ProctorReport, enterFullscreen, fullscreenSupported, isFullscreen, leaveFullscreen, type PauseReason } from "@/components/learning/exam-proctor";
 import type { Verdict } from "@/lib/assessments/verdict";
 
 /** Every format (one answer, choose several, put in order, match): see lib/assessments/kinds.ts. */
@@ -41,6 +42,8 @@ type Session = {
   labState: Record<string, LabSnapshot>;
   /** Exam simulator: the furthest item reached. Everything before it is locked. */
   reached: number;
+  /** Exam simulator: times the student has left the exam. */
+  strikes?: number;
   startedAt: string;
   expiresAt: string | null;
   serverNow: string;
@@ -56,6 +59,7 @@ type Result = {
   timeTakenSeconds: number;
   /** Exam simulator only: when to book and what to work on. */
   verdict?: Verdict | null;
+  proctor?: { strikes: number; endedByProctor: boolean } | null;
   domainScores: { code: string; correct: number; total: number }[];
   results: {
     questionId: string;
@@ -170,6 +174,15 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [reached, setReached] = useState(0);
   const [confirm, setConfirm] = useState<null | "lab" | "finish" | "end">(null);
   const [needAnswer, setNeedAnswer] = useState(false);
+  // Exam simulator proctoring: the check-in, the pause screen and the strikes so far.
+  const [checkIn, setCheckIn] = useState<boolean[] | null>(null);
+  const [paused, setPaused] = useState<{ reason: PauseReason; ending: boolean } | null>(null);
+  const [strikes, setStrikes] = useState(0);
+  const strikesRef = useRef(0);
+  const pausedRef = useRef(false);
+  useEffect(() => {
+    pausedRef.current = !!paused;
+  }, [paused]);
   const [view, setView] = useState<"intro" | "exam" | "review" | "result">("intro");
   const [result, setResult] = useState<Result | null>(null);
   const [filter, setFilter] = useState<"all" | "wrong" | "flagged">("all");
@@ -189,10 +202,10 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [saveState, setSaveState] = useState<SaveStatus>("idle");
   // An exam already in progress opens straight back where the student was.
   const [autoResume, setAutoResume] = useState(false);
-  const state = useRef({ answers, flagged, session, labWork, reached });
+  const state = useRef({ answers, flagged, session, labWork, reached, strikes });
   useEffect(() => {
-    state.current = { answers, flagged, session, labWork, reached };
-  }, [answers, flagged, session, labWork, reached]);
+    state.current = { answers, flagged, session, labWork, reached, strikes };
+  }, [answers, flagged, session, labWork, reached, strikes]);
   const indexRef = useRef(0);
   useEffect(() => {
     indexRef.current = index;
@@ -211,6 +224,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     const local = resume ? readLocalExam(data.id) : null;
     const serverReached = data.reached ?? 0;
     setReached(serverReached);
+    strikesRef.current = data.strikes ?? 0;
+    setStrikes(data.strikes ?? 0);
     if (local && !local.synced) {
       setAnswers(local.answers);
       setFlagged(local.flagged);
@@ -255,8 +270,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
 
   const send = useCallback(
     async (action: "start" | "save" | "submit", keepalive = false) => {
-      const { answers: a, flagged: f, session: s, labWork: l, reached: r } = state.current;
-      const body = JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f, labState: l, reached: r });
+      const { answers: a, flagged: f, session: s, labWork: l, reached: r, strikes: k } = state.current;
+      const body = JSON.stringify(action === "start" ? { action } : { action, sessionId: s?.id, answers: a, flagged: f, labState: l, reached: r, strikes: k });
       try {
         const response = await fetch(endpoint, {
           method: "POST",
@@ -306,12 +321,16 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   }, [saveNow]);
 
   async function start() {
+    // Full screen has to start from the click itself, before anything is awaited.
+    if (meta?.mode === "real") enterFullscreen();
     setBusy(true);
     setError("");
     const { ok, data } = await send("start");
     setBusy(false);
     if (!ok) return setError(data.error || "Unable to start the exam.");
     begin(data.session as Session, !!session);
+    // The simulator runs full screen: a resumed sitting (no click to go full screen from) asks first.
+    if (meta?.mode === "real" && fullscreenSupported() && !isFullscreen()) setPaused({ reason: "resume", ending: false });
   }
 
   // Coming back to an exam in progress (after a closed tab, a lost connection or on another
@@ -338,6 +357,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       return setError(data.error || "Unable to submit the exam. Check your connection and try again.");
     }
     dirty.current = false;
+    setPaused(null);
+    leaveFullscreen();
     if (state.current.session) writeStored(examKey(state.current.session.id), null);
     setResult(data.result as Result);
     // The review opens on the questions that need attention.
@@ -432,6 +453,66 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     },
     [questions, itemCount]
   );
+  // The proctor: leaving full screen, switching tabs or apps, or clicking outside the window pauses
+  // the exam and counts a strike; the third ends it. Copy, paste, right-click and find are off.
+  useEffect(() => {
+    if (!real || view !== "exam") return;
+    let last = 0;
+    const strike = (reason: PauseReason) => {
+      if (submitting.current || pausedRef.current) return;
+      const time = Date.now();
+      // Leaving full screen also blurs the window: one exit is one strike.
+      if (time - last < 2000) return;
+      last = time;
+      const next = Math.min(MAX_STRIKES, strikesRef.current + 1);
+      strikesRef.current = next;
+      state.current.strikes = next;
+      setStrikes(next);
+      dirty.current = true;
+      changes.current += 1;
+      pausedRef.current = true;
+      setPaused({ reason, ending: next >= MAX_STRIKES });
+      if (next >= MAX_STRIKES) void submit();
+    };
+    const onFullscreen = () => {
+      if (fullscreenSupported() && !isFullscreen()) strike("fullscreen");
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") strike("tab");
+    };
+    const onBlur = () => strike("focus");
+    const block = (event: Event) => {
+      // Typing in the lab terminal still works; only the clipboard and the right-click menu are off.
+      event.preventDefault();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && ["f", "p", "s", "u", "g"].includes(event.key.toLowerCase())) event.preventDefault();
+    };
+    const onLeave = (event: BeforeUnloadEvent) => {
+      if (submitting.current) return;
+      event.preventDefault();
+    };
+    document.addEventListener("fullscreenchange", onFullscreen);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", onBlur);
+    for (const type of ["copy", "cut", "paste", "contextmenu"]) document.addEventListener(type, block, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("beforeunload", onLeave);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreen);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
+      for (const type of ["copy", "cut", "paste", "contextmenu"]) document.removeEventListener(type, block, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("beforeunload", onLeave);
+    };
+  }, [real, view, submit]);
+  const resumeExam = () => {
+    enterFullscreen();
+    pausedRef.current = false;
+    setPaused(null);
+  };
+
   useEffect(() => {
     if (view !== "exam" || !current) return;
     const onKey = (event: KeyboardEvent) => {
@@ -442,13 +523,13 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       if (pick >= 0 && key.length === 1 && current.kind === "single" && current.options[pick]) choose(current.id, current.options[pick].id);
       else if (real) {
         // One way only: Enter or → moves on (after an answer); there is no going back.
-        if ((event.key === "ArrowRight" || event.key === "Enter") && !confirm) advance();
+        if ((event.key === "ArrowRight" || event.key === "Enter") && !confirm && !paused) advance();
       } else if (event.key === "ArrowRight") setIndex((i) => Math.min(itemCount - 1, i + 1));
       else if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view, current, itemCount, choose, real, advance, confirm]);
+  }, [view, current, itemCount, choose, real, advance, confirm, paused]);
 
   // Exam mode covers the whole window: the page behind it must not scroll.
   const examMode = view === "exam" || view === "review";
@@ -536,6 +617,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
               <>
                 <li className="font-medium text-foreground">Like the real CCNA, there is no going back. Once you press Next, that answer is final, and you can&apos;t skip a question without answering it.</li>
                 <li>There are no flags and no review screen. Take your time on each question before you move on.</li>
+                <li>It runs like an online proctored exam: full screen, with copy, paste and right-click turned off. Leaving full screen, switching tabs or apps, or clicking outside the window pauses the exam; the third time ends it.</li>
                 <li>At the end you get a pass or fail, and an honest answer to &quot;should I book?&quot;: when to book the real exam, or when you&apos;ll be ready, and what to work on until then.</li>
               </>
             ) : (
@@ -548,10 +630,22 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         </section>
 
         {error && <p className="mt-5 rounded-md bg-red-500/10 p-4 text-sm text-red-500">{error}</p>}
+        {checkIn && (
+          <ProctorCheckIn
+            checked={checkIn}
+            busy={busy}
+            onCheck={(i) => setCheckIn((list) => (list ? list.map((value, index) => (index === i ? !value : value)) : list))}
+            onCancel={() => setCheckIn(null)}
+            onLaunch={() => {
+              setCheckIn(null);
+              void start();
+            }}
+          />
+        )}
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <button
             type="button"
-            onClick={start}
+            onClick={() => (meta.mode === "real" && !session ? setCheckIn([false, false, false, false]) : start())}
             disabled={busy}
             className="rounded-md bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-[3px_3px_0_0_rgba(4,120,87,0.3)] transition hover:opacity-90 disabled:opacity-50"
           >
@@ -594,6 +688,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           </div>
         </section>
 
+        {result.proctor && <ProctorReport strikes={result.proctor.strikes} endedByProctor={result.proctor.endedByProctor} />}
         {result.verdict && <ExamVerdict verdict={result.verdict} />}
 
         <section className="mt-10">
@@ -798,7 +893,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   // Exam mode: a full-window screen with a fixed top bar and bottom bar, so a question
   // fits on screen with little or no scrolling, like a test centre.
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground" role="dialog" aria-modal="true" aria-label={meta.title}>
+    <div className={`fixed inset-0 z-[70] flex flex-col bg-background text-foreground ${real ? "select-none" : ""}`} role="dialog" aria-modal="true" aria-label={meta.title}>
       <header className="flex shrink-0 items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-2 sm:gap-x-5 sm:px-5">
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{meta.title}</p>
         {view === "exam" && !currentLab && (
@@ -926,6 +1021,8 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           </button>
         </footer>
       )}
+
+      {paused && real && <ProctorPause reason={paused.reason} strikes={strikes} ending={paused.ending} onResume={resumeExam} />}
 
       {confirm && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 p-4" onClick={() => setConfirm(null)}>

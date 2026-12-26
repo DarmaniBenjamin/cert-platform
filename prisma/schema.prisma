@@ -361,6 +361,10 @@ model ExamSession {
   labState     String    @default("{}")
   /// Exam simulator: how far the student has gone (questions, then labs). Everything before it is locked.
   reached      Int       @default(0)
+  /// Exam simulator: times the student left the exam (full screen, tab or window). The third ends it.
+  strikes      Int       @default(0)
+  /// "proctor" when the simulator ended the sitting for leaving the exam too often.
+  endedBy      String?
   startedAt    DateTime  @default(now())
   expiresAt    DateTime?
   submittedAt  DateTime?

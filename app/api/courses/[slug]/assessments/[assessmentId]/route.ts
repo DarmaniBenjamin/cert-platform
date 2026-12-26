@@ -26,6 +26,8 @@ type RouteParams = {
 
 /** Answers sent a little after the deadline (slow network, auto-submit) are still accepted. */
 const GRACE_MS = 60_000;
+/** Exam simulator: leaving the exam this many times ends it, like a proctor would. */
+const MAX_STRIKES = 3;
 
 async function getAssessment(slug: string, assessmentId: string) {
   return prisma.assessment.findFirst({
@@ -99,7 +101,7 @@ async function load(params: RouteParams["params"]) {
 
 /* ---------------- mock exam sittings ---------------- */
 
-type Session = { id: string; questionIds: string; answers: string; flagged: string; labIds: string; labState: string; reached: number; startedAt: Date; expiresAt: Date | null };
+type Session = { id: string; questionIds: string; answers: string; flagged: string; labIds: string; labState: string; reached: number; strikes: number; startedAt: Date; expiresAt: Date | null };
 
 function sessionView(session: Session, questions: GradableQuestion[], shuffleAnswers: boolean) {
   const byId = new Map(questions.map((q) => [q.id, q]));
@@ -112,6 +114,7 @@ function sessionView(session: Session, questions: GradableQuestion[], shuffleAns
     labs: examLabPool(session.labIds).map(presentLab),
     labState: safeJson<Record<string, LabSnapshot>>(session.labState, {}),
     reached: session.reached,
+    strikes: session.strikes,
     startedAt: session.startedAt.toISOString(),
     expiresAt: session.expiresAt?.toISOString() ?? null,
     serverNow: new Date().toISOString(),
@@ -160,7 +163,8 @@ async function finishSession(
   assessment: LoadedAssessment,
   questions: GradableQuestion[],
   answers: Record<string, string>,
-  labState: Record<string, LabSnapshot> = safeJson(session.labState, {})
+  labState: Record<string, LabSnapshot> = safeJson(session.labState, {}),
+  proctor: { strikes: number; endedBy: string | null } | null = null
 ) {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const sitting = safeJson<string[]>(session.questionIds, []).map((id) => byId.get(id)).filter((q): q is GradableQuestion => !!q);
@@ -171,7 +175,7 @@ async function finishSession(
     // Only one request can close a sitting.
     const closed = await tx.examSession.updateMany({
       where: { id: session.id, submittedAt: null },
-      data: { submittedAt: new Date(), answers: JSON.stringify(answers), labState: JSON.stringify(labState) },
+      data: { submittedAt: new Date(), answers: JSON.stringify(answers), labState: JSON.stringify(labState), ...(proctor ?? {}) },
     });
     if (!closed.count) return null;
     const created = await tx.assessmentAttempt.create({
@@ -376,6 +380,8 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
   const labState = late || body.labState === undefined ? saved : { ...saved, ...cleanLabState(body.labState, labIds) };
   // The simulator is one way only: what was handed in before the furthest point reached is final.
   let reached = session.reached;
+  // Times the student left the exam: they only go up, and the third ends the sitting.
+  const strikes = isReal(assessment) ? Math.max(session.strikes, typeof body.strikes === "number" && Number.isFinite(body.strikes) ? Math.min(MAX_STRIKES, Math.floor(body.strikes)) : 0) : 0;
   if (isReal(assessment)) {
     const total = ids.length + labIds.length;
     const asked = typeof body.reached === "number" && Number.isFinite(body.reached) ? Math.floor(body.reached) : reached;
@@ -399,12 +405,13 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
     if (late) return NextResponse.json({ error: "Time is up.", expired: true }, { status: 409 });
     await prisma.examSession.update({
       where: { id: session.id },
-      data: { answers: JSON.stringify(answers), flagged: JSON.stringify(flagged), labState: JSON.stringify(labState), reached },
+      data: { answers: JSON.stringify(answers), flagged: JSON.stringify(flagged), labState: JSON.stringify(labState), reached, strikes },
     });
     return NextResponse.json({ ok: true });
   }
 
-  const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers, labState);
+  const endedBy = isReal(assessment) && strikes >= MAX_STRIKES ? "proctor" : null;
+  const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers, labState, isReal(assessment) ? { strikes, endedBy } : null);
   if (!attempt) return NextResponse.json({ error: "This exam has already been submitted.", submitted: true }, { status: 409 });
   const verdict = isReal(assessment) ? await simulatorVerdict(slug, studentId, assessment, attempt.id, graded) : null;
   return NextResponse.json({
@@ -415,6 +422,7 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
       flagged,
       timeTakenSeconds: Math.round((Date.now() - session.startedAt.getTime()) / 1000),
       verdict,
+      proctor: isReal(assessment) ? { strikes, endedByProctor: endedBy === "proctor" } : null,
     },
   });
 }
