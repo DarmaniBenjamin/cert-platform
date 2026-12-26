@@ -480,7 +480,36 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     const onVisibility = () => {
       if (document.visibilityState === "hidden") strike("tab");
     };
-    const onBlur = () => strike("focus");
+    // Clicking away to another window or screen. Dragging an answer can also take focus away for a
+    // moment (some systems hand the drag to the window manager), so a blur only counts if focus is
+    // still gone a moment later and no drag is under way.
+    let dragging = false;
+    let dragEnded = 0;
+    let check: ReturnType<typeof setTimeout> | null = null;
+    const onDragStart = () => {
+      dragging = true;
+    };
+    const onDragEnd = () => {
+      dragging = false;
+      dragEnded = Date.now();
+    };
+    const confirmAway = () => {
+      check = null;
+      if (document.hasFocus()) return;
+      if (dragging || Date.now() - dragEnded < 1500) {
+        check = setTimeout(confirmAway, 1000);
+        return;
+      }
+      strike("focus");
+    };
+    const onBlur = () => {
+      if (check) clearTimeout(check);
+      check = setTimeout(confirmAway, 1200);
+    };
+    const onFocus = () => {
+      if (check) clearTimeout(check);
+      check = null;
+    };
     const block = (event: Event) => {
       // Typing in the lab terminal still works; only the clipboard and the right-click menu are off.
       event.preventDefault();
@@ -495,6 +524,10 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     document.addEventListener("fullscreenchange", onFullscreen);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("dragstart", onDragStart, true);
+    document.addEventListener("dragend", onDragEnd, true);
+    document.addEventListener("drop", onDragEnd, true);
     for (const type of ["copy", "cut", "paste", "contextmenu"]) document.addEventListener(type, block, true);
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("beforeunload", onLeave);
@@ -502,6 +535,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       document.removeEventListener("fullscreenchange", onFullscreen);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("dragstart", onDragStart, true);
+      document.removeEventListener("dragend", onDragEnd, true);
+      document.removeEventListener("drop", onDragEnd, true);
+      if (check) clearTimeout(check);
       for (const type of ["copy", "cut", "paste", "contextmenu"]) document.removeEventListener(type, block, true);
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("beforeunload", onLeave);
