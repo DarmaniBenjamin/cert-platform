@@ -3,7 +3,8 @@ import { MODELS } from "./catalog";
 import { iosBoot, iosComplete, iosCtrlZ, iosHelp, iosPrompt, iosSubmit } from "./ios/engine";
 import { LABS, type LabSpec } from "./labs";
 import { proofDone, proofsOf, sandbox } from "./checks";
-import { shortName } from "./net";
+import { ownerOf, shortName } from "./net";
+import { dnsRecords } from "./dns";
 import { converge } from "./converge";
 import { PC_PROMPT, applyIpSettings, pcSubmit, type IpSettings } from "./pc";
 import { apPrompt } from "./ap";
@@ -347,11 +348,49 @@ export class Lab implements Topology {
       const seen = new Set<string>();
       return proofsOf(task.check)
         .filter((proof) => !proofDone(this, proof))
-        .map((proof) => ({ from: this.displayName(proof.device), command: `ping ${proof.target(this) ?? ""}` }))
+        .map((proof) => ({ from: this.displayName(proof.device), command: this.proofCommand(proof.target(this) ?? "") }))
         .filter((item) => !seen.has(item.from + item.command) && !!seen.add(item.from + item.command));
     } catch {
       return [];
     }
+  }
+
+  /**
+   * The real command that proves a target, as a student would type it: proofs are stored as
+   * "tcp:10.1.1.1:443" or "dns:www.lab.local", which no device understands.
+   */
+  private proofCommand(target: string): string {
+    const tcp = target.match(/^tcp:([\d.]+):(\d+)$/);
+    if (tcp) {
+      const [, ip, port] = tcp;
+      if (port === "80") return `curl http://${ip}`;
+      if (port === "443") return `curl https://${ip}`;
+      // SSH and Telnet need a login: use the lab's own command (with its username) when it has one.
+      const own = this.hintCommand(new RegExp(`^(ssh|telnet)\\s.*\\b${ip.replace(/\./g, "\\.")}(\\s+${port})?$`, "i"));
+      if ((port === "22" || port === "23") && own) return own;
+      if (port === "22") return `ssh -l admin ${ip}`;
+      if (port === "23") return `telnet ${ip}`;
+      return `telnet ${ip} ${port}`;
+    }
+    const udp = target.match(/^udp:([\d.]+):53$/);
+    if (udp) {
+      // A name this lab's DNS server answers for: from the lab's own steps, else one it holds.
+      const server = udp[1];
+      const fromHint = this.hintCommand(new RegExp(`^nslookup\\s+\\S+\\s+${server.replace(/\./g, "\\.")}$`, "i"))?.split(/\s+/)[1];
+      const owner = ownerOf(this, server)?.dev;
+      const known = owner ? Object.keys(dnsRecords(owner))[0] : undefined;
+      return `nslookup ${fromHint ?? known ?? "www.example.com"} ${server}`;
+    }
+    const dns = target.match(/^dns:(.+)$/);
+    if (dns) return `nslookup ${dns[1]}`;
+    const ftp = target.match(/^ftp:(.+)$/);
+    if (ftp) return `ftp ${ftp[1]}`;
+    return `ping ${target}`;
+  }
+
+  /** The first command in this lab's own steps that matches (to reuse its names and logins). */
+  private hintCommand(pattern: RegExp) {
+    return this.spec.tasks.flatMap((task) => task.hint ?? []).map(([, command]) => command).find((command) => pattern.test(command));
   }
 
   /** Device state the server needs to re-grade the lab. */
