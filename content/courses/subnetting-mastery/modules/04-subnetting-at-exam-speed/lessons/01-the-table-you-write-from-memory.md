@@ -113,7 +113,33 @@ CIDR          /25  /26  /27  /28  /29  /30  /31  /32
                /1   /2   /3   /4   /5   /6   /7   /8
 ```
 
-Now type it yourself. If a column won't line up, the checker tells you which one, and **Show spaces as dots** lets you count the spaces.
+### On OnVUE
+
+The OnVUE whiteboard has two parts: a **text area** you type into, and a **drawing area** you can only use with the mouse or trackpad. Typing is much faster than drawing numbers with a mouse, so use the text area.
+
+Two things to know:
+
+- **The font may not be monospace.** Pearson doesn't say what font the text area uses. If it's a normal font, digits and spaces aren't all the same width, so rows that are perfectly spaced can still look crooked.
+- **If your connection drops, the whiteboard is wiped.** It takes 30 seconds to write again, so just write it again.
+
+So have a layout that works in any font: **one line per column**. Each line is one column of the board, written left to right: group size, subnet mask, then the four CIDR values. Nothing has to line up, because each line holds everything for that column.
+
+```text
+128  128  /25  /17  /9  /1
+64  192  /26  /18  /10  /2
+32  224  /27  /19  /11  /3
+16  240  /28  /20  /12  /4
+8  248  /29  /21  /13  /5
+4  252  /30  /22  /14  /6
+2  254  /31  /23  /15  /7
+1  255  /32  /24  /16  /8
+```
+
+You build it the same way: start at 128 and halve going down, add the group sizes up for the mask, and count the CIDR values up by one on every line (/25, /17, /9, /1 on the first line).
+
+**Before exam day,** open Pearson's practice whiteboard (on their "Using the whiteboard during your OnVUE exam" page) and type the rows version into its text area. If the columns stay straight, use rows. If they drift, use one line per column. The practice box below has both layouts and a switch to type in a normal font, so you can practise either way.
+
+Now type it yourself. In rows, if a column won't line up, the checker tells you which one, and **Show spaces as dots** lets you count the spaces.
 
 [interactive board-text]
 

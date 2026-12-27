@@ -23,6 +23,9 @@ const BOX = 5;
 /** The board exactly as it should look: labels 12 wide, every box 5 wide, numbers on the right. */
 const TEMPLATE = ROWS.map((row) => row.label.padEnd(LABEL_WIDTH) + row.values.map((value) => value.padStart(BOX)).join("")).join("\n");
 const GOAL = 30;
+/** OnVUE-safe layout: one line per column, so nothing has to line up. */
+const COLUMN_TEMPLATE = GROUP.map((_, c) => ROWS.map((row) => row.values[c]).join("  ")).join("\n");
+type Layout = "rows" | "columns";
 
 type Token = { text: string; end: number };
 type LineCheck = { ok: boolean; message: string };
@@ -32,6 +35,24 @@ function tokens(line: string): Token[] {
   const out: Token[] = [];
   for (const match of line.matchAll(/\/?\d+/g)) out.push({ text: match[0], end: (match.index ?? 0) + match[0].length });
   return out;
+}
+
+function checkColumns(text: string) {
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  const plain = (value: string) => value.replace(/^\//, "");
+  const perLine: LineCheck[] = GROUP.map((_, c) => {
+    const line = lines[c];
+    if (line === undefined) return { ok: false, message: "not written yet" };
+    const found = tokens(line).map((token) => token.text);
+    const want = ROWS.map((row) => row.values[c]);
+    if (found.length < want.length) return { ok: false, message: `${found.length} of 6 numbers so far` };
+    if (found.length > want.length) return { ok: false, message: "more than 6 numbers on this line" };
+    const wrong = want.findIndex((value, i) => plain(value) !== plain(found[i]));
+    if (wrong >= 0) return { ok: false, message: `number ${wrong + 1} should be ${want[wrong]}` };
+    return { ok: true, message: "right" };
+  });
+  const complete = perLine.every((line) => line.ok);
+  return { perLine, complete, tabs: false, misaligned: [] as number[], done: complete };
 }
 
 function checkBoard(text: string) {
@@ -71,13 +92,24 @@ export function BoardTextTool() {
   const [showTemplate, setShowTemplate] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [took, setTook] = useState<number | null>(null);
+  const [layout, setLayout] = useState<Layout>("rows");
+  const [normalFont, setNormalFont] = useState(false);
 
-  const result = checkBoard(text);
+  const check = (value: string) => (layout === "rows" ? checkBoard(value) : checkColumns(value));
+  const result = check(text);
+  const template = layout === "rows" ? TEMPLATE : COLUMN_TEMPLATE;
+
+  function reset(nextLayout: Layout = layout) {
+    setLayout(nextLayout);
+    setText("");
+    setStartedAt(null);
+    setTook(null);
+  }
 
   function change(next: string) {
     setText(next);
     if (startedAt === null && next.trim()) setStartedAt(Date.now());
-    if (took === null && startedAt !== null && checkBoard(next).done) {
+    if (took === null && startedAt !== null && check(next).done) {
       setTook(Math.round((Date.now() - startedAt) / 100) / 10);
       playSound("task");
     }
@@ -98,7 +130,11 @@ export function BoardTextTool() {
     <ToolCard
       label="Interactive"
       title="Type the board like a text file"
-      intro="Type the whole board below the way you would in Notepad: spaces only, every box 5 characters wide, numbers pushed to the right of their box. It checks the numbers and whether every column lines up."
+      intro={
+        layout === "rows"
+          ? "Type the whole board the way you would in Notepad: spaces only, every box 5 characters wide, numbers pushed to the right of their box. It checks the numbers and whether every column lines up."
+          : "OnVUE-safe: one line per column of the board (group size, subnet mask, then the four CIDR values). Nothing has to line up, so it reads right in any font."
+      }
       actions={
         <>
           <SmallButton active={showTemplate} onClick={() => setShowTemplate(!showTemplate)}>
@@ -107,21 +143,34 @@ export function BoardTextTool() {
           <SmallButton active={showDots} onClick={() => setShowDots(!showDots)}>
             {showDots ? "Hide spaces" : "Show spaces as dots"}
           </SmallButton>
-          <SmallButton
-            onClick={() => {
-              setText("");
-              setStartedAt(null);
-              setTook(null);
-            }}
-          >
-            Start again
-          </SmallButton>
+          <SmallButton onClick={() => reset()}>Start again</SmallButton>
         </>
       }
     >
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <SmallButton active={layout === "rows"} onClick={() => reset("rows")}>
+          Rows (like the whiteboard)
+        </SmallButton>
+        <SmallButton active={layout === "columns"} onClick={() => reset("columns")}>
+          One line per column (OnVUE-safe)
+        </SmallButton>
+        <label className="ml-1 flex items-center gap-1.5 text-xs text-muted">
+          <input type="checkbox" checked={normalFont} onChange={(event) => setNormalFont(event.target.checked)} />
+          Type in a normal (not monospace) font
+        </label>
+      </div>
+      {normalFont && layout === "rows" && (
+        <p className="mb-2 text-xs text-amber-700 dark:text-amber-300">
+          In a normal font, letters and digits aren&apos;t all the same width, so even perfectly spaced rows look crooked. If the OnVUE text box does this to you,
+          switch to One line per column.
+        </p>
+      )}
       {showTemplate && (
-        <pre style={MONO} className="mb-3 overflow-x-auto rounded-xl border border-border bg-[#0d1117] p-3 text-[0.85rem] leading-6 text-slate-200">
-          {showDots ? dots(TEMPLATE) : TEMPLATE}
+        <pre
+          style={normalFont ? undefined : MONO}
+          className="mb-3 overflow-x-auto rounded-xl border border-border bg-[#0d1117] p-3 text-[0.85rem] leading-6 text-slate-200"
+        >
+          {showDots ? dots(template) : template}
         </pre>
       )}
 
@@ -130,14 +179,14 @@ export function BoardTextTool() {
         value={text}
         onChange={(event) => change(event.target.value)}
         onKeyDown={onKey}
-        rows={7}
+        rows={layout === "rows" ? 7 : 9}
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
         wrap="off"
-        placeholder={"Group size    128   64   32 …"}
-        style={{ ...MONO, tabSize: 8 }}
+        placeholder={layout === "rows" ? "Group size    128   64   32 …" : "128  128  /25  /17  /9  /1"}
+        style={normalFont ? { fontFamily: "Arial, Helvetica, sans-serif", tabSize: 8 } : { ...MONO, tabSize: 8 }}
         className="w-full resize-y overflow-x-auto rounded-xl border-2 border-slate-400/60 bg-white p-3 text-[0.95rem] leading-7 outline-none focus:border-violet-500 dark:bg-slate-950"
       />
 
@@ -148,14 +197,17 @@ export function BoardTextTool() {
       )}
 
       <div className="mt-3 grid gap-1 sm:grid-cols-2">
-        {ROWS.map((row, r) => (
+        {result.perLine.map((line, r) => (
           <p key={r} className="text-xs">
-            <span className={`mr-1.5 inline-block w-4 text-center font-bold ${result.perLine[r].ok ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}>
-              {result.perLine[r].ok ? "✓" : "·"}
+            <span className={`mr-1.5 inline-block w-4 text-center font-bold ${line.ok ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}>
+              {line.ok ? "✓" : "·"}
             </span>
             <span className="font-semibold">Line {r + 1}</span>
-            <span className="text-muted"> ({row.label || ["CIDR octet 3", "CIDR octet 2", "CIDR octet 1"][r - 3]}): </span>
-            <span className={result.perLine[r].ok ? "text-emerald-700 dark:text-emerald-300" : "text-foreground/80"}>{result.perLine[r].message}</span>
+            <span className="text-muted">
+              {" "}
+              ({layout === "rows" ? ROWS[r].label || ["CIDR octet 3", "CIDR octet 2", "CIDR octet 1"][r - 3] : `group size ${GROUP[r]}`}):{" "}
+            </span>
+            <span className={line.ok ? "text-emerald-700 dark:text-emerald-300" : "text-foreground/80"}>{line.message}</span>
           </p>
         ))}
       </div>
@@ -179,7 +231,7 @@ export function BoardTextTool() {
       {result.done && (
         <div className="mt-3">
           <Feedback ok>
-            <span className="font-semibold">Perfect board: right numbers, straight columns.</span>
+            <span className="font-semibold">{layout === "rows" ? "Perfect board: right numbers, straight columns." : "Perfect: all 8 lines right."}</span>
             {took !== null && (
               <>
                 {" "}
@@ -191,10 +243,14 @@ export function BoardTextTool() {
       )}
 
       <div className="mt-4">
+        {layout === "rows" ? (
         <Tip>
-          Spaces before each number: 3 characters (128, /25) get 2 spaces, 2 characters (64, /9) get 3 spaces, 1 character (8) gets 4 spaces. Every box
-          ends up 5 wide, so the columns stay straight.
-        </Tip>
+            Spaces before each number: 3 characters (128, /25) get 2 spaces, 2 characters (64, /9) get 3 spaces, 1 character (8) gets 4 spaces. Every box
+            ends up 5 wide, so the columns stay straight.
+          </Tip>
+        ) : (
+          <Tip>Each line: halve the group size, add it to the running mask total, and count every CIDR value up by one. A space between numbers is all you need.</Tip>
+        )}
       </div>
     </ToolCard>
   );
