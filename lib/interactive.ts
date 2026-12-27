@@ -9,6 +9,7 @@ export const INTERACTIVE = {
   anding: "See how a mask ANDs with an address, bit by bit",
   "block-size": "Step-by-step walkthrough of the block-size method",
   "cheat-sheet": "The subnetting table, then writing it from memory",
+  "board-text": "Type the subnetting board like a text file, with the spacing checked",
   lpm: "Longest prefix match in a routing table, solved with the subnetting board",
   "board-builder": "Build the exam-day whiteboard table from scratch, then race a 30-second goal",
   guided: "Subnet an address one step at a time, with feedback on each step",

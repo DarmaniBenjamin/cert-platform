@@ -57,8 +57,8 @@ Group size    128   64   32   16    8    4    2    1
 Subnet mask   128  192  224  240  248  252  254  255
 CIDR          /25  /26  /27  /28  /29  /30  /31  /32    (octet 4)
               /17  /18  /19  /20  /21  /22  /23  /24    (octet 3)
-              /9   /10  /11  /12  /13  /14  /15  /16    (octet 2)
-              /1   /2   /3   /4   /5   /6   /7   /8     (octet 1)
+               /9  /10  /11  /12  /13  /14  /15  /16    (octet 2)
+               /1   /2   /3   /4   /5   /6   /7   /8    (octet 1)
 ```
 
 ### The routine, in order
@@ -82,6 +82,40 @@ You build it left to right, top row first, and leave the subnet mask row for las
 ![Step 4: the subnet mask row is a running total of the group sizes](media/sm-board-step4.svg)
 
 The next section turns these four steps into a drill: learn each row, build the board from blank, then race a 30-second clock.
+
+### Practise it in a text file
+
+Typing the board into a text file is a quick way to drill it, and it forces you to keep the columns straight. Three rules get the spacing right every time:
+
+1. **Use a monospace font.** In Notepad: **Format → Font → Consolas**. In a monospace font every character is the same width, so spaces line things up exactly. (Most code editors already use one.)
+2. **Spaces, never Tab.** A Tab jumps a different distance depending on where you are, so columns drift. Press the space bar.
+3. **Every box is 5 characters wide, number on the right.** Count the spaces before each number:
+   - 3 characters (128, 255, /25): **2 spaces** first
+   - 2 characters (64, /9): **3 spaces** first
+   - 1 character (8, 4, 2, 1): **4 spaces** first
+
+The labels on the left take 12 characters (the word, then spaces up to 12). For the CIDR rows under the first one, just type 12 spaces. Here are the first three lines with every space shown as a dot:
+
+```text
+Group·size····128···64···32···16····8····4····2····1
+Subnet·mask···128··192··224··240··248··252··254··255
+CIDR··········/25··/26··/27··/28··/29··/30··/31··/32
+```
+
+And the whole board, ready to compare against yours:
+
+```text
+Group size    128   64   32   16    8    4    2    1
+Subnet mask   128  192  224  240  248  252  254  255
+CIDR          /25  /26  /27  /28  /29  /30  /31  /32
+              /17  /18  /19  /20  /21  /22  /23  /24
+               /9  /10  /11  /12  /13  /14  /15  /16
+               /1   /2   /3   /4   /5   /6   /7   /8
+```
+
+Now type it yourself. If a column won't line up, the checker tells you which one, and **Show spaces as dots** lets you count the spaces.
+
+[interactive board-text]
 
 ### Using it on any question
 
