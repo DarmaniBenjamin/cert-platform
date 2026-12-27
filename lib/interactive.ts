@@ -9,6 +9,7 @@ export const INTERACTIVE = {
   anding: "See how a mask ANDs with an address, bit by bit",
   "block-size": "Step-by-step walkthrough of the block-size method",
   "cheat-sheet": "The subnetting table, then writing it from memory",
+  "board-builder": "Build the exam-day whiteboard table from scratch, then race a 30-second goal",
   guided: "Subnet an address one step at a time, with feedback on each step",
   speed: "Timed rounds with a personal best",
   vlsm: "Plan VLSM subnets on a visual address map",

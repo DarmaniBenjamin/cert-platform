@@ -5,6 +5,7 @@ import { BinaryTool } from "./binary";
 import { AndingTool } from "./anding";
 import { BlockSizeTool } from "./block-size";
 import { CheatSheetTool } from "./cheat-sheet";
+import { BoardBuilderTool } from "./board-builder";
 import { GuidedTool } from "./guided";
 import { SpeedTool } from "./speed";
 import { VlsmTool } from "./vlsm";
@@ -21,6 +22,8 @@ export function InteractiveBlock({ name, kinds }: { name: InteractiveName; kinds
       return <BlockSizeTool />;
     case "cheat-sheet":
       return <CheatSheetTool />;
+    case "board-builder":
+      return <BoardBuilderTool />;
     case "guided":
       return <GuidedTool />;
     case "speed":
