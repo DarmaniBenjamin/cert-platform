@@ -58,3 +58,71 @@ objectives: 4.2
 The exam likes drag-and-drop questions that ask you to sort addresses into subnet addresses, host addresses and broadcast addresses. Use the block size for each one.
 
 [drill address-type 4]
+
+## Longest Prefix Match at Exam Speed
+
+### The question
+
+The exam shows you a routing table and one address, and asks: **which route does the router use?**
+
+The routes are made to look the same. Often they all start with the same numbers, like 172.16.32.0, and only the **/number** at the end is different.
+
+### The one rule
+
+A router picks the route with the **biggest /number that still fits the address**.
+
+That's it. Bigger /number = more exact = it wins. (AD and metric don't matter here.)
+
+So the only thing you have to work out is: **does this route fit the address?** Your whiteboard board answers that in seconds.
+
+### How to do it fast
+
+1. **Start with the biggest /number.** Don't read the table top to bottom.
+2. **Look it up on your board.** The board tells you the jump size and which octet it jumps in.
+3. **Write the range.** Start at the route's number in that octet and add the jump, minus 1. Example: starts at 32, jump 16 → covers 32 to 47.
+4. **Does the address fit in that range?** Yes → that's your answer, stop. No → go to the next biggest /number.
+
+### Example
+
+```text
+R1# show ip route
+      172.16.0.0/16 is variably subnetted, 5 subnets, 5 masks
+O        172.16.32.0/19 [110/3] via 10.0.12.2, 00:12:41, GigabitEthernet0/0
+S        172.16.32.0/24 [1/0] via 10.0.13.3
+D        172.16.32.0/20 [90/30720] via 10.0.14.4, 00:12:41, Serial0/0/0
+O        172.16.0.0/16 [110/20] via 10.0.15.5, 00:12:41, Serial0/0/1
+S        172.16.32.0/27 [1/0] via 10.0.16.6
+```
+
+The address is **172.16.47.9**. Biggest /number first:
+
+| Route | Board says | Covers | Does 172.16.47.9 fit? |
+|---|---|---|---|
+| /27 | jump 32 in the 4th octet | 172.16.32.0 to 172.16.32.31 | No. It needs 32 in the 3rd octet, we have 47 |
+| /24 | jump 1 in the 3rd octet | 172.16.32.0 to 172.16.32.255 | No. Same problem: 32, not 47 |
+| /20 | jump 16 in the 3rd octet | 172.16.32.0 to 172.16.47.255 | **Yes. 47 is in 32 to 47. Answer: via 10.0.14.4** |
+
+Stop there. The /19 and /16 fit too, but their /numbers are smaller, so they lose. No need to check them.
+
+![The five routes drawn as ranges: only /16, /19 and /20 reach 47, and /20 is the biggest /number](media/sm-lpm-ranges.svg)
+
+**The trick in these questions:** four routes start with 172.16.32.0, so they all look like a match. The /number decides how far each one reaches. A bigger /number reaches less far.
+
+### Try it yourself
+
+Press **Show me** to see the example above solved one route at a time. Then press **Try it yourself**. You get a new table every time. Click the route you think the router uses. After each answer you see the fast way, step by step, and how long you took (aim for under 30 seconds).
+
+[interactive lpm]
+
+? [sm42-lpm-27] Does 172.16.32.0/27 fit the address 172.16.32.40? = no
+? [sm42-lpm-pick] A router has 10.4.0.0/16, 10.4.8.0/21 and 10.4.12.0/22. Which route does it use for 10.4.11.200?
+( ) 10.4.12.0/22
+(x) 10.4.8.0/21
+( ) 10.4.0.0/16
+( ) None of them: the packet is dropped
+
+? [sm42-lpm-first] When answering a longest-prefix-match question, which route should you check first?
+( ) The first route in the table
+( ) The route with the lowest administrative distance
+(x) The route with the biggest /number
+( ) The default route
