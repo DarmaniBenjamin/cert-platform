@@ -54,31 +54,31 @@ export const CAFE: Draft[] = [
       },
       {
         title: "The APs join",
-        detail: "With the controller on the APs' own subnet, they find it by broadcast once they have an address. Check Monitoring > Access points in WLC's web GUI (or show ap summary on the CLI): both APs must be registered.",
-        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Monitoring > Access points: AP-BAR and AP-PATIO are both listed."],
+        detail: "With the controller on the APs' own subnet, they find it by broadcast once they have an address. Check Monitoring > Wireless > AP Statistics in WLC's web GUI (or show ap summary on the CLI): both APs must be registered.",
+        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Monitoring > Wireless > AP Statistics: AP-BAR and AP-PATIO are both listed."],
         check: c.all(c.apJoined("apbar"), c.apJoined("appatio"), c.looked("wlc", /^show ap summary$/, "aps")),
       },
       {
         title: "Policy profiles",
         detail: "Policy profile STAFF-POLICY puts clients in VLAN 10, GUEST-POLICY in VLAN 20. Both enabled.",
-        gui: ["Configuration > Policy profiles > + Add: name STAFF-POLICY, VLAN 10, Status enabled > Apply to device.", "+ Add again: name GUEST-POLICY, VLAN 20, Status enabled > Apply to device."],
+        gui: ["Configuration > Tags & Profiles > Policy > + Add: Name STAFF-POLICY, Status ENABLED, Access Policies: VLAN0010 > Apply to Device.", "+ Add again: Name GUEST-POLICY, Status ENABLED, Access Policies: VLAN0020 > Apply to Device."],
         check: c.all(c.policyVlanIs("wlc", "STAFF-POLICY", "10"), c.policyVlanIs("wlc", "GUEST-POLICY", "20")),
       },
       {
         title: "The two WLANs",
         detail: "WLAN STAFF (ID 1, SSID STAFF): WPA3-Personal (SAE, PMF required, no WPA2, no 802.1X) with the key Staff-Wifi-2026. WLAN GUEST (ID 2, SSID GUEST): WPA2-Personal (PSK, no 802.1X) with the key Welcome2026. Both enabled.",
-        gui: ["Configuration > WLANs > + Add: profile name STAFF, SSID STAFF, WLAN ID 1, Status enabled, security WPA3-Personal (SAE), key Staff-Wifi-2026 > Apply to device.", "+ Add again: profile name GUEST, SSID GUEST, WLAN ID 2, Status enabled, security WPA2-Personal (PSK), key Welcome2026 > Apply to device."],
+        gui: ["Configuration > Tags & Profiles > WLANs > + Add: Profile Name STAFF, SSID STAFF, WLAN ID 1, Status ENABLED. Security > Layer2: WPA3, Pre-Shared Key Staff-Wifi-2026 > Apply to Device.", "+ Add again: Profile Name GUEST, SSID GUEST, WLAN ID 2, Status ENABLED. Security > Layer2: WPA + WPA2, Auth Key Mgmt PSK only, Pre-Shared Key Welcome2026 > Apply to Device."],
         check: c.all(c.wlanUp("wlc", "STAFF", "STAFF", 1), c.wlanUp("wlc", "GUEST", "GUEST", 2), c.wlanSecurity("wlc", "STAFF", "wpa3-sae", "Staff-Wifi-2026"), c.wlanSecurity("wlc", "GUEST", "wpa2-psk", "Welcome2026")),
       },
       {
         title: "Tag the APs",
-        detail: "Policy tag CAFE-TAG maps STAFF to STAFF-POLICY and GUEST to GUEST-POLICY. Give both APs that tag (Configuration > AP tagging in the GUI; on the CLI, find their MAC addresses in show ap summary).",
-        gui: ["Configuration > Policy tags > + Add: name CAFE-TAG.", "Map STAFF to STAFF-POLICY (+ Map), then GUEST to GUEST-POLICY (+ Map) > Apply to device.", "Configuration > AP tagging: set AP-BAR and AP-PATIO to CAFE-TAG."],
+        detail: "Policy tag CAFE-TAG maps STAFF to STAFF-POLICY and GUEST to GUEST-POLICY. Give both APs that tag (Configuration > Wireless > Access Points in the GUI; on the CLI, find their MAC addresses in show ap summary).",
+        gui: ["Configuration > Tags & Profiles > Tags, Policy tab > + Add: Name CAFE-TAG.", "WLAN-POLICY Maps > + Add: STAFF and STAFF-POLICY > ✓, then + Add: GUEST and GUEST-POLICY > ✓ > Apply to Device.", "Configuration > Wireless > Access Points: click each AP, General tab, Tags: Policy CAFE-TAG > Update & Apply to Device."],
         check: c.all(c.tagMaps("wlc", "CAFE-TAG", "STAFF", "STAFF-POLICY"), c.tagMaps("wlc", "CAFE-TAG", "GUEST", "GUEST-POLICY"), c.apTagIs("wlc", "apbar", "CAFE-TAG"), c.apTagIs("wlc", "appatio", "CAFE-TAG")),
       },
       {
         title: "Clients on the air",
-        detail: "STAFF-LAPTOP and GUEST-PHONE connect on their own once their SSIDs are up. Each must be associated and have an address from its own VLAN (check ipconfig on them, and Monitoring > Clients on WLC).",
+        detail: "STAFF-LAPTOP and GUEST-PHONE connect on their own once their SSIDs are up. Each must be associated and have an address from its own VLAN (check ipconfig on them, and Monitoring > Wireless > Clients on WLC).",
         check: c.all(c.wifiAssociated("laptop", "STAFF"), c.wifiAssociated("phone", "GUEST"), c.dhcpLeased("laptop", "10.20.10.0", MASK24), c.dhcpLeased("phone", "10.20.20.0", MASK24)),
       },
       {
@@ -120,13 +120,13 @@ export const CAFE: Draft[] = [
       {
         title: "STAFF doesn't show up",
         detail: "Find why the STAFF network isn't broadcast and fix it (the web GUI works now). Once it is, the laptop will tell you about the next problem.",
-        gui: ["Switch WLC to Web GUI and log in as admin.", "Configuration > WLANs > STAFF > Edit: tick Status: enabled > Apply to device."],
+        gui: ["Switch WLC to Web GUI and log in as admin.", "Configuration > Tags & Profiles > WLANs > click STAFF. General tab: Status ENABLED > Update & Apply to Device."],
         check: c.wlanUp("wlc", "STAFF", "STAFF", 1),
       },
       {
         title: "The key is wrong",
         detail: "The laptop has the right key (Staff-Wifi-2026); the WLAN doesn't. Set it again. (On the CLI a WLAN must be disabled while you change its security; the GUI does that for you.)",
-        gui: ["Configuration > WLANs > STAFF > Edit.", "Security mode WPA3-Personal (SAE), Pre-shared key Staff-Wifi-2026 > Apply to device."],
+        gui: ["Configuration > Tags & Profiles > WLANs > click STAFF.", "Security tab > Layer2: WPA3, Pre-Shared Key Staff-Wifi-2026 > Update & Apply to Device."],
         check: c.all(c.wlanSecurity("wlc", "STAFF", "wpa3-sae", "Staff-Wifi-2026"), c.wlanUp("wlc", "STAFF", "STAFF", 1), c.wifiAssociated("laptop", "STAFF"), c.dhcpLeased("laptop", "10.20.10.0", MASK24)),
       },
       {

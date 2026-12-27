@@ -41,7 +41,7 @@ export const EXPO: Draft[] = [
     difficulty: "Hard",
     minutes: 100,
     summary: "Two policy tags so each floor broadcasts different SSIDs, a hidden SSID, WPA2 and WPA3 side by side, and a controller connected to the core with a LAG.",
-    scenario: `The Harbour Expo Centre runs events on floor 1 and speaker rooms on floor 2. Attendees' EVENTS network must exist only on floor 1; speakers' SPEAKERS network only on floor 2, and hidden; the crew's CREW network everywhere. Attendees may only reach the schedule server. Everything is at factory defaults. Configure the controller from its CLI or its web GUI. ${PLAN}`,
+    scenario: `The Harbour Expo Centre runs events on floor 1 and speaker rooms on floor 2. Attendees' EVENTS network must exist only on floor 1; speakers' SPEAKERS network only on floor 2, and hidden; the crew's CREW network everywhere. Attendees may only reach the schedule server. Everything is at factory defaults. Put the controller on the network from its CLI, then do the wireless settings in its web GUI (log in with the admin account you create): the CCNA tests the GUI, and the wireless CLI is an optional extra. ${PLAN}`,
     flagWord: "expo_floors_live",
     tasks: [
       {
@@ -72,6 +72,7 @@ export const EXPO: Draft[] = [
       {
         title: "Policy profiles and WLANs",
         detail: "Policy profiles EVENTS-POL (VLAN 10), CREW-POL (VLAN 20) and SPEAKERS-POL (VLAN 30). WLANs EVENTS, CREW and SPEAKERS with the IDs, security and keys from the plan; SPEAKERS doesn't broadcast its SSID. All enabled.",
+        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Configuration > Tags & Profiles > Policy > + Add: EVENTS-POL (Access Policies VLAN0010), CREW-POL (VLAN0020) and SPEAKERS-POL (VLAN0030), each Status ENABLED > Apply to Device.", "Configuration > Tags & Profiles > WLANs > + Add: EVENTS, ID 1, Status ENABLED; Security > Layer2: WPA + WPA2, Auth Key Mgmt PSK only, key Expo-2026 > Apply to Device.", "+ Add: CREW, ID 2, Status ENABLED; Security > Layer2: WPA3, key Crew-2026 > Apply to Device.", "+ Add: SPEAKERS, ID 3, Status ENABLED, Broadcast SSID DISABLED; Security > Layer2: WPA + WPA2, PSK only, key Stage-2026 > Apply to Device."],
         check: c.all(
           c.policyVlanIs("wlc", "EVENTS-POL", "10"),
           c.policyVlanIs("wlc", "CREW-POL", "20"),
@@ -86,6 +87,7 @@ export const EXPO: Draft[] = [
       {
         title: "One tag per floor",
         detail: "Policy tag FLOOR1-TAG maps EVENTS and CREW; FLOOR2-TAG maps CREW and SPEAKERS (each to its own policy profile). AP-HALL gets FLOOR1-TAG, AP-ROOMS gets FLOOR2-TAG.",
+        gui: ["Configuration > Tags & Profiles > Tags, Policy tab > + Add: FLOOR1-TAG; WLAN-POLICY Maps: EVENTS → EVENTS-POL and CREW → CREW-POL (+ Add, ✓ each) > Apply to Device.", "+ Add: FLOOR2-TAG with CREW → CREW-POL and SPEAKERS → SPEAKERS-POL > Apply to Device.", "Configuration > Wireless > Access Points: click AP-HALL, Tags: Policy FLOOR1-TAG > Update & Apply to Device; AP-ROOMS gets FLOOR2-TAG."],
         check: c.all(c.tagMaps("wlc", "FLOOR1-TAG", "EVENTS", "EVENTS-POL"), c.tagMaps("wlc", "FLOOR2-TAG", "SPEAKERS", "SPEAKERS-POL"), c.tagMaps("wlc", "FLOOR2-TAG", "CREW", "CREW-POL"), c.apTagIs("wlc", "aphall", "FLOOR1-TAG"), c.apTagIs("wlc", "aprooms", "FLOOR2-TAG")),
       },
       {
@@ -128,8 +130,8 @@ export const EXPO: Draft[] = [
     tasks: [
       {
         title: "Look first",
-        detail: "Run show etherchannel summary on CORE and WLC, show ap tag summary and show wlan summary on WLC, and show access-lists on CORE.",
-        check: c.all(c.ran("core", /^show etherchannel summary$/), c.ran("wlc", /^show etherchannel summary$/), c.ran("wlc", /^show ap tag summary$/), c.ran("wlc", /^show wlan summary$/), c.ran("core", /^show (ip )?access-lists/)),
+        detail: "Run show etherchannel summary on CORE and WLC. On WLC, open Configuration » Wireless » Access Points and Configuration » Tags & Profiles » WLANs in the web GUI (admin / Expo-Admin-1), or run show ap tag summary and show wlan summary. On CORE: show access-lists.",
+        check: c.all(c.ran("core", /^show etherchannel summary$/), c.ran("wlc", /^show etherchannel summary$/), c.looked("wlc", /^show ap tag summary$/, "aptags"), c.looked("wlc", /^show wlan summary$/, "wlans"), c.ran("core", /^show (ip )?access-lists/)),
       },
       {
         title: "The controller's LAG is down",
@@ -139,16 +141,19 @@ export const EXPO: Draft[] = [
       {
         title: "EVENTS on the wrong floor",
         detail: "The two APs have each other's tags. Swap them back.",
+        gui: ["On WLC (Web GUI, admin / Expo-Admin-1): Configuration > Wireless > Access Points.", "Click AP-HALL, Tags: Policy FLOOR1-TAG > Update & Apply to Device. Click AP-ROOMS, Policy FLOOR2-TAG > Update & Apply to Device."],
         check: c.all(c.apTagIs("wlc", "aphall", "FLOOR1-TAG"), c.apTagIs("wlc", "aprooms", "FLOOR2-TAG"), c.wifiAssociated("attendee", "EVENTS"), c.not(c.wifiAssociated("wander"))),
       },
       {
         title: "SPEAKERS is visible",
         detail: "Hide the SPEAKERS SSID again.",
+        gui: ["Configuration > Tags & Profiles > WLANs > click SPEAKERS.", "General tab: Broadcast SSID DISABLED > Update & Apply to Device."],
         check: c.all(c.wlanHidden("wlc", "SPEAKERS"), c.wlanUp("wlc", "SPEAKERS", "SPEAKERS", 3)),
       },
       {
         title: "Crew in the wrong range",
         detail: "CREW-TABLET gets an address from the speakers' range. Fix the policy profile and renew on CREW-TABLET.",
+        gui: ["Configuration > Tags & Profiles > Policy > click CREW-POL.", "Access Policies tab: VLAN/VLAN Group VLAN0020 > Update & Apply to Device.", "On CREW-TABLET: ipconfig /renew."],
         check: c.all(c.policyVlanIs("wlc", "CREW-POL", "20"), c.dhcpLeased("crew", "10.40.20.0", MASK24)),
       },
       {

@@ -63,7 +63,7 @@ export const SCANNERS: Draft[] = [
       {
         title: "The scanners' WLAN",
         detail: "Policy profile SCAN-POL puts clients in VLAN 10. WLAN SCANNERS (ID 1, SSID SCANNERS) is WPA2-Personal with the key Pick-2026, enabled. Policy tag BRANCH-TAG maps SCANNERS to SCAN-POL, and both APs get BRANCH-TAG.",
-        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Configuration > Policy profiles > + Add: SCAN-POL, VLAN 10, enabled > Apply to device.", "Configuration > WLANs > + Add: SCANNERS, SSID SCANNERS, ID 1, enabled, WPA2-Personal (PSK), key Pick-2026 > Apply to device.", "Configuration > Policy tags > + Add: BRANCH-TAG; map SCANNERS to SCAN-POL (+ Map) > Apply to device.", "Configuration > AP tagging: set both APs to BRANCH-TAG."],
+        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Configuration > Tags & Profiles > Policy > + Add: SCAN-POL, Status ENABLED, Access Policies VLAN0010 > Apply to Device.", "Configuration > Tags & Profiles > WLANs > + Add: SCANNERS, SSID SCANNERS, ID 1, Status ENABLED; Security > Layer2: WPA + WPA2, Auth Key Mgmt PSK only, Pre-Shared Key Pick-2026 > Apply to Device.", "Configuration > Tags & Profiles > Tags, Policy tab > + Add: BRANCH-TAG; WLAN-POLICY Maps + Add: SCANNERS → SCAN-POL > ✓ > Apply to Device.", "Configuration > Wireless > Access Points: click each AP, Tags: Policy BRANCH-TAG > Update & Apply to Device."],
         check: c.all(c.policyVlanIs("wlc", "SCAN-POL", "10"), c.wlanSecurity("wlc", "SCANNERS", "wpa2-psk", "Pick-2026"), c.wlanUp("wlc", "SCANNERS", "SCANNERS", 1), c.tagMaps("wlc", "BRANCH-TAG", "SCANNERS", "SCAN-POL"), c.apTagIs("wlc", "ap1", "BRANCH-TAG"), c.apTagIs("wlc", "ap2", "BRANCH-TAG")),
       },
       {
@@ -94,7 +94,7 @@ export const SCANNERS: Draft[] = [
     tasks: [
       {
         title: "Look first",
-        detail: "On AP-AISLE1: show ip interface brief and show capwap client rcb. On HQ-R: show ip route ospf and show running-config | section dhcp. On WLC: Monitoring > Access points and Configuration > Policy tags in the web GUI (admin / Scan-Admin-1), or show ap summary and show wireless tag policy detailed BRANCH-TAG.",
+        detail: "On AP-AISLE1: show ip interface brief and show capwap client rcb. On HQ-R: show ip route ospf and show running-config | section dhcp. On WLC: Monitoring > Wireless > AP Statistics and Configuration > Tags & Profiles > Tags in the web GUI (admin / Scan-Admin-1), or show ap summary and show wireless tag policy detailed BRANCH-TAG.",
         check: c.all(c.ran("ap1", /^show capwap client rcb$/), c.ran("hqr", /^show ip route ospf$/), c.looked("wlc", /^show ap summary$/, "aps"), c.looked("wlc", /^show wireless tag policy detailed branch-tag$/i, "tags")),
       },
       {
@@ -120,7 +120,7 @@ export const SCANNERS: Draft[] = [
       {
         title: "Scanners in the wrong range",
         detail: "BRANCH-TAG maps SCANNERS to the wrong policy profile. Map it to SCAN-POL and renew on both scanners.",
-        gui: ["On WLC (Web GUI, admin / Scan-Admin-1): Configuration > Policy tags > BRANCH-TAG > Edit.", "WLAN profile SCANNERS, policy profile SCAN-POL > + Map > Apply to device.", "On both scanners: ipconfig /renew."],
+        gui: ["On WLC (Web GUI, admin / Scan-Admin-1): Configuration > Tags & Profiles > Tags > click BRANCH-TAG.", "WLAN-POLICY Maps > + Add: SCANNERS and SCAN-POL > ✓ > Update & Apply to Device.", "On both scanners: ipconfig /renew."],
         check: c.all(c.tagMaps("wlc", "BRANCH-TAG", "SCANNERS", "SCAN-POL"), c.dhcpLeased("scan1", "10.50.10.0", MASK24), c.dhcpLeased("scan2", "10.50.10.0", MASK24)),
       },
       {

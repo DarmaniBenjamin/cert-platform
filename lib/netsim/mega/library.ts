@@ -39,7 +39,7 @@ export const LIBRARY: Draft[] = [
     difficulty: "Hard",
     minutes: 90,
     summary: "WPA2/WPA3 transition mode so old and new laptops share one SSID, an open patron network fenced in by an ACL, a hidden WPA2 network for kiosks that can't do WPA3, and one policy tag for the whole building.",
-    scenario: `The city library is replacing its staff laptops with WPA3-capable ones, but the old laptops stay in service until next year, so STAFF must accept both. The self-checkout kiosks only do WPA2. Patrons get open Wi-Fi that reaches the catalogue and nothing else. Everything is at factory defaults. Configure the controller from its CLI or its web GUI. ${PLAN}`,
+    scenario: `The city library is replacing its staff laptops with WPA3-capable ones, but the old laptops stay in service until next year, so STAFF must accept both. The self-checkout kiosks only do WPA2. Patrons get open Wi-Fi that reaches the catalogue and nothing else. Everything is at factory defaults. Put the controller on the network from its CLI, then do the wireless settings in its web GUI (log in with the admin account you create): the CCNA tests the GUI, and the wireless CLI is an optional extra. ${PLAN}`,
     flagWord: "wpa3_transition",
     tasks: [
       {
@@ -65,6 +65,7 @@ export const LIBRARY: Draft[] = [
       {
         title: "Three kinds of security",
         detail: "Policy profiles STAFF-POL, PATRONS-POL and KIOSKS-POL for VLANs 10, 20 and 30. WLAN STAFF in WPA2/WPA3 transition mode: WPA2 and WPA3, PSK and SAE, PMF optional. PATRONS open. KIOSKS WPA2-Personal and hidden. All enabled.",
+        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Configuration > Tags & Profiles > Policy > + Add: STAFF-POL (Access Policies VLAN0010), PATRONS-POL (VLAN0020) and KIOSKS-POL (VLAN0030), each Status ENABLED > Apply to Device.", "Configuration > Tags & Profiles > WLANs > + Add: STAFF, Status ENABLED; Security > Layer2: WPA2 + WPA3 (PSK and SAE ticked, PMF Optional), key from the plan > Apply to Device.", "+ Add: PATRONS, Status ENABLED; Security > Layer2: None > Apply to Device.", "+ Add: KIOSKS, Status ENABLED, Broadcast SSID DISABLED; Security > Layer2: WPA + WPA2, PSK only, key from the plan > Apply to Device."],
         check: c.all(
           c.policyVlanIs("wlc", "STAFF-POL", "10"),
           c.policyVlanIs("wlc", "KIOSKS-POL", "30"),
@@ -79,6 +80,7 @@ export const LIBRARY: Draft[] = [
       {
         title: "One tag for the building",
         detail: "Policy tag LIBRARY-TAG maps each WLAN to its policy profile. Give it to both APs.",
+        gui: ["Configuration > Tags & Profiles > Tags, Policy tab > + Add: LIBRARY-TAG; WLAN-POLICY Maps: STAFF → STAFF-POL, PATRONS → PATRONS-POL, KIOSKS → KIOSKS-POL (+ Add, ✓ each) > Apply to Device.", "Configuration > Wireless > Access Points: click each AP, Tags: Policy LIBRARY-TAG > Update & Apply to Device."],
         check: c.all(c.tagMaps("wlc", "LIBRARY-TAG", "STAFF", "STAFF-POL"), c.tagMaps("wlc", "LIBRARY-TAG", "PATRONS", "PATRONS-POL"), c.tagMaps("wlc", "LIBRARY-TAG", "KIOSKS", "KIOSKS-POL"), c.apTagIs("wlc", "ap1", "LIBRARY-TAG"), c.apTagIs("wlc", "ap2", "LIBRARY-TAG")),
       },
       {
@@ -121,8 +123,8 @@ export const LIBRARY: Draft[] = [
     tasks: [
       {
         title: "Look first",
-        detail: "Run show wlan summary, show ap summary and show wireless profile policy summary on WLC, and show access-lists on CORE.",
-        check: c.all(c.ran("wlc", /^show wlan summary$/), c.ran("wlc", /^show ap summary$/), c.ran("wlc", /^show wireless profile policy summary$/), c.ran("core", /^show (ip )?access-lists/)),
+        detail: "On WLC, open Configuration » Tags & Profiles » WLANs, Monitoring » Wireless » AP Statistics and Configuration » Tags & Profiles » Policy in the web GUI (admin / Library-Admin-1), or run show wlan summary, show ap summary and show wireless profile policy summary. On CORE: show access-lists.",
+        check: c.all(c.looked("wlc", /^show wlan summary$/, "wlans"), c.looked("wlc", /^show ap summary$/, "aps"), c.looked("wlc", /^show wireless profile policy summary$/, "policy"), c.ran("core", /^show (ip )?access-lists/)),
       },
       {
         title: "AP-2 never joins",
@@ -131,17 +133,20 @@ export const LIBRARY: Draft[] = [
       },
       {
         title: "Old laptops are locked out",
-        detail: "STAFF is WPA3-only now. Put it back in transition mode: WPA2 and WPA3, PSK and SAE, PMF optional. Remember a WLAN must be shut down to change its security.",
+        detail: "STAFF is WPA3-only now. Put it back in transition mode: WPA2 and WPA3, PSK and SAE, PMF optional. (On the CLI a WLAN must be shut down to change its security; the GUI does that for you.)",
+        gui: ["On WLC, switch to Web GUI and log in as admin / Library-Admin-1.", "Configuration > Tags & Profiles > WLANs > click STAFF.", "Security tab > Layer2: WPA2 + WPA3 (PSK and SAE ticked, PMF Optional) > Update & Apply to Device. The GUI disables and re-enables the WLAN for you."],
         check: c.all(c.wlanSecurity("wlc", "STAFF", "wpa3-transition", "Shelf-Mark-26"), c.wlanUp("wlc", "STAFF", "STAFF", 1), c.wifiAssociated("oldlap", "STAFF"), c.wifiAssociated("newlap", "STAFF")),
       },
       {
         title: "The self-checkouts are offline",
         detail: "The kiosks only speak WPA2, but KIOSKS was moved to WPA3. Make it WPA2-Personal again (still hidden).",
+        gui: ["Configuration > Tags & Profiles > WLANs > click KIOSKS.", "Security tab > Layer2: WPA + WPA2; Auth Key Mgmt PSK only; Pre-Shared Key Kiosk-2026 > Update & Apply to Device."],
         check: c.all(c.wlanSecurity("wlc", "KIOSKS", "wpa2-psk", "Kiosk-2026"), c.wlanHidden("wlc", "KIOSKS"), c.wlanUp("wlc", "KIOSKS", "KIOSKS", 3), c.wifiAssociated("kiosk", "KIOSKS")),
       },
       {
         title: "Nobody can join PATRONS",
         detail: "The WLAN is up, but the policy profile behind it is not.",
+        gui: ["Configuration > Tags & Profiles > Policy: PATRONS-POL shows a red Admin Status.", "Click PATRONS-POL. General tab: Status ENABLED > Update & Apply to Device."],
         check: c.all(c.policyVlanIs("wlc", "PATRONS-POL", "20"), c.wifiAssociated("patron", "PATRONS")),
       },
       {
