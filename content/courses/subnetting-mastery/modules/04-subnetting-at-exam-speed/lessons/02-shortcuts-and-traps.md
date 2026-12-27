@@ -17,6 +17,18 @@ objectives: 4.2
 
 ? [sm42-divide] Using division, what is the network address of 10.1.1.203/28? = 10.1.1.192
 
+### Three more ways to skip the counting
+
+- **Jump to a mask value.** Every block size lands exactly on the mask value of its own column and every column to its left: block 16 hits 128, 192, 224 and 240; block 4 hits all of those plus 248 and 252. So for 10.3.3.197/30 don't count from 0: jump to **192**, then 196, 200. The network is **.196**.
+- **Times ten.** Ten blocks are easy to work out in your head: 10 × 8 = 80, 10 × 16 = 160. For 10.3.3.170/29, 160 is a multiple of 8; count on 168, 176. The network is **.168**.
+- **Start above and step back.** Pick a round number just above the address that divides by the block size, then step down. For 10.3.3.117/29: 120 ÷ 8 = 15 exactly, and 117 is below it, so step back one block: the network is **.112** and the next network is .120.
+
+? [sm42-jump] Using the jump to 192, what is the network address of 10.3.3.197/30? = 10.3.3.196
+
+? [sm42-ten] What is the network address of 10.3.3.170/29? = 10.3.3.168
+
+? [sm42-back] What is the broadcast address of 10.3.3.117/29? = 10.3.3.119
+
 ? [sm42-hosts50] How many host bits does a LAN of 50 hosts need? = 6 | six
 
 ## Traps

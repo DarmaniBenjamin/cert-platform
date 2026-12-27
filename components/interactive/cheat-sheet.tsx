@@ -29,12 +29,16 @@ export function CheatSheetTool() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
   const [best, setBest] = useState<number | null>(null);
+  // Exam-day practice: the clock starts at the first cell typed and stops at Check.
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [took, setTook] = useState<number | null>(null);
 
   const total = ROWS.length * COLUMNS.length;
   const score = ROWS.reduce((sum, row) => sum + COLUMNS.filter((column) => clean(answers[`${row.bits}-${column.key}`] ?? "") === clean(row[column.key])).length, 0);
 
   function check() {
     setChecked(true);
+    if (startedAt !== null) setTook(Math.round((Date.now() - startedAt) / 1000));
     setBest((previous) => Math.max(previous ?? 0, score));
     playSound(score === total ? "task" : score >= total * 0.75 ? "correct" : "wrong");
   }
@@ -59,6 +63,8 @@ export function CheatSheetTool() {
               setMode("recall");
               setAnswers({});
               setChecked(false);
+              setStartedAt(null);
+              setTook(null);
             }}
           >
             Write it from memory
@@ -102,6 +108,7 @@ export function CheatSheetTool() {
                             onChange={(event) => {
                               setAnswers((previous) => ({ ...previous, [key]: event.target.value }));
                               setChecked(false);
+                              if (startedAt === null) setStartedAt(Date.now());
                             }}
                             inputMode="numeric"
                             spellCheck={false}
@@ -136,6 +143,13 @@ export function CheatSheetTool() {
               {score}/{total} cells right{score === total ? ": perfect, you can write it on the exam." : ""}
             </span>
           )}
+          {checked && took !== null && (
+            <span className={`text-sm ${took <= 60 ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}>
+              Time: {Math.floor(took / 60)}:{String(took % 60).padStart(2, "0")}
+              {took <= 60 ? " (exam-day speed)" : " (aim for under a minute)"}
+            </span>
+          )}
+          {!checked && startedAt !== null && <span className="text-xs text-muted">Timer running: press Check when you&apos;re done.</span>}
           {best !== null && <span className="text-xs text-muted">Best this session: {best}/{total}</span>}
         </div>
       )}

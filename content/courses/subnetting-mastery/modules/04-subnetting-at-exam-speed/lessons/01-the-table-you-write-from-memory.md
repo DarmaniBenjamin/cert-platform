@@ -43,3 +43,48 @@ The table also answers "how big?" questions. If a LAN needs **20 hosts**, look d
 ? [sm41-hosts20] Which prefix is the smallest subnet for 20 hosts? = /27 | 27
 
 ? [sm41-hosts6] Which prefix is the smallest subnet for 6 hosts? = /29 | 29
+
+## Exam Day: Build It on the Whiteboard
+
+### When and where
+
+Online (OnVUE) you get a digital whiteboard inside the exam; at a test centre you get an erasable note board and marker. Either way, write the table **as soon as the first question appears**, before you read it. It costs about a minute and pays for itself on the first subnetting question.
+
+Written across the board in rows, it looks like this. Every column is one row of the table above, turned on its side:
+
+```text
+Block size   128   64   32   16    8    4    2    1
+Mask octet   128  192  224  240  248  252  254  255
+Octet 4      /25  /26  /27  /28  /29  /30  /31  /32
+Octet 3      /17  /18  /19  /20  /21  /22  /23  /24
+Octet 2      /9   /10  /11  /12  /13  /14  /15  /16
+Octet 1      /1   /2   /3   /4   /5   /6   /7   /8
+```
+
+### The routine, in order
+
+1. **Block sizes, right to left.** Write **1** at the far right and keep doubling as you move left: 1, 2, 4, 8, 16, 32, 64, 128.
+2. **Mask octets.** Under each block size write **256 minus it**: 256 − 128 = 128, 256 − 64 = 192 … 256 − 1 = 255.
+3. **Fourth-octet prefixes, right to left.** Start at **/32** under the 1 and count down: /31, /30 … /25.
+4. **One row per octet.** Under that, the same pattern eight lower: /24 to /17 (third octet), /16 to /9 (second), /8 to /1 (first).
+
+Practise until the whole thing takes under a minute: use **Write it from memory** in the table above with the timer on.
+
+### Using it on any question
+
+1. **Find the prefix** in the table. Its column gives the **mask value** and the **block size**; its row tells you **which octet** that block size counts in. (A dotted mask works the same way: find the octet that isn't 255 or 0.)
+2. **Count in that octet**: start at 0 and go up by the block size until you pass the address's value in that octet.
+3. **Read the answers off the two numbers either side of it.** The one at or below is the **network**, the one above is the **next network**. The address before the next network is the **broadcast**; network + 1 is the **first host** and broadcast − 1 the **last host**. Block size = **total addresses** (subtract 2 for usable hosts, except /31 and /32).
+
+**Worked example: 172.16.41.9/21.** /21 is in the octet-3 row, column block size 8, mask 248, so the mask is 255.255.248.0. Count in the third octet: 0, 8 … 32, **40**, 48. 41 falls between 40 and 48. Network **172.16.40.0**, next network 172.16.48.0, broadcast **172.16.47.255**, hosts **172.16.40.1** to **172.16.47.254**.
+
+? [sm41-board-mask] On the whiteboard table, which mask octet sits under block size 8? = 248
+
+? [sm41-board-row] Which octet does a /13 count its block size in?
+( ) The first octet
+(x) The second octet
+( ) The third octet
+( ) The fourth octet
+
+? [sm41-board-net] What is the network address of 172.16.41.9/21? = 172.16.40.0
+
