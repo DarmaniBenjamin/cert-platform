@@ -144,6 +144,11 @@ export interface LabTask {
   /** Exact commands in order, as [prompt, command] so students see which mode each runs in. */
   hint?: [string, string][];
   /**
+   * The same task in the controller's web GUI, step by step. Where it's there, the GUI is shown
+   * as the main way (it's what the CCNA tests) and the CLI hint as an optional extra.
+   */
+  gui?: string[];
+  /**
    * A script for the task (automation labs). Shown on the remote lab page with {{host}},
    * {{password}}, {{ssh:<device id>}} and {{https:<device id>}} filled in for the student's lab.
    */

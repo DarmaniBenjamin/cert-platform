@@ -29,7 +29,7 @@ export const CAFE: Draft[] = [
     difficulty: "Hard",
     minutes: 90,
     summary: "A Catalyst 9800 controller and two lightweight APs: AP discovery, WPA3 and WPA2 WLANs, policy profiles and tags, AP tagging, and the wired network that carries it all. Configure the controller from its CLI or its web GUI.",
-    scenario: `The Harbour Café wants proper Wi-Fi: one secure network for staff tills and laptops, and one for customers that only reaches the internet. You have a router, a switch, a Catalyst 9800 wireless controller and two APs, all straight out of the box. You can configure the controller with its CLI or with its web GUI (switch the WLC tab to Web GUI and log in once you've created a privilege 15 account). ${PLAN}`,
+    scenario: `The Harbour Café wants proper Wi-Fi: one secure network for staff tills and laptops, and one for customers that only reaches the internet. You have a router, a switch, a Catalyst 9800 wireless controller and two APs, all straight out of the box. Set the controller up on the network from its CLI, then do the wireless settings in its web GUI (switch the WLC tab to Web GUI and log in once you've created a privilege 15 account): the CCNA tests the GUI, and the wireless CLI is an optional extra. ${PLAN}`,
     flagWord: "harbour_cafe_wifi",
     tasks: [
       {
@@ -54,27 +54,31 @@ export const CAFE: Draft[] = [
       },
       {
         title: "The APs join",
-        detail: "With the controller on the APs' own subnet, they find it by broadcast once they have an address. Check show ap summary on WLC (or Monitoring > Access points in the GUI): both APs must be registered.",
-        check: c.all(c.apJoined("apbar"), c.apJoined("appatio"), c.ran("wlc", /^show ap summary$/)),
+        detail: "With the controller on the APs' own subnet, they find it by broadcast once they have an address. Check Monitoring > Access points in WLC's web GUI (or show ap summary on the CLI): both APs must be registered.",
+        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Monitoring > Access points: AP-BAR and AP-PATIO are both listed."],
+        check: c.all(c.apJoined("apbar"), c.apJoined("appatio"), c.looked("wlc", /^show ap summary$/, "aps")),
       },
       {
         title: "Policy profiles",
         detail: "Policy profile STAFF-POLICY puts clients in VLAN 10, GUEST-POLICY in VLAN 20. Both enabled.",
+        gui: ["Configuration > Policy profiles > + Add: name STAFF-POLICY, VLAN 10, Status enabled > Apply to device.", "+ Add again: name GUEST-POLICY, VLAN 20, Status enabled > Apply to device."],
         check: c.all(c.policyVlanIs("wlc", "STAFF-POLICY", "10"), c.policyVlanIs("wlc", "GUEST-POLICY", "20")),
       },
       {
         title: "The two WLANs",
         detail: "WLAN STAFF (ID 1, SSID STAFF): WPA3-Personal (SAE, PMF required, no WPA2, no 802.1X) with the key Staff-Wifi-2026. WLAN GUEST (ID 2, SSID GUEST): WPA2-Personal (PSK, no 802.1X) with the key Welcome2026. Both enabled.",
+        gui: ["Configuration > WLANs > + Add: profile name STAFF, SSID STAFF, WLAN ID 1, Status enabled, security WPA3-Personal (SAE), key Staff-Wifi-2026 > Apply to device.", "+ Add again: profile name GUEST, SSID GUEST, WLAN ID 2, Status enabled, security WPA2-Personal (PSK), key Welcome2026 > Apply to device."],
         check: c.all(c.wlanUp("wlc", "STAFF", "STAFF", 1), c.wlanUp("wlc", "GUEST", "GUEST", 2), c.wlanSecurity("wlc", "STAFF", "wpa3-sae", "Staff-Wifi-2026"), c.wlanSecurity("wlc", "GUEST", "wpa2-psk", "Welcome2026")),
       },
       {
         title: "Tag the APs",
-        detail: "Policy tag CAFE-TAG maps STAFF to STAFF-POLICY and GUEST to GUEST-POLICY. Give both APs that tag (find their MAC addresses in show ap summary).",
+        detail: "Policy tag CAFE-TAG maps STAFF to STAFF-POLICY and GUEST to GUEST-POLICY. Give both APs that tag (Configuration > AP tagging in the GUI; on the CLI, find their MAC addresses in show ap summary).",
+        gui: ["Configuration > Policy tags > + Add: name CAFE-TAG.", "Map STAFF to STAFF-POLICY (+ Map), then GUEST to GUEST-POLICY (+ Map) > Apply to device.", "Configuration > AP tagging: set AP-BAR and AP-PATIO to CAFE-TAG."],
         check: c.all(c.tagMaps("wlc", "CAFE-TAG", "STAFF", "STAFF-POLICY"), c.tagMaps("wlc", "CAFE-TAG", "GUEST", "GUEST-POLICY"), c.apTagIs("wlc", "apbar", "CAFE-TAG"), c.apTagIs("wlc", "appatio", "CAFE-TAG")),
       },
       {
         title: "Clients on the air",
-        detail: "STAFF-LAPTOP and GUEST-PHONE connect on their own once their SSIDs are up. Each must be associated and have an address from its own VLAN (check ipconfig on them, and show wireless client summary on WLC).",
+        detail: "STAFF-LAPTOP and GUEST-PHONE connect on their own once their SSIDs are up. Each must be associated and have an address from its own VLAN (check ipconfig on them, and Monitoring > Clients on WLC).",
         check: c.all(c.wifiAssociated("laptop", "STAFF"), c.wifiAssociated("phone", "GUEST"), c.dhcpLeased("laptop", "10.20.10.0", MASK24), c.dhcpLeased("phone", "10.20.20.0", MASK24)),
       },
       {
@@ -100,13 +104,13 @@ export const CAFE: Draft[] = [
     difficulty: "Hard",
     minutes: 60,
     summary: "The café's controller-based Wi-Fi with six faults across the WLC, the switch and the GUI account: a WLAN left off, a wrong key, an untagged AP, a policy profile in a VLAN that doesn't exist and a trunk that drops the guests.",
-    scenario: `The Harbour Café's Wi-Fi from the build lab was 'tidied up' by a contractor. The enable secret on every device is ${SECRET}. The manager reports: the STAFF network doesn't show up at all, and when it did once the laptop said the key was wrong; customers on the patio connect but get no address; and the help desk can't log in to the controller's web GUI with the admin account. Use the WLC's CLI or its web GUI. ${PLAN}`,
+    scenario: `The Harbour Café's Wi-Fi from the build lab was 'tidied up' by a contractor. The enable secret on every device is ${SECRET}. The manager reports: the STAFF network doesn't show up at all, and when it did once the laptop said the key was wrong; customers on the patio connect but get no address; and the help desk can't log in to the controller's web GUI with the admin account. Use the WLC's web GUI for the wireless settings once you can log in (the CLI works too). ${PLAN}`,
     flagWord: "harbour_cafe_wifi_fixed",
     tasks: [
       {
         title: "Look first",
-        detail: "On WLC: show ap summary, show wlan summary, show ap tag summary and show wireless client summary. On STAFF-LAPTOP: ipconfig.",
-        check: c.all(c.ran("wlc", /^show ap summary$/), c.ran("wlc", /^show wlan summary$/), c.ran("wlc", /^show ap tag summary$/), c.ran("wlc", /^show wireless client summary$/), c.ran("laptop", /^ipconfig/)),
+        detail: "The GUI login is broken (that's the next task), so look with the CLI this time. On WLC: show ap summary, show wlan summary, show ap tag summary and show wireless client summary. On STAFF-LAPTOP: ipconfig.",
+        check: c.all(c.looked("wlc", /^show ap summary$/, "aps"), c.looked("wlc", /^show wlan summary$/, "wlans"), c.looked("wlc", /^show ap tag summary$/, "aptags"), c.looked("wlc", /^show wireless client summary$/, "clients"), c.ran("laptop", /^ipconfig/)),
       },
       {
         title: "The GUI login fails",
@@ -115,12 +119,14 @@ export const CAFE: Draft[] = [
       },
       {
         title: "STAFF doesn't show up",
-        detail: "Find why the STAFF network isn't broadcast and fix it. Once it is, the laptop will tell you about the next problem.",
+        detail: "Find why the STAFF network isn't broadcast and fix it (the web GUI works now). Once it is, the laptop will tell you about the next problem.",
+        gui: ["Switch WLC to Web GUI and log in as admin.", "Configuration > WLANs > STAFF > Edit: tick Status: enabled > Apply to device."],
         check: c.wlanUp("wlc", "STAFF", "STAFF", 1),
       },
       {
         title: "The key is wrong",
-        detail: "The laptop has the right key (Staff-Wifi-2026); the WLAN doesn't. Set it again (remember: a WLAN must be disabled while you change its security).",
+        detail: "The laptop has the right key (Staff-Wifi-2026); the WLAN doesn't. Set it again. (On the CLI a WLAN must be disabled while you change its security; the GUI does that for you.)",
+        gui: ["Configuration > WLANs > STAFF > Edit.", "Security mode WPA3-Personal (SAE), Pre-shared key Staff-Wifi-2026 > Apply to device."],
         check: c.all(c.wlanSecurity("wlc", "STAFF", "wpa3-sae", "Staff-Wifi-2026"), c.wlanUp("wlc", "STAFF", "STAFF", 1), c.wifiAssociated("laptop", "STAFF"), c.dhcpLeased("laptop", "10.20.10.0", MASK24)),
       },
       {

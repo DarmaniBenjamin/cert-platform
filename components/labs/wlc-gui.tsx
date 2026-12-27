@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Lab } from "@/lib/netsim/lab";
 import type { Device } from "@/lib/netsim/types";
 import { DEFAULT_POLICY, DEFAULT_TAG, defaultWireless, securityLabel, wlcManagement, type WlanConfig, type WlcState } from "@/lib/netsim/wireless";
@@ -38,6 +38,9 @@ function modeOf(wlan: WlanConfig): Mode {
   return "wpa2-ent";
 }
 
+/** An empty key field when editing keeps the current key, so no set-key line is sent. */
+const setKey = (key: string) => (key ? [`security wpa psk set-key ascii 0 ${key}`] : []);
+
 /** The CLI the real GUI generates for a WLAN's Layer 2 security. */
 function securityLines(mode: Mode, key: string): string[] {
   switch (mode) {
@@ -46,11 +49,11 @@ function securityLines(mode: Mode, key: string): string[] {
     case "wpa2-ent":
       return ["security wpa", "security wpa wpa2", "no security wpa wpa3", "security wpa akm dot1x", "no security wpa akm psk", "no security wpa akm sae", "no security pmf"];
     case "wpa2-psk":
-      return ["security wpa", "security wpa wpa2", "no security wpa wpa3", "no security wpa akm dot1x", "security wpa akm psk", "no security wpa akm sae", `security wpa psk set-key ascii 0 ${key}`, "no security pmf"];
+      return ["security wpa", "security wpa wpa2", "no security wpa wpa3", "no security wpa akm dot1x", "security wpa akm psk", "no security wpa akm sae", ...setKey(key), "no security pmf"];
     case "wpa3-sae":
-      return ["security wpa", "no security wpa wpa2", "security wpa wpa3", "no security wpa akm dot1x", "no security wpa akm psk", "security wpa akm sae", `security wpa psk set-key ascii 0 ${key}`, "security pmf mandatory"];
+      return ["security wpa", "no security wpa wpa2", "security wpa wpa3", "no security wpa akm dot1x", "no security wpa akm psk", "security wpa akm sae", ...setKey(key), "security pmf mandatory"];
     case "wpa2-wpa3":
-      return ["security wpa", "security wpa wpa2", "security wpa wpa3", "no security wpa akm dot1x", "security wpa akm psk", "security wpa akm sae", `security wpa psk set-key ascii 0 ${key}`, "security pmf optional"];
+      return ["security wpa", "security wpa wpa2", "security wpa wpa3", "no security wpa akm dot1x", "security wpa akm psk", "security wpa akm sae", ...setKey(key), "security pmf optional"];
   }
 }
 
@@ -103,6 +106,16 @@ const Pill = ({ ok, children }: { ok: boolean; children: ReactNode }) => (
   <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ${ok ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{children}</span>
 );
 
+/** Who is logged in to each controller's GUI, so switching to another device and back keeps you logged in. */
+const sessions = new WeakMap<Lab, Record<string, string>>();
+const loggedIn = (lab: Lab, id: string) => sessions.get(lab)?.[id] ?? null;
+function remember(lab: Lab, id: string, user: string | null) {
+  const all = { ...(sessions.get(lab) ?? {}) };
+  if (user) all[id] = user;
+  else delete all[id];
+  sessions.set(lab, all);
+}
+
 export function WlcGui({ lab, deviceId, onChange }: { lab: Lab; deviceId: string; onChange: () => void }) {
   const dev: Device = lab.device(deviceId);
   const cfg = dev.ios!.cfg;
@@ -110,11 +123,20 @@ export function WlcGui({ lab, deviceId, onChange }: { lab: Lab; deviceId: string
   const state: WlcState = dev.wireless?.kind === "wlc" ? dev.wireless : { kind: "wlc", aps: [], clients: [] };
   const mgmt = wlcManagement(lab, dev);
 
-  const [user, setUser] = useState<string | null>(null);
+  const [user, setUserState] = useState<string | null>(() => loggedIn(lab, deviceId));
+  const setUser = (name: string | null) => {
+    remember(lab, deviceId, name);
+    setUserState(name);
+  };
   const [login, setLogin] = useState({ name: "", password: "", error: "" });
   const [page, setPage] = useState<Page>("dashboard");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [editing, setEditing] = useState<null | { kind: "wlan" | "policy" | "tag"; name?: string }>(null);
+
+  // Opening a page counts like running its show command (for the labs' "look first" tasks).
+  useEffect(() => {
+    if (user) lab.noteGuiPage(deviceId, page);
+  }, [lab, deviceId, user, page]);
 
   const apply = (lines: string[], done: string) => {
     const errors = lab.applyConfig(deviceId, lines);
@@ -464,6 +486,18 @@ export function WlcGui({ lab, deviceId, onChange }: { lab: Lab; deviceId: string
           </select>
           <span className="hidden text-[0.6875rem] text-slate-500 sm:inline">{mgmt ? `https://${mgmt.ip}` : "no management address"}</span>
           <span className="flex items-center gap-2 text-[0.6875rem] text-slate-500">
+            <button
+              type="button"
+              className={ghost}
+              title="Save the running configuration to startup (like copy running-config startup-config)"
+              onClick={() => {
+                lab.saveConfig(deviceId);
+                setMessage({ ok: true, text: "Configuration saved." });
+                onChange();
+              }}
+            >
+              Save configuration
+            </button>
             {user}
             <button type="button" className={ghost} onClick={() => setUser(null)}>
               Log out

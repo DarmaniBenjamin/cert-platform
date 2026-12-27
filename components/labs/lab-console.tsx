@@ -95,9 +95,14 @@ export function LabConsole({
   const [playback, setPlayback] = useState<{ device: string; base: number; frames: Frame[]; step: number } | null>(null);
 
   const current = lab.devices[active] ? active : lab.startDevice;
-  // A wireless controller can be configured from its CLI or its web GUI.
-  const [view, setView] = useState<"cli" | "gui">("cli");
+  // A wireless controller can be configured from its CLI or its web GUI. The CCNA tests the
+  // GUI, so a controller opens on its web GUI; other devices open on their command line.
+  const [views, setViews] = useState<Record<string, "cli" | "gui">>({});
   const wlc = lab.devices[current]?.ios?.modelId === "9800";
+  // (Until the controller has a privilege 15 account nobody can log in to the GUI, so it opens on the CLI.)
+  const guiReady = wlc && !!lab.devices[current]?.ios?.cfg.users.some((user) => user.privilege === 15);
+  const view = views[current] ?? (guiReady ? "gui" : "cli");
+  const setView = (mode: "cli" | "gui") => setViews((previous) => ({ ...previous, [current]: mode }));
   const device = lab.device(current);
   // A PC's address is set in its IP settings window, like a real PC (no Windows commands needed).
   const pcSettings = device.kind === "pc" && device.pc?.role !== "ap";

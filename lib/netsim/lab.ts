@@ -250,6 +250,26 @@ export class Lab implements Topology {
   }
 
   /** A cable or circuit fails (down) or comes back, as if it were cut or repaired. */
+  /** The web GUI's "Save configuration": the same as copy running-config startup-config. */
+  saveConfig(id: string) {
+    const ios = this.devices[id]?.ios;
+    if (!ios) return;
+    ios.startup = clone(ios.cfg);
+    this.version++;
+    for (const listener of this.listeners) listener();
+  }
+
+  /** A web GUI page was opened: recorded like a show command, so "look first" tasks count it. */
+  noteGuiPage(id: string, page: string) {
+    const dev = this.devices[id];
+    if (!dev) return;
+    dev.ran ??= [];
+    if (dev.ran[dev.ran.length - 1] === `gui:${page}`) return;
+    dev.ran.push(`gui:${page}`);
+    this.version++;
+    for (const listener of this.listeners) listener();
+  }
+
   setLinkDown(device: string, iface: string, down: boolean) {
     const link = this.links.find((item) => (item.a.device === device && item.a.iface === iface) || (item.b.device === device && item.b.iface === iface));
     if (!link || !!link.down === down) return;

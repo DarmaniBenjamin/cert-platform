@@ -30,7 +30,7 @@ export const PRACTICE_FAULTS: Record<string, { from: string; faults: Fault[] }> 
 export const PRACTICE_DERIVED: Record<string, string[]> = {};
 
 /** A practice task without its worked solution (that only feeds the generator). */
-const labTask = (task: PracticeTask, hint: [string, string][] | undefined): LabTask => ({ title: task.title, detail: task.detail, check: task.check, hint });
+const labTask = (task: PracticeTask, hint: [string, string][] | undefined): LabTask => ({ title: task.title, detail: task.detail, check: task.check, hint, ...(task.gui ? { gui: task.gui } : {}) });
 
 for (const item of PRACTICE) {
   const hints = (id: string, index: number) => PRACTICE_HINTS[id]?.[index];

@@ -32,7 +32,7 @@ export const SCANNERS: Draft[] = [
     difficulty: "Hard",
     minutes: 100,
     summary: "Lightweight APs at a branch join a controller at HQ across a routed WAN: relayed DHCP with option 43, OSPF, and local-mode APs that tunnel the scanners' traffic back to HQ.",
-    scenario: `Island Freight is putting handheld scanners in its branch warehouse. There's no controller at the branch: the APs must join the 9800 at HQ over the WAN, and the scanners must land in the HQ scanners VLAN where the warehouse system lives. Everything is at factory defaults. Configure the controller from its CLI or its web GUI. ${PLAN}`,
+    scenario: `Island Freight is putting handheld scanners in its branch warehouse. There's no controller at the branch: the APs must join the 9800 at HQ over the WAN, and the scanners must land in the HQ scanners VLAN where the warehouse system lives. Everything is at factory defaults. Put the controller on the network from its CLI, then do the wireless settings in its web GUI (log in with the admin account you create): the CCNA tests the GUI, and the wireless CLI is an optional extra. ${PLAN}`,
     flagWord: "scanners_on_air",
     tasks: [
       {
@@ -63,6 +63,7 @@ export const SCANNERS: Draft[] = [
       {
         title: "The scanners' WLAN",
         detail: "Policy profile SCAN-POL puts clients in VLAN 10. WLAN SCANNERS (ID 1, SSID SCANNERS) is WPA2-Personal with the key Pick-2026, enabled. Policy tag BRANCH-TAG maps SCANNERS to SCAN-POL, and both APs get BRANCH-TAG.",
+        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Configuration > Policy profiles > + Add: SCAN-POL, VLAN 10, enabled > Apply to device.", "Configuration > WLANs > + Add: SCANNERS, SSID SCANNERS, ID 1, enabled, WPA2-Personal (PSK), key Pick-2026 > Apply to device.", "Configuration > Policy tags > + Add: BRANCH-TAG; map SCANNERS to SCAN-POL (+ Map) > Apply to device.", "Configuration > AP tagging: set both APs to BRANCH-TAG."],
         check: c.all(c.policyVlanIs("wlc", "SCAN-POL", "10"), c.wlanSecurity("wlc", "SCANNERS", "wpa2-psk", "Pick-2026"), c.wlanUp("wlc", "SCANNERS", "SCANNERS", 1), c.tagMaps("wlc", "BRANCH-TAG", "SCANNERS", "SCAN-POL"), c.apTagIs("wlc", "ap1", "BRANCH-TAG"), c.apTagIs("wlc", "ap2", "BRANCH-TAG")),
       },
       {
@@ -93,8 +94,8 @@ export const SCANNERS: Draft[] = [
     tasks: [
       {
         title: "Look first",
-        detail: "On AP-AISLE1: show ip interface brief and show capwap client rcb. On HQ-R: show ip route ospf and show running-config | section dhcp. On WLC: show ap summary and show wireless tag policy detailed BRANCH-TAG.",
-        check: c.all(c.ran("ap1", /^show capwap client rcb$/), c.ran("hqr", /^show ip route ospf$/), c.ran("wlc", /^show ap summary$/), c.ran("wlc", /^show wireless tag policy detailed branch-tag$/i)),
+        detail: "On AP-AISLE1: show ip interface brief and show capwap client rcb. On HQ-R: show ip route ospf and show running-config | section dhcp. On WLC: Monitoring > Access points and Configuration > Policy tags in the web GUI (admin / Scan-Admin-1), or show ap summary and show wireless tag policy detailed BRANCH-TAG.",
+        check: c.all(c.ran("ap1", /^show capwap client rcb$/), c.ran("hqr", /^show ip route ospf$/), c.looked("wlc", /^show ap summary$/, "aps"), c.looked("wlc", /^show wireless tag policy detailed branch-tag$/i, "tags")),
       },
       {
         title: "APs have no address",
@@ -119,6 +120,7 @@ export const SCANNERS: Draft[] = [
       {
         title: "Scanners in the wrong range",
         detail: "BRANCH-TAG maps SCANNERS to the wrong policy profile. Map it to SCAN-POL and renew on both scanners.",
+        gui: ["On WLC (Web GUI, admin / Scan-Admin-1): Configuration > Policy tags > BRANCH-TAG > Edit.", "WLAN profile SCANNERS, policy profile SCAN-POL > + Map > Apply to device.", "On both scanners: ipconfig /renew."],
         check: c.all(c.tagMaps("wlc", "BRANCH-TAG", "SCANNERS", "SCAN-POL"), c.dhcpLeased("scan1", "10.50.10.0", MASK24), c.dhcpLeased("scan2", "10.50.10.0", MASK24)),
       },
       {

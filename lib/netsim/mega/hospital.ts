@@ -30,7 +30,7 @@ export const HOSPITAL: Draft[] = [
     difficulty: "Hard",
     minutes: 100,
     summary: "APs in their own subnet that find the controller through DHCP option 43, a Layer 3 core, a WPA2 clinical network and an open patient network that only reaches the internet.",
-    scenario: `St. George's Clinic is adding Wi-Fi to two wards. Nurses' tablets need the clinical network; patients get open Wi-Fi with internet only. Everything is at factory defaults except the ISP. Configure the controller from its CLI or its web GUI. ${PLAN}`,
+    scenario: `St. George's Clinic is adding Wi-Fi to two wards. Nurses' tablets need the clinical network; patients get open Wi-Fi with internet only. Everything is at factory defaults except the ISP. Put the controller on the network from its CLI, then do the wireless settings in its web GUI (log in with the admin account you create): the CCNA tests the GUI, and the wireless CLI is an optional extra. ${PLAN}`,
     flagWord: "ward_wifi_live",
     tasks: [
       {
@@ -69,11 +69,13 @@ export const HOSPITAL: Draft[] = [
       {
         title: "Policy profiles and WLANs",
         detail: "Policy profiles CLINICAL-POL (VLAN 10) and PATIENT-POL (VLAN 20), both enabled. WLAN CLINICAL (ID 1, SSID CLINICAL) is WPA2-Personal with the key Clinical-2026; WLAN PATIENT (ID 2, SSID PATIENT-WIFI) is open. Both enabled.",
+        gui: ["On WLC, switch to Web GUI and log in with the admin account you created.", "Configuration > Policy profiles > + Add: CLINICAL-POL, VLAN 10, enabled > Apply. Then PATIENT-POL, VLAN 20, enabled > Apply.", "Configuration > WLANs > + Add: CLINICAL, SSID CLINICAL, ID 1, enabled, WPA2-Personal (PSK), key Clinical-2026 > Apply.", "+ Add: PATIENT, SSID PATIENT-WIFI, ID 2, enabled, security Open (no security) > Apply."],
         check: c.all(c.policyVlanIs("wlc", "CLINICAL-POL", "10"), c.policyVlanIs("wlc", "PATIENT-POL", "20"), c.wlanUp("wlc", "CLINICAL", "CLINICAL", 1), c.wlanUp("wlc", "PATIENT", "PATIENT-WIFI", 2), c.wlanSecurity("wlc", "CLINICAL", "wpa2-psk", "Clinical-2026"), c.wlanSecurity("wlc", "PATIENT", "open")),
       },
       {
         title: "Tag the ward APs",
         detail: "Policy tag WARD-TAG maps CLINICAL to CLINICAL-POL and PATIENT to PATIENT-POL. Both APs get WARD-TAG.",
+        gui: ["Configuration > Policy tags > + Add: name WARD-TAG; map CLINICAL to CLINICAL-POL and PATIENT to PATIENT-POL (+ Map each) > Apply to device.", "Configuration > AP tagging: set both APs to WARD-TAG."],
         check: c.all(c.tagMaps("wlc", "WARD-TAG", "CLINICAL", "CLINICAL-POL"), c.tagMaps("wlc", "WARD-TAG", "PATIENT", "PATIENT-POL"), c.apTagIs("wlc", "ap1", "WARD-TAG"), c.apTagIs("wlc", "ap2", "WARD-TAG")),
       },
       {
@@ -109,8 +111,9 @@ export const HOSPITAL: Draft[] = [
     tasks: [
       {
         title: "Look first",
-        detail: "On WLC: show ap summary and show wlan summary. On CORE: show running-config | section dhcp and show interfaces trunk. On AP-WARD1: show capwap client rcb.",
-        check: c.all(c.ran("wlc", /^show ap summary$/), c.ran("wlc", /^show wlan summary$/), c.ran("core", /^show interfaces trunk$/), c.ran("ap1", /^show capwap client rcb$/)),
+        detail: "On WLC: Monitoring > Access points and Configuration > WLANs in the web GUI (admin / Ward-Admin-1), or show ap summary and show wlan summary. On CORE: show running-config | section dhcp and show interfaces trunk. On AP-WARD1: show capwap client rcb.",
+        gui: ["On WLC, switch to Web GUI and log in as admin / Ward-Admin-1.", "Monitoring > Access points, then Configuration > WLANs.", "On CORE: show running-config | section dhcp and show interfaces trunk.", "On AP-WARD1: show capwap client rcb."],
+        check: c.all(c.looked("wlc", /^show ap summary$/, "aps"), c.looked("wlc", /^show wlan summary$/, "wlans"), c.ran("core", /^show interfaces trunk$/), c.ran("ap1", /^show capwap client rcb$/)),
       },
       {
         title: "No APs on the controller",
@@ -120,11 +123,13 @@ export const HOSPITAL: Draft[] = [
       {
         title: "Tablets can't get on",
         detail: "CLINICAL is broadcast on neither AP. Find why: the WLAN is fine, something it's mapped to isn't.",
+        gui: ["Configuration > Policy tags: WARD-TAG maps CLINICAL to CLINICAL-POL.", "Configuration > Policy profiles: look at CLINICAL-POL's status and VLAN, then Edit it: VLAN 10, Status enabled > Apply to device."],
         check: c.all(c.policyVlanIs("wlc", "CLINICAL-POL", "10"), c.wifiAssociated("tablet", "CLINICAL"), c.dhcpLeased("tablet", "10.30.10.0", MASK24)),
       },
       {
         title: "Patients' security mismatch",
-        detail: "PATIENT-WIFI must be open, as the signs in the wards say. Fix the WLAN's security (disable it while you change it).",
+        detail: "PATIENT-WIFI must be open, as the signs in the wards say. Fix the WLAN's security. (On the CLI, disable it while you change it; the GUI does that for you.)",
+        gui: ["Configuration > WLANs > PATIENT > Edit.", "Security mode: Open (no security), Status enabled > Apply to device."],
         check: c.all(c.wlanSecurity("wlc", "PATIENT", "open"), c.wlanUp("wlc", "PATIENT", "PATIENT-WIFI", 2), c.wifiAssociated("phone", "PATIENT-WIFI")),
       },
       {

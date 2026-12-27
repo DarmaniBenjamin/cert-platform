@@ -50,6 +50,10 @@ const ifc = (t: Topology, id: string, name: string): Iface | undefined => (dev(t
  * spelled-out form, so "sh ip int br" counts as "show ip interface brief".
  */
 export const ran = (id: string, pattern: RegExp): Check => (t) => !!dev(t, id)?.ran?.some((cmd) => pattern.test(cmd));
+/** Pages of the 9800 web GUI; opening one counts like running its show command. */
+export type WlcPage = "dashboard" | "aps" | "clients" | "wlans" | "policy" | "tags" | "aptags" | "mgmt";
+/** The student looked: ran the show command on the CLI, or opened the matching web GUI page. */
+export const looked = (id: string, cli: RegExp, page: WlcPage): Check => (t) => !!dev(t, id)?.ran?.some((cmd) => cmd === `gui:${page}` || cli.test(cmd));
 
 /*
  * Note: ARP caches and MAC tables are not part of a lab snapshot, so the server

@@ -130,7 +130,46 @@ export function LabWorkspace({ labId, owner, serverSaved }: { labId: string; own
                     <GlossaryText text={task.detail} />
                   </p>
                   {index === last && !progress[index] && <ProofNote items={proofs} />}
-                  {task.hint && (
+                  {task.gui && (
+                    <details className="mt-1.5 text-xs text-muted">
+                      <summary className="cursor-pointer select-none text-emerald-600 dark:text-emerald-300">
+                        {troubleshooting ? "Stuck? Show the steps" : "Show the steps"}
+                      </summary>
+                      {troubleshooting && (
+                        <p className="mt-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 leading-5 text-amber-700 dark:text-amber-300">
+                          Try to find the fault yourself first: open the pages in the task and read them carefully. On the real exam nobody tells
+                          you what&apos;s wrong. Use these only as a guide when you&apos;re stuck.
+                        </p>
+                      )}
+                      <ol className="mt-1.5 list-decimal space-y-1 rounded-lg border border-border bg-background py-2.5 pl-7 pr-3 leading-5 text-foreground">
+                        {task.gui.map((step, line) => (
+                          <li key={line}>
+                            <GlossaryText text={step} />
+                          </li>
+                        ))}
+                      </ol>
+                      {task.hint && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer select-none text-muted hover:text-foreground">The same with the CLI (optional: the CCNA tests the GUI)</summary>
+                          <div style={MONO} className="mt-1.5 rounded-lg bg-[#0b1110] px-3 py-2.5 text-[0.6875rem] leading-5">
+                            {task.hint.map(([prompt, command], line) =>
+                              prompt ? (
+                                <div key={line} className="flex gap-1.5">
+                                  <span className="shrink-0 text-emerald-400/70">{prompt}</span>
+                                  <span className="min-w-0 break-words text-white">{command}</span>
+                                </div>
+                              ) : (
+                                <div key={line} className="italic text-white/40">
+                                  {command}
+                                </div>
+                              )
+                            )}
+                          </div>
+                        </details>
+                      )}
+                    </details>
+                  )}
+                  {task.hint && !task.gui && (
                     <details className="mt-1.5 text-xs text-muted">
                       <summary className="cursor-pointer select-none text-emerald-600 dark:text-emerald-300">
                         {troubleshooting ? "Stuck? Show the commands" : "Show commands"}
