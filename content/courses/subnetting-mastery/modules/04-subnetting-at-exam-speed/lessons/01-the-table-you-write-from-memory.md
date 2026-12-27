@@ -50,48 +50,50 @@ The table also answers "how big?" questions. If a LAN needs **20 hosts**, look d
 
 Online (OnVUE) you get a digital whiteboard inside the exam; at a test centre you get an erasable note board and marker. Either way, write the table **as soon as the first question appears**, before you read it. Once you've practised, it takes about 30 seconds and pays for itself on the first subnetting question.
 
-Written across the board in rows, it looks like this. Every column is one row of the table above, turned on its side:
+Written across the board in rows, it looks like this. Group size is the same thing as block size: how far each subnet jumps.
 
 ```text
-Block size   128   64   32   16    8    4    2    1
-Mask octet   128  192  224  240  248  252  254  255
-Octet 4      /25  /26  /27  /28  /29  /30  /31  /32
-Octet 3      /17  /18  /19  /20  /21  /22  /23  /24
-Octet 2      /9   /10  /11  /12  /13  /14  /15  /16
-Octet 1      /1   /2   /3   /4   /5   /6   /7   /8
+Group size    128   64   32   16    8    4    2    1
+Subnet mask   128  192  224  240  248  252  254  255
+CIDR          /25  /26  /27  /28  /29  /30  /31  /32    (octet 4)
+              /17  /18  /19  /20  /21  /22  /23  /24    (octet 3)
+              /9   /10  /11  /12  /13  /14  /15  /16    (octet 2)
+              /1   /2   /3   /4   /5   /6   /7   /8     (octet 1)
 ```
 
 ### The routine, in order
 
-1. **Block sizes, right to left.** Write **1** at the far right and keep doubling as you move left: 1, 2, 4, 8, 16, 32, 64, 128.
+You build it left to right, top row first, and leave the subnet mask row for last.
 
-![Step 1: write 1 at the far right and double as you move left](media/sm-board-step1.svg)
+1. **Group sizes.** Start at **128** and halve as you go right: 128, 64, 32, 16, 8, 4, 2, 1.
 
-2. **Mask octets.** Under each block size write **256 minus it**: 256 − 128 = 128, 256 − 64 = 192 … 256 − 1 = 255.
+![Step 1: start at 128 and halve each time](media/sm-board-step1.svg)
 
-![Step 2: each mask octet is 256 minus the block size above it](media/sm-board-step2.svg)
+2. **CIDR row.** Leave one line empty under the group sizes. On the line under that, write **/25** under the 128 and count up one per column to **/32**.
 
-3. **Fourth-octet prefixes, right to left.** Start at **/32** under the 1 and count down: /31, /30 … /25.
+![Step 2: /25 under 128, then count up to /32, leaving the mask row empty](media/sm-board-step2.svg)
 
-![Step 3: /32 under the 1, then count down to /25](media/sm-board-step3.svg)
+3. **Three more CIDR rows.** Each row is the row above **minus 8**: /17 to /24 (octet 3), /9 to /16 (octet 2), /1 to /8 (octet 1).
 
-4. **One row per octet.** Under that, the same pattern eight lower: /24 to /17 (third octet), /16 to /9 (second), /8 to /1 (first).
+![Step 3: each CIDR row is the row above minus 8](media/sm-board-step3.svg)
 
-![Step 4: each prefix row is the row above minus 8](media/sm-board-step4.svg)
+4. **Subnet mask, last.** Fill the empty line with a running total of the group sizes: 128, then +64 = 192, +32 = 224 … all the way to 255.
+
+![Step 4: the subnet mask row is a running total of the group sizes](media/sm-board-step4.svg)
 
 The next section turns these four steps into a drill: learn each row, build the board from blank, then race a 30-second clock.
 
 ### Using it on any question
 
-1. **Find the prefix** in the table. Its column gives the **mask value** and the **block size**; its row tells you **which octet** that block size counts in. (A dotted mask works the same way: find the octet that isn't 255 or 0.)
+1. **Find the prefix** in the table. Its column gives the **subnet mask value** and the **group size**; its row tells you **which octet** that group size counts in. (A dotted mask works the same way: find the octet that isn't 255 or 0.)
 2. **Count in that octet**: start at 0 and go up by the block size until you pass the address's value in that octet.
 3. **Read the answers off the two numbers either side of it.** The one at or below is the **network**, the one above is the **next network**. The address before the next network is the **broadcast**; network + 1 is the **first host** and broadcast − 1 the **last host**. Block size = **total addresses** (subtract 2 for usable hosts, except /31 and /32).
 
 ![Using the board for 172.16.41.9/21: the /21 column gives block 8 and mask 248, counted in octet 3](media/sm-board-use.svg)
 
-**Worked example: 172.16.41.9/21.** /21 is in the octet-3 row, column block size 8, mask 248, so the mask is 255.255.248.0. Count in the third octet: 0, 8 … 32, **40**, 48. 41 falls between 40 and 48. Network **172.16.40.0**, next network 172.16.48.0, broadcast **172.16.47.255**, hosts **172.16.40.1** to **172.16.47.254**.
+**Worked example: 172.16.41.9/21.** /21 is in the octet-3 row, in the group size 8 column, mask 248, so the mask is 255.255.248.0. Count in the third octet: 0, 8 … 32, **40**, 48. 41 falls between 40 and 48. Network **172.16.40.0**, next network 172.16.48.0, broadcast **172.16.47.255**, hosts **172.16.40.1** to **172.16.47.254**.
 
-? [sm41-board-mask] On the whiteboard table, which mask octet sits under block size 8? = 248
+? [sm41-board-mask] On the whiteboard table, which subnet mask value sits under group size 8? = 248
 
 ? [sm41-board-row] Which octet does a /13 count its block size in?
 ( ) The first octet
@@ -107,7 +109,7 @@ The next section turns these four steps into a drill: learn each row, build the 
 
 Reading the board isn't the same as writing it under pressure. This drill takes you there in three stages:
 
-1. **Learn**: build one row at a time with the rule in front of you. Block sizes and /25 to /32 fill from the right, the way you'll write them.
+1. **Learn**: build one row at a time with the rule in front of you, left to right, in the same order you'll write it on exam day.
 2. **Build**: the whole board from blank, no clock, until you get all 48 boxes without a hint.
 3. **Beat 30s**: race the clock. **Type it** for speed, or **On paper** with a real sheet or whiteboard, which is closest to exam day.
 
@@ -116,11 +118,11 @@ Reading the board isn't the same as writing it under pressure. This drill takes 
 ### Making it stick
 
 - Do one **On paper** run every day until your exam. The habit is what makes it automatic when you're nervous.
-- If one row keeps slowing you down, it's always the same fix: say the rule out loud. "Double from 1." "256 minus." "/32 back." "Minus 8."
+- If one row keeps slowing you down, it's always the same fix: say the rule out loud. "Halve from 128." "/25 under 128." "Minus 8." "Add them up."
 - On exam day, check the last three masks (252, 254, 255) before you start reading. If they're right, the board is right.
 
 ? [sm41-race-first] On the whiteboard, which row do you write first, because every other row is built from it?
 ( ) The mask octets
-(x) The block sizes: 1 at the right, doubling to the left
+(x) The group sizes: 128 on the left, halving to the right
 ( ) The /25 to /32 prefixes
 ( ) The octet 1 prefixes

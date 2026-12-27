@@ -11,12 +11,12 @@ import { Feedback, MONO, PrimaryButton, SmallButton, Tip, ToolCard } from "./she
 
 const BLOCK = [128, 64, 32, 16, 8, 4, 2, 1];
 const ROWS: { label: string; values: string[]; prefix: boolean }[] = [
-  { label: "Block size", values: BLOCK.map(String), prefix: false },
-  { label: "Mask octet", values: BLOCK.map((block) => String(256 - block)), prefix: false },
-  { label: "Octet 4", values: BLOCK.map((_, i) => `/${25 + i}`), prefix: true },
-  { label: "Octet 3", values: BLOCK.map((_, i) => `/${17 + i}`), prefix: true },
-  { label: "Octet 2", values: BLOCK.map((_, i) => `/${9 + i}`), prefix: true },
-  { label: "Octet 1", values: BLOCK.map((_, i) => `/${1 + i}`), prefix: true },
+  { label: "Group size", values: BLOCK.map(String), prefix: false },
+  { label: "Subnet mask", values: BLOCK.map((block) => String(256 - block)), prefix: false },
+  { label: "CIDR (octet 4)", values: BLOCK.map((_, i) => `/${25 + i}`), prefix: true },
+  { label: "(octet 3)", values: BLOCK.map((_, i) => `/${17 + i}`), prefix: true },
+  { label: "(octet 2)", values: BLOCK.map((_, i) => `/${9 + i}`), prefix: true },
+  { label: "(octet 1)", values: BLOCK.map((_, i) => `/${1 + i}`), prefix: true },
 ];
 const ALL_ROWS = ROWS.map((_, index) => index);
 const CELLS = ROWS.length * BLOCK.length;
@@ -25,34 +25,37 @@ const GOAL = 30;
 /** The four learning steps: which rows each one builds, and in which direction you fill them. */
 const STEPS: { title: string; rows: number[]; rightToLeft: boolean; rule: string; hint: string }[] = [
   {
-    title: "Block sizes, right to left",
+    title: "Group sizes, left to right",
     rows: [0],
-    rightToLeft: true,
-    rule: "Start at the far right with 1. Every box to the left is double the one before it.",
-    hint: "1, then 2, 4, 8, 16, 32, 64, 128.",
-  },
-  {
-    title: "The mask octet under each block size",
-    rows: [1],
     rightToLeft: false,
-    rule: "Each mask value is 256 minus the block size above it. Or keep a running total: 128, +64 = 192, +32 = 224 …",
-    hint: "256 − 128 = 128, 256 − 64 = 192, 256 − 32 = 224 … the last three are always 252, 254, 255.",
+    rule: "Start at 128 and halve each time as you move right.",
+    hint: "128, 64, 32, 16, 8, 4, 2, 1.",
   },
   {
-    title: "Fourth-octet prefixes, from /32 back",
+    title: "CIDR row: /25 to /32",
     rows: [2],
-    rightToLeft: true,
-    rule: "Put /32 under the 1 and count down one per box as you move left. You can skip typing the /.",
-    hint: "/32, /31, /30, /29, /28, /27, /26, /25.",
+    rightToLeft: false,
+    rule: "Skip the subnet mask line for now. Under 128 write /25, then count up one per box. You can skip typing the /.",
+    hint: "/25, /26, /27, /28, /29, /30, /31, /32.",
   },
   {
-    title: "One prefix row per octet",
+    title: "Three more CIDR rows",
     rows: [3, 4, 5],
     rightToLeft: false,
-    rule: "Each new row is the row above minus 8: /25 becomes /17, then /9, then /1. Same column, same block size.",
-    hint: "Octet 3: /17 to /24. Octet 2: /9 to /16. Octet 1: /1 to /8.",
+    rule: "Each new row is the row above minus 8: /25 becomes /17, then /9, then /1. Same column, same group size.",
+    hint: "/17 to /24, then /9 to /16, then /1 to /8.",
+  },
+  {
+    title: "Subnet mask, last",
+    rows: [1],
+    rightToLeft: false,
+    rule: "Add up the group sizes as you go: 128, then +64 = 192, +32 = 224 … The last three are always 252, 254, 255.",
+    hint: "128, 192, 224, 240, 248, 252, 254, 255.",
   },
 ];
+
+/** Typing order for the whole board: the order you write it on exam day. */
+const EXAM_ORDER = [0, 2, 3, 4, 5, 1];
 
 const clean = (text: string) => text.trim().replace(/^\//, "");
 const keyOf = (row: number, col: number) => `${row}-${col}`;
@@ -138,8 +141,9 @@ export function BoardBuilderTool() {
   const inputs = useRef<Map<string, HTMLInputElement>>(new Map());
   const record = useRecord();
 
-  const editable = stage === "learn" ? STEPS[step].rows : stage === "race" && raceMode === "paper" ? [] : ALL_ROWS;
-  const shownRows = stage === "learn" ? ALL_ROWS.filter((row) => row <= Math.max(...STEPS[step].rows)) : ALL_ROWS;
+  const editable = stage === "learn" ? STEPS[step].rows : stage === "race" && raceMode === "paper" ? [] : EXAM_ORDER;
+  const doneRows = stage === "learn" ? STEPS.slice(0, step).flatMap((item) => item.rows) : [];
+  const shownRows = ALL_ROWS;
   const order = cellOrder(editable, stage === "learn" && STEPS[step].rightToLeft);
   const editableDone = order.every(({ row, col }) => isRight(cells, row, col));
   const rightCount = ALL_ROWS.reduce((sum, row) => sum + BLOCK.filter((_, col) => isRight(cells, row, col)).length, 0);
@@ -286,14 +290,14 @@ export function BoardBuilderTool() {
           <p className="mt-1 text-sm leading-6 text-foreground/85">{learnStep.rule}</p>
           {showHint && <p className="mt-1 text-sm text-violet-700 dark:text-violet-300">{learnStep.hint}</p>}
           <p className="mt-1 text-xs text-muted">
-            {learnStep.rightToLeft ? "The cursor starts on the right and moves left. " : ""}Space or Enter jumps to the next box; a right answer jumps on by itself.
+            Space or Enter jumps to the next box; a right answer jumps on by itself.
           </p>
         </div>
       )}
 
       {stage === "build" && (
         <p className="mb-3 text-sm leading-6 text-muted">
-          A blank board, no clock. Fill every box. Wrong boxes turn red when you leave them. Order of attack: block sizes, masks, /25 to /32, then minus 8 for each row below.
+          A blank board, no clock. Fill every box in exam-day order: group sizes, the four CIDR rows, then the subnet masks last. Wrong boxes turn red when you leave them.
         </p>
       )}
 
@@ -349,6 +353,13 @@ export function BoardBuilderTool() {
                   const key = keyOf(row, col);
                   const answer = ROWS[row].values[col];
                   const canEdit = editable.includes(row) && !(stage === "race" && finished !== null);
+                  if (!canEdit && stage === "learn" && !doneRows.includes(row)) {
+                    return (
+                      <td key={col} className="px-1 py-1 text-center text-base text-foreground/20">
+                        ·
+                      </td>
+                    );
+                  }
                   if (!canEdit && stage !== "race") {
                     return (
                       <td key={col} style={MONO} className="px-1 py-1 text-center text-base font-semibold text-foreground/75">
@@ -512,8 +523,8 @@ export function BoardBuilderTool() {
 
       <div className="mt-4">
         <Tip>
-          Don&apos;t try to remember 48 numbers. Remember one: start at 1 and double. The masks are 256 minus each one, the prefixes count from /25 to /32,
-          and every row below is minus 8.
+          Don&apos;t try to remember 48 numbers. Start at 128 and halve. /25 goes under 128, every CIDR row below is minus 8, and the subnet mask is the
+          group sizes added up.
         </Tip>
       </div>
     </ToolCard>
