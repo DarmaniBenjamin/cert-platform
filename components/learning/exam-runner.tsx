@@ -545,6 +545,38 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       window.removeEventListener("beforeunload", onLeave);
     };
   }, [real, view, submit]);
+  // Keep the screen awake for the whole exam, so a screen saver or display sleep doesn't kick in
+  // mid-question (and, in the simulator, isn't counted as leaving). The browser drops the lock
+  // whenever the tab is hidden, so it's taken again each time the exam is visible.
+  useEffect(() => {
+    if (view !== "exam") return;
+    type Lock = { release: () => Promise<void> };
+    const api = (window.navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<Lock> } }).wakeLock;
+    if (!api) return;
+    let lock: Lock | null = null;
+    let stopped = false;
+    const take = async () => {
+      if (stopped || document.visibilityState !== "visible") return;
+      try {
+        const next = await api.request("screen");
+        if (stopped) void next.release();
+        else lock = next;
+      } catch {
+        // Not allowed here (battery saver, an older browser): the exam carries on without it.
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void take();
+    };
+    void take();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [view]);
+
   const resumeExam = () => {
     enterFullscreen();
     pausedRef.current = false;
@@ -656,6 +688,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
                 <li className="font-medium text-foreground">Like the real CCNA, there is no going back. Once you press Next, that answer is final, and you can&apos;t skip a question without answering it.</li>
                 <li>There are no flags and no review screen. Take your time on each question before you move on.</li>
                 <li>It runs like an online proctored exam: full screen, with copy, paste and right-click turned off. Leaving full screen, switching tabs or apps, or clicking outside the window pauses the exam; the third time ends it.</li>
+                <li>Your screen stays on for the whole exam, so a screen saver or sleep timer won&apos;t interrupt it. Your computer&apos;s settings aren&apos;t changed: they work again as soon as the exam ends.</li>
                 <li>At the end you get a pass or fail, and an honest answer to &quot;should I book?&quot;: when to book the real exam, or when you&apos;ll be ready, and what to work on until then.</li>
               </>
             ) : (
