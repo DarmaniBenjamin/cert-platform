@@ -211,7 +211,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     indexRef.current = index;
   }, [index]);
 
-  const begin = useCallback((data: Session, resume: boolean) => {
+  const begin = useCallback((data: Session, resume: boolean, labsFirst = false) => {
     setSkew(new Date(data.serverNow).getTime() - Date.now());
     setSession(data);
     setAnswers(data.answers);
@@ -236,7 +236,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     }
     if (local && local.index >= serverReached && local.index < itemTotal) setIndex(local.index);
     else if (serverReached > 0) setIndex(serverReached);
-    else if (resume) {
+    else if (resume && !labsFirst) {
       const firstOpen = data.questions.findIndex((q) => !isComplete(q, data.answers[q.id]));
       setIndex(firstOpen < 0 ? 0 : firstOpen);
     } else setIndex(0);
@@ -328,7 +328,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     const { ok, data } = await send("start");
     setBusy(false);
     if (!ok) return setError(data.error || "Unable to start the exam.");
-    begin(data.session as Session, !!session);
+    begin(data.session as Session, !!session, meta?.mode === "real");
     // The simulator runs full screen: a resumed sitting (no click to go full screen from) asks first.
     if (meta?.mode === "real" && fullscreenSupported() && !isFullscreen()) setPaused({ reason: "resume", ending: false });
   }
@@ -411,10 +411,19 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   // Keyboard: 1–4 or A–D picks an answer, arrows move.
   const questions = useMemo(() => session?.questions ?? [], [session]);
   const labs = useMemo(() => session?.labs ?? [], [session]);
-  // Items are the questions, then the labs: index counts across both.
+  // Items are the questions, then the labs; the simulator puts the labs first, like the real exam.
+  // index counts across both.
+  const labsFirst = meta?.mode === "real";
+  const labStart = labsFirst ? 0 : questions.length;
+  const questionStart = labsFirst ? labs.length : 0;
   const itemCount = questions.length + labs.length;
-  const current = questions[index];
-  const currentLab = index >= questions.length ? labs[index - questions.length] : undefined;
+  const questionAt = useCallback((at: number) => (at >= questionStart ? questions[at - questionStart] : undefined), [questions, questionStart]);
+  const current = questionAt(index);
+  const currentLab = index >= labStart && index < labStart + labs.length ? labs[index - labStart] : undefined;
+  const labNumber = index - labStart + 1;
+  const questionNumber = index - questionStart + 1;
+  /** Index of the last question before the labs (practice) or the last lab before the questions (simulator). */
+  const switchAt = labsFirst ? labs.length - 1 : questions.length - 1;
   const recordLab = useCallback((labId: string, snapshot: LabSnapshot) => {
     dirty.current = true;
     changes.current += 1;
@@ -439,7 +448,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const advance = useCallback(
     (confirmed = false) => {
       const at = indexRef.current;
-      const question = questions[at];
+      const question = questionAt(at);
       if (question && !isComplete(question, state.current.answers[question.id])) return setNeedAnswer(true);
       if (!confirmed && at >= itemCount - 1) return setConfirm("finish");
       if (!confirmed && !question) return setConfirm("lab");
@@ -451,7 +460,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       setReached((value) => Math.max(value, at + 1));
       setIndex(at + 1);
     },
-    [questions, itemCount]
+    [questionAt, itemCount]
   );
   // The proctor: leaving full screen, switching tabs or apps, or clicking outside the window pauses
   // the exam and counts a strike; the third ends it. Copy, paste, right-click and find are off.
@@ -642,7 +651,14 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
 
         <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border">
           {[
-            ["Questions", meta.labCount ? `${meta.questionCount} + ${meta.labCount} ${meta.labCount === 1 ? "lab" : "labs"}` : String(meta.questionCount)],
+            [
+              real ? "Items" : "Questions",
+              real && meta.labCount > 1
+                ? `${meta.questionCount}: ${meta.labCount - 1} or ${meta.labCount} labs, then questions`
+                : meta.labCount
+                  ? `${meta.questionCount} + ${meta.labCount} ${meta.labCount === 1 ? "lab" : "labs"}`
+                  : String(meta.questionCount),
+            ],
             ["Time", meta.timeLimitMinutes ? `${meta.timeLimitMinutes} min` : "Untimed"],
             ["Pass mark", `${meta.passingScore}%`],
           ].map(([label, value]) => (
@@ -679,7 +695,10 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             <li>Every sitting draws a new set of questions, spread across the exam topics like the real exam.</li>
             {meta.labCount > 0 && (
               <li>
-                {meta.labCount === 1 ? "There is 1 lab" : `There are ${meta.labCount} labs`} at the end: simulations where you configure devices in the terminal. Each task in a lab is worth one mark, there are no hints, and labs are only checked when you submit.
+                {real && meta.labCount > 1
+                  ? `The labs come first, like the real exam: ${meta.labCount - 1} or ${meta.labCount} of them, then the questions until you reach item ${meta.questionCount}. The clock is already running in the labs, so give each one about 10 to 12 minutes and move on.`
+                  : `${meta.labCount === 1 ? "There is 1 lab" : `There are ${meta.labCount} labs`} at the end.`}{" "}
+                Labs are simulations where you configure devices in the terminal. Each task in a lab is worth one mark, there are no hints, and labs are only checked when you submit.
               </li>
             )}
             {meta.timeLimitMinutes && <li>The clock starts when you press Start and keeps running if you leave the page. When it reaches zero, the exam is submitted for you.</li>}
@@ -935,7 +954,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         );
       })}
       {labs.map((lab, i) => {
-        const itemIndex = questions.length + i;
+        const itemIndex = labStart + i;
         const worked = !!labWork[lab.id];
         return (
           <button
@@ -1056,14 +1075,14 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             </section>
           ) : currentLab ? (
             <div className="px-4 py-4 sm:px-6 lg:h-full">
-              <ExamLab key={currentLab.id} view={currentLab} number={index - questions.length + 1} labs={liveLabs} saved={labWork[currentLab.id]} onWork={recordLab} />
+              <ExamLab key={currentLab.id} view={currentLab} number={labNumber} labs={liveLabs} saved={labWork[currentLab.id]} onWork={recordLab} />
             </div>
           ) : current ? (
             // min-w-0: a wide exhibit scrolls inside its box instead of widening the screen on phones.
             <section key={current.id} className="rise mx-auto min-w-0 max-w-3xl px-4 py-5 sm:px-8 sm:py-6">
               <p className="font-mono text-xs uppercase tracking-wide text-muted">
-                Question {index + 1} of {questions.length}
-                {labs.length ? ` · then ${labs.length} ${labs.length === 1 ? "lab" : "labs"}` : ""}
+                Question {questionNumber} of {questions.length}
+                {labs.length && !labsFirst ? ` · then ${labs.length} ${labs.length === 1 ? "lab" : "labs"}` : ""}
               </p>
               <QuestionText text={current.text} className="mt-3 text-base font-medium leading-7 sm:text-[1.0625rem]" />
               <ExamAnswers question={current} answer={answers[current.id]} onAnswer={(value) => choose(current.id, value)} />
@@ -1082,13 +1101,13 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
       {view === "exam" && real && (
         <footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-surface px-3 py-2 sm:px-5">
           <span className="font-mono text-xs text-muted">
-            {currentLab ? `Lab ${index - questions.length + 1} of ${labs.length}` : `${index + 1} / ${questions.length}`}
+            {currentLab ? `Lab ${labNumber} of ${labs.length}` : `${questionNumber} / ${questions.length}`}
           </span>
           <span className={`min-w-0 flex-1 text-xs ${needAnswer ? "font-medium text-amber-600 dark:text-amber-400" : "text-muted"}`} role={needAnswer ? "alert" : undefined}>
             {needAnswer ? "Answer this question to go on. The real exam doesn't let you skip one." : <span className="hidden sm:inline">{currentLab ? "No going back: once you leave this lab, you can't return to it." : "No going back: once you press Next, this answer is final."}</span>}
           </span>
           <button type="button" onClick={() => advance()} disabled={busy} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
-            {last ? "Finish exam" : index === questions.length - 1 ? "Go to the labs →" : <>Next →</>}
+            {last ? "Finish exam" : index === switchAt && labs.length ? (labsFirst ? "Go to the questions →" : "Go to the labs →") : <>Next →</>}
           </button>
         </footer>
       )}
@@ -1152,11 +1171,11 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             </button>
           )}
           <span className="mx-auto font-mono text-xs text-muted">
-            {currentLab ? `Lab ${index - questions.length + 1} of ${labs.length}` : `${index + 1} / ${questions.length}`}
+            {currentLab ? `Lab ${labNumber} of ${labs.length}` : `${questionNumber} / ${questions.length}`}
           </span>
           {!last ? (
             <button type="button" onClick={() => setIndex((i) => i + 1)} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
-              {index === questions.length - 1 ? (
+              {index === switchAt && labs.length && !labsFirst ? (
                 <>
                   <span className="sm:hidden">Labs →</span>
                   <span className="hidden sm:inline">Go to the labs →</span>

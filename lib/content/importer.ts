@@ -479,7 +479,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
     }
     const current = await db.assessment.findUnique({
       where: { id: record.recordId },
-      select: { id: true, examLabs: true, labCount: true, mode: true, questions: { select: { questionId: true, position: true } } },
+      select: { id: true, title: true, description: true, questionCount: true, timeLimitMinutes: true, examLabs: true, labCount: true, mode: true, questions: { select: { questionId: true, position: true } } },
     });
     if (!current) {
       note({ kind: "exam", key: exam.key, label: exam.title, action: "deleted" });
@@ -500,7 +500,12 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
     // Exam labs come only from the package (there is nothing to edit them in the admin), so they always follow it.
     const labsJson = exam.labs.length ? JSON.stringify(exam.labs) : null;
     // The mode (practice or exam simulator) also always follows the package.
-    const labsChanged = (current.examLabs ?? null) !== labsJson || current.labCount !== exam.labCount || current.mode !== exam.mode;
+    // An exam simulator's format (title, item count, time) is set by the package too, so it stays in step.
+    const simulator = exam.mode === "real";
+    const formatChanged =
+      simulator &&
+      (current.title !== exam.title || current.description !== exam.description || current.questionCount !== exam.questionCount || current.timeLimitMinutes !== exam.timeLimitMinutes);
+    const labsChanged = (current.examLabs ?? null) !== labsJson || current.labCount !== exam.labCount || current.mode !== exam.mode || formatChanged;
     note({ kind: "exam", key: exam.key, label: exam.title, action: fresh.length || labsChanged ? "update" : "unchanged" });
     if (apply && labsChanged) {
       await db.assessment.update({
@@ -511,6 +516,7 @@ async function sync(db: Db, pkg: CoursePackage, apply: boolean, options: ImportO
           mode: exam.mode,
           // The first time an exam gets labs, it also takes the package's question count and time, which allow for them.
           ...(!current.examLabs && labsJson ? { questionCount: exam.questionCount, timeLimitMinutes: exam.timeLimitMinutes } : {}),
+          ...(simulator ? { title: exam.title, description: exam.description, questionCount: exam.questionCount, timeLimitMinutes: exam.timeLimitMinutes } : {}),
         },
       });
     }

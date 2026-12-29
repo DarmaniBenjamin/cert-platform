@@ -196,13 +196,42 @@ async function finishSession(
   return { attempt, graded, passed };
 }
 
+/**
+ * When the clock ran out: the score on what was actually answered (questions answered plus the
+ * tasks of labs that were started), and how many questions and labs were never reached.
+ */
+function timeoutFacts(
+  session: { expiresAt: Date | null },
+  ids: string[],
+  labIds: string[],
+  answers: Record<string, string>,
+  labState: Record<string, unknown>,
+  graded: ReturnType<typeof combine>
+) {
+  if (!session.expiresAt || Date.now() < session.expiresAt.getTime() - 5_000) return null;
+  const answered = new Set(ids.filter((id) => answers[id]));
+  const touched = new Set(labIds.filter((id) => labState[id]));
+  const questionsLeft = ids.length - answered.size;
+  const labsLeft = labIds.length - touched.size;
+  if (!questionsLeft && !labsLeft) return null;
+  let correct = graded.results.filter((item) => answered.has(item.questionId) && item.isCorrect).length;
+  let total = answered.size;
+  for (const lab of graded.labResults) {
+    if (!touched.has(lab.labId)) continue;
+    correct += lab.tasks.filter((task) => task.passed).length;
+    total += lab.tasks.length;
+  }
+  return { answeredScore: total ? Math.round((correct / total) * 100) : 0, questionsLeft, labsLeft };
+}
+
 /** The simulator's verdict for a finished sitting: pass or fail, when to book, and what to work on. */
 async function simulatorVerdict(
   slug: string,
   studentId: string,
   assessment: LoadedAssessment,
   attemptId: string,
-  graded: ReturnType<typeof combine>
+  graded: ReturnType<typeof combine>,
+  timeout: { answeredScore: number; questionsLeft: number; labsLeft: number } | null
 ) {
   const weights = parseWeights(assessment.domainWeights) ?? {};
   const weightTotal = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
@@ -230,7 +259,9 @@ async function simulatorVerdict(
     score: graded.score,
     passingScore: assessment.passingScore,
     domains: graded.domainScores.map((d) => ({ ...d, title: titles[d.code] ?? d.code, weight: Math.round(((weights[d.code] ?? 0) / weightTotal) * 100) })),
-    previous: previous.map((attempt) => attempt.score),
+    // Sittings ended almost straight away (under 10%: below guessing) aren't real attempts.
+    previous: previous.map((attempt) => attempt.score).filter((score) => score >= 10),
+    timeout,
     lessonsByDomain,
     labs: { done: labTasks.filter((task) => task.passed).length, total: labTasks.length },
   });
@@ -344,6 +375,24 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 }
 
+/**
+ * One sitting's items. Practice exams: questionCount questions plus labCount labs. The simulator
+ * works like the real exam, where the item count is fixed and labs come first: questionCount is
+ * the total number of items, each sitting draws labCount or labCount − 1 labs (3 or 4 for
+ * labCount 4), and questions fill the rest.
+ */
+function drawSitting(assessment: LoadedAssessment, questions: GradableQuestion[]) {
+  const pool = examLabPool(assessment.examLabs);
+  const real = isReal(assessment);
+  const want = real && assessment.labCount > 1 ? assessment.labCount - (Math.random() < 0.5 ? 1 : 0) : assessment.labCount;
+  const labs = drawLabs(pool, Math.min(want, pool.length));
+  const questionCount = real ? Math.max(1, assessment.questionCount - labs.length) : assessment.questionCount;
+  return {
+    questionIds: JSON.stringify(drawQuestions(questions, questionCount, parseWeights(assessment.domainWeights)).map((q) => q.id)),
+    labIds: JSON.stringify(labs.map((lab) => lab.id)),
+  };
+}
+
 async function examAction(slug: string, body: Record<string, unknown>, studentId: string | null, assessment: LoadedAssessment, questions: GradableQuestion[]) {
   if (!studentId) return NextResponse.json({ error: "Sign in to take a mock exam." }, { status: 401 });
 
@@ -355,8 +404,7 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
         data: {
           studentId,
           assessmentId: assessment.id,
-          questionIds: JSON.stringify(drawQuestions(questions, assessment.questionCount, parseWeights(assessment.domainWeights)).map((q) => q.id)),
-          labIds: JSON.stringify(drawLabs(examLabPool(assessment.examLabs), assessment.labCount).map((lab) => lab.id)),
+          ...drawSitting(assessment, questions),
           expiresAt: assessment.timeLimitMinutes ? new Date(Date.now() + assessment.timeLimitMinutes * 60_000) : null,
         },
       }));
@@ -388,13 +436,14 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
     const before = session.reached;
     if (!late) reached = Math.max(before, Math.min(asked, total - 1));
     const savedAnswers = safeJson<Record<string, string>>(session.answers, {});
+    // Simulator order: the labs first, then the questions.
     ids.forEach((id, position) => {
-      if (position >= before) return;
+      if (labIds.length + position >= before) return;
       if (savedAnswers[id]) answers[id] = savedAnswers[id];
       else delete answers[id];
     });
     labIds.forEach((id, position) => {
-      if (ids.length + position < before) {
+      if (position < before) {
         if (saved[id]) labState[id] = saved[id];
         else delete labState[id];
       }
@@ -413,7 +462,7 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
   const endedBy = isReal(assessment) && strikes >= MAX_STRIKES ? "proctor" : null;
   const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers, labState, isReal(assessment) ? { strikes, endedBy } : null);
   if (!attempt) return NextResponse.json({ error: "This exam has already been submitted.", submitted: true }, { status: 409 });
-  const verdict = isReal(assessment) ? await simulatorVerdict(slug, studentId, assessment, attempt.id, graded) : null;
+  const verdict = isReal(assessment) ? await simulatorVerdict(slug, studentId, assessment, attempt.id, graded, timeoutFacts(session, ids, labIds, answers, labState, graded)) : null;
   return NextResponse.json({
     result: {
       ...graded,

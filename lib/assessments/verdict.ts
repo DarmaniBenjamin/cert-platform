@@ -45,6 +45,8 @@ export function examVerdict(input: {
   /** Lessons behind the questions missed, by domain code, most missed first. */
   lessonsByDomain: Record<string, VerdictLesson[]>;
   labs: { done: number; total: number };
+  /** Set when the clock ran out: the score on what was answered, and what was never reached. */
+  timeout?: { answeredScore: number; questionsLeft: number; labsLeft: number } | null;
   now?: Date;
 }): Verdict {
   const { score, passingScore, domains, previous, lessonsByDomain, labs } = input;
@@ -133,6 +135,28 @@ export function examVerdict(input: {
   if (focus.length === 0 && !passed) {
     // Every domain is near the line: the marks went everywhere.
     notes.push("No single topic stands out: you lost marks a little everywhere. Mixed practice (daily review and topic exams) will help more than going deep on one area.");
+  }
+  // The clock ran out: what was never reached counts as wrong, so judge readiness on what was answered.
+  const timeout = input.timeout;
+  if (timeout && !passed) {
+    const left = [
+      timeout.labsLeft ? `${timeout.labsLeft} ${timeout.labsLeft === 1 ? "lab" : "labs"}` : "",
+      timeout.questionsLeft ? `${timeout.questionsLeft} ${timeout.questionsLeft === 1 ? "question" : "questions"}` : "",
+    ].filter(Boolean);
+    const unreached = left.length ? `${left.join(" and ")} ${timeout.labsLeft + timeout.questionsLeft === 1 ? "was" : "were"} never reached and counted as wrong` : "some work was never reached";
+    if (timeout.answeredScore >= passingScore) {
+      status = "close";
+      [fromDays, toDays] = [1, 7];
+      headline = "Time ran out, not knowledge.";
+      detail = `On what you answered you scored ${timeout.answeredScore}%, above the ${passingScore}% pass mark. ${unreached[0].toUpperCase()}${unreached.slice(1)}. Sit the simulator again in one go, at home with no interruptions, and keep an eye on the clock: about 10 to 12 minutes per lab, then just over a minute per question.`;
+    } else {
+      // Judge the window on what was answered, not on the marks the clock took away.
+      const gap = passingScore - timeout.answeredScore;
+      if (gap <= 4) [status, fromDays, toDays, headline] = ["close", 7, 14, "Time ran out, and you're close."];
+      else if (gap <= 10) [status, fromDays, toDays, headline] = ["not-yet", 14, 28, "Time ran out. About 2 to 4 weeks away."];
+      else headline = `Time ran out. ${headline}`;
+      detail = `Time ran out: ${unreached}. On what you answered you scored ${timeout.answeredScore}%, so the topics below are still the work to do, and next time sit it in one go and keep an eye on the clock.`;
+    }
   }
   notes.push(passed ? "Timeframes assume you keep studying about an hour a day until the exam." : "Timeframes assume about an hour of study a day. More time can shorten them; less will stretch them.");
 

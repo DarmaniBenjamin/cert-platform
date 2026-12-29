@@ -51,6 +51,34 @@ objectives: 4.2
 
 ? [sm42-total] How many addresses (not usable hosts) are in a /26? = 64
 
+### Jump by the total, not the usable
+
+A /30 has **2 usable** addresses, but **4 total**: the network address, 2 hosts, and the broadcast. The next subnet starts after all 4, not after the 2 usable ones. So 10.0.0.0/30 is .0 to .3, and the next one starts at .4.
+
+The same rule works for every mask. **Jump by the total, then take off 2 for the usable hosts:**
+
+| Mask | Total (the jump) | Usable | Networks start at |
+|---|---|---|---|
+| /30 | 4 | 2 | .0, .4, .8, .12 |
+| /29 | 8 | 6 | .0, .8, .16, .24 |
+| /28 | 16 | 14 | .0, .16, .32, .48 |
+| /27 | 32 | 30 | .0, .32, .64, .96 |
+| /26 | 64 | 62 | .0, .64, .128, .192 |
+
+**When to use which number:**
+
+- **Finding networks** (where a subnet starts, the next subnet, which subnet an address is in, the broadcast): use the **total**. That's the group size on your board.
+- **"How many hosts?" or "which mask fits 25 PCs?"**: use the **usable** (total − 2). For 25 PCs, /27 gives 30 usable, so it fits. /28 gives only 14.
+- **The trap:** counting by the usable number. If you jump .0, .2, .4 for a /30 because "it has 2 hosts", every answer after the first is wrong.
+- **One exception:** a /31 on a point-to-point link uses both addresses (no network or broadcast), and a /32 is a single host route. The exam mostly uses /30 for router links.
+
+? [sm42-jump-total] A router link uses 10.0.0.0/30. What is the network address of the next /30? = 10.0.0.4
+? [sm42-usable-fit] Which is the smallest mask that gives a LAN of 25 PCs its own subnet?
+( ) /28, because 16 is close to 25
+(x) /27, with 30 usable hosts
+( ) /26, because you jump by 64
+( ) /29, with 6 usable hosts
+
 ## Sort Them Out
 
 ### Subnet, host or broadcast?

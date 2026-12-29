@@ -32,8 +32,8 @@
   {
     "key": "ccna-exam-simulator",
     "mode": "real",
-    "title": "CCNA 200-301 Exam Simulator",
-    "description": "Sit it like the real thing: 100 questions and 3 labs in 120 minutes, weighted like the real CCNA. There is no going back: once you move on, your answer is final. At the end you get a pass or fail and an honest answer to \"should I book?\": when to book the real exam, or when you'll be ready, and what to work on until then.",
+    "title": "CCNA 200-301 Exam Simulator (100 items)",
+    "description": "Sit it like the real thing: 100 items in 120 minutes. The labs come first (3 or 4 of them, like the real exam), then questions until item 100. There is no going back: once you move on, your answer is final. At the end you get a pass or fail and an honest answer to \"should I book?\": when to book the real exam, or when you'll be ready, and what to work on until then.",
     "questionCount": 100,
     "timeLimitMinutes": 120,
     "passingScore": 82,
@@ -58,7 +58,38 @@
       "exam-device-security",
       "exam-acl-dns-ftp"
     ],
-    "labCount": 3
+    "labCount": 4
+  },
+  {
+    "key": "ccna-exam-simulator-70",
+    "mode": "real",
+    "title": "CCNA 200-301 Exam Simulator (70 items)",
+    "description": "Sit it like the real thing: 70 items in 120 minutes. The labs come first (3 or 4 of them, like the real exam), then questions until item 70. There is no going back: once you move on, your answer is final. At the end you get a pass or fail and an honest answer to \"should I book?\": when to book the real exam, or when you'll be ready, and what to work on until then.",
+    "questionCount": 70,
+    "timeLimitMinutes": 120,
+    "passingScore": 82,
+    "domains": {
+      "1.0": 20,
+      "2.0": 20,
+      "3.0": 25,
+      "4.0": 10,
+      "5.0": 15,
+      "6.0": 10
+    },
+    "labs": [
+      "exam-addressing",
+      "exam-access-layer",
+      "exam-etherchannel-stp",
+      "exam-hard-campus",
+      "exam-ospf",
+      "exam-static-routing",
+      "exam-hard-routing",
+      "exam-ip-services",
+      "exam-hard-edge",
+      "exam-device-security",
+      "exam-acl-dns-ftp"
+    ],
+    "labCount": 4
   },
   {
     "key": "ccna-quick-exam",
