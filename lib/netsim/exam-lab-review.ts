@@ -261,7 +261,7 @@ export const EXAM_LAB_REVIEWS: Record<string, TaskReview[]> = {
     },
     {
       explain:
-        "SSH needs a hostname (already set) and a domain name before the RSA keys can be generated. Keys of 1024 bits or more allow SSH version 2. On the VTY lines, login local uses the local usernames, and transport input ssh blocks Telnet. Missing login local is a common mistake: the lines then ask for a line password that isn't set.",
+        "SSH needs a hostname (already set) and a domain name before the RSA keys can be generated. Any modulus of 1024 bits or more is accepted (2048 in the answer below is just a common choice), and keys that size allow SSH version 2. On the VTY lines, login local uses the local usernames, and transport input ssh blocks Telnet. Missing login local is a common mistake: the lines then ask for a line password that isn't set.",
       answer: [
         conf(
           "r1",
