@@ -503,29 +503,29 @@
     "objectives": [
       "4.2"
     ],
-    "question": "Where does a Cisco router store the configuration it loads when it boots?",
+    "question": "An engineer configures new interface addresses on a router. Later the router loses power and restarts, and all the new settings are gone. What did the engineer forget to do?",
     "options": [
       {
-        "text": "NVRAM (the startup-config)",
+        "text": "Save the running configuration with copy running-config startup-config",
         "correct": true
       },
       {
-        "text": "RAM",
+        "text": "Copy the IOS image to flash",
         "correct": false,
-        "why": "RAM holds the running configuration, which is lost when the router reloads."
+        "why": "The IOS image is the operating system. It doesn't hold your configuration, so copying it changes nothing here."
       },
       {
-        "text": "Flash",
+        "text": "Type end after making the changes",
         "correct": false,
-        "why": "Flash (bootflash) holds the IOS image and other files, not the startup configuration."
+        "why": "end only leaves configuration mode. The changes are still only in the running configuration in RAM until you save them."
       },
       {
-        "text": "ROM",
+        "text": "Enable the interfaces with no shutdown",
         "correct": false,
-        "why": "ROM holds bootstrap code and ROMMON, not the configuration."
+        "why": "no shutdown brings an interface up, but it doesn't save anything. Unsaved settings are still lost when the router restarts."
       }
     ],
-    "explanation": "The startup-config lives in NVRAM; copy running-config startup-config saves the running configuration there."
+    "explanation": "Changes go into the running configuration in RAM, which is lost when the router restarts. copy running-config startup-config saves them to the startup configuration in NVRAM, which the router loads when it boots."
   },
   {
     "id": "v2-m11-q17",

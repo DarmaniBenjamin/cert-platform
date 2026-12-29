@@ -107,29 +107,29 @@
     "objectives": [
       "2.1"
     ],
-    "question": "Where does a Catalyst switch store normal-range VLANs?",
+    "question": "You erase the startup configuration on a Catalyst switch and reload it. After the reload the hostname and IP settings are gone, but show vlan brief still lists VLAN 10 and VLAN 20. Why?",
     "options": [
       {
-        "text": "In the running configuration only",
-        "correct": false,
-        "why": "Normal-range VLANs aren't kept in the running configuration. They're stored in vlan.dat in flash (when VTP mode is server or client)."
-      },
-      {
-        "text": "In the startup configuration",
-        "correct": false,
-        "why": "They're not in the startup configuration either. That's why erasing the startup config leaves your VLANs in place until you also delete vlan.dat."
-      },
-      {
-        "text": "In flash:vlan.dat",
+        "text": "Normal-range VLANs are saved in flash:vlan.dat, which erase startup-config doesn't remove",
         "correct": true
       },
       {
-        "text": "In NVRAM as part of the IOS image",
+        "text": "The VLANs were still in the running configuration when the switch reloaded",
         "correct": false,
-        "why": "The IOS image is the operating system file in flash. VLANs are never stored inside it, and NVRAM holds the startup configuration."
+        "why": "The running configuration is lost on every reload. The VLANs came back because they're saved in vlan.dat in flash."
+      },
+      {
+        "text": "VLAN 10 and VLAN 20 are default VLANs that can't be deleted",
+        "correct": false,
+        "why": "Only VLAN 1 and VLANs 1002-1005 are defaults. VLANs 10 and 20 were created by someone, so they can be deleted."
+      },
+      {
+        "text": "erase startup-config only takes effect after a second reload",
+        "correct": false,
+        "why": "The startup configuration is erased straight away, which is why the hostname and IP settings are gone. VLANs simply aren't kept there."
       }
     ],
-    "explanation": "Normal-range VLANs (1-1005) are stored in vlan.dat in flash, so erasing the startup config does not remove them."
+    "explanation": "Normal-range VLANs (1-1005) are kept in vlan.dat in flash, not in the startup configuration. To wipe a switch completely: erase startup-config, delete flash:vlan.dat, then reload."
   },
   {
     "id": "v2-m06-q05",
