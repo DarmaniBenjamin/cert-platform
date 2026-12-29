@@ -49,7 +49,11 @@ type Session = {
   serverNow: string;
 };
 
+type PastSitting = { id: string; submittedAt: string; minutes: number | null; score: number | null; passed: boolean | null; flagged: number };
+
 type Result = {
+  /** Set when reviewing an earlier sitting from the history. */
+  submittedAt?: string;
   score: number;
   correctCount: number;
   totalQuestions: number;
@@ -186,6 +190,9 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
   const [view, setView] = useState<"intro" | "exam" | "review" | "result">("intro");
   const [result, setResult] = useState<Result | null>(null);
   const [filter, setFilter] = useState<"all" | "wrong" | "flagged">("all");
+  // Earlier sittings of this exam, and whether the result on screen is one of them.
+  const [history, setHistory] = useState<PastSitting[]>([]);
+  const [pastReview, setPastReview] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -243,6 +250,17 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     setView("exam");
   }, []);
 
+  const loadHistory = useCallback(async () => {
+    try {
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "history" }) });
+      if (!response.ok) return;
+      const data = await response.json();
+      setHistory(Array.isArray(data.history) ? data.history : []);
+    } catch {
+      // No history is fine: the list just doesn't show.
+    }
+  }, [endpoint]);
+
   useEffect(() => {
     let active = true;
     fetch(endpoint)
@@ -255,6 +273,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
         if (!active) return;
         setMeta(data.assessment);
         setDomains(data.domains ?? {});
+        void loadHistory();
         if (data.session) {
           setSkew(new Date(data.session.serverNow).getTime() - Date.now());
           setSession(data.session);
@@ -266,7 +285,26 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     return () => {
       active = false;
     };
-  }, [endpoint]);
+  }, [endpoint, loadHistory]);
+
+  async function openPast(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "review", sessionId: id }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to open that exam.");
+      setResult(data.result as Result);
+      setFilter("all");
+      setPastReview(true);
+      setView("result");
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to open that exam.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const send = useCallback(
     async (action: "start" | "save" | "submit", keepalive = false) => {
@@ -361,12 +399,14 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     leaveFullscreen();
     if (state.current.session) writeStored(examKey(state.current.session.id), null);
     setResult(data.result as Result);
+    setPastReview(false);
+    void loadHistory();
     // The review opens on the questions that need attention.
     if ((data.result as Result).results.some((r) => !r.isCorrect) || (data.result as Result).labResults?.some((lab) => lab.tasks.some((t) => !t.passed))) setFilter("wrong");
     setView("result");
     window.scrollTo({ top: 0 });
     if ((data.result as Result).passed) playSound("complete");
-  }, [send]);
+  }, [send, loadHistory]);
 
   // Live save: every change goes into this browser at once and to the account a moment later.
   useEffect(() => {
@@ -747,6 +787,37 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
             </span>
           )}
         </div>
+        {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
+
+        {history.length > 0 && (
+          <section className="mt-12">
+            <h2 className="text-lg font-semibold">Your past sittings</h2>
+            <p className="mt-1 text-sm text-muted">Open any of them to see your score and every question again, with the ones you got wrong and the ones you flagged one click away.</p>
+            <ul className="mt-4 divide-y divide-border rounded-md border border-border bg-surface">
+              {history.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                  <span className="min-w-36 text-muted">
+                    {new Date(item.submittedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
+                    {new Date(item.submittedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+                  </span>
+                  <span className={`font-mono font-semibold ${item.passed ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+                    {item.score ?? "–"}% {item.passed === null ? "" : item.passed ? "pass" : "fail"}
+                  </span>
+                  {item.minutes !== null && <span className="text-xs text-muted">{item.minutes} min</span>}
+                  {item.flagged > 0 && <span className="text-xs text-amber-600 dark:text-amber-400">⚑ {item.flagged} flagged</span>}
+                  <button
+                    type="button"
+                    onClick={() => void openPast(item.id)}
+                    disabled={busy}
+                    className="ml-auto rounded-md border border-border px-3 py-1.5 text-xs font-semibold transition hover:border-emerald-500/60 disabled:opacity-50"
+                  >
+                    Review
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     );
   }
@@ -756,16 +827,25 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
     const shown = result.results.filter((item) => (filter === "wrong" ? !item.isCorrect : filter === "flagged" ? result.flagged.includes(item.questionId) : true));
     return (
       <div className="mx-auto max-w-4xl">
-        <Link href={`/courses/${slug}/assessments`} className="text-sm text-muted hover:text-primary">
-          ← All assessments
-        </Link>
+        {pastReview ? (
+          <button type="button" onClick={() => setView("intro")} className="text-sm text-muted hover:text-primary">
+            ← Back to the exam page
+          </button>
+        ) : (
+          <Link href={`/courses/${slug}/assessments`} className="text-sm text-muted hover:text-primary">
+            ← All assessments
+          </Link>
+        )}
         <section className="mt-8 grid gap-8 border-b border-border pb-10 sm:grid-cols-[auto_1fr] sm:items-center">
           <div className="pop-in flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 border-current text-center" style={{ color: result.passed ? "rgb(16 185 129)" : "rgb(217 119 6)" }}>
             <span className="font-display text-5xl text-foreground">{result.score}%</span>
             <span className="mt-1 text-xs font-semibold uppercase tracking-widest">{result.passed ? (result.verdict ? "Pass" : "Passed") : result.verdict ? "Fail" : "Not yet"}</span>
           </div>
           <div>
-            <p className="kicker">{meta.mode === "real" ? "Exam simulator result" : "Mock exam result"}</p>
+            <p className="kicker">
+              {meta.mode === "real" ? "Exam simulator result" : "Mock exam result"}
+              {pastReview && result.submittedAt ? ` · ${new Date(result.submittedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""}
+            </p>
             <h1 className="mt-3 text-3xl font-semibold">{meta.title}</h1>
             <p className="mt-3 text-sm leading-7 text-muted">
               {result.correctCount} of {result.totalQuestions} {result.labResults?.length ? "marks" : "correct"} · pass mark {result.passingScore}% · finished in {duration(result.timeTakenSeconds)}.{" "}
@@ -858,7 +938,7 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
               {([
                 ["all", `All ${result.results.length}`],
                 ["wrong", `Incorrect ${result.results.filter((r) => !r.isCorrect).length}`],
-                ...(meta.mode === "real" ? [] : ([["flagged", `Flagged ${result.flagged.length}`]] as const)),
+                ["flagged", `Flagged ${result.flagged.length}`],
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
@@ -871,13 +951,46 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
               ))}
             </div>
           </div>
+          {/* Jump straight to the questions that need another look: the ones you got wrong and the ones you flagged. */}
+          {result.results.some((item) => !item.isCorrect || result.flagged.includes(item.questionId)) && (
+            <div className="mt-4 rounded-md border border-border bg-surface/60 p-3">
+              <p className="text-xs text-muted">
+                Jump to: <span className="text-red-500">✗ incorrect</span> · <span className="text-amber-600 dark:text-amber-400">⚑ flagged</span>
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {result.results.map((item, i) => {
+                  const wrong = !item.isCorrect;
+                  const flag = result.flagged.includes(item.questionId);
+                  if (!wrong && !flag) return null;
+                  return (
+                    <button
+                      key={item.questionId}
+                      type="button"
+                      onClick={() => {
+                        if (!shown.includes(item)) setFilter("all");
+                        requestAnimationFrame(() => document.getElementById(`review-${item.questionId}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                      }}
+                      aria-label={`Question ${i + 1}${wrong ? ", incorrect" : ""}${flag ? ", flagged" : ""}`}
+                      className={`inline-flex h-8 min-w-10 items-center justify-center gap-0.5 rounded border px-2 font-mono text-xs transition hover:-translate-y-0.5 ${
+                        wrong ? "border-red-400/60 bg-red-500/10 text-red-600 dark:text-red-400" : "border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                      }`}
+                    >
+                      {i + 1}
+                      {flag && <span aria-hidden>⚑</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="mt-5 space-y-4">
             {shown.map((item) => (
-              <article key={item.questionId} className="rounded-md border border-border bg-surface p-5">
+              <article id={`review-${item.questionId}`} key={item.questionId} className="scroll-mt-24 rounded-md border border-border bg-surface p-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-mono text-[0.6875rem] uppercase tracking-wide text-muted">
                     Question {result.results.indexOf(item) + 1}
                     {item.domain && ` · ${domains[item.domain] ?? item.domain}`}
+                    {result.flagged.includes(item.questionId) && <span className="ml-2 normal-case text-amber-600 dark:text-amber-400">⚑ Flagged</span>}
                   </p>
                   <span className={`text-xs font-semibold ${item.isCorrect ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>
                     {item.isCorrect ? "Correct" : item.selectedOptionText ? "Incorrect" : "Not answered"}
@@ -1103,6 +1216,22 @@ export function ExamRunner({ slug, assessmentId }: { slug: string; assessmentId:
           <span className="font-mono text-xs text-muted">
             {currentLab ? `Lab ${labNumber} of ${labs.length}` : `${questionNumber} / ${questions.length}`}
           </span>
+          {current && !currentLab && (
+            <button
+              type="button"
+              onClick={() => toggleFlag(current.id)}
+              aria-pressed={flaggedNow}
+              title="Flag this question to look at it in the review after the exam. It doesn't let you come back to it."
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+                flaggedNow ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-border text-muted hover:border-amber-500/60"
+              }`}
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+                <path d="M5 21V4h11l-2 4 2 4H5" />
+              </svg>
+              {flaggedNow ? "Flagged for review" : "Flag for review"}
+            </button>
+          )}
           <span className={`min-w-0 flex-1 text-xs ${needAnswer ? "font-medium text-amber-600 dark:text-amber-400" : "text-muted"}`} role={needAnswer ? "alert" : undefined}>
             {needAnswer ? "Answer this question to go on. The real exam doesn't let you skip one." : <span className="hidden sm:inline">{currentLab ? "No going back: once you leave this lab, you can't return to it." : "No going back: once you press Next, this answer is final."}</span>}
           </span>

@@ -164,7 +164,8 @@ async function finishSession(
   questions: GradableQuestion[],
   answers: Record<string, string>,
   labState: Record<string, LabSnapshot> = safeJson(session.labState, {}),
-  proctor: { strikes: number; endedBy: string | null } | null = null
+  proctor: { strikes: number; endedBy: string | null } | null = null,
+  flagged: string[] | null = null
 ) {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const sitting = safeJson<string[]>(session.questionIds, []).map((id) => byId.get(id)).filter((q): q is GradableQuestion => !!q);
@@ -175,7 +176,7 @@ async function finishSession(
     // Only one request can close a sitting.
     const closed = await tx.examSession.updateMany({
       where: { id: session.id, submittedAt: null },
-      data: { submittedAt: new Date(), answers: JSON.stringify(answers), labState: JSON.stringify(labState), ...(proctor ?? {}) },
+      data: { submittedAt: new Date(), answers: JSON.stringify(answers), labState: JSON.stringify(labState), ...(flagged ? { flagged: JSON.stringify(flagged) } : {}), ...(proctor ?? {}) },
     });
     if (!closed.count) return null;
     const created = await tx.assessmentAttempt.create({
@@ -396,6 +397,55 @@ function drawSitting(assessment: LoadedAssessment, questions: GradableQuestion[]
 async function examAction(slug: string, body: Record<string, unknown>, studentId: string | null, assessment: LoadedAssessment, questions: GradableQuestion[]) {
   if (!studentId) return NextResponse.json({ error: "Sign in to take a mock exam." }, { status: 401 });
 
+  // Past sittings: a list to pick from, and any one of them marked again for review.
+  if (body.action === "history") {
+    const past = await prisma.examSession.findMany({
+      where: { studentId, assessmentId: assessment.id, submittedAt: { not: null } },
+      orderBy: { submittedAt: "desc" },
+      take: 30,
+      select: { id: true, startedAt: true, submittedAt: true, attemptId: true, flagged: true },
+    });
+    const attempts = await prisma.assessmentAttempt.findMany({
+      where: { id: { in: past.map((item) => item.attemptId).filter((id): id is string => !!id) } },
+      select: { id: true, score: true, passed: true },
+    });
+    const byAttempt = new Map(attempts.map((attempt) => [attempt.id, attempt]));
+    return NextResponse.json({
+      history: past.map((item) => {
+        const attempt = item.attemptId ? byAttempt.get(item.attemptId) : undefined;
+        return {
+          id: item.id,
+          submittedAt: item.submittedAt,
+          minutes: item.submittedAt ? Math.round((item.submittedAt.getTime() - item.startedAt.getTime()) / 60_000) : null,
+          score: attempt?.score ?? null,
+          passed: attempt?.passed ?? null,
+          flagged: safeJson<string[]>(item.flagged, []).length,
+        };
+      }),
+    });
+  }
+
+  if (body.action === "review") {
+    if (typeof body.sessionId !== "string") return NextResponse.json({ error: "Invalid exam." }, { status: 400 });
+    const past = await prisma.examSession.findFirst({ where: { id: body.sessionId, studentId, assessmentId: assessment.id, submittedAt: { not: null } } });
+    if (!past) return NextResponse.json({ error: "That exam wasn't found." }, { status: 404 });
+    const byId = new Map(questions.map((q) => [q.id, q]));
+    const sitting = safeJson<string[]>(past.questionIds, []).map((id) => byId.get(id)).filter((q): q is GradableQuestion => !!q);
+    const graded = combine(grade(sitting, safeJson(past.answers, {}), past.id), gradeLabs(safeJson<string[]>(past.labIds, []), safeJson(past.labState, {})));
+    return NextResponse.json({
+      result: {
+        ...graded,
+        passingScore: assessment.passingScore,
+        passed: graded.score >= assessment.passingScore,
+        flagged: safeJson<string[]>(past.flagged, []).filter((id) => byId.has(id)),
+        timeTakenSeconds: Math.round(((past.submittedAt ?? past.startedAt).getTime() - past.startedAt.getTime()) / 1000),
+        verdict: null,
+        proctor: isReal(assessment) ? { strikes: past.strikes, endedByProctor: past.endedBy === "proctor" } : null,
+        submittedAt: past.submittedAt,
+      },
+    });
+  }
+
   if (body.action === "start") {
     const existing = await openSession(studentId, assessment, questions);
     const session =
@@ -421,7 +471,8 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
   const late = session.expiresAt ? Date.now() > session.expiresAt.getTime() + GRACE_MS : false;
   // After the deadline only what was saved in time counts.
   const answers = late ? safeJson<Record<string, string>>(session.answers, {}) : cleanAnswers(body.answers, questions, ids, session.id);
-  const flagged = isReal(assessment) ? [] : Array.isArray(body.flagged) ? (body.flagged as unknown[]).filter((id): id is string => typeof id === "string" && ids.includes(id)) : [];
+  // Flags never let you go back in the simulator; they mark questions to look at in the review.
+  const flagged = Array.isArray(body.flagged) ? (body.flagged as unknown[]).filter((id): id is string => typeof id === "string" && ids.includes(id)) : [];
   // Lab work: only for this sitting's labs; after the deadline only what was saved in time counts.
   const labIds = safeJson<string[]>(session.labIds, []);
   const saved = safeJson<Record<string, LabSnapshot>>(session.labState, {});
@@ -460,7 +511,7 @@ async function examAction(slug: string, body: Record<string, unknown>, studentId
   }
 
   const endedBy = isReal(assessment) && strikes >= MAX_STRIKES ? "proctor" : null;
-  const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers, labState, isReal(assessment) ? { strikes, endedBy } : null);
+  const { attempt, graded, passed } = await finishSession(session, assessment, questions, answers, labState, isReal(assessment) ? { strikes, endedBy } : null, flagged);
   if (!attempt) return NextResponse.json({ error: "This exam has already been submitted.", submitted: true }, { status: 409 });
   const verdict = isReal(assessment) ? await simulatorVerdict(slug, studentId, assessment, attempt.id, graded, timeoutFacts(session, ids, labIds, answers, labState, graded)) : null;
   return NextResponse.json({
