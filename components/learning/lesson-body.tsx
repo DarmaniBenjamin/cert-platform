@@ -26,6 +26,8 @@ type Props = {
   /** The lab's flag was accepted in the flag box, which completes the lesson. */
   onLabFlagAccepted?: (progress: LessonProgress) => void;
   mode: LessonMode;
+  /** Tells the page when the lab opens or closes, so it can switch to the wide split screen only then. */
+  onLabOpenChange?: (open: boolean) => void;
 };
 
 type Activity = { correct: string[]; lab: (SavedLab & { completedAt: number | null }) | null };
@@ -300,14 +302,19 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
   // The lesson reads like normal course material; the lab only opens (on the right, or as its
   // own tab on small screens) when the student presses Open lab.
   const [labOpen, setLabOpen] = useState(false);
+  const { onLabOpenChange } = props;
   const openLab = () => {
     setLabOpen(true);
     setPane("lab");
+    onLabOpenChange?.(true);
   };
   const closeLab = () => {
     setLabOpen(false);
     setPane("lesson");
+    onLabOpenChange?.(false);
   };
+  // Leaving the lesson (or its lab) puts the page back to the normal layout.
+  useEffect(() => () => onLabOpenChange?.(false), [onLabOpenChange]);
   const [flagRequest, setFlagRequest] = useState(0);
   const progressRef = useRef<LessonProgress>({ done: 0, total: 0 });
   // Questions still to answer: the lab's "finish lab" command waits for them.

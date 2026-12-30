@@ -116,6 +116,10 @@ export function LessonWorkspace({
 
   // Lessons with an attached lab use a wide split screen; the lesson list becomes a toggle.
   const hasLab = !!(currentLesson?.labId && !currentLesson.locked && findLab(currentLesson.labId));
+  // The page only switches to the wide split screen while the lab is actually open; with the lab
+  // closed, a lesson with a lab looks exactly like any other lesson (lesson list on the left).
+  const [labOpenNow, setLabOpenNow] = useState(false);
+  const wide = hasLab && labOpenNow;
 
   useEffect(() => {
     if (previewMode || !currentLesson || currentLesson.locked || !studentSignedIn) return;
@@ -227,8 +231,8 @@ export function LessonWorkspace({
       {studentSignedIn && !previewMode ? (
         /* Signed-in students have the student navigation at the top, so this bar only holds the
            lesson-list button: on phones and tablets, and beside a lab on large screens. */
-        <div ref={bar} className={`sticky top-[var(--shell-bar,0px)] z-30 border-b border-border bg-surface/90 px-4 py-2.5 backdrop-blur-xl sm:px-6 ${hasLab ? "lg:px-7" : "lg:hidden"}`}>
-          <div className={`flex items-center justify-between gap-3 ${hasLab ? "mx-auto max-w-[94.4444rem] min-[2400px]:max-w-[130rem]" : ""}`}>
+        <div ref={bar} className={`sticky top-[var(--shell-bar,0px)] z-30 border-b border-border bg-surface/90 px-4 py-2.5 backdrop-blur-xl sm:px-6 ${wide ? "lg:px-7" : "lg:hidden"}`}>
+          <div className={`flex items-center justify-between gap-3 ${wide ? "mx-auto max-w-[94.4444rem] min-[2400px]:max-w-[130rem]" : ""}`}>
             <p className="min-w-0 truncate text-sm font-semibold">{courseName}</p>
             <button
               type="button"
@@ -249,7 +253,7 @@ export function LessonWorkspace({
         </div>
       ) : (
         <div ref={bar} className="sticky top-[var(--shell-bar,0px)] z-30 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4 lg:px-7">
-          <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${hasLab ? "mx-auto max-w-[94.4444rem] min-[2400px]:max-w-[130rem]" : ""}`}>
+          <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${wide ? "mx-auto max-w-[94.4444rem] min-[2400px]:max-w-[130rem]" : ""}`}>
             <div className="min-w-0 flex-1">
               {previewMode ? (
                 <Link
@@ -289,7 +293,7 @@ export function LessonWorkspace({
                 onClick={() => setSidebarOpen(!sidebarOpen)}
                 aria-expanded={sidebarOpen}
                 aria-controls="lesson-list"
-                className={`inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium sm:px-4 ${hasLab ? "" : "lg:hidden"}`}
+                className={`inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium sm:px-4 ${wide ? "" : "lg:hidden"}`}
               >
                 <span aria-hidden className="flex w-3.5 flex-col gap-[3px] lg:hidden">
                   <span className="h-[1.5px] rounded bg-current" />
@@ -304,7 +308,7 @@ export function LessonWorkspace({
         </div>
       )}
 
-      <div className={`mx-auto grid ${hasLab ? (sidebarOpen ? "max-w-[94.4444rem] min-[2400px]:max-w-[130rem] lg:grid-cols-[16.6667rem_1fr]" : "max-w-[94.4444rem] min-[2400px]:max-w-[130rem]") : "lg:grid-cols-[18.8889rem_1fr] xl:grid-cols-[21.1111rem_1fr] 2xl:grid-cols-[23.3333rem_1fr]"}`}>
+      <div className={`mx-auto grid ${wide ? (sidebarOpen ? "max-w-[94.4444rem] min-[2400px]:max-w-[130rem] lg:grid-cols-[16.6667rem_1fr]" : "max-w-[94.4444rem] min-[2400px]:max-w-[130rem]") : "lg:grid-cols-[18.8889rem_1fr] xl:grid-cols-[21.1111rem_1fr] 2xl:grid-cols-[23.3333rem_1fr]"}`}>
         {/* Phones and tablets: the lesson list slides in from the left over the page. */}
         <div
           aria-hidden
@@ -317,7 +321,7 @@ export function LessonWorkspace({
           className={`fixed inset-y-0 left-0 z-50 w-[86vw] max-w-sm overflow-y-auto overscroll-contain border-r border-border bg-surface p-5 shadow-2xl transition-[transform,visibility] duration-300 ease-out ${
             sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"
           } lg:visible lg:p-7 lg:sticky lg:top-[var(--learn-bar)] lg:z-auto lg:h-[calc(100vh-var(--learn-bar))] lg:w-auto lg:max-w-none lg:translate-x-0 lg:self-start lg:shadow-none lg:transition-none ${
-            hasLab && !sidebarOpen ? "lg:hidden" : "lg:block"
+            wide && !sidebarOpen ? "lg:hidden" : "lg:block"
           }`}
         >
           <div className="-mx-5 -mt-5 mb-5 flex items-center justify-between border-b border-border px-5 py-4 lg:hidden">
@@ -508,7 +512,7 @@ export function LessonWorkspace({
           )}
         </aside>
 
-        <section className={`min-w-0 px-5 py-8 sm:py-12 ${hasLab ? "sm:px-8" : "sm:px-10 lg:px-14"}`}>
+        <section className={`min-w-0 px-5 py-8 sm:py-12 ${wide ? "sm:px-8" : "sm:px-10 lg:px-14"}`}>
           {currentLesson && currentModule && currentLesson.locked && lock ? (
             <div className="mx-auto max-w-3xl xl:max-w-4xl 2xl:max-w-5xl">
               <div className="mb-8 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -530,10 +534,11 @@ export function LessonWorkspace({
               </div>
             </div>
           ) : currentLesson && currentModule ? (
-            <div className={hasLab ? "" : "mx-auto max-w-3xl xl:max-w-4xl 2xl:max-w-5xl"}>
+            <div className={wide ? "" : "mx-auto max-w-3xl xl:max-w-4xl 2xl:max-w-5xl"}>
               <LessonBody
                 key={currentLesson.id}
                 lesson={currentLesson}
+                onLabOpenChange={setLabOpenNow}
                 mode={previewMode ? "preview" : studentSignedIn ? "student" : "guest"}
                 header={
                   <>
