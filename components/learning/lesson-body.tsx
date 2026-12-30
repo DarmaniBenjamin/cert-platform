@@ -339,6 +339,39 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
   };
   const doneCount = labState.progress.filter(Boolean).length;
 
+  // Fit the lab terminal to the window: everything else in the lab panel (console header, device
+  // tabs, buttons, notices) keeps its size, and the terminal gets what's left below the sticky bars,
+  // so the prompt never ends up below the bottom of the screen.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || !labOpen) return;
+    const fit = () => {
+      const screen = panel.querySelector<HTMLElement>("[data-lab-screen]");
+      if (!screen || !panel.offsetHeight) return;
+      const chrome = panel.offsetHeight - screen.offsetHeight;
+      const style = getComputedStyle(panel);
+      const tabs = tabsRef.current;
+      const top =
+        style.position === "sticky"
+          ? parseFloat(style.top) || 0
+          : tabs && tabs.offsetHeight
+            ? (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight + 20
+            : 0;
+      const size = Math.round(Math.max(192, Math.min(560, window.innerHeight - top - 16 - chrome)));
+      if (panel.style.getPropertyValue("--lab-screen") !== `${size}px`) panel.style.setProperty("--lab-screen", `${size}px`);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(panel);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [labOpen, pane]);
+
   return (
     <div>
       {/* Lab closed: one bar to open it. */}
@@ -355,7 +388,7 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
       )}
 
       {/* Small screens, lab open: switch between reading and the simulator. Both stay mounted. */}
-      <div className={`sticky top-[var(--learn-bar,0px)] z-20 -mx-5 mb-5 gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur xl:hidden ${labOpen ? "flex" : "hidden"}`} role="tablist">
+      <div ref={tabsRef} className={`sticky top-[var(--learn-bar,0px)] z-20 -mx-5 mb-5 gap-2 border-b border-border bg-background/90 px-5 py-3 backdrop-blur xl:hidden ${labOpen ? "flex" : "hidden"}`} role="tablist">
         {(["lesson", "lab"] as const).map((item) => (
           <button
             key={item}
@@ -378,6 +411,7 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
         </div>
         {/* Kept mounted while closed, so the consoles keep their history. */}
         <div
+          ref={panelRef}
           className={`min-w-0 ${labOpen ? (pane === "lab" ? "block" : "hidden xl:block") : "hidden"} xl:sticky xl:top-[calc(var(--learn-bar,0px)+1rem)] xl:self-start`}
         >
           <div className="mb-3 hidden justify-end xl:flex">

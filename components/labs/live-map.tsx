@@ -13,6 +13,8 @@ import { TopologyDiagram } from "@/components/labs/topology-diagram";
 const PREF = "passpath:live-map";
 /** How long the map stays up after a ping finishes on the terminal. */
 const POP_SECONDS = 4;
+/** Wide and tall enough for the map to sit over the terminal without hiding the prompt. */
+const roomy = () => window.innerWidth >= 1024 && window.innerHeight >= 760;
 
 export function LiveMap({ lab, defaultOpen = true }: { lab: Lab; defaultOpen?: boolean }) {
   useSyncExternalStore(lab.subscribe, () => lab.version, () => lab.version);
@@ -30,9 +32,9 @@ export function LiveMap({ lab, defaultOpen = true }: { lab: Lab; defaultOpen?: b
     try {
       const saved = window.localStorage.getItem(PREF);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPinned(saved ? saved === "1" : window.innerWidth >= 1024);
+      setPinned(saved ? saved === "1" : roomy());
     } catch {
-      setPinned(window.innerWidth >= 1024);
+      setPinned(roomy());
     }
   }, [defaultOpen]);
 
@@ -70,7 +72,11 @@ export function LiveMap({ lab, defaultOpen = true }: { lab: Lab; defaultOpen?: b
     );
   }
   return (
-    <div className="absolute right-3 top-3 z-20 w-[15.5rem] overflow-hidden rounded-xl border border-emerald-400/25 bg-white/95 shadow-2xl backdrop-blur sm:w-[18rem] xl:w-[22rem] dark:bg-[#101816]/95">
+    <div
+      className="absolute right-3 top-3 z-20 w-[15.5rem] overflow-hidden rounded-xl border border-emerald-400/25 bg-white/95 shadow-2xl backdrop-blur sm:w-[18rem] xl:w-[22rem] dark:bg-[#101816]/95"
+      // Never taller than the terminal it floats over: the diagram is about 1.73 times as wide as it is tall.
+      style={{ maxWidth: "calc((var(--lab-screen, 31.1111rem) - 3.25rem) * 1.73)" }}
+    >
       <div className="flex items-center justify-between gap-2 border-b border-border/60 px-2.5 py-1.5">
         <span className="text-[0.625rem] font-semibold tracking-widest text-emerald-700 dark:text-emerald-300">LIVE TOPOLOGY</span>
         {pinned ? (

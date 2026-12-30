@@ -314,6 +314,8 @@ export function LessonLabPanel({ state }: { state: LessonLabState }) {
         }
         corner={<LiveMap lab={lab} />}
         onFinish={flagInLesson ? finish : undefined}
+        // Sized by the lesson page to fit the window (see lesson-body), so the prompt is always on screen.
+        screenHeight="h-[var(--lab-screen,31.1111rem)]"
       />
     </div>
   );

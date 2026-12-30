@@ -162,7 +162,12 @@ S1# show mac address-table aging-time
 Two terms describe how far traffic spreads:
 
 - A **collision domain** is the set of devices whose transmissions could collide. On a hub, every port shares one collision domain. On a switch, **every port is its own collision domain**, and with full duplex there are no collisions at all.
+
+![A hub shares one collision domain between all its ports, while a switch gives every port its own](media/ccna-collision-domains.svg)
+
 - A **broadcast domain** is the set of devices that receive each other's broadcasts. A switch floods broadcasts out of all ports, so **all ports in the same VLAN form one broadcast domain**. Routers do not forward broadcasts, so each router interface marks the edge of a broadcast domain.
+
+![A router splits two LANs into two broadcast domains; the switches flood broadcasts only inside their own](media/ccna-broadcast-domains.svg)
 
 > Note: A 24-port switch with all ports in VLAN 1 has 24 collision domains but only one broadcast domain. VLANs, which you will meet in Module 4, are how switches split one big broadcast domain into several smaller ones.
 
@@ -180,6 +185,8 @@ Exam questions often show a topology and ask how many of each there are. Count t
 
 - **Collision domains:** count the links. Every link on a **switch or router port** is one. All the links on a **hub** (and on hubs cabled to it) are just **one** between them, because a hub repeats every frame out of every port.
 - **Broadcast domains:** count the LANs that routers separate. Every **router interface** starts a new one, including a link between two routers. Switches and hubs never split a broadcast domain (switches only do with VLANs, coming in a later module).
+
+![Counting a router with a switch and a hub: 5 collision domains and 2 broadcast domains](media/ccna-domains-count.svg)
 
 Practise until it's quick. Each question is a new network, and the working is shown after you answer.
 

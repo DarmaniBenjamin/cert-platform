@@ -356,7 +356,8 @@ export function LabConsole({
     <section className={bare ? "flex h-full min-w-0 flex-col overflow-hidden bg-[#0c0c0c]" : "min-w-0 overflow-hidden rounded-2xl border border-border bg-[#0b1110] shadow-xl"}>
       {!bare && (
       <>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#111a17] px-5 py-4">
+      {/* Decoration only: dropped on short screens so the terminal keeps the room. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#111a17] px-5 py-4 [@media(max-height:760px)]:hidden">
         <div className="flex items-center gap-3">
           <div className="flex gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
@@ -424,6 +425,7 @@ export function LabConsole({
         )}
         <div
           ref={screenRef}
+          data-lab-screen
           style={TERMINAL_FONT}
           aria-hidden={!started || !!overlay}
           className={`${screenHeight} overflow-y-auto p-5 text-xs leading-5 text-emerald-100/90 transition sm:p-6 sm:text-[0.8125rem] ${
