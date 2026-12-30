@@ -308,7 +308,7 @@ export function LessonWorkspace({
         </div>
       )}
 
-      <div className={`mx-auto grid ${wide ? (sidebarOpen ? "max-w-[94.4444rem] min-[2400px]:max-w-[130rem] lg:grid-cols-[16.6667rem_1fr]" : "max-w-[94.4444rem] min-[2400px]:max-w-[130rem]") : "lg:grid-cols-[18.8889rem_1fr] xl:grid-cols-[21.1111rem_1fr] 2xl:grid-cols-[23.3333rem_1fr]"}`}>
+      <div className={`mx-auto grid ${wide ? (sidebarOpen ? "lg:grid-cols-[18.8889rem_1fr] xl:grid-cols-[21.1111rem_1fr] 2xl:grid-cols-[23.3333rem_1fr]" : "max-w-[94.4444rem] min-[2400px]:max-w-[130rem]") : "lg:grid-cols-[18.8889rem_1fr] xl:grid-cols-[21.1111rem_1fr] 2xl:grid-cols-[23.3333rem_1fr]"}`}>
         {/* Phones and tablets: the lesson list slides in from the left over the page. */}
         <div
           aria-hidden
