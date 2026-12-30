@@ -374,9 +374,10 @@ function LabLesson(props: Props & { spec: LabSpec; answers: AnswerState; activit
 
   return (
     <div>
-      {/* Lab closed: one bar to open it. */}
+      {/* Lab closed: one line at the top of the lesson to open it. It scrolls away with the page like
+          any other part of the lesson, instead of floating over the content. */}
       {!labOpen && (
-        <div className="sticky top-[var(--learn-bar,0px)] z-20 -mx-5 mb-5 flex items-center gap-3 border-b border-border bg-background/90 px-5 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
+        <div className="mb-5 flex items-center gap-3 rounded-lg border border-border bg-surface px-5 py-3">
           <span className="min-w-0 flex-1 truncate text-xs text-muted">
             <span className="font-semibold text-foreground">Hands-on lab</span> · {spec.title}
             {doneCount > 0 && ` · ${doneCount}/${spec.tasks.length} tasks`}
