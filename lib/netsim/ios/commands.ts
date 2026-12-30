@@ -2132,14 +2132,43 @@ const showNode: Node = k("show", "Show running system information", {
         k("address-table", "MAC forwarding table", {
           run: (c) => c.out.push(...showMacTable(c.dev)),
           children: [
-            k("dynamic", "dynamic entry type", {
-              run: (c) => c.out.push(...showMacTable(c.dev)),
-            }),
-            k("count", "Count the number of MAC addresses", {
-              run: (c) => c.out.push(...showMacCount(c.dev)),
+            k("address", "address keyword", {
+              children: [
+                p(WORD, "48 bit hardware address", {
+                  helpRows: [["H.H.H", "48 bit hardware address"]],
+                  run: (c) => c.out.push(...showMacTable(c.dev, { mac: c.args[0] })),
+                }),
+              ],
             }),
             k("aging-time", "aging-time keyword", {
               run: (c) => c.out.push(...showMacAging()),
+            }),
+            k("count", "count keyword", {
+              run: (c) => c.out.push(...showMacCount(c.dev)),
+            }),
+            k("dynamic", "dynamic entry type", {
+              run: (c) => c.out.push(...showMacTable(c.dev, { type: "dynamic" })),
+            }),
+            k("interface", "interface keyword", {
+              children: [
+                p(IFACE, "", {
+                  run: (c) => {
+                    const ifc = findIface(c.dev, c.args[0]);
+                    c.out.push(...showMacTable(c.dev, { port: ifc ? shortName(ifc.name) : c.args[0] }));
+                  },
+                }),
+              ],
+            }),
+            k("static", "static entry type", {
+              run: (c) => c.out.push(...showMacTable(c.dev, { type: "static" })),
+            }),
+            k("vlan", "VLAN keyword", {
+              children: [
+                p(num(1, 4094), "VLAN number", {
+                  helpRows: [["<1-4094>", "VLAN number"]],
+                  run: (c) => c.out.push(...showMacTable(c.dev, { vlan: Number(c.args[0]) })),
+                }),
+              ],
             }),
           ],
         }),

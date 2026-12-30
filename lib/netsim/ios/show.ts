@@ -518,7 +518,8 @@ export function showVlan(dev: Device, brief: boolean) {
   return out;
 }
 
-export function showMacTable(dev: Device) {
+/** show mac address-table [dynamic | static | address H.H.H | interface X | vlan N]: the table, optionally filtered. */
+export function showMacTable(dev: Device, filter: { type?: "dynamic" | "static"; mac?: string; port?: string; vlan?: number } = {}) {
   const out = [
     "          Mac Address Table",
     "-------------------------------------------",
@@ -526,7 +527,14 @@ export function showMacTable(dev: Device) {
     "Vlan    Mac Address       Type        Ports",
     "----    -----------       --------    -----",
   ];
-  const entries = [...dev.macTable].sort((a, b) => a.vlan - b.vlan || a.mac.localeCompare(b.mac));
+  // The simulator only learns dynamic entries, so a static filter shows an empty table.
+  const mac = filter.mac?.toLowerCase();
+  const entries = [...dev.macTable]
+    .filter(() => filter.type !== "static")
+    .filter((entry) => !mac || entry.mac.toLowerCase() === mac)
+    .filter((entry) => !filter.port || entry.port.toLowerCase() === filter.port.toLowerCase())
+    .filter((entry) => filter.vlan === undefined || entry.vlan === filter.vlan)
+    .sort((a, b) => a.vlan - b.vlan || a.mac.localeCompare(b.mac));
   for (const entry of entries) out.push(`${String(entry.vlan).padStart(4)}    ${entry.mac}    DYNAMIC     ${entry.port}`);
   out.push(`Total Mac Addresses for this criterion: ${entries.length}`, "");
   return out;
