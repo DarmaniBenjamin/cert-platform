@@ -53,7 +53,7 @@ export const HOTEL: Draft[] = [
       },
       {
         title: "Access ports and the root",
-        detail: "Put Fa0/1–4 on ACCESS1 in their VLANs as access ports with PortFast and BPDU Guard, and make CORE the root bridge for all three VLANs.",
+        detail: "Make ACCESS1 Fa0/1–4 access ports with PortFast and BPDU Guard (Fa0/1 FRONT-DESK VLAN 10, Fa0/2 ROOM-101 VLAN 20, Fa0/3 POS-1 VLAN 30, Fa0/4 KIOSK VLAN 20), and make CORE the root bridge for all three VLANs.",
         check: c.all(
           c.accessPort("access1", "FastEthernet0/1", 10),
           c.accessPort("access1", "FastEthernet0/2", 20),

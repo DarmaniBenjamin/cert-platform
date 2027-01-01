@@ -48,7 +48,7 @@ export const WAREHOUSE: Draft[] = [
       },
       {
         title: "Uplinks and ports",
-        detail: "Make ASW Gi0/1–2 and the DSWs' Gi1/0/1 trunks, and put ASW Fa0/1–4 in their VLANs as access ports with PortFast.",
+        detail: "Make ASW Gi0/1–2 and the DSWs' Gi1/0/1 trunks, and make ASW Fa0/1–4 access ports with PortFast (Fa0/1 PICK-1 VLAN 10, Fa0/2 PACK-1 VLAN 20, Fa0/3 OFFICE-1 VLAN 30, Fa0/4 CAM-1 VLAN 40).",
         check: c.all(c.trunk("asw", "GigabitEthernet0/1"), c.trunk("asw", "GigabitEthernet0/2"), c.accessPort("asw", "FastEthernet0/1", 10), c.accessPort("asw", "FastEthernet0/2", 20), c.accessPort("asw", "FastEthernet0/3", 30), c.accessPort("asw", "FastEthernet0/4", 40)),
       },
       {
